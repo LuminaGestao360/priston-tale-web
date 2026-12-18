@@ -1,0 +1,172 @@
+// Wardrobe.cpp - "guarda-roupa" (transmog): see Wardrobe.h.
+#include "smlib3d\\smd3d.h"
+#include "smwsock.h"
+#include "character.h"
+#include "playmain.h"
+#include "netplay.h"
+#include "sinbaram\\sinlinkheader.h"
+#include "record.h"
+#include "playsub.h"
+#include "Wardrobe.h"
+
+#ifdef PT_WEB
+#include <emscripten.h>
+#endif
+
+DWORD WardrobeLook = 0;
+
+#define WR_WORDS		4					// DWORDs of bits per kind: item numbers 0..127
+#define WR_MAXNUM		(WR_WORDS*32)
+static DWORD WardrobeBits[2][WR_WORDS];		// [0] armours (sinDA1), [1] robes (sinDA2)
+static int WardrobeLoaded = FALSE;			// the save was read (no message for what is worn at login)
+
+#define WR_MSG_OFF		"> Guarda-roupa: visual normal."
+#define WR_MSG_NEW		"> Guarda-roupa: novo visual liberado."
+#define WR_MSG_HELP		"> /visual off  (o visual normal)  |  no site: bot\xE3o Guarda-roupa"
+
+static void Say( const char *szMsg )
+{
+	char szBuff[256];
+	lstrcpyn( szBuff, szMsg, sizeof(szBuff) );
+	AddChatBuff( szBuff, 0 );
+}
+
+// 0 armour, 1 robe, -1 neither
+static int Kind( DWORD dwCode )
+{
+	DWORD dwFam = dwCode & sinITEM_MASK2;
+	if ( dwFam==sinDA1 ) return 0;
+	if ( dwFam==sinDA2 ) return 1;
+	return -1;
+}
+
+// An armour or a robe the item table knows: its entry, else NULL.
+static sITEM *ArmorEntry( DWORD dwCode )
+{
+	if ( Kind( dwCode )<0 ) return NULL;
+	for ( int cnt=0; cnt<MAX_ITEM; cnt++ )
+		if ( sItem[cnt].CODE==dwCode ) return &sItem[cnt];
+	return NULL;
+}
+
+static int IsUnlocked( DWORD dwCode )
+{
+	int k = Kind( dwCode );
+	int n = (dwCode>>8)&0xFF;
+	if ( k<0 || n>=WR_MAXNUM ) return FALSE;
+	return ( WardrobeBits[k][n>>5]>>(n&31) )&1;
+}
+
+// TRUE when it was new
+static int Unlock( DWORD dwCode )
+{
+	int k = Kind( dwCode );
+	int n = (dwCode>>8)&0xFF;
+	if ( k<0 || n>=WR_MAXNUM || !ArmorEntry( dwCode ) ) return FALSE;
+	if ( IsUnlocked( dwCode ) ) return FALSE;
+	WardrobeBits[k][n>>5] |= 1u<<(n&31);
+	return TRUE;
+}
+
+DWORD Wardrobe_Show( DWORD dwArmor )
+{
+	if ( !WardrobeLook || !dwArmor ) return dwArmor;
+	if ( Kind( WardrobeLook )!=Kind( dwArmor ) ) return dwArmor;		// robe over armour: no
+	if ( !IsUnlocked( WardrobeLook ) || !ArmorEntry( WardrobeLook ) ) return dwArmor;
+	return WardrobeLook;
+}
+
+#ifdef PT_WEB
+// The page gets the character, the armour worn, the look shown, the looks unlocked (codes) and
+// the one just unlocked; names come from PtWeb_WardrobeName.
+EM_JS( void, WardrobeTell, ( const char *name, unsigned armor, unsigned look, const unsigned *codes, int count, unsigned unlocked ), {
+	var nameOf = function ( c ) { var p = Module['_PtWeb_WardrobeName']( c ); return p ? UTF8ToString( p ) : ''; };
+	var looks = [];
+	for ( var i = 0; i < count; i++ ) {
+		var c = HEAPU32[ ( codes >> 2 ) + i ];
+		looks.push( { code: c, name: nameOf( c ) } );
+	}
+	var s = { name: UTF8ToString( name ), armor: armor >>> 0, armorName: armor ? nameOf( armor ) : '',
+			  look: look >>> 0, looks: looks, unlocked: unlocked >>> 0 };
+	Module['ptWardrobe'] = s;
+	if ( Module['ptWardrobeChanged'] ) Module['ptWardrobeChanged']( s );
+} );
+
+extern "C" EMSCRIPTEN_KEEPALIVE const char *PtWeb_WardrobeName( unsigned code )
+{
+	sITEM *lpItem = ArmorEntry( code );
+	return lpItem ? lpItem->ItemNameIndex : "";
+}
+#endif
+
+static void Notify( DWORD dwUnlocked )
+{
+#ifdef PT_WEB
+	if ( !lpCurPlayer ) return;
+	static unsigned Codes[2*WR_MAXNUM];
+	int count = 0;
+	for ( int k=0; k<2; k++ )
+		for ( int n=0; n<WR_MAXNUM; n++ )
+			if ( ( WardrobeBits[k][n>>5]>>(n&31) )&1 ) Codes[count++] = ( k ? sinDA2 : sinDA1 ) | (n<<8);
+	WardrobeTell( lpCurPlayer->smCharInfo.szName, sinWornArmorCode, WardrobeLook, Codes, count, dwUnlocked );
+#endif
+}
+
+void Wardrobe_ArmorWorn( DWORD dwCode )
+{
+	int isNew = dwCode && Unlock( dwCode );
+	if ( isNew && WardrobeLoaded ) Say( WR_MSG_NEW );
+	Notify( isNew ? dwCode : 0 );
+}
+
+static void SetLook( DWORD dwCode )
+{
+	if ( dwCode && ( !ArmorEntry( dwCode ) || !IsUnlocked( dwCode ) ) ) dwCode = 0;
+	WardrobeLook = dwCode;
+	if ( lpCurPlayer && lpCurPlayer->MotionInfo ) sinRefreshBodyLook();
+	Notify( 0 );
+}
+
+void Wardrobe_Record( sGAME_SAVE_INFO *lpSave )
+{
+	lpSave->dwWardrobe_Look = WardrobeLook;
+	memcpy( lpSave->dwWardrobe_Armor, WardrobeBits[0], sizeof(lpSave->dwWardrobe_Armor) );
+	memcpy( lpSave->dwWardrobe_Robe, WardrobeBits[1], sizeof(lpSave->dwWardrobe_Robe) );
+}
+
+void Wardrobe_Restore( sGAME_SAVE_INFO *lpSave )
+{
+	memcpy( WardrobeBits[0], lpSave->dwWardrobe_Armor, sizeof(WardrobeBits[0]) );
+	memcpy( WardrobeBits[1], lpSave->dwWardrobe_Robe, sizeof(WardrobeBits[1]) );
+	if ( sinWornArmorCode ) Unlock( sinWornArmorCode );		// worn before the save was read
+	WardrobeLook = 0;
+	WardrobeLoaded = TRUE;
+	SetLook( lpSave->dwWardrobe_Look );
+}
+
+int Wardrobe_ChatCommand( char *szMessage )
+{
+	if ( szMessage[0]!='/' ) return FALSE;
+	char szCmd[64];
+	int n = 0;
+	char *p = szMessage+1;
+	while ( *p && *p!=' ' && n<(int)sizeof(szCmd)-1 ) szCmd[n++] = *p++;
+	szCmd[n] = 0;
+	if ( lstrcmpi( szCmd, "visual" )!=0 ) return FALSE;
+	while ( *p==' ' ) p++;
+	if ( lstrcmpi( p, "off" )==0 || lstrcmpi( p, "normal" )==0 ) {
+		SetLook( 0 );
+		Say( WR_MSG_OFF );
+	}
+	else Say( WR_MSG_HELP );
+	return TRUE;
+}
+
+#ifdef PT_WEB
+// The page: show this look (an unlocked armour or robe code), 0 for the armour worn; -1 only reports.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Wardrobe( int code )
+{
+	if ( code==-1 ) Notify( 0 );
+	else SetLook( (DWORD)code );
+}
+#endif

@@ -21,6 +21,8 @@
 #include "tjboy\\clanmenu\\help.h"
 #include "damage.h"
 #include "skillsub.h"
+#include "AutoHunt.h"
+#include "Wardrobe.h"
 
 #include "AreaServer.h"
 
@@ -4845,6 +4847,9 @@ int SendChatMessageToServer( char *szChatMessage )
 
 		if ( szMessage[0]=='/' )
 		{
+			if ( AutoHunt_ChatCommand( szMessage ) ) return TRUE;	// /auto: auto caca (AutoHunt.cpp)
+			if ( Wardrobe_ChatCommand( szMessage ) ) return TRUE;	// /visual: guarda-roupa (Wardrobe.cpp)
+
 #ifndef _LANGUAGE_PHILIPIN
 			//네트웍 설정
 			len = rsCompString( "/latency" , szMessage );

@@ -19,6 +19,7 @@
 
 #include "record.h"
 #include "playsub.h"
+#include "AutoHunt.h"
 #include "skillsub.h"
 #include "damage.h"
 
@@ -2236,6 +2237,8 @@ int PlayPat3D()
 		lpCurPlayer->MotionLoop = 0;
 	}
 
+
+	AutoHunt_Frame();					// auto caca: picks the next monster and drinks potions (AutoHunt.cpp)
 
 	if ( MsTraceMode && lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_ATTACK && lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_EAT &&
 		lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_SKILL ) {

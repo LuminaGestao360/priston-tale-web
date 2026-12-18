@@ -2577,6 +2577,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					extern int sinGM_MakeTester( int Aging );
 					sinGM_MakeTester( lpTransCommand->SParam );
 				}
+				else if ( lpTransCommand->LParam==2 ) {	// GM /MaxMe: quests' points, rank, skills, gear and stats
+					extern int sinGM_MaxMe( int Aging );
+					sinGM_MaxMe( lpTransCommand->SParam );
+				}
 			}
 			break;
 

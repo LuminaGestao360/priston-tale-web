@@ -1947,6 +1947,7 @@ void cINTERFACE::RButtonUp(int x , int y)
 *-----------------------------------------------------------------------------*/
 int GetSkillPoint_LevelQuest( int Level , DWORD dwLevelQuestLog );
 int GetStatePoint_LevelQuest( int Level , DWORD dwLevelQuestLog );
+int ReformCharStatePoint( smCHAR_INFO *lpCharInfo , DWORD dwLevelQuestLog );
 int SendPlayUpdateInfo();
 int AddChatBuff( char *szMsg );
 int SetSaveSoon( int ms );
@@ -2047,10 +2048,13 @@ int sinGM_ApplyLevel( int Level , int SaveNow )
 *	skill-point budget the save and login checks allow (record.cpp CheckSkillPoint),
 *	so the points left over are free to raise the skills being tested.
 *-----------------------------------------------------------------------------*/
-int sinGM_MakeTester( int Aging )
+// The fifth rank, then every skill of it learned at rank 1 in tree order (each needs the one
+// before); with MaxPoint above 1, the points left are then put into the skills from the last
+// (strongest) one back, each up to MaxPoint or as far as its level requirement allows
+// (RequireLevel + Point*2, as the skill window checks). Returns the skills learned.
+static int sinGM_FifthRankSkills( int MaxPoint , int *Raised )
 {
-	int j, learned = 0;
-	if ( !lpCurPlayer ) return FALSE;
+	int j, learned = 0, raised = 0;
 
 	CheckCharForm();
 	sinChar->ChangeJob = 4;							// the fifth rank (tier 5 skills)
@@ -2072,9 +2076,47 @@ int sinGM_MakeTester( int Aging )
 		(*pool)--;
 		learned++;
 	}
+
+	for ( j=( ChangeJobSkillPlus<SIN_MAX_USE_SKILL ? ChangeJobSkillPlus : SIN_MAX_USE_SKILL )-1; MaxPoint>1 && j>=1; j-- ) {
+		sSKILL *s = &sinSkill.UseSkill[j];
+		int *pool = j<13 ? &sinSkill.SkillPoint : &sinSkill.SkillPoint4;
+		if ( !s->Skill_Info.CODE || !s->Point ) continue;
+		cSkill.CheckSkillPointForm( s );
+		while ( s->Point<MaxPoint && *pool>0 &&
+				s->Skill_Info.RequireLevel+(s->Point*2)<=sinChar->Level ) {
+			s->Point++;
+			(*pool)--;
+			raised++;
+		}
+		cSkill.ReformSkillPointForm( s );
+	}
+
 	ReformCharForm();
 	cSkill.CheckingNowSkillState();
 	cInvenTory.SetItemToChar();
+	if ( Raised ) *Raised = raised;
+	return learned;
+}
+
+// /DeckMeOut! for the gear (the server already has the level); once the last item is on,
+// sinGM_TesterSpendStats runs with this mode (sinSubMain.cpp).
+static int sinGM_SendDeckOut( int Aging , int StatsMode )
+{
+	char szCmd[32];
+	extern int sinGM_TesterStats;
+	sinGM_TesterStats = StatsMode;
+	if ( Aging>0 && Aging<=25 ) wsprintf( szCmd , "/DeckMeOut! %d" , Aging );
+	else lstrcpy( szCmd , "/DeckMeOut!" );
+	SendChatMessageToServer( szCmd );
+	return TRUE;
+}
+
+int sinGM_MakeTester( int Aging )
+{
+	int learned;
+	if ( !lpCurPlayer ) return FALSE;
+
+	learned = sinGM_FifthRankSkills( 1 , 0 );
 	SaveGameData();
 
 	{
@@ -2083,16 +2125,50 @@ int sinGM_MakeTester( int Aging )
 			learned , sinSkill.SkillPoint , sinSkill.SkillPoint4 );
 		AddChatBuff( szMsg );
 	}
+	sinGM_SendDeckOut( Aging , 1 );			// spend the gear's stats once it is all on
+	return TRUE;
+}
+
+/*----------------------------------------------------------------------------*
+*	GM /MaxMe (server command): after the server's level 200 arrives
+*	(smTRANSCODE_GM_SETLEVEL with LParam 2), the level quests that give stat and
+*	skill points are marked done (30, 55, 70, 80, 80-2, 90-2: GetStatePoint_LevelQuest
+*	and GetSkillPoint_LevelQuest, record.cpp), the fifth rank is taken, every skill is
+*	learned and raised as far as the points reach, then /DeckMeOut! for the gear and,
+*	once it is on, every stat point is spent (sinGM_TesterSpendStats mode 2). It all
+*	stays inside the totals the save and login checks allow (CheckSkillPoint,
+*	ReformCharStatePoint), so the character saves and loads like any other.
+*-----------------------------------------------------------------------------*/
+int sinGM_MaxMe( int Aging )
+{
+	int learned, raised, cnt, Point, EPoint;
+	if ( !lpCurPlayer ) return FALSE;
+
+	CheckCharForm();
+	sinQuest_levelLog |= QUESTBIT_LEVEL_30 | QUESTBIT_LEVEL_55 | QUESTBIT_LEVEL_70 |
+						 QUESTBIT_LEVEL_80 | QUESTBIT_LEVEL_80_2 | QUESTBIT_LEVEL_90_2;
+	ReformCharStatePoint( sinChar , sinQuest_levelLog );		// the quests' stat points
+	ReformCharForm();
+
+	// the skill points, with the quests' ones, worked out the way RestoreSkill() does
+	Point = 0; EPoint = 0;
+	for ( cnt=1; cnt<13; cnt++ ) Point += sinSkill.UseSkill[cnt].Point;
+	for ( cnt=13; cnt<SIN_MAX_USE_SKILL; cnt++ ) EPoint += sinSkill.UseSkill[cnt].Point;
+	sinSkill.SkillPoint = ((sinChar->Level-8)/2)-Point+GetSkillPoint_LevelQuest( sinChar->Level , sinQuest_levelLog );
+	sinSkill.SkillPoint4 = ((sinChar->Level-58)/2)-EPoint;
+	if ( sinSkill.SkillPoint<0 ) sinSkill.SkillPoint = 0;
+	if ( sinSkill.SkillPoint4<0 ) sinSkill.SkillPoint4 = 0;
+
+	learned = sinGM_FifthRankSkills( 10 , &raised );
+	SaveGameData();
+
 	{
-		extern int sinGM_TesterStats;
-		sinGM_TesterStats = 1;					// spend the gear's stats once it is all on
+		char szMsg[160];
+		wsprintf( szMsg , "GM: MaxMe: fifth rank, %d skills learned, %d more points in them, %d + %d skill points left. Gear next." ,
+			learned , raised , sinSkill.SkillPoint , sinSkill.SkillPoint4 );
+		AddChatBuff( szMsg );
 	}
-	{
-		char szCmd[32];								// the server already has the level
-		if ( Aging>0 && Aging<=25 ) wsprintf( szCmd , "/DeckMeOut! %d" , Aging );
-		else lstrcpy( szCmd , "/DeckMeOut!" );
-		SendChatMessageToServer( szCmd );
-	}
+	sinGM_SendDeckOut( Aging , 2 );			// the gear's stats, then every point left
 	return TRUE;
 }
 

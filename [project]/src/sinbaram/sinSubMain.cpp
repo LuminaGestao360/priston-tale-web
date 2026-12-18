@@ -488,25 +488,31 @@ int CheckPotionDelayFlag = 0;
 *	usual way (smTRANSCODE_PUTITEM) and, the slots being empty, go straight on.
 *-----------------------------------------------------------------------------*/
 int sinGM_DeckOutCount = 0;		// items still to come: set them straight into the empty slots
-int sinGM_TesterStats = 0;		// GM /MakeMeTester: spend the gear's stats once the last item is on
+int sinGM_TesterStats = 0;		// GM /MakeMeTester (1) or /MaxMe (2): spend the stats once the last item is on
 
 /*----------------------------------------------------------------------------*
 *	GM /MakeMeTester: raise each stat to the most any worn item asks for, from the
 *	free stat points (the total stays what the level gives, so the save check
 *	ReformCharStatePoint is happy). What is left stays free to spend.
+*	GM /MaxMe (Mode 2): then every point left goes in too, half into the stat the
+*	worn weapons ask the most of (Spirit when none asks for anything) and the rest
+*	into Health.
 *-----------------------------------------------------------------------------*/
-int sinGM_TesterSpendStats()
+int sinGM_TesterSpendStats( int Mode )
 {
-	int i, k, need[5] = { 0,0,0,0,0 };
+	int i, k, need[5] = { 0,0,0,0,0 }, weapon[5] = { 0,0,0,0,0 };
 	int *stat[5] = { &sinChar->Strength , &sinChar->Spirit , &sinChar->Talent , &sinChar->Dexterity , &sinChar->Health };
-	int spent = 0, shortBy = 0;
+	int spent = 0, shortBy = 0, best = 1, rest = 0;
 
 	for ( i=0; i<INVENTORY_MAXITEM; i++ ) {
 		sITEM *it = &cInvenTory.InvenItem[i];
 		if ( !it->Flag || !it->ItemPosition ) continue;		// worn items only
 		int req[5] = { it->sItemInfo.Strength , it->sItemInfo.Spirit , it->sItemInfo.Talent , it->sItemInfo.Dexterity , it->sItemInfo.Health };
 		for ( k=0; k<5; k++ ) if ( req[k]>need[k] ) need[k] = req[k];
+		if ( it->Class==ITEM_CLASS_WEAPON_ONE || it->Class==ITEM_CLASS_WEAPON_TWO )
+			for ( k=0; k<5; k++ ) if ( req[k]>weapon[k] ) weapon[k] = req[k];
 	}
+	for ( k=0; k<4; k++ ) if ( weapon[k]>weapon[best] ) best = k;	// Strength, Spirit, Talent or Dexterity
 
 	CheckCharForm();
 	for ( k=0; k<5; k++ ) {
@@ -517,13 +523,26 @@ int sinGM_TesterSpendStats()
 		sinChar->StatePoint -= add;
 		spent += add;
 	}
+	if ( Mode==2 && sinChar->StatePoint>0 ) {	// /MaxMe: every point left
+		rest = sinChar->StatePoint;
+		*stat[best] += rest-rest/2;
+		*stat[4] += rest/2;						// Health
+		sinChar->StatePoint = 0;
+	}
 	ReformCharForm();
 	cInvenTory.CheckRequireItem();
 	cInvenTory.SetItemToChar();
 	cInvenTory.CheckDamage();
 	SaveGameData();
 
-	{
+	if ( Mode==2 ) {
+		char szMsg[200];
+		static const char *szStat[5] = { "Strength" , "Spirit" , "Talent" , "Dexterity" , "Health" };
+		wsprintf( szMsg , "GM: MaxMe ready: %d stat points for the gear, then %d into %s and %d into Health%s. /LeeHelpMeStat hands them back to spend your way." ,
+			spent , rest-rest/2 , szStat[best] , rest/2 , shortBy ? " (the gear still asks for more than there is)" : "" );
+		AddChatBuff( szMsg );
+	}
+	else {
 		char szMsg[160];
 		if ( shortBy )
 			wsprintf( szMsg , "GM: tester: %d stat points put where the gear needs them, %d short; %d left." , spent , shortBy , sinChar->StatePoint );
@@ -572,7 +591,10 @@ int sinGM_DeckOutClearSlots( DWORD dwPositionMask , int ItemCount )
 	}
 
 	sinGM_DeckOutCount = ItemCount;
-	if ( ItemCount<=0 ) sinGM_TesterStats = 0;		// nothing coming: no stats to spend
+	if ( ItemCount<=0 ) {							// nothing coming: spend the stats now (/MaxMe), or none
+		if ( sinGM_TesterStats==2 ) sinGM_TesterSpendStats( 2 );
+		sinGM_TesterStats = 0;
+	}
 	return TRUE;
 }
 
@@ -607,9 +629,10 @@ int sinSetInvenItem(sITEMINFO *sItemInfo ) //아이템을 집을때 함수가 �
 				cInvenTory.CheckWeight();
 			}
 			SaveGameData();
-			if ( sinGM_DeckOutCount==0 && sinGM_TesterStats ) {	// the last one: /MakeMeTester's stats
+			if ( sinGM_DeckOutCount==0 && sinGM_TesterStats ) {	// the last one: /MakeMeTester's or /MaxMe's stats
+				int mode = sinGM_TesterStats;
 				sinGM_TesterStats = 0;
-				sinGM_TesterSpendStats();
+				sinGM_TesterSpendStats( mode );
 			}
 			return TRUE;
 		}

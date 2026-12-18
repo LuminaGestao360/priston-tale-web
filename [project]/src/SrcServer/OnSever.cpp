@@ -1603,6 +1603,48 @@ int rsLogOut( rsPLAYINFO *lpPlayInfo )
 }
 
 
+// Seasonal theme monsters (server.ini *ENABLE_HALLOWEEN / *ENABLE_EASTER / *ENABLE_SUMMER,
+// field.h PT_THEME_*): now and then one takes a field spawn's place (*SEASON_MONSTERS per
+// 1000 spawns). Found by their GameServer\Monster file, the strongest one the field's own
+// monster level allows (the low fields only get the harmless ones). Christmas keeps what it
+// had (Santa hats, *EVENT_SANTAGOBLIN).
+static const struct {
+	int			Theme;
+	int			MinLevel;			// the spawn's own monster level it needs
+	const char	*szFile;
+} rsSeasonMonFiles[] = {
+	{ PT_THEME_HALLOWEEN ,  0 , "PumpkinGhost.inf" },			// Pumpkin Head: 1500 HP, hits 8-12
+	{ PT_THEME_HALLOWEEN , 80 , "PumpkinTitan.inf" },			// Pumpkin Titan: 30000 HP, hits 750-800
+	{ PT_THEME_EASTER    , 50 , "Event-Easter_Rabie.inf" },		// Easter Rabie (boss, level 60): 14000 HP
+	{ PT_THEME_EASTER    , 90 , "Mutant_Easter_Rabie.inf" },	// Mutant Easter Rabie (boss, level 100)
+	{ PT_THEME_SUMMER    ,  0 , "Watermelon.inf" },				// watermelon monster: 700 HP, hits 8-12
+};
+#define rsSEASON_MON_MAX	( sizeof(rsSeasonMonFiles)/sizeof(rsSeasonMonFiles[0]) )
+static smCHAR_INFO *rsSeasonMon[rsSEASON_MON_MAX];
+
+static void rsSeason_NoteMonster( const char *szFile , smCHAR_INFO *lpCharInfo )
+{
+	for ( int cnt=0; cnt<(int)rsSEASON_MON_MAX; cnt++ )
+		if ( lstrcmpi( szFile , rsSeasonMonFiles[cnt].szFile )==0 ) rsSeasonMon[cnt] = lpCharInfo;
+}
+
+// the theme monster to spawn in place of a monster of SpawnLevel, or NULL (most of the time)
+static smCHAR_INFO *rsSeason_PickMonster( int SpawnLevel )
+{
+	if ( PtSeasonTheme<=PT_THEME_CHRISTMAS || rsServerConfig.SeasonMonsters<=0 ) return NULL;
+	if ( (rand()%1000)>=rsServerConfig.SeasonMonsters ) return NULL;
+
+	smCHAR_INFO *lpPick = NULL;
+	int PickLevel = -1;
+	for ( int cnt=0; cnt<(int)rsSEASON_MON_MAX; cnt++ ) {
+		if ( rsSeasonMonFiles[cnt].Theme!=PtSeasonTheme || !rsSeasonMon[cnt] ) continue;
+		if ( SpawnLevel<rsSeasonMonFiles[cnt].MinLevel || rsSeasonMonFiles[cnt].MinLevel<=PickLevel ) continue;
+		lpPick = rsSeasonMon[cnt];
+		PickLevel = rsSeasonMonFiles[cnt].MinLevel;
+	}
+	return lpPick;
+}
+
 //몬스터 그룹 초기화
 int InitMonster()
 {
@@ -1616,6 +1658,7 @@ int InitMonster()
 
 	ZeroMemory( chrMonsterList , sizeof(smCHAR_INFO)*CHR_MONSTER_MAX );
 	ZeroMemory( chrMonInfoList , sizeof(smCHAR_MONSTER_INFO)*CHR_MONSTER_MAX );
+	ZeroMemory( rsSeasonMon , sizeof(rsSeasonMon) );
 
 	lstrcpy( szFindPath , MonsterPath );
 	lstrcat( szFindPath , "*.inf" );
@@ -1627,6 +1670,7 @@ int InitMonster()
 			lstrcat( szFilePath, fd.cFileName );
 
 			smCharDecode( szFilePath , &chrMonsterList[chrMonsterCnt] , &chrMonInfoList[chrMonsterCnt] , 0 );
+			rsSeason_NoteMonster( fd.cFileName , &chrMonsterList[chrMonsterCnt] );	// seasonal theme monsters
 
 			//고속 비교용 코드 구함
 			chrMonInfoList[chrMonsterCnt].dwAutoCharCode = GetSpeedSum( chrMonsterList[chrMonsterCnt].szName );
@@ -7784,6 +7828,16 @@ int STG_AREA::Main()
 
 				if ( gGroup<=0 ) gGroup=1;
 
+				// seasonal theme (*ENABLE_HALLOWEEN / *ENABLE_EASTER / *ENABLE_SUMMER): now and then
+				// one of the theme's monsters instead (rsSeason_PickMonster)
+				{
+					smCHAR_INFO *lpSeasonMon = rsSeason_PickMonster( StgCharInfo.smCharInfo.Level );
+					if ( lpSeasonMon ) {
+						memcpy( &StgCharInfo.smCharInfo , lpSeasonMon , sizeof( smCHAR_INFO ) );
+						gGroup = 1;
+					}
+				}
+
 				//이벤트용 몬스터 일정시간동안 발생
 				if ( Event_dwMonsterTime>dwPlayServTime && Event_MonsterPercentage>0 && Event_lpChrMonster ) {
 					if ( (rand()%1000)<Event_MonsterPercentage ) {
@@ -8440,9 +8494,10 @@ int srReadStage()
 	InitStageLoader();
 	InitField();
 
-	// *ENABLE_CHRISTMAS is fixed at start-up: the maps loaded here and the ones the clients
-	// are told to load (rsSendServerList) must stay the same until a restart
-	PtChristmas = rsServerConfig.EnableChristmas ? 1 : 0;
+	// the seasonal theme (*ENABLE_CHRISTMAS, *ENABLE_HALLOWEEN ...) is fixed at start-up: the
+	// maps loaded here and the ones the clients are told to load (rsSendServerList) must stay
+	// the same until a restart
+	PtSetSeasonTheme( rsServerConfig.SeasonTheme );
 
 
 //sFIELD	sField[ FIELD_MAX ];
@@ -28929,7 +28984,7 @@ int rsSendServerList( smWINSOCK *lpsmSock , int ClanTicket )
 	ZeroMemory( &smTransEvents , sizeof( smTRANS_COMMAND ) );
 	smTransEvents.code = smTRANSCODE_PT_EVENTS;
 	smTransEvents.size = sizeof( smTRANS_COMMAND );
-	smTransEvents.WParam = PtChristmas;
+	smTransEvents.WParam = PtSeasonTheme;		// field.h PT_THEME_* (1 = Christmas)
 	lpsmSock->Send2( (char *)&smTransEvents , smTransEvents.size , TRUE );
 
 	return lpsmSock->Send2( (char *)&TransServerList , TransServerList.size , TRUE );

@@ -2594,7 +2594,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_PT_EVENTS:
 			// the server's seasonal events, at login before the first map loads (field.cpp)
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
-			PtChristmas = lpTransCommand->WParam ? 1 : 0;
+			PtSetSeasonTheme( lpTransCommand->WParam );		// PT_THEME_* (1 = Christmas, as before)
 			break;
 
 		case smTRANSCODE_BEGINNER_BUFF:

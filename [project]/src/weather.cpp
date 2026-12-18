@@ -51,8 +51,8 @@ int PtWeather_NoFlakes = 0;
 #define WX_SND_RAIN		1		// wav\rain01.wav, looped
 #define WX_SND_THUNDER	2		// wav\thunder1.wav
 
-enum { WX_CLEAR = PTWX_CLEAR, WX_CLOUDY, WX_RAIN, WX_STORM, WX_FOG, WX_SNOW, WX_BLIZZARD, WX_DUST, WX_OLDSNOW, WX_SNOWCOVER, WX_KINDS };
-static const char *s_Names[WX_KINDS] = { "Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow", "Blizzard", "Dust haze", "Melted snow", "Snow cover" };
+enum { WX_CLEAR = PTWX_CLEAR, WX_CLOUDY, WX_RAIN, WX_STORM, WX_FOG, WX_SNOW, WX_BLIZZARD, WX_DUST, WX_OLDSNOW, WX_SNOWCOVER, WX_HAUNT, WX_KINDS };
+static const char *s_Names[WX_KINDS] = { "Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow", "Blizzard", "Dust haze", "Melted snow", "Snow cover", "Halloween mist" };
 
 // What a kind of weather looks like. Fog density is per world unit (a character is
 // about 50 units tall; the default view reaches about 2400).
@@ -87,6 +87,7 @@ static const WxLook s_Looks[WX_KINDS] = {
 	{ { 0.92f, 0.86f, 0.76f }, { 0.78f, 0.67f, 0.50f }, 0.0007f,   0.0f,  0.0f,   60.0f, 0.0f, 0.55f,  0.003f,  260.0f, 0.45f,     0.022f, 12.0f, 0.45f,     0.0f,  12.0f, 0.40f, 0.0f },	// dust haze (desert): dust clouds, dust low on the ground
 	{ { 1.00f, 1.00f, 1.00f }, { 0.74f, 0.77f, 0.82f }, 0.00008f,  0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.06f, 12.0f, 0.40f, 0.0f },	// melted snow (the Christmas event between snowfalls): sun, a patchy days-old layer
 	{ { 0.94f, 0.95f, 1.00f }, { 0.80f, 0.83f, 0.88f }, 0.00025f,  0.0f,  0.0f,   10.0f, 0.0f, 0.55f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow cover (the Christmas event): the snow's white ground, nothing falling
+	{ { 0.80f, 0.74f, 0.88f }, { 0.42f, 0.34f, 0.50f }, 0.00030f,  0.0f,  0.0f,   12.0f, 0.0f, 0.35f,  0.0022f, 210.0f, 0.48f,     0.030f, 14.0f, 0.45f,     0.0f,  12.0f, 0.40f, 0.0f },	// Halloween mist (the Halloween theme): dim violet light, low drifting fog
 };
 // how big the fog's shapes are (world units across one tile of its noise): ground
 // fog in big patches a few hundred units across, the still fog in small ones
@@ -161,6 +162,21 @@ static int ServerKind()
 	if ( PtChristmas ) {
 		if ( k==WX_CLEAR && PtIsChristmasField( StageField[lpCurPlayer->OnStageField] ) ) return WX_OLDSNOW;
 		return ( k==WX_CLEAR || k==WX_CLOUDY || k==WX_FOG ) ? WX_SNOWCOVER : WX_SNOW;
+	}
+	// the other seasonal themes (server.ini *ENABLE_HALLOWEEN / *ENABLE_EASTER / *ENABLE_SUMMER)
+	// only lean the usual weather their way; ice and desert maps stay as they are below
+	switch ( PtSeasonTheme ) {
+	case PT_THEME_HALLOWEEN:		// haunted autumn: violet mist in the clear spells, fog for clouds
+		if ( k==WX_CLEAR ) k = WX_HAUNT;
+		else if ( k==WX_CLOUDY ) k = WX_FOG;
+		break;
+	case PT_THEME_EASTER:			// spring: showers, no storms or fog
+		if ( k==WX_STORM ) k = WX_RAIN;
+		else if ( k==WX_FOG ) k = WX_CLOUDY;
+		break;
+	case PT_THEME_SUMMER:			// summer: sun, now and then a thunderstorm
+		if ( k==WX_RAIN || k==WX_FOG || k==WX_CLOUDY ) k = WX_CLEAR;
+		break;
 	}
 	int state = StageField[lpCurPlayer->OnStageField]->State;
 	if ( state==FIELD_STATE_ICE ) {						// it snows there instead

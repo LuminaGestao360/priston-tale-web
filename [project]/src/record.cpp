@@ -16,6 +16,7 @@
 
 #include "record.h"
 #include "playsub.h"
+#include "Wardrobe.h"
 
 #include "field.h"
 #include "language.h"
@@ -926,6 +927,7 @@ int RecordGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 
 	//스킬 저장
 	RecordSkill( &lpGameSaveInfo->SkillInfo , &lpGameSaveInfo->Skill5Info );
+	Wardrobe_Record( lpGameSaveInfo );		// the guarda-roupa's looks (Wardrobe.cpp)
 	//기본공격 단축키정보
 	lpGameSaveInfo->ShortKey_NormalAttack = sinSkill.UseSkill[0].ShortKey|( sinSkill.UseSkill[0].MousePosi<<4 );
 
@@ -1975,6 +1977,9 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 			}
 		}
 	}
+
+	// the guarda-roupa's looks (Wardrobe.cpp)
+	Wardrobe_Restore( &TransRecordData.GameSaveInfo );
 
 	// the helper NPCs' beginner blessing (written by the server)
 	PrimeItem_Time = TransRecordData.GameSaveInfo.dwBeginnerBuff_Time ? TransRecordData.GameSaveInfo.dwBeginnerBuff_Time-GetPlayTime_T() : 0;

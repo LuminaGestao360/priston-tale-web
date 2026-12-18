@@ -153,7 +153,14 @@ struct	sGAME_SAVE_INFO {
 	DWORD	dwXmasHat_HpMp;
 	DWORD	dwXmasHat_Absorb;
 
-	DWORD	dwTemp2[21];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
+	// The guarda-roupa (Wardrobe.cpp, taken from dwTemp2: 21 -> 12). Written by the client with
+	// the rest of the save, read at login: the looks unlocked, one bit per item number
+	// ((code>>8)&0x7F) of armours (sinDA1) and robes (sinDA2), and the look shown (0 = none).
+	DWORD	dwWardrobe_Look;
+	DWORD	dwWardrobe_Armor[4];
+	DWORD	dwWardrobe_Robe[4];
+
+	DWORD	dwTemp2[12];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
 	//DWORD	dwTemp[(121-17)];				//예비 버퍼
 	// 장별 - 예비버퍼
 	//DWORD	dwTemp3[2096];

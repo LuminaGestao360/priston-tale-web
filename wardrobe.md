@@ -9,6 +9,8 @@ O personagem pode mostrar outra armadura ou robe no lugar da que está vestindo.
 - Os outros jogadores veem o visual escolhido.
 - No chat, `/visual off` volta para o visual normal.
 
-**Protótipo:** a lista de visuais fica salva no navegador, separada por personagem. Ela se perde se o jogador trocar de aparelho. A versão definitiva salva a lista no servidor, e para isso é preciso compilar o server.exe.
+**Onde fica salvo:** a lista de visuais liberados e o visual escolhido ficam no save do personagem, guardado pelo servidor junto com o resto (campos `dwWardrobe_*` em `record.h`, em um espaço que estava livre). Por isso o guarda-roupa acompanha o personagem em qualquer aparelho. O tamanho do save não mudou e o server.exe atual já guarda esses campos sem alteração. Não precisa recompilar o servidor.
+
+Limites: cabem os itens de número 0 a 127 de cada tipo (o jogo vai até cerca de 80). A liberação é feita pelo jogo do próprio jogador; como só muda o visual, não dá vantagem.
 
 Código: `[project]/src/Wardrobe.cpp`, ligado em `sinRefreshBodyLook` (playsub.cpp) e no chat (netplay.cpp). O site chama `Module._PtWeb_Wardrobe(code)` (0 = visual normal, -1 = só informar o estado) e recebe `Module.ptWardrobeChanged`.

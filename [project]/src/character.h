@@ -405,6 +405,10 @@ public:
 
 	smSTAGE3D	*lpStage;		//해당 배경 포인트
 	DWORD		dwObjectSerial;	//객체 고유 번호
+	// montaria (Mount.cpp): who this player rides (index+1, 0 none) and the animation clocks
+	int			MountIdx, MountFrame, RiderFrame, MountRunning;
+	DWORD		MountLastTick;
+
 	int			AutoPlayer;		//자동 플레이어 ( TRUE 일 경우 서버로 부터 움직임을 받는다 )
 
 	smPAT3D	*Pattern;			//일차 패턴

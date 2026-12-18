@@ -3,8 +3,8 @@
 // The mount is drawn under the player, and the player's body plays the rider animation
 // (game data char\mount\<name>\ and char\mount\rider\<name>-rider.smb). The rider animation
 // replaces the body's own motion only while the player is drawn, so the shared skeleton other
-// characters use is untouched. Chat: /montar [nome] and /desmontar. Prototype: only the player's
-// own client shows the mount for now (others still see the player walking).
+// characters use is untouched. Chat: /montar [nome] and /desmontar. Others see the mount through
+// smTRANS_PLAYDATA.bUpdateInfo[2] (mount index+1, 0 none).
 #pragma once
 
 class smCHAR;

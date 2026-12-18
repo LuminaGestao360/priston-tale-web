@@ -115,6 +115,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="AutoHunt.cpp" />
     <ClCompile Include="ActionGame.cpp" />
     <ClCompile Include="AreaServer.cpp" />
     <ClCompile Include="BellatraFontEffect.cpp" />
@@ -415,6 +416,7 @@
     <ClInclude Include="language.h" />
     <ClInclude Include="makeshadow.h" />
     <ClInclude Include="mini_dump.h" />
+    <ClInclude Include="AutoHunt.h" />
     <ClInclude Include="netplay.h" />
     <ClInclude Include="nprotect\CSAuth.h" />
     <ClInclude Include="nprotect\NPGameLib.h" />

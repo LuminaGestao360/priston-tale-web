@@ -18,8 +18,8 @@ extern int smCHAR_CameraAngX, smCHAR_CameraAngY, smCHAR_CameraAngZ;
 // One mount: its model, the rider animation, and the clips (in frames, x160 in the files).
 struct MOUNT_INFO {
 	const char	*szName;		// chat name (Portuguese)
-	const char	*szModel;		// char\mount\<folder>\<model>.smd / .smb
-	const char	*szRider;		// char\mount\rider\<rider>.smb
+	const char	*szModel;		// char\mount\<folder>\<model> (.smd mesh, .smb skeleton)
+	const char	*szRider;		// char\mount\rider\<rider> (.smb)
 	int			IdleStart, IdleEnd;		// mount clips (0,0: the whole animation)
 	int			RunStart, RunEnd;
 	int			RiderIdleStart, RiderIdleEnd;
@@ -28,7 +28,7 @@ struct MOUNT_INFO {
 };
 
 static MOUNT_INFO MountList[] = {
-	{ "cavalo",	"char\\mount\\horse\\horse.ASE",	"char\\mount\\rider\\horse-rider.ASE",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "cavalo",	"char\\mount\\horse\\horse",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
 };
 #define MOUNT_COUNT		( (int)(sizeof(MountList)/sizeof(MountList[0])) )
 
@@ -46,6 +46,9 @@ static int	MountFrame = 0;			// mount animation frame (x160)
 static int	RiderFrame = 0;			// rider animation frame (x160)
 static int	MountRunning = 0;		// last clip shown: 1 run, 0 idle
 static DWORD MountLastTick = 0;
+static int	MountRequest = -2;		// from the page: ride this one on the next frame (-1 get off, -2 none)
+
+static void Ride( int n );
 
 static void Say( const char *szMsg )
 {
@@ -69,20 +72,29 @@ static void DumpPattern( const char *szWhat, smPAT3D *pat )
 	}
 }
 
+smPAT3D *smReadModel( char *file, char *szModelName );
+smPAT3D *smReadModel_Bip( char *file );
+
 static int LoadMount( int n )
 {
 	MOUNT_RES *r = &MountRes[n];
 	if ( r->Loaded ) return r->Loaded>0;
 	r->Loaded = -1;
 
-	r->Bone = smASE_ReadBone( (char *)MountList[n].szModel );
-	if ( !r->Bone ) { printf( "[mount] no skeleton %s\n", MountList[n].szModel ); return FALSE; }
+	char szFile[MAX_PATH];
+	// straight to the .smb/.smd files: the ASE lookup falls back to text .ASE files we do not ship
+	wsprintf( szFile, "%s.smb", MountList[n].szModel );
+	r->Bone = smReadModel_Bip( szFile );
+	if ( !r->Bone ) { printf( "[mount] no skeleton %s\n", szFile ); return FALSE; }
+	wsprintf( szFile, "%s.smd", MountList[n].szModel );
+	smPAT3D *lpOldPhysique = smASE_GetPhysique();
 	smASE_SetPhysique( r->Bone );
-	r->Mesh = smASE_Read( (char *)MountList[n].szModel, 0 );
-	smASE_SetPhysique( 0 );
-	if ( !r->Mesh ) { printf( "[mount] no mesh %s\n", MountList[n].szModel ); return FALSE; }
-	r->Rider = smASE_ReadBone( (char *)MountList[n].szRider );
-	if ( !r->Rider ) { printf( "[mount] no rider %s\n", MountList[n].szRider ); return FALSE; }
+	r->Mesh = smReadModel( szFile, 0 );
+	smASE_SetPhysique( lpOldPhysique );
+	if ( !r->Mesh ) { printf( "[mount] no mesh %s\n", szFile ); return FALSE; }
+	wsprintf( szFile, "%s.smb", MountList[n].szRider );
+	r->Rider = smReadModel_Bip( szFile );
+	if ( !r->Rider ) { printf( "[mount] no rider %s\n", szFile ); return FALSE; }
 
 	// the mesh's textures go to the video card with the others
 	ReadTextures();
@@ -163,6 +175,9 @@ static struct {
 void Mount_BeginDraw( smCHAR *lpChar )
 {
 	Saved.Active = FALSE;
+	// the page's request, done here in the game loop: loading a file may wait for its download,
+	// which the game can only do inside its own loop, not inside a call from the page
+	if ( lpChar==lpCurPlayer && MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; Ride( n ); }
 	if ( lpChar!=lpCurPlayer || MountRiding<0 || !lpChar->Pattern || !lpChar->Pattern->TmParent ) return;
 	if ( !lpChar->MotionInfo || lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) return;
 
@@ -295,6 +310,6 @@ int Mount_ChatCommand( char *szMessage )
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Mount( int n )
 {
 	if ( n>=MOUNT_COUNT ) return;
-	Ride( n );
+	MountRequest = n<0 ? -1 : n;
 }
 #endif

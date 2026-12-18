@@ -2277,10 +2277,28 @@ int SetServerConfig( char *decode , char *lpPoint )
 		flag++;
 	}
 	// test server: no black list (high-level gear trips the old stat checks: "Hacking Alert ( 100 )")
-	// Christmas maps for Ricarten and Pillai, and snow there (field.cpp PtFieldStageFile)
-	if ( !flag && lstrcmpi( decode , "*ENABLE_CHRISTMAS" )==0 ) {
+	// Seasonal theme, one at a time (field.h PT_THEME_*, field.cpp PtFieldStageFile):
+	// *ENABLE_CHRISTMAS, *ENABLE_HALLOWEEN, *ENABLE_EASTER or *ENABLE_SUMMER, a 0 after it
+	// = off. With more than one on, the last one in the file wins.
+	if ( !flag ) {
+		static const char *szThemeKeys[PT_THEME_COUNT] = { "", "*ENABLE_CHRISTMAS", "*ENABLE_HALLOWEEN", "*ENABLE_EASTER", "*ENABLE_SUMMER" };
+		for ( int t=PT_THEME_NONE+1; t<PT_THEME_COUNT; t++ ) {
+			if ( lstrcmpi( decode , szThemeKeys[t] )==0 ) {
+				p=fileread_GetWord(strBuff,p);
+				if ( !strBuff[0] || atoi( strBuff ) ) rsServerConfig.SeasonTheme = t;
+				else if ( rsServerConfig.SeasonTheme==t ) rsServerConfig.SeasonTheme = PT_THEME_NONE;
+				flag++;
+				break;
+			}
+		}
+	}
+	// the theme's monsters (Halloween, Easter, Summer): how often one takes a field spawn's
+	// place, per 1000 spawns (0 = none). Default 15 (1.5%).
+	if ( !flag && lstrcmpi( decode , "*SEASON_MONSTERS" )==0 ) {
 		p=fileread_GetWord(strBuff,p);
-		rsServerConfig.EnableChristmas = strBuff[0] ? atoi( strBuff ) : 1;
+		rsServerConfig.SeasonMonsters = strBuff[0] ? atoi( strBuff ) : 15;
+		if ( rsServerConfig.SeasonMonsters<0 ) rsServerConfig.SeasonMonsters = 0;
+		if ( rsServerConfig.SeasonMonsters>1000 ) rsServerConfig.SeasonMonsters = 1000;
 		flag++;
 	}
 
@@ -3018,6 +3036,8 @@ smCONFIG *smConfigDecode( char *iniFile  )
 	rsServerConfig.ClanMaxMembers = 0;
 	rsServerConfig.ClanMinCount = 6;		// the original game's rule: 6 members, 10 days
 	rsServerConfig.ClanRemoveDays = 10;
+	// seasonal themes (*ENABLE_HALLOWEEN ...): 1.5% of field spawns are the theme's monsters
+	rsServerConfig.SeasonMonsters = 15;
 	// SOD (sod.md): Bellatra 80+, the Ricarten rookie arena 40-79, Level x 300 gold, entry at
 	// daybreak (game hour 4), seasons close Sunday 21:00 server time
 	rsServerConfig.SodLevel[0] = 80;

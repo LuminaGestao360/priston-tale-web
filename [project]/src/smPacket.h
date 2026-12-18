@@ -506,7 +506,8 @@
 // (INVENTORY_POS_* bits) to empty, LParam = how many items follow (smTRANSCODE_PUTITEM)
 #define smTRANSCODE_GM_DECKOUT		0x50326012
 // server -> client at login, before the character list: the server's seasonal events.
-// WParam = 1 Christmas (*ENABLE_CHRISTMAS: Christmas maps of Ricarten and Pillai, snow there)
+// WParam = the seasonal theme, field.h PT_THEME_*: 0 none, 1 Christmas (*ENABLE_CHRISTMAS:
+// Christmas maps of Ricarten and Pillai, snow there), 2 Halloween, 3 Easter, 4 Summer
 #define smTRANSCODE_PT_EVENTS		0x50326013
 // server -> client: the helper NPCs' beginner buff (rsBeginnerBuff_*, OnSever.cpp).
 // WParam = seconds left (0 = none), LParam = helper | tier<<8 | exp %<<16 | drop rate %<<24,
@@ -2762,9 +2763,12 @@ struct rsSERVER_CONFIG	{
 	int		SodSeasonDay;			// *SOD_SEASON_END <weekday 0=Sun..6> <hour>: when a season closes (like Bless Castle)
 	int		SodSeasonHour;
 	int		SodAnnounce;			// *SOD_ANNOUNCE 0: no server-wide SOD notices
-	// *ENABLE_CHRISTMAS: Ricarten and Pillai use their Christmas maps (server and clients, told at
-	// login with smTRANSCODE_PT_EVENTS) and it snows in both (weather.cpp). Read at start-up.
-	int		EnableChristmas;
+	// Seasonal theme (field.h PT_THEME_*): *ENABLE_CHRISTMAS, *ENABLE_HALLOWEEN, *ENABLE_EASTER or
+	// *ENABLE_SUMMER. Ricarten and Pillai use the theme's maps when they are there (server and
+	// clients, told at login with smTRANSCODE_PT_EVENTS), the weather follows the season
+	// (weather.cpp). Christmas: snow and Santa hats. Read at start-up.
+	int		SeasonTheme;
+	int		SeasonMonsters;			// *SEASON_MONSTERS: theme monsters per 1000 field spawns (default 15)
 
 
 	#ifdef LOG_THE_PK

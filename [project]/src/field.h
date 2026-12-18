@@ -216,9 +216,22 @@ int WarpCastleField( int MasterClan , int *dx, int *dz );
 
 
 
-// Christmas (server.ini *ENABLE_CHRISTMAS; the client hears it at login): Ricarten and Pillai
-// load their Christmas maps (<name>_xmas.smd beside the normal one) and it snows there.
-extern int	PtChristmas;
+// Seasonal themes (server.ini *ENABLE_CHRISTMAS, *ENABLE_HALLOWEEN, *ENABLE_EASTER or
+// *ENABLE_SUMMER - one at a time; the client hears it at login, smTRANSCODE_PT_EVENTS).
+// Ricarten and Pillai load the theme's map (<name><suffix>.smd beside the normal one:
+// _xmas, _halloween, _easter, _summer) when that file is there, else their normal map;
+// the weather follows the season (weather.cpp) and the server mixes the theme's monsters
+// into the fields (OnSever.cpp rsSeason_*). Christmas also snows and gives Santa hats.
+#define PT_THEME_NONE		0
+#define PT_THEME_CHRISTMAS	1		// = the old WParam 1 of smTRANSCODE_PT_EVENTS
+#define PT_THEME_HALLOWEEN	2
+#define PT_THEME_EASTER		3
+#define PT_THEME_SUMMER		4
+#define PT_THEME_COUNT		5
+extern int	PtSeasonTheme;		// PT_THEME_*
+extern int	PtChristmas;		// PtSeasonTheme==PT_THEME_CHRISTMAS
+void PtSetSeasonTheme( int theme );		// sets PtSeasonTheme and PtChristmas (unknown = none)
+const char *PtThemeName( int theme );	// "Christmas", "Halloween", "Easter", "Summer", "none"
 char *PtFieldStageFile( char *szName );		// the map file to load for a field's szName
 int PtIsChristmasField( sFIELD *lpField );	// a field that has a Christmas map, with Christmas on
 

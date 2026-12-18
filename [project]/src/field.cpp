@@ -231,39 +231,59 @@ int FieldLimitLevel_Table[FIELD_MAX]= {
 
 
 
-// Christmas maps (Pristontale-Christmas-2017 mod): same towns, snow and decorations. The
-// file sits beside the normal map as <name>_xmas.smd; the field keeps its name everywhere
-// else (minimap, .spc/.spp NPC files, field lookups by szName).
+// Seasonal maps (field.h PT_THEME_*). Christmas: the Pristontale-Christmas-2017 mod, same
+// towns with snow and decorations. Each theme's file sits beside the normal map as
+// <name><suffix>.smd (village-2_halloween.smd, pilai_easter.smd ...); the field keeps its
+// name everywhere else (minimap, .spc/.spp NPC files, field lookups by szName). A theme
+// whose map isn't there yet keeps the normal map, so a theme can be switched on before
+// its decorated towns exist: drop the .smd files in later and restart server.exe.
+int PtSeasonTheme = PT_THEME_NONE;
 int PtChristmas = 0;
 
-static const char *s_XmasStages[] = {
+static const char *s_ThemeStages[] = {
 	"ricarten\\village-2.ase",
 	"forever-fall\\pilai.ase",
 };
+static const char *s_ThemeSuffix[PT_THEME_COUNT] = { "", "_xmas", "_halloween", "_easter", "_summer" };
+static const char *s_ThemeName[PT_THEME_COUNT] = { "none", "Christmas", "Halloween", "Easter", "Summer" };
 
-static int XmasStageIndex( const char *szName )
+void PtSetSeasonTheme( int theme )
+{
+	if ( theme<PT_THEME_NONE || theme>=PT_THEME_COUNT ) theme = PT_THEME_NONE;
+	PtSeasonTheme = theme;
+	PtChristmas = theme==PT_THEME_CHRISTMAS ? 1 : 0;
+}
+
+const char *PtThemeName( int theme )
+{
+	return ( theme>=0 && theme<PT_THEME_COUNT ) ? s_ThemeName[theme] : s_ThemeName[0];
+}
+
+static int ThemeStageIndex( const char *szName )
 {
 	int dl = lstrlen( szFieldDirectory );
 	if ( _strnicmp( szName, szFieldDirectory, dl )!=0 ) return -1;
-	for( int cnt=0; cnt<(int)( sizeof(s_XmasStages)/sizeof(s_XmasStages[0]) ); cnt++ )
-		if ( lstrcmpi( szName+dl, s_XmasStages[cnt] )==0 ) return cnt;
+	for( int cnt=0; cnt<(int)( sizeof(s_ThemeStages)/sizeof(s_ThemeStages[0]) ); cnt++ )
+		if ( lstrcmpi( szName+dl, s_ThemeStages[cnt] )==0 ) return cnt;
 	return -1;
 }
 
 char *PtFieldStageFile( char *szName )
 {
-	static char szXmas[2][128];
+	static char szTheme[2][128];
 	static int Next;
-	if ( !PtChristmas || XmasStageIndex( szName )<0 ) return szName;
+	if ( PtSeasonTheme<=PT_THEME_NONE || PtSeasonTheme>=PT_THEME_COUNT || ThemeStageIndex( szName )<0 ) return szName;
+	if ( lstrlen( szName )+lstrlen( s_ThemeSuffix[PtSeasonTheme] )>=120 ) return szName;
 
-	char *s = szXmas[Next];
+	char *s = szTheme[Next];
 	Next ^= 1;
 	lstrcpy( s, szName );
 	char *dot = strrchr( s, '.' );
 	if ( !dot ) return szName;
-	lstrcpy( dot, "_xmas.ase" );
+	lstrcpy( dot, s_ThemeSuffix[PtSeasonTheme] );
+	lstrcat( dot, ".ase" );
 
-	// keep the normal map if the Christmas one is not there: server.exe's folder, or the
+	// keep the normal map if the theme's one is not there: server.exe's folder, or the
 	// site's data_manifest.txt (browser: a lookup in the list, nothing is downloaded)
 	char szSmd[128];
 	lstrcpy( szSmd, s );
@@ -274,7 +294,7 @@ char *PtFieldStageFile( char *szName )
 
 int PtIsChristmasField( sFIELD *lpField )
 {
-	return PtChristmas && lpField && XmasStageIndex( lpField->szName )>=0;
+	return PtChristmas && lpField && ThemeStageIndex( lpField->szName )>=0;
 }
 
 int sFIELD::SetName( char *lpName , char *lpNameMap )

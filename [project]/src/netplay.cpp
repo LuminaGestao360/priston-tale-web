@@ -23,6 +23,7 @@
 #include "skillsub.h"
 #include "AutoHunt.h"
 #include "Wardrobe.h"
+#include "Mount.h"
 
 #include "AreaServer.h"
 
@@ -4849,6 +4850,7 @@ int SendChatMessageToServer( char *szChatMessage )
 		{
 			if ( AutoHunt_ChatCommand( szMessage ) ) return TRUE;	// /auto: auto caca (AutoHunt.cpp)
 			if ( Wardrobe_ChatCommand( szMessage ) ) return TRUE;	// /visual: guarda-roupa (Wardrobe.cpp)
+			if ( Mount_ChatCommand( szMessage ) ) return TRUE;		// /montar: montarias (Mount.cpp)
 
 #ifndef _LANGUAGE_PHILIPIN
 			//네트웍 설정

@@ -6,6 +6,7 @@
 #include "smwsock.h"
 
 #include "character.h"
+#include "Mount.h"
 #include "srcsound\\dxwav.h"
 #include "particle.h"
 #include "fileread.h"
@@ -7710,6 +7711,9 @@ int smCHAR::Draw()
 		Pattern->Frame = frame;
 	else
 		Pattern->Frame = 80;			//프레임 오류
+
+	// montaria (Mount.cpp): o cavalo por baixo, o corpo na animação de montado
+	MountDrawScope mountScope( this );
 
 	char *ModelNameList[4];
 

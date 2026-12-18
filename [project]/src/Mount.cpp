@@ -1,0 +1,315 @@
+// Mount.cpp - montarias: see Mount.h.
+#include "smlib3d\\smd3d.h"
+#include "smwsock.h"
+#include "character.h"
+#include "playmain.h"
+#include "netplay.h"
+#include "Mount.h"
+
+#ifdef PT_WEB
+#include <emscripten.h>
+#endif
+
+#include <stdio.h>
+
+extern int smCHAR_CameraX, smCHAR_CameraY, smCHAR_CameraZ;
+extern int smCHAR_CameraAngX, smCHAR_CameraAngY, smCHAR_CameraAngZ;
+
+// One mount: its model, the rider animation, and the clips (in frames, x160 in the files).
+struct MOUNT_INFO {
+	const char	*szName;		// chat name (Portuguese)
+	const char	*szModel;		// char\mount\<folder>\<model> (.smd mesh, .smb skeleton)
+	const char	*szRider;		// char\mount\rider\<rider> (.smb)
+	int			IdleStart, IdleEnd;		// mount clips (0,0: the whole animation)
+	int			RunStart, RunEnd;
+	int			RiderIdleStart, RiderIdleEnd;
+	int			RiderRunStart, RiderRunEnd;
+	int			Height;			// the rider's seat over the ground (model units)
+};
+
+static MOUNT_INFO MountList[] = {
+	{ "cavalo",	"char\\mount\\horse\\horse",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+};
+#define MOUNT_COUNT		( (int)(sizeof(MountList)/sizeof(MountList[0])) )
+
+// Loaded models, per mount
+struct MOUNT_RES {
+	int			Loaded;			// 0 not tried, 1 ok, -1 failed
+	smPAT3D		*Bone;			// mount skeleton + motion
+	smPAT3D		*Mesh;			// mount mesh (physique on Bone)
+	smPAT3D		*Rider;			// rider skeleton + motion (Bip01, like the characters)
+};
+static MOUNT_RES MountRes[ sizeof(MountList)/sizeof(MountList[0]) ];
+
+static int	MountRiding = -1;		// MountList index, -1 none
+static int	MountFrame = 0;			// mount animation frame (x160)
+static int	RiderFrame = 0;			// rider animation frame (x160)
+static int	MountRunning = 0;		// last clip shown: 1 run, 0 idle
+static DWORD MountLastTick = 0;
+static int	MountRequest = -2;		// from the page: ride this one on the next frame (-1 get off, -2 none)
+
+static void Ride( int n );
+
+static void Say( const char *szMsg )
+{
+	char szBuff[256];
+	lstrcpyn( szBuff, szMsg, sizeof(szBuff) );
+	AddChatBuff( szBuff, 0 );
+}
+
+static void DumpPattern( const char *szWhat, smPAT3D *pat )
+{
+	if ( !pat ) { printf( "[mount] %s: not loaded\n", szWhat ); return; }
+	printf( "[mount] %s: objects %d, MaxFrame %d (%d), clips %d\n", szWhat, pat->nObj3d, pat->MaxFrame, pat->MaxFrame/160, pat->TmFrameCnt );
+	for ( int i=0; i<pat->TmFrameCnt && i<OBJ_FRAME_SEARCH_MAX; i++ )
+		printf( "[mount]   clip %d: %d..%d\n", i, pat->TmFrame[i].StartFrame, pat->TmFrame[i].EndFrame );
+	for ( int i=0; i<pat->nObj3d; i++ ) {
+		smOBJ3D *o = pat->obj3d[i];
+		if ( i<3 || lstrcmpi( o->NodeName, "Bip01" )==0 )
+			printf( "[mount]   %s: rot %d (%d..%d) pos %d frames %d\n", o->NodeName, o->TmRotCnt,
+				o->TmRotCnt ? o->TmRot[0].frame/160 : -1, o->TmRotCnt ? o->TmRot[o->TmRotCnt-1].frame/160 : -1,
+				o->TmPosCnt, o->TmFrameCnt );
+	}
+}
+
+smPAT3D *smReadModel( char *file, char *szModelName );
+smPAT3D *smReadModel_Bip( char *file );
+
+static int LoadMount( int n )
+{
+	MOUNT_RES *r = &MountRes[n];
+	if ( r->Loaded ) return r->Loaded>0;
+	r->Loaded = -1;
+
+	char szFile[MAX_PATH];
+	// straight to the .smb/.smd files: the ASE lookup falls back to text .ASE files we do not ship
+	wsprintf( szFile, "%s.smb", MountList[n].szModel );
+	r->Bone = smReadModel_Bip( szFile );
+	if ( !r->Bone ) { printf( "[mount] no skeleton %s\n", szFile ); return FALSE; }
+	wsprintf( szFile, "%s.smd", MountList[n].szModel );
+	smPAT3D *lpOldPhysique = smASE_GetPhysique();
+	smASE_SetPhysique( r->Bone );
+	r->Mesh = smReadModel( szFile, 0 );
+	smASE_SetPhysique( lpOldPhysique );
+	if ( !r->Mesh ) { printf( "[mount] no mesh %s\n", szFile ); return FALSE; }
+	wsprintf( szFile, "%s.smb", MountList[n].szRider );
+	r->Rider = smReadModel_Bip( szFile );
+	if ( !r->Rider ) { printf( "[mount] no rider %s\n", szFile ); return FALSE; }
+
+	// the mesh's textures go to the video card with the others
+	ReadTextures();
+
+	DumpPattern( "mount", r->Bone );
+	DumpPattern( "rider", r->Rider );
+	r->Loaded = 1;
+	return TRUE;
+}
+
+int Mount_Riding()
+{
+	return MountRiding;
+}
+
+static void Clip( smPAT3D *pat, int s, int e, int *ps, int *pe )
+{
+	if ( s<e ) { *ps = s*160; *pe = e*160; return; }
+	*ps = 0;
+	*pe = pat->MaxFrame-160;		// the last key closes the animation
+	if ( *pe<=0 ) *pe = 160;
+}
+
+// Swap the motion keys of two skeleton objects (same bone name).
+static void SwapKeys( smOBJ3D *a, smOBJ3D *b )
+{
+	smTM_ROT *r = a->TmRot; a->TmRot = b->TmRot; b->TmRot = r;
+	smTM_POS *p = a->TmPos; a->TmPos = b->TmPos; b->TmPos = p;
+	smTM_SCALE *s = a->TmScale; a->TmScale = b->TmScale; b->TmScale = s;
+	smFMATRIX *m = a->TmPrevRot; a->TmPrevRot = b->TmPrevRot; b->TmPrevRot = m;
+	int t;
+	t = a->TmRotCnt; a->TmRotCnt = b->TmRotCnt; b->TmRotCnt = t;
+	t = a->TmPosCnt; a->TmPosCnt = b->TmPosCnt; b->TmPosCnt = t;
+	t = a->TmScaleCnt; a->TmScaleCnt = b->TmScaleCnt; b->TmScaleCnt = t;
+	t = a->TmFrameCnt; a->TmFrameCnt = b->TmFrameCnt; b->TmFrameCnt = t;
+	t = a->lFrame; a->lFrame = b->lFrame; b->lFrame = t;
+	smFRAME_POS f[OBJ_FRAME_SEARCH_MAX];
+	memcpy( f, a->TmRotFrame, sizeof(f) ); memcpy( a->TmRotFrame, b->TmRotFrame, sizeof(f) ); memcpy( b->TmRotFrame, f, sizeof(f) );
+	memcpy( f, a->TmPosFrame, sizeof(f) ); memcpy( a->TmPosFrame, b->TmPosFrame, sizeof(f) ); memcpy( b->TmPosFrame, f, sizeof(f) );
+	memcpy( f, a->TmScaleFrame, sizeof(f) ); memcpy( a->TmScaleFrame, b->TmScaleFrame, sizeof(f) ); memcpy( b->TmScaleFrame, f, sizeof(f) );
+}
+
+// Bone pairs between the character's skeleton and the rider animation
+static smPAT3D *PairBody = 0, *PairRider = 0;
+static smOBJ3D *PairA[128], *PairB[128];
+static int		PairCnt = 0;
+
+static void SwapSkeleton( smPAT3D *body, smPAT3D *rider )
+{
+	if ( PairBody!=body || PairRider!=rider ) {
+		PairBody = body; PairRider = rider; PairCnt = 0;
+		for ( int i=0; i<body->nObj3d; i++ ) {
+			smOBJ3D *b = rider->GetObjectFromName( body->obj3d[i]->NodeName );
+			if ( b && PairCnt<128 ) { PairA[PairCnt] = body->obj3d[i]; PairB[PairCnt] = b; PairCnt++; }
+		}
+		printf( "[mount] body %d bones, rider %d bones, %d matched\n", body->nObj3d, rider->nObj3d, PairCnt );
+	}
+	for ( int i=0; i<PairCnt; i++ ) SwapKeys( PairA[i], PairB[i] );
+
+	int t = body->MaxFrame; body->MaxFrame = rider->MaxFrame; rider->MaxFrame = t;
+	t = body->TmFrameCnt; body->TmFrameCnt = rider->TmFrameCnt; rider->TmFrameCnt = t;
+	smFRAME_POS f[OBJ_FRAME_SEARCH_MAX];
+	memcpy( f, body->TmFrame, sizeof(f) ); memcpy( body->TmFrame, rider->TmFrame, sizeof(f) ); memcpy( rider->TmFrame, f, sizeof(f) );
+	body->TmLastFrame = -1;
+	rider->TmLastFrame = -1;
+}
+
+// What smCHAR::Draw had before the rider took over, restored at the end
+static struct {
+	int					Active;
+	smCHAR				*lpChar;
+	smPAT3D				*Body;
+	int					PatFrame;
+	SMotionStEndInfo	FrameInfo;
+	int					PosiY;
+} Saved;
+
+void Mount_BeginDraw( smCHAR *lpChar )
+{
+	Saved.Active = FALSE;
+	// the page's request, done here in the game loop: loading a file may wait for its download,
+	// which the game can only do inside its own loop, not inside a call from the page
+	if ( lpChar==lpCurPlayer && MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; Ride( n ); }
+	if ( lpChar!=lpCurPlayer || MountRiding<0 || !lpChar->Pattern || !lpChar->Pattern->TmParent ) return;
+	if ( !lpChar->MotionInfo || lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) return;
+
+	int n = MountRiding;
+	if ( !LoadMount( n ) ) { MountRiding = -1; return; }
+	MOUNT_INFO *mi = &MountList[n];
+	MOUNT_RES *r = &MountRes[n];
+
+	// moving or standing still
+	int state = lpChar->MotionInfo->State;
+	int running = ( state==CHRMOTION_STATE_WALK || state==CHRMOTION_STATE_RUN );
+
+	int ms, me, rs, re;
+	if ( running ) Clip( r->Bone, mi->RunStart, mi->RunEnd, &ms, &me );
+	else Clip( r->Bone, mi->IdleStart, mi->IdleEnd, &ms, &me );
+	int rs2, re2;
+	if ( running ) Clip( r->Rider, mi->RiderRunStart, mi->RiderRunEnd, &rs2, &re2 );
+	else Clip( r->Rider, mi->RiderIdleStart, mi->RiderIdleEnd, &rs2, &re2 );
+	rs = rs2; re = re2;
+
+	// animation time: one frame (160) per 1/70 s, like the characters' motions
+	DWORD now = GetCurrentTime();
+	int step = MountLastTick ? (int)(now-MountLastTick)*160*70/1000 : 0;
+	if ( step>160*10 ) step = 160*10;
+	MountLastTick = now;
+	if ( running!=MountRunning ) { MountRunning = running; MountFrame = ms; RiderFrame = rs; }
+	MountFrame += step;
+	RiderFrame += step;
+	if ( MountFrame<ms || MountFrame>=me ) MountFrame = ms + ( me>ms ? (MountFrame-ms)%(me-ms) : 0 );
+	if ( RiderFrame<rs || RiderFrame>=re ) RiderFrame = rs + ( re>rs ? (RiderFrame-rs)%(re-rs) : 0 );
+	if ( MountFrame<ms ) MountFrame = ms;
+	if ( RiderFrame<rs ) RiderFrame = rs;
+
+	// the mount, where the player stands, turned the same way
+	POINT3D CameraPosi, CameraAngle, Posi, Angle;
+	CameraPosi.x = smCHAR_CameraX; CameraPosi.y = smCHAR_CameraY; CameraPosi.z = smCHAR_CameraZ;
+	CameraAngle.x = smCHAR_CameraAngX; CameraAngle.y = smCHAR_CameraAngY; CameraAngle.z = smCHAR_CameraAngZ;
+	Posi = lpChar->Pattern->Posi;
+	Angle = lpChar->Pattern->Angle;
+	r->Mesh->Frame = MountFrame;
+	r->Bone->TmLastFrame = -1;
+	r->Mesh->SetPosi( &Posi, &Angle );
+	r->Mesh->RenderD3D( &CameraPosi, &CameraAngle );
+
+	// the body plays the rider animation while it is drawn
+	Saved.Active = TRUE;
+	Saved.lpChar = lpChar;
+	Saved.Body = lpChar->Pattern->TmParent;
+	Saved.PatFrame = lpChar->Pattern->Frame;
+	Saved.FrameInfo = lpChar->FrameInfo;
+	SwapSkeleton( Saved.Body, r->Rider );
+	lpChar->Pattern->Frame = RiderFrame;
+	if ( lpChar->Pattern2 ) lpChar->Pattern2->Frame = RiderFrame;
+	lpChar->FrameInfo.StartFrame = rs;
+	lpChar->FrameInfo.EndFrame = re;
+	if ( mi->Height ) {
+		Posi.y += mi->Height<<FLOATNS;
+		lpChar->Pattern->SetPosi( &Posi, &Angle );
+	}
+}
+
+void Mount_EndDraw( smCHAR *lpChar )
+{
+	if ( !Saved.Active || Saved.lpChar!=lpChar ) return;
+	Saved.Active = FALSE;
+	SwapSkeleton( Saved.Body, MountRes[MountRiding].Rider );
+	lpChar->Pattern->Frame = Saved.PatFrame;
+	lpChar->FrameInfo = Saved.FrameInfo;
+}
+
+static int FindMount( const char *szName )
+{
+	for ( int i=0; i<MOUNT_COUNT; i++ )
+		if ( lstrcmpi( szName, MountList[i].szName )==0 ) return i;
+	return -1;
+}
+
+static void Ride( int n )
+{
+	if ( n<0 ) {
+		MountRiding = -1;
+		Say( "> Montaria: voc\xEA desmontou." );
+		return;
+	}
+	if ( MountRes[n].Loaded<0 ) MountRes[n].Loaded = 0;	// try again (a download may have failed)
+	if ( !LoadMount( n ) ) {
+		Say( "> Montaria: os arquivos desta montaria n\xE3o foram encontrados." );
+		return;
+	}
+	MountRiding = n;
+	MountLastTick = 0;
+	MountRunning = -1;
+	char szBuff[128];
+	wsprintf( szBuff, "> Montaria: voc\xEA montou no %s. /desmontar para descer.", MountList[n].szName );
+	Say( szBuff );
+}
+
+int Mount_ChatCommand( char *szMessage )
+{
+	if ( szMessage[0]!='/' ) return FALSE;
+	char szCmd[64];
+	int n = 0;
+	char *p = szMessage+1;
+	while ( *p && *p!=' ' && n<(int)sizeof(szCmd)-1 ) szCmd[n++] = *p++;
+	szCmd[n] = 0;
+	while ( *p==' ' ) p++;
+
+	if ( lstrcmpi( szCmd, "desmontar" )==0 ) { Ride( -1 ); return TRUE; }
+	if ( lstrcmpi( szCmd, "montar" )!=0 ) return FALSE;
+
+	if ( !*p ) {
+		if ( MountRiding>=0 ) Ride( -1 );
+		else Ride( 0 );
+		return TRUE;
+	}
+	int m = FindMount( p );
+	if ( m<0 ) {
+		char szBuff[256];
+		lstrcpy( szBuff, "> Montarias:" );
+		for ( int i=0; i<MOUNT_COUNT; i++ ) { lstrcat( szBuff, " " ); lstrcat( szBuff, MountList[i].szName ); }
+		Say( szBuff );
+		return TRUE;
+	}
+	Ride( m );
+	return TRUE;
+}
+
+#ifdef PT_WEB
+// The page: ride mount n (0..), -1 to get off.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Mount( int n )
+{
+	if ( n>=MOUNT_COUNT ) return;
+	MountRequest = n<0 ? -1 : n;
+}
+#endif

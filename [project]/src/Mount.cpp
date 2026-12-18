@@ -29,6 +29,19 @@ struct MOUNT_INFO {
 
 static MOUNT_INFO MountList[] = {
 	{ "cavalo",	"char\\mount\\horse\\horse",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "galinha",	"char\\mount\\chicken\\chicken",	"char\\mount\\rider\\chicken-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "festival",	"char\\mount\\festivalmonster\\festivalmonster",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "hopy",	"char\\mount\\hopy\\hopy",	"char\\mount\\rider\\hopy-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "gelo",	"char\\mount\\icemonster\\icemonster",	"char\\mount\\rider\\icemonster-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "tigre",	"char\\mount\\icetiger\\icetiger",	"char\\mount\\rider\\tiger-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "dragao",	"char\\mount\\lanlong\\lanlong",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "mtt",	"char\\mount\\mtt\\mtt",	"char\\mount\\rider\\mtt-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "porco",	"char\\mount\\piggy\\piggy",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "coelho",	"char\\mount\\rabbie\\rabbie",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "rena",	"char\\mount\\snowdeer\\snowdeer",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "moto",	"char\\mount\\steam\\motobike",	"char\\mount\\rider\\motobike-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "tartaruga",	"char\\mount\\turtle\\turtle",	"char\\mount\\rider\\turtle-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "lobo",	"char\\mount\\wolf\\ll_blackwolf",	"char\\mount\\rider\\wolf-rider",	0,0, 0,0, 0,0, 0,0, 0 },
 };
 #define MOUNT_COUNT		( (int)(sizeof(MountList)/sizeof(MountList[0])) )
 
@@ -42,10 +55,6 @@ struct MOUNT_RES {
 static MOUNT_RES MountRes[ sizeof(MountList)/sizeof(MountList[0]) ];
 
 static int	MountRiding = -1;		// MountList index, -1 none
-static int	MountFrame = 0;			// mount animation frame (x160)
-static int	RiderFrame = 0;			// rider animation frame (x160)
-static int	MountRunning = 0;		// last clip shown: 1 run, 0 idle
-static DWORD MountLastTick = 0;
 static int	MountRequest = -2;		// from the page: ride this one on the next frame (-1 get off, -2 none)
 
 static void Ride( int n );
@@ -167,6 +176,7 @@ static struct {
 	int					Active;
 	smCHAR				*lpChar;
 	smPAT3D				*Body;
+	smPAT3D				*Rider;
 	int					PatFrame;
 	SMotionStEndInfo	FrameInfo;
 	int					PosiY;
@@ -178,11 +188,11 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	// the page's request, done here in the game loop: loading a file may wait for its download,
 	// which the game can only do inside its own loop, not inside a call from the page
 	if ( lpChar==lpCurPlayer && MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; Ride( n ); }
-	if ( lpChar!=lpCurPlayer || MountRiding<0 || !lpChar->Pattern || !lpChar->Pattern->TmParent ) return;
+	// mine: from /montar. Other players: the index that came with their movement packets
+	int n = ( lpChar==lpCurPlayer ) ? MountRiding : lpChar->MountIdx-1;
+	if ( n<0 || n>=MOUNT_COUNT || !lpChar->Pattern || !lpChar->Pattern->TmParent ) return;
 	if ( !lpChar->MotionInfo || lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) return;
-
-	int n = MountRiding;
-	if ( !LoadMount( n ) ) { MountRiding = -1; return; }
+	if ( !LoadMount( n ) ) { if ( lpChar==lpCurPlayer ) MountRiding = -1; else lpChar->MountIdx = 0; return; }
 	MOUNT_INFO *mi = &MountList[n];
 	MOUNT_RES *r = &MountRes[n];
 
@@ -199,17 +209,20 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	rs = rs2; re = re2;
 
 	// animation time: one frame (160) per 1/70 s, like the characters' motions
+	// (per character: the mount and rider clocks live in smCHAR)
 	DWORD now = GetCurrentTime();
-	int step = MountLastTick ? (int)(now-MountLastTick)*160*70/1000 : 0;
+	int step = lpChar->MountLastTick ? (int)(now-lpChar->MountLastTick)*160*70/1000 : 0;
 	if ( step>160*10 ) step = 160*10;
-	MountLastTick = now;
-	if ( running!=MountRunning ) { MountRunning = running; MountFrame = ms; RiderFrame = rs; }
-	MountFrame += step;
-	RiderFrame += step;
+	lpChar->MountLastTick = now;
+	if ( running!=lpChar->MountRunning ) { lpChar->MountRunning = running; lpChar->MountFrame = ms; lpChar->RiderFrame = rs; }
+	int MountFrame = lpChar->MountFrame + step;
+	int RiderFrame = lpChar->RiderFrame + step;
 	if ( MountFrame<ms || MountFrame>=me ) MountFrame = ms + ( me>ms ? (MountFrame-ms)%(me-ms) : 0 );
 	if ( RiderFrame<rs || RiderFrame>=re ) RiderFrame = rs + ( re>rs ? (RiderFrame-rs)%(re-rs) : 0 );
 	if ( MountFrame<ms ) MountFrame = ms;
 	if ( RiderFrame<rs ) RiderFrame = rs;
+	lpChar->MountFrame = MountFrame;
+	lpChar->RiderFrame = RiderFrame;
 
 	// the mount, where the player stands, turned the same way
 	POINT3D CameraPosi, CameraAngle, Posi, Angle;
@@ -226,6 +239,7 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	Saved.Active = TRUE;
 	Saved.lpChar = lpChar;
 	Saved.Body = lpChar->Pattern->TmParent;
+	Saved.Rider = r->Rider;
 	Saved.PatFrame = lpChar->Pattern->Frame;
 	Saved.FrameInfo = lpChar->FrameInfo;
 	SwapSkeleton( Saved.Body, r->Rider );
@@ -243,7 +257,7 @@ void Mount_EndDraw( smCHAR *lpChar )
 {
 	if ( !Saved.Active || Saved.lpChar!=lpChar ) return;
 	Saved.Active = FALSE;
-	SwapSkeleton( Saved.Body, MountRes[MountRiding].Rider );
+	SwapSkeleton( Saved.Body, Saved.Rider );
 	lpChar->Pattern->Frame = Saved.PatFrame;
 	lpChar->FrameInfo = Saved.FrameInfo;
 }
@@ -268,8 +282,7 @@ static void Ride( int n )
 		return;
 	}
 	MountRiding = n;
-	MountLastTick = 0;
-	MountRunning = -1;
+	if ( lpCurPlayer ) { lpCurPlayer->MountLastTick = 0; lpCurPlayer->MountRunning = -1; }
 	char szBuff[128];
 	wsprintf( szBuff, "> Montaria: voc\xEA montou no %s. /desmontar para descer.", MountList[n].szName );
 	Say( szBuff );

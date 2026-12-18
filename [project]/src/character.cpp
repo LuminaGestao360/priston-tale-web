@@ -7402,6 +7402,7 @@ static int ToolPosAngle( int deg ) { return ( ( deg%360 + 360 )%360 * ANGLE_360/
 extern int PtChristmas;
 extern smPAT3D *smReadModel( char *file , char *szModelName );
 DWORD GetPlayTime_T();			// playsub.cpp
+#include "Wings.h"
 #define XMAS_HAT_FILE	"char\\monster\\Monskeleton\\SkeletonXMAS.smd"
 #define XMAS_HAT_NODE	"Cl_Costume_xmas01_Helmet_1"
 #define XMAS_HAT_PLAYER_SCALE	0.8f	// players' hats (the Santa Hat item) are this much of the fitted size
@@ -7976,6 +7977,9 @@ int smCHAR::Draw()
 		int bUser = smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER;
 		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas )
 			DrawXmasHat( AnimPattern, Pattern, bUser ? Pattern2 : 0, &Posi, &angle, &CameraPosi, &CameraAngle );
+		// wings from the costume slot (Wings.cpp)
+		if ( bUser && smCharInfo.dwCostumeWing )
+			Wings_Draw( this, AnimPattern, &Posi, &angle, &CameraPosi, &CameraAngle );
 	}
 
 	smRender.ObjectVertexScale = 0;

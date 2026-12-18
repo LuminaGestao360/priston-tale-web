@@ -762,7 +762,11 @@ struct smCHAR_INFO {
 	// others see it; 0 = none). Taken from dwTemp: 11 -> 10.
 	DWORD	dwXmasHat_T;
 
-	DWORD	dwTemp[10];			//예비 버퍼 // 장별 - 그라비티 스크롤(12->11)
+	// the wings worn (Wings.cpp: WING_*, 0 = none; set by the player's own client, so the others
+	// see them). Taken from dwTemp: 10 -> 9.
+	DWORD	dwCostumeWing;
+
+	DWORD	dwTemp[9];			//예비 버퍼 // 장별 - 그라비티 스크롤(12->11)
 
 	DWORD	dwLoginServerIP;		//로그인한 서버의 IP
 	DWORD	dwLoginServerSafeKey;	//로그인한 서버에서 보낸 보안키

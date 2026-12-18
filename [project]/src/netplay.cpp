@@ -23,6 +23,7 @@
 #include "skillsub.h"
 #include "AutoHunt.h"
 #include "Wardrobe.h"
+#include "Wings.h"
 
 #include "AreaServer.h"
 
@@ -4849,6 +4850,7 @@ int SendChatMessageToServer( char *szChatMessage )
 		{
 			if ( AutoHunt_ChatCommand( szMessage ) ) return TRUE;	// /auto: auto caca (AutoHunt.cpp)
 			if ( Wardrobe_ChatCommand( szMessage ) ) return TRUE;	// /visual: guarda-roupa (Wardrobe.cpp)
+			if ( Wings_ChatCommand( szMessage ) ) return TRUE;		// /asa: the wings' place (Wings.cpp)
 
 #ifndef _LANGUAGE_PHILIPIN
 			//네트웍 설정

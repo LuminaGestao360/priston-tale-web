@@ -1462,6 +1462,7 @@ int GetItemKindFromBliankColor( smCHARTOOL	*lpCharTool )
 extern DWORD sinWornArmorCode, sinWornCostumeCode;
 void sinRefreshBodyLook();
 #include "Wardrobe.h"
+#include "Wings.h"
 
 /////////////// 신바람 인벤토리 변경 호출 함수 ///////////////
 int sinSetCharItem(DWORD CODE , DWORD Posi , BOOL SetFlag )
@@ -1637,7 +1638,9 @@ int sinCostumeView = 0;			// 1: the costume page and look (when one is worn), 0:
 void sinRefreshBodyLook()
 {
 	extern int sinCostumeFits( DWORD dwCode , int JobCode );		// sinInvenTory.cpp: gender, armour or robe
-	DWORD dwShow = ( sinCostumeView && sinWornCostumeCode && sinCostumeFits( sinWornCostumeCode , lpCurPlayer->smCharInfo.JOB_CODE ) )
+	int wing = Wings_TypeOfCode( sinWornCostumeCode );		// wings (Wings.cpp): on the back, the body as it is
+	Wings_SetMine( wing );
+	DWORD dwShow = ( sinCostumeView && sinWornCostumeCode && !wing && sinCostumeFits( sinWornCostumeCode , lpCurPlayer->smCharInfo.JOB_CODE ) )
 		? sinWornCostumeCode : Wardrobe_Show( sinWornArmorCode );		// or the look the guarda-roupa picked
 	DWORD dwMotionCode = lpCurPlayer->MotionInfo->State;
 	int FrameCounter = lpCurPlayer->FrameCounter;

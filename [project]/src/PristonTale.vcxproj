@@ -117,6 +117,7 @@
   <ItemGroup>
     <ClCompile Include="AutoHunt.cpp" />
     <ClCompile Include="Wardrobe.cpp" />
+    <ClCompile Include="Wings.cpp" />
     <ClCompile Include="ActionGame.cpp" />
     <ClCompile Include="AreaServer.cpp" />
     <ClCompile Include="BellatraFontEffect.cpp" />
@@ -419,6 +420,7 @@
     <ClInclude Include="mini_dump.h" />
     <ClInclude Include="AutoHunt.h" />
     <ClInclude Include="Wardrobe.h" />
+    <ClInclude Include="Wings.h" />
     <ClInclude Include="netplay.h" />
     <ClInclude Include="nprotect\CSAuth.h" />
     <ClInclude Include="nprotect\NPGameLib.h" />

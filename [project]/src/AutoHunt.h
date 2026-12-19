@@ -1,7 +1,8 @@
 // AutoHunt.h - "auto caca" (auto up): the character hunts by itself.
 //
 // While it is on, each frame the character picks the nearest live monster within reach and
-// attacks it (with the right-button skill when one is set and the option is on), and drinks a
+// attacks it (a monster hitting us first; loot when life is fine; a target that never loses life,
+// or an item never picked up, is skipped for a while) (with the right-button skill when one is set and the option is on), and drinks a
 // life or mana potion from the belt (slots 1-3) when either falls below its threshold. It never
 // attacks in a town and turns itself off when the character dies.
 //
@@ -15,7 +16,12 @@ struct sAUTOHUNT {
 	int		LifePct;		// drink a life potion below this % of max life (0 = never)
 	int		ManaPct;		// drink a mana potion below this % of max mana (0 = never)
 	int		UseSkill;		// attack with the right-button skill when one is set
+	int		Loot;			// pick up from the ground: AH_LOOT_OFF / _GOLD / _ALL
 };
+
+#define AH_LOOT_OFF		0
+#define AH_LOOT_GOLD	1
+#define AH_LOOT_ALL		2
 
 extern sAUTOHUNT AutoHunt;
 

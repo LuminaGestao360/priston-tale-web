@@ -100,6 +100,7 @@ struct KS_OWNER { rsPLAYINFO *lpHead; DWORD dwHeadSerial; DWORD dwLastHit; };
 static std::map<DWORD,KS_OWNER> KsOwners;		// monster serial -> owner
 static std::map<DWORD,DWORD> KsWarned;			// player serial -> last "hunted by another" message
 static DWORD KsLastPurge = 0;
+int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );	// OnSever.cpp
 
 static rsPLAYINFO *KS_GroupHead( rsPLAYINFO *lpPlayInfo )
 {
@@ -135,7 +136,8 @@ int rsKS_CanHit( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 		DWORD &w = KsWarned[ lpPlayInfo->dwObjectSerial ];
 		if ( !w || (now-w)>3000 ) {
 			w = now;
-			SendQuickMessage2( lpPlayInfo , "> Monstro cacado por outro jogador." );
+			char szMsg[] = "> Monstro ca\xE7" "ado por outro jogador.";
+			SendQuickMessage2( lpPlayInfo , szMsg );
 		}
 		return FALSE;
 	}

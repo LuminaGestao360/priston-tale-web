@@ -344,6 +344,54 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntState()
 		AutoHunt.On ? 1 : 0, AutoHunt.Range, AutoHunt.LifePct, AutoHunt.ManaPct, AutoHunt.UseSkill ? 1 : 0, AutoHunt.Loot, lpCurPlayer && GameMode==2 ? 1 : 0 );
 }
 
+// The phone's attack buttons (site mobile.js): go for the nearest live monster within range as
+// if it had been clicked, with the normal attack (1) or the right-button skill (2), and keep at
+// it until it falls (as with Shift held). Returns 0 when nothing is in reach, 1 when a target
+// was picked, 2 when already fighting a live monster with that button (nothing changed, so the
+// page can call it again while the button is held). Works in town too; never on another player.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
+{
+	if ( !lpCurPlayer || GameMode!=2 ) return 0;
+	if ( lpCurPlayer->smCharInfo.Life[0]<=0 || lpCurPlayer->PlayStunCount ) return 0;
+	int sel = ( button==2 && sinSkill.pRightSkill ) ? 2 : 1;
+	if ( MsTraceMode && lpCharMsTrace && SelMouseButton==sel && IsTarget( lpCharMsTrace ) ) return 2;
+
+	int saved = AutoHunt.Range;
+	AutoHunt.Range = range<128 ? 128 : range>2048 ? 2048 : range;
+	smCHAR *lpTarget = NearestMonster( TRUE );
+	if ( !lpTarget ) lpTarget = NearestMonster( FALSE );
+	AutoHunt.Range = saved;
+	if ( !lpTarget ) return 0;
+
+	SelMouseButton = sel;
+	MsTraceMode = TRUE;
+	lpCharMsTrace = lpTarget;
+	lpMsTraceItem = 0;
+	AttFlag = TRUE;
+	AttAutoCont = TRUE;
+	AutoCameraFlag = FALSE;
+	return 1;
+}
+
+// What is in the belt's three potion slots, for the phone's potion buttons (site mobile.js):
+// Module.ptBelt = [kind, count] x3; kind 1 life, 2 mana, 3 stamina, 0 empty or not a potion.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Belt()
+{
+	int kind[3] = { 0, 0, 0 }, count[3] = { 0, 0, 0 };
+	if ( lpCurPlayer && GameMode==2 ) {
+		for ( int i=0; i<3; i++ ) {
+			int idx = sInven[i+10].ItemIndex;
+			if ( !idx ) continue;
+			sITEM *lpItem = &cInvenTory.InvenItem[idx-1];
+			if ( !lpItem->Flag ) continue;
+			DWORD code = lpItem->CODE & sinITEM_MASK2;
+			kind[i] = code==sinPL1 ? 1 : code==sinPM1 ? 2 : code==sinPS1 ? 3 : 0;
+			count[i] = kind[i] ? lpItem->sItemInfo.PotionCount : 0;
+		}
+	}
+	EM_ASM( { Module['ptBelt'] = [ $0, $1, $2, $3, $4, $5 ]; }, kind[0], count[0], kind[1], count[1], kind[2], count[2] );
+}
+
 // The missions window (site daily.js) asks the server for its data (Daily.cpp /diarias_dados).
 int SendChatMessageToServer( char *szChatMessage );		// netplay.cpp
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_DailyRequest()

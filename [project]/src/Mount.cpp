@@ -215,6 +215,9 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	if ( step>160*10 ) step = 160*10;
 	lpChar->MountLastTick = now;
 	if ( running!=lpChar->MountRunning ) { lpChar->MountRunning = running; lpChar->MountFrame = ms; lpChar->RiderFrame = rs; }
+	// standing still the mount and the rider hold one pose (no sliding legs, no riding sway);
+	// the clocks only run while the player walks or runs
+	if ( !running ) step = 0;
 	int MountFrame = lpChar->MountFrame + step;
 	int RiderFrame = lpChar->RiderFrame + step;
 	if ( MountFrame<ms || MountFrame>=me ) MountFrame = ms + ( me>ms ? (MountFrame-ms)%(me-ms) : 0 );
@@ -234,6 +237,10 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	r->Bone->TmLastFrame = -1;
 	r->Mesh->SetPosi( &Posi, &Angle );
 	r->Mesh->RenderD3D( &CameraPosi, &CameraAngle );
+
+	// attacking, casting, getting hit...: the body keeps its own motion (the rider pose would
+	// replace the arms and the weapon); the mount stays under it
+	if ( state!=CHRMOTION_STATE_STAND && !running ) return;
 
 	// the body plays the rider animation while it is drawn
 	Saved.Active = TRUE;

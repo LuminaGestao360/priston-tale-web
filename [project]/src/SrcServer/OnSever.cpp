@@ -1109,6 +1109,9 @@ int	rsSaveAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level
 int	rsRecordAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level );
 //관리자 인지 조사
 int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
+int FixedEvents_ExpPercent();		// FixedEvents.cpp
+int FixedEvents_DropPercent();
+void FixedEvents_Tick();
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
 // *GM_ACCOUNT: with at least one line, only those account IDs may become admin
@@ -9269,6 +9272,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		if ( lprsPlayInfo->Bl_RNo>0 )										//PC방인경우 추가 50%
 			FallRandom += 50;
 
+		FallRandom += FixedEvents_DropPercent();							// weekly fixed events
 		FallRandom += rsBeginnerBuff_DropUp( lprsPlayInfo );				// the helper NPCs' blessing
 
 		if ( FallRandom && (rand()%100)<FallRandom )
@@ -9373,6 +9377,15 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	}
 
 	int	ExpBack = 0;
+	int	FixedExpBack = 0;
+
+	{	// weekly fixed events (FixedEvents.cpp): extra EXP in percent
+		int evPct = FixedEvents_ExpPercent();
+		if ( evPct>0 ) {
+			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
+			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*evPct)/100;
+		}
+	}
 //해외
 
 	if ( rsServerConfig.Event_ExpUp ) {
@@ -9522,6 +9535,8 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 	if ( ExpBack )
 		lpChar->smMonsterInfo.GetExp = ExpBack;
+	if ( FixedExpBack )
+		lpChar->smMonsterInfo.GetExp = FixedExpBack;
 
 	lprsPlayInfo->MonsterKillCounter++;		//몬스터 죽인 갯수
 
@@ -27746,6 +27761,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			//플레이 메인 루프
 			dwOldTime = dwPlayServTime;
 			dwPlayServTime = GetCurrentTime();
+			FixedEvents_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료

@@ -2290,6 +2290,11 @@ int SetServerConfig( char *decode , char *lpPoint )
 		flag++;
 	}
 
+	if ( !flag && lstrcmpi( decode , "*FIXED_EVENTS" )==0 ) {
+		rsServerConfig.FixedEvents = TRUE;
+		flag++;
+	}
+
 	if ( !flag && lstrcmpi( decode , "*GM_ACCOUNT" )==0 ) {
 		pb=p;p=fileread_GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 		if ( strBuff[0] && rsServerConfig.GmAccountCount<8 ) {

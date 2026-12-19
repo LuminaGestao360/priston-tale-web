@@ -2207,6 +2207,15 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//NPC 캐릭터가 대화를 ...
 
 			lpTransChatMessage = (TRANS_CHATMESSAGE *)pData->Buff;
+#ifdef PT_WEB
+			// the missions window's data (Daily.cpp /diarias_dados): to the page, not the chat
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTDAILY|" , 9 ) ) {
+				extern void PtWeb_DailyToPage( const char *szData );		// AutoHunt.cpp
+				lpTransChatMessage->szMessage[255] = 0;
+				PtWeb_DailyToPage( lpTransChatMessage->szMessage );
+				break;
+			}
+#endif
 
 			lpChar = FindAutoPlayer( lpTransChatMessage->dwObjectSerial );
 			if ( lpChar && lpTransChatMessage->dwIP!=4 ) { //&& lpChar->smCharInfo.State!=smCHAR_STATE_USER ) {

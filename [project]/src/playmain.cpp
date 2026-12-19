@@ -265,6 +265,18 @@ void InitStageLoader()
 }
 
 //배경을 읽어 온다
+#ifdef PT_WEB
+#include <emscripten.h>
+// Browser: the map being loaded, to the page (Module.ptOnStage). The site's preload script then
+// downloads that map's monster and NPC models all at once, instead of one by one when each first
+// appears (each such first load paused the game while the file came in). On the page's thread
+// (szField is the field table's own name, so it outlives the async call).
+static void PtWeb_StageLoading( const char *szField )
+{
+	MAIN_THREAD_ASYNC_EM_ASM( { var f = Module['ptOnStage']; if ( f ) try { f( UTF8ToString( $0 ) ); } catch ( e ) {} }, szField );
+}
+#endif
+
 smSTAGE3D *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
 {
 	smSTAGE3D *lpstg;
@@ -277,6 +289,9 @@ smSTAGE3D *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
 
 	if ( lpField==StageField[0] ) return smGameStage[0];
 	if ( lpField==StageField[1] ) return smGameStage[1];
+#ifdef PT_WEB
+	PtWeb_StageLoading( lpField->szName );
+#endif
 
 	lpstg = new smSTAGE3D;
 
@@ -370,6 +385,9 @@ smSTAGE3D *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField )
 
 	if ( lpField==StageField[0] ) return smGameStage[0];
 	if ( lpField==StageField[1] ) return smGameStage[1];
+#ifdef PT_WEB
+	PtWeb_StageLoading( lpField->szName );
+#endif
 
 	lpstg = new smSTAGE3D;
 

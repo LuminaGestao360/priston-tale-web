@@ -1,0 +1,21 @@
+# GM por conta (`*GM_ACCOUNT`)
+
+Atrás do site, todo jogador chega ao server.exe como 127.0.0.1, então GM por IP não funciona.
+Com `*GM_ACCOUNT`, só o(s) ID(s) de conta listado(s) conseguem virar admin. Sem nenhuma linha, nada muda (comportamento antigo).
+
+## Como usar
+1. Compile o server.exe (passo a passo em `BUILDING.md`; resumo abaixo) e troque o da VPS/PC.
+2. No `server.ini`, acrescente (até 8 linhas):
+   ```
+   *GM_ACCOUNT lostangelgm
+   ```
+3. Reinicie o servidor. Só quem entra com o ID `lostangelgm` consegue usar comandos de GM.
+4. Só depois disso apague `*GM_CHEATS` e `*DISABLE_BLACKLIST` do server.ini e reinicie de novo.
+   (Com `*GM_CHEATS`, quem for GM vira nível 4 automaticamente; por isso a sua conta mantém os comandos.)
+5. Crie a conta entrando uma vez com `lostangelgm` e a sua senha (o servidor cria na primeira entrada).
+
+## Compilar no Windows (resumo)
+1. Instale o Visual Studio 2022 Community com "Desenvolvimento para desktop com C++".
+2. Abra `[project]\src\PristonTale.sln`, configuração **Release**, plataforma **Win32**, projeto do servidor, Build.
+   Ou use o msbuild do `BUILDING.md`.
+3. Saída: `[project]\src\bin\ReleaseGL\server.exe`. Pare o servidor (`server_stop.bat`), copie por cima, rode `server_start.bat`.

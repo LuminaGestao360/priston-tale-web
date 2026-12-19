@@ -326,4 +326,36 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHunt( int on )
 {
 	AutoHunt_Set( on<0 ? !AutoHunt.On : on );
 }
+
+// The page's auto hunt window (site autohunt.js): every option at once, without chat messages.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntConfig( int range, int lifePct, int manaPct, int useSkill, int loot )
+{
+	AutoHunt.Range = range<128 ? 128 : range>2048 ? 2048 : range;
+	AutoHunt.LifePct = lifePct<0 ? 0 : lifePct>95 ? 95 : lifePct;
+	AutoHunt.ManaPct = manaPct<0 ? 0 : manaPct>95 ? 95 : manaPct;
+	AutoHunt.UseSkill = useSkill ? TRUE : FALSE;
+	AutoHunt.Loot = loot==AH_LOOT_ALL ? AH_LOOT_ALL : loot==AH_LOOT_OFF ? AH_LOOT_OFF : AH_LOOT_GOLD;
+}
+
+// ...and what is set now (chat commands may have changed it too), to Module.ptAutoHuntInfo, at once.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntState()
+{
+	EM_ASM( { var o = {}; o.on = $0; o.range = $1; o.life = $2; o.mana = $3; o.skill = $4; o.loot = $5; o.inGame = $6; Module['ptAutoHuntInfo'] = o; },
+		AutoHunt.On ? 1 : 0, AutoHunt.Range, AutoHunt.LifePct, AutoHunt.ManaPct, AutoHunt.UseSkill ? 1 : 0, AutoHunt.Loot, lpCurPlayer && GameMode==2 ? 1 : 0 );
+}
+
+// The missions window (site daily.js) asks the server for its data (Daily.cpp /diarias_dados).
+int SendChatMessageToServer( char *szChatMessage );		// netplay.cpp
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_DailyRequest()
+{
+	char szBuff[32] = "/diarias_dados";
+	if ( !lpCurPlayer || GameMode!=2 ) return FALSE;
+	return SendChatMessageToServer( szBuff );
+}
+
+// Daily.cpp's #PTDAILY| line, from netplay.cpp, to the page (Module.ptDaily) instead of the chat
+void PtWeb_DailyToPage( const char *szData )
+{
+	MAIN_THREAD_EM_ASM( { var f = Module['ptDaily']; if ( f ) try { f( UTF8ToString( $0 ) ); } catch ( e ) {} }, szData );
+}
 #endif

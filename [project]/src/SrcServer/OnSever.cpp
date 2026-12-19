@@ -1405,7 +1405,7 @@ static void BootMem( const char *szStep )
 	GlobalMemoryStatus( &ms );
 	fp = fopen( "boot_mem.log" , "ab" );
 	if ( fp ) {
-		fprintf( fp , "%-24s free virtual %5u MB, free physical %5u MB\r\n" , szStep , (unsigned)(ms.dwAvailVirtual>>20) , (unsigned)(ms.dwAvailPhys>>20) );
+		fprintf( fp , "%-60s free virtual %5u MB, free physical %5u MB\r\n" , szStep , (unsigned)(ms.dwAvailVirtual>>20) , (unsigned)(ms.dwAvailPhys>>20) );
 		fclose( fp );
 	}
 #endif
@@ -8159,12 +8159,14 @@ int STG_AREA::LoadStage( char *szFile )
 	lpStage = new smSTAGE3D;
 	lpRes = smSTAGE3D_ReadASE( PtFieldStageFile( szFile ) , lpStage );		// Christmas map (field.cpp); NPC files keep the field's name
 	lpStage->Head = TRUE;
+	BootMem( lpRes ? "  geometry ok" : "  geometry missing" );
 
 
 	if ( lpRes ) {
 
 		SetFieldInfoPath( szStartPointFile , szFile , "spp" );
 		LoadStartPoint( szStartPointFile );
+		BootMem( "  spp ok" );
 
 		SetFieldInfoPath( szCharFixedFile , szFile , "spc" );
 		if ( LoadCharInfoFixed( szCharFixedFile ) ) {
@@ -8174,12 +8176,14 @@ int STG_AREA::LoadStage( char *szFile )
 			}
 			dwActiveMode |= 2;
 		}
+		BootMem( "  npc ok" );
 
 		SetFieldInfoPath( szCharMonsterFile , szFile , "spm" );
 
 		//몬스터 출현 정보 파일에서 해독하여 설정한다
 		DecodeOpenMonster( szCharMonsterFile , &rsMonsterList , chrMonsterList, chrMonsterCnt );
 		if ( !rsMonsterList.LimitMax ) rsMonsterList.LimitMax = 10;
+		BootMem( "  spm ok" );
 
 		return TRUE;
 	}
@@ -8573,13 +8577,13 @@ int srReadStage()
 		// it loads all ~94 maps. StageSkip.txt lists maps to leave out (one text per line, matched anywhere in
 		// the map path, e.g. "old\\" or "LL\\"); a skipped map behaves like a map whose file is missing.
 		if ( !StageSkipped( sField[cnt].szName ) ) {
+			{ char sz[200]; sprintf( sz , "map %d %s" , cnt , PtFieldStageFile( sField[cnt].szName ) ); BootMem( sz ); }
 			StageArea[cnt].LoadStage(  sField[cnt].szName );
 		}
 		else {
 			skipCnt++;
 		}
 		StageArea[cnt].lpField = &sField[cnt];
-		if ( (cnt%10)==9 ) { char sz[48]; sprintf( sz , "after %d maps" , cnt+1 ); BootMem( sz ); }
 		cnt++;
 	}
 //	StageArea[0].AddStartPoint( -10006 , -10283 , TRUE );

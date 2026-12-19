@@ -23,15 +23,15 @@ jobs:
       - name: Link sem colchetes (o build nao gosta de [project])
         shell: cmd
         run: mklink /J C:\PristonBuild "%GITHUB_WORKSPACE%\[project]"
-      - name: Compilar o servidor (Release, Win32, GL)
+      - name: Compilar o servidor (Release, Win32, DX6)
         shell: cmd
         run: |
           cd /d C:\PristonBuild\src
-          msbuild PristonServer.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:PtGfx=GL /p:SolutionDir=C:\PristonBuild\src\
+          msbuild PristonServer.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:PtGfx=DX6 /p:SolutionDir=C:\PristonBuild\src\
       - uses: actions/upload-artifact@v4
         with:
           name: server-exe
-          path: C:\PristonBuild\src\bin\ReleaseGL\server.exe
+          path: C:\PristonBuild\src\bin\ReleaseDX6\server.exe
           if-no-files-found: error
       - name: Publicar o server.exe numa Release fixa (link de download publico)
         if: github.ref == 'refs/heads/main'
@@ -39,6 +39,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp "C:/PristonBuild/src/bin/ReleaseGL/server.exe" server.exe
+          cp "C:/PristonBuild/src/bin/ReleaseDX6/server.exe" server.exe
           gh release delete server-latest --yes --cleanup-tag || true
           gh release create server-latest server.exe --title "server.exe mais recente" --notes "Compilado automaticamente do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"

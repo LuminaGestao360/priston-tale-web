@@ -228,6 +228,7 @@
     <ClCompile Include="SrcServer\Svr_Damge.cpp" />
     <ClCompile Include="SrcServer\Daily.cpp" />
     <ClCompile Include="SrcServer\FixedEvents.cpp" />
+    <ClCompile Include="SrcServer\MapDrops.cpp" />
     <ClCompile Include="SrcServer\gameSQL.cpp" />
     <ClCompile Include="SrcServer\openlive.cpp" />
     <ClCompile Include="SrcServer\svrEventSpawn.cpp" />

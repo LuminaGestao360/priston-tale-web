@@ -1114,6 +1114,8 @@ int FixedEvents_DropPercent();
 void FixedEvents_Tick();
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
+DWORD MapDrops_Roll( smCHAR *lpChar );							// MapDrops.cpp
+int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode );
 // *GM_ACCOUNT: with at least one line, only those account IDs may become admin
 static int rsGmAccountAllowed( rsPLAYINFO *lpPlayInfo )
 {
@@ -9679,6 +9681,7 @@ int srAutoCharMain( smCHAR *lpChar )
 
 					//몬스터 사냥정보 보관
 					Daily_OnKill( lprsPlayInfo , lpChar );		// daily missions (Daily.cpp)
+					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
 					if ( rsPushKillMonster( lpChar , lprsPlayInfo , ((STG_AREA *)lpChar->lpExt1) )==FALSE ) {
 						rsOpen_MonsterItemExp( lpChar , lprsPlayInfo  );		//아이템 경험치 획득
@@ -19299,6 +19302,24 @@ int rsXmasHat_Drop( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 				((STG_AREA *)lpChar->lpExt1)->SendStgItem( lpPlayInfo , lpStgItem );
 				lpStgItem->dwCreateTime += 5000;		// the others see it 5 seconds later
 			}
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+// Map specialty (MapDrops.cpp): the extra item, on the ground at the monster, like the Santa Hat
+int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode )
+{
+	if ( !dwCode || !lpChar->lpExt1 ) return FALSE;
+	for ( int cnt=0; cnt<DefaultItemCount; cnt++ ) {
+		if ( DefaultItems[cnt].Item.CODE==dwCode && !DefaultItems[cnt].Item.UniqueItem ) {
+			psITEM psItem;
+			ZeroMemory( &psItem , sizeof(psItem) );
+			CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] );
+			psItem.state = TRUE;
+			STG_ITEMS *lpStgItem = ((STG_AREA *)lpChar->lpExt1)->AddItem( &psItem , lpChar->pX>>FLOATNS, lpChar->pY>>FLOATNS, lpChar->pZ>>FLOATNS , TRUE );
+			if ( lpStgItem ) ((STG_AREA *)lpChar->lpExt1)->SendStgItem( lpPlayInfo , lpStgItem );
 			return TRUE;
 		}
 	}

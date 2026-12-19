@@ -1,0 +1,38 @@
+// Especialidade dos mapas (ver mapdrops.md). Linha: PARTE-DO-NOME-DO-MAPA  ITEM  CHANCE(de 10000 por monstro)
+// 300 = 3%. O jogo le este arquivo de novo a cada 5 minutos. Linhas com // sao ignoradas.
+// Florestas: pocoes pequenas
+fore-1 PL101 500
+fore-2 PL101 500
+fore-3 PL102 400
+forever-fall PL101 500
+// Ruinas: Sheltom de entrada
+ruin- OS101 300
+// Desertos e masmorras: Sheltoms que sobem com o nivel do mapa
+de- OS103 250
+dun-1 OS103 250
+dun-2 OS104 250
+dun-3 OS105 250
+dun-4 OS106 250
+dun-5 OS107 250
+dun-6a OS107 250
+dun-7 OS108 250
+dun-8 OS108 250
+dun-9 OS109 250
+// Minas e ferro: minerio
+mine-1 BI111 500
+iron- BI111 400
+// Gelo, ilhas e templos: pocoes de vida e mana maiores
+ice1 PL103 300
+ice_2 PM103 300
+lostisland PL103 300
+lost_temple PM103 300
+seaa PL104 250
+stemple PM104 250
+// Terras dos chefes: Forces
+boss FO110 200
+slab FO111 200
+ancientw FO111 200
+heartoffire FO112 150
+crystalnest FO112 150
+landofnurwn FO113 150
+oblivion FO113 200

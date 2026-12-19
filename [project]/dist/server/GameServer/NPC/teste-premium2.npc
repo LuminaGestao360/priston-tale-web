@@ -1,0 +1,13 @@
+*속성		NPC
+*모양파일	"Char\Npc\Hunter\hunter.ini"
+*레벨		100
+
+*이름		"[TESTE] Pets e Status"
+*Name		"[TESTE] Pets e Status"
+
+*대화		"Loja de TESTE: itens para testar. Some antes da abertura."
+
+// Loja de teste (tools/npc-teste). Ate 30 itens por aba.
+*무기판매	BI152 BI153 BI154 BI155 BI165 BI166 BI167 BI168 BI169 BI170 BI171 BI172 BI145 BI146 BI147 BI148 BI149 BI101 BI102 BI103
+
+*방어구판매	BC101 BC102 BC103 BC104 BC105 BC106 BC107 BC108 BC109 BC110 BC111 BC112 BC113 BC114 BC115 BC116 BC124 BC127

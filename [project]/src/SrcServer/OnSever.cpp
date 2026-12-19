@@ -723,7 +723,7 @@ smSTAGE3D	*lpsmStage[STAGE_MAX];
 DWORD		dwPlayServTime = 0;
 DWORD		dwOffsetTime = 0;
 
-#define	CHR_MONSTER_MAX		1024		// was 400: GameServer\Monster has 646 *.inf - monsters past the limit were never loaded
+#define	CHR_MONSTER_MAX		1024		// array size. How many are really loaded: MonsterLimit.txt (default 400, see InitMonster). Was 400: GameServer\Monster has 646 *.inf - monsters past the limit were never loaded
 #define	DEF_ITEM_MAX		2048 // was 1000: GameServer\OpenItem has 1459 files, and the ones past 1000
 								 // in name order (most weapons from WS on) were never loaded
 
@@ -1619,6 +1619,25 @@ int rsLogOut( rsPLAYINFO *lpPlayInfo )
 }
 
 
+// Loads one monster *.inf into the next free slot (chrMonsterCnt)
+static void LoadOneMonster( char *szFilePath )
+{
+	if ( chrMonsterCnt>=CHR_MONSTER_MAX ) return;
+
+	smCharDecode( szFilePath , &chrMonsterList[chrMonsterCnt] , &chrMonInfoList[chrMonsterCnt] , 0 );
+
+	chrMonInfoList[chrMonsterCnt].dwAutoCharCode = GetSpeedSum( chrMonsterList[chrMonsterCnt].szName );
+
+	if ( rsServerConfig.TestSeverMode ) {
+		chrMonsterList[chrMonsterCnt].Exp *= 4;
+		chrMonInfoList[chrMonsterCnt].GetExp *= 4;
+	}
+
+	ReformCharForm( &chrMonsterList[chrMonsterCnt] );
+
+	chrMonsterCnt++;
+}
+
 //몬스터 그룹 초기화
 int InitMonster()
 {
@@ -1636,32 +1655,52 @@ int InitMonster()
 	lstrcpy( szFindPath , MonsterPath );
 	lstrcat( szFindPath , "*.inf" );
 
-	hFindHandle = FindFirstFile( szFindPath , &fd );
-	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
-		while(1) {
-			lstrcpy( szFilePath , MonsterPath );
-			lstrcat( szFilePath, fd.cFileName );
+	// Each loaded monster also loads its mesh (LoadOftenMeshPattern, below), and the 32-bit server.exe has
+	// ~4 GB of address space: loading all 683 *.inf runs out of it ~20 s after start and the ports never open.
+	// So: first the monsters listed in MonsterLoad.txt (the ones the map spawn files use), then the rest in
+	// file order, up to MonsterLimit.txt (default 400).
+	{
+		int monLimit = 400, nameCnt = 0, v = 0;
+		static char nameList[CHR_MONSTER_MAX][48];
+		char line[128], szPath2[160];
+		FILE *fl = fopen( "MonsterLimit.txt" , "r" );
+		if ( fl ) { if ( fscanf( fl , "%d" , &v )==1 && v>=50 && v<=CHR_MONSTER_MAX ) monLimit = v; fclose( fl ); }
 
-			smCharDecode( szFilePath , &chrMonsterList[chrMonsterCnt] , &chrMonInfoList[chrMonsterCnt] , 0 );
-
-			//고속 비교용 코드 구함
-			chrMonInfoList[chrMonsterCnt].dwAutoCharCode = GetSpeedSum( chrMonsterList[chrMonsterCnt].szName );
-
-			//테스트 서버 경험치 4배
-			if ( rsServerConfig.TestSeverMode ) {
-				chrMonsterList[chrMonsterCnt].Exp *= 4;
-				chrMonInfoList[chrMonsterCnt].GetExp *= 4;
+		fl = fopen( "MonsterLoad.txt" , "r" );
+		if ( fl ) {
+			while ( fgets( line , sizeof(line) , fl ) && nameCnt<CHR_MONSTER_MAX && chrMonsterCnt<monLimit ) {
+				int n = lstrlen( line );
+				while ( n>0 && ( line[n-1]=='\r' || line[n-1]=='\n' || line[n-1]==' ' ) ) line[--n] = 0;
+				if ( n<5 || n>=48 || line[0]=='/' ) continue;
+				lstrcpy( szPath2 , MonsterPath );
+				lstrcat( szPath2 , line );
+				if ( GetFileAttributes( szPath2 )==0xFFFFFFFF ) continue;
+				LoadOneMonster( szPath2 );
+				lstrcpy( nameList[nameCnt++] , line );
 			}
-
-			ReformCharForm( &chrMonsterList[chrMonsterCnt] );			//캐릭터 정보 인증 받기
-
-			chrMonsterCnt++;
-			//다음 파일 찾음
-			if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
-			if ( chrMonsterCnt>=CHR_MONSTER_MAX ) break;
+			fclose( fl );
 		}
+		int priorityCnt = chrMonsterCnt;
+
+		hFindHandle = FindFirstFile( szFindPath , &fd );
+		if ( hFindHandle!=INVALID_HANDLE_VALUE && chrMonsterCnt<monLimit ) {
+			while(1) {
+				int skip = 0;
+				for ( int k=0; k<nameCnt; k++ ) if ( lstrcmpi( nameList[k] , fd.cFileName )==0 ) { skip = 1; break; }
+				if ( !skip && lstrlen( fd.cFileName )<48 ) {
+					lstrcpy( szFilePath , MonsterPath );
+					lstrcat( szFilePath, fd.cFileName );
+					LoadOneMonster( szFilePath );
+				}
+				if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
+				if ( chrMonsterCnt>=monLimit ) break;
+			}
+		}
+		FindClose( hFindHandle );
+
+		fl = fopen( "monster_load.log" , "a" );
+		if ( fl ) { fprintf( fl , "monsters loaded %d (priority list %d, limit %d)\r\n" , chrMonsterCnt , priorityCnt , monLimit ); fclose( fl ); }
 	}
-	FindClose( hFindHandle );
 
 	//smCharDecode( "char\\monster\\나쁜꼬마.inf" , &chrMonsterList[0] , 0 );
 

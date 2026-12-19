@@ -5,6 +5,7 @@
 #include "playmain.h"
 #include "netplay.h"
 #include "Mount.h"
+#include "sinbaram\\sinLinkHeader.h"
 
 #ifdef PT_WEB
 #include <emscripten.h>
@@ -25,23 +26,26 @@ struct MOUNT_INFO {
 	int			RiderIdleStart, RiderIdleEnd;
 	int			RiderRunStart, RiderRunEnd;
 	int			Height;			// the rider's seat over the ground (model units)
+	int			Yaw, Pitch, Roll;	// the mount turned against the rider (4096 = a full turn)
+	int			Speed;			// bonus walking speed while riding (MoveSpeed 250..330 is normal)
+	DWORD		ItemCode;		// the item in the inventory that gives the mount (0: none needed)
 };
 
 static MOUNT_INFO MountList[] = {
-	{ "cavalo",	"char\\mount\\horse\\horse",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "galinha",	"char\\mount\\chicken\\chicken",	"char\\mount\\rider\\chicken-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "festival",	"char\\mount\\festivalmonster\\festivalmonster",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "hopy",	"char\\mount\\hopy\\hopy",	"char\\mount\\rider\\hopy-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "gelo",	"char\\mount\\icemonster\\icemonster",	"char\\mount\\rider\\icemonster-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "tigre",	"char\\mount\\icetiger\\icetiger",	"char\\mount\\rider\\tiger-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "dragao",	"char\\mount\\lanlong\\lanlong",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "mtt",	"char\\mount\\mtt\\mtt",	"char\\mount\\rider\\mtt-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "porco",	"char\\mount\\piggy\\piggy",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "coelho",	"char\\mount\\rabbie\\rabbie",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "rena",	"char\\mount\\snowdeer\\snowdeer",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "moto",	"char\\mount\\steam\\motobike",	"char\\mount\\rider\\motobike-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "tartaruga",	"char\\mount\\turtle\\turtle",	"char\\mount\\rider\\turtle-rider",	0,0, 0,0, 0,0, 0,0, 0 },
-	{ "lobo",	"char\\mount\\wolf\\ll_blackwolf",	"char\\mount\\rider\\wolf-rider",	0,0, 0,0, 0,0, 0,0, 0 },
+	{ "cavalo",	"char\\mount\\horse\\horse",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin80 },
+	{ "galinha",	"char\\mount\\chicken\\chicken",	"char\\mount\\rider\\chicken-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin87 },
+	{ "festival",	"char\\mount\\festivalmonster\\festivalmonster",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin88 },
+	{ "hopy",	"char\\mount\\hopy\\hopy",	"char\\mount\\rider\\hopy-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin89 },
+	{ "gelo",	"char\\mount\\icemonster\\icemonster",	"char\\mount\\rider\\icemonster-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 50, sinSP1|sin90 },
+	{ "tigre",	"char\\mount\\icetiger\\icetiger",	"char\\mount\\rider\\tiger-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin91 },
+	{ "dragao",	"char\\mount\\lanlong\\lanlong",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 60, 0,0,0, 60, sinSP1|sin92 },
+	{ "mtt",	"char\\mount\\mtt\\mtt",	"char\\mount\\rider\\mtt-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin93 },
+	{ "porco",	"char\\mount\\piggy\\piggy",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin94 },
+	{ "coelho",	"char\\mount\\rabbie\\rabbie",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin95 },
+	{ "rena",	"char\\mount\\snowdeer\\snowdeer",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin96 },
+	{ "moto",	"char\\mount\\steam\\motobike",	"char\\mount\\rider\\motobike-rider",	0,0, 0,0, 0,0, 0,0, 0, 2048,0,0, 50, sinSP1|sin97 },
+	{ "tartaruga",	"char\\mount\\turtle\\turtle",	"char\\mount\\rider\\turtle-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 20, sinSP1|sin98 },
+	{ "lobo",	"char\\mount\\wolf\\ll_blackwolf",	"char\\mount\\rider\\wolf-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin84 },
 };
 #define MOUNT_COUNT		( (int)(sizeof(MountList)/sizeof(MountList[0])) )
 
@@ -58,6 +62,35 @@ static int	MountRiding = -1;		// MountList index, -1 none
 static int	MountRequest = -2;		// from the page: ride this one on the next frame (-1 get off, -2 none)
 
 static void Ride( int n );
+
+// The mount comes with its item: the player rides only the mounts whose item is in the inventory.
+static int MountOwned( int n )
+{
+	if ( n<0 || n>=MOUNT_COUNT || !MountList[n].ItemCode ) return FALSE;
+#ifdef PT_MOUNT_NOITEM
+	return TRUE;		// test build only
+#endif
+	for ( int i=0; i<INVENTORY_MAXITEM; i++ )
+		if ( cInvenTory.InvenItem[i].Flag && cInvenTory.InvenItem[i].sItemInfo.CODE==MountList[n].ItemCode ) return TRUE;
+	return FALSE;
+}
+
+// Right-click on a mount item in the inventory (sinInvenTory.cpp): ride it, or get off if it is the one ridden.
+int Mount_ItemUse( DWORD dwCode )
+{
+	for ( int i=0; i<MOUNT_COUNT; i++ ) {
+		if ( MountList[i].ItemCode!=dwCode ) continue;
+		MountRequest = ( MountRiding==i ) ? -1 : i;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+int Mount_IsItem( DWORD dwCode )
+{
+	for ( int i=0; i<MOUNT_COUNT; i++ ) if ( MountList[i].ItemCode==dwCode ) return TRUE;
+	return FALSE;
+}
 
 static void Say( const char *szMsg )
 {
@@ -117,6 +150,11 @@ static int LoadMount( int n )
 int Mount_Riding()
 {
 	return MountRiding;
+}
+
+int Mount_SpeedBonus()
+{
+	return ( MountRiding>=0 && MountRiding<MOUNT_COUNT ) ? MountList[MountRiding].Speed : 0;
 }
 
 static void Clip( smPAT3D *pat, int s, int e, int *ps, int *pe )
@@ -188,6 +226,7 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	// the page's request, done here in the game loop: loading a file may wait for its download,
 	// which the game can only do inside its own loop, not inside a call from the page
 	if ( lpChar==lpCurPlayer && MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; Ride( n ); }
+	if ( lpChar==lpCurPlayer && MountRiding>=0 && !MountOwned( MountRiding ) ) Ride( -1 );	// the item left the inventory
 	// mine: from /montar. Other players: the index that came with their movement packets
 	int n = ( lpChar==lpCurPlayer ) ? MountRiding : lpChar->MountIdx-1;
 	if ( n<0 || n>=MOUNT_COUNT || !lpChar->Pattern || !lpChar->Pattern->TmParent ) return;
@@ -235,7 +274,11 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	Angle = lpChar->Pattern->Angle;
 	r->Mesh->Frame = MountFrame;
 	r->Bone->TmLastFrame = -1;
-	r->Mesh->SetPosi( &Posi, &Angle );
+	POINT3D MountAngle = Angle;
+	MountAngle.x = ( MountAngle.x + mi->Pitch ) & ANGCLIP;
+	MountAngle.y = ( MountAngle.y + mi->Yaw ) & ANGCLIP;
+	MountAngle.z = ( MountAngle.z + mi->Roll ) & ANGCLIP;
+	r->Mesh->SetPosi( &Posi, &MountAngle );
 	r->Mesh->RenderD3D( &CameraPosi, &CameraAngle );
 
 	// attacking, casting, getting hit...: the body keeps its own motion (the rider pose would
@@ -283,6 +326,10 @@ static void Ride( int n )
 		Say( "> Montaria: voc\xEA desmontou." );
 		return;
 	}
+	if ( !MountOwned( n ) ) {
+		Say( "> Montaria: voc\xEA precisa ter o item desta montaria no invent\xE1rio." );
+		return;
+	}
 	if ( MountRes[n].Loaded<0 ) MountRes[n].Loaded = 0;	// try again (a download may have failed)
 	if ( !LoadMount( n ) ) {
 		Say( "> Montaria: os arquivos desta montaria n\xE3o foram encontrados." );
@@ -306,6 +353,15 @@ int Mount_ChatCommand( char *szMessage )
 	while ( *p==' ' ) p++;
 
 	if ( lstrcmpi( szCmd, "desmontar" )==0 ) { Ride( -1 ); return TRUE; }
+	if ( lstrcmpi( szCmd, "montajuste" )==0 ) {		// tuning: /montajuste yaw pitch roll altura (4096 = a full turn)
+		int a=0, b=0, c=0, d=0;
+		if ( MountRiding>=0 && sscanf( p, "%d %d %d %d", &a, &b, &c, &d )==4 ) {
+			MountList[MountRiding].Yaw = a; MountList[MountRiding].Pitch = b;
+			MountList[MountRiding].Roll = c; MountList[MountRiding].Height = d;
+			printf( "[mount] adjust %s: yaw %d pitch %d roll %d height %d\n", MountList[MountRiding].szName, a, b, c, d );
+		}
+		return TRUE;
+	}
 	if ( lstrcmpi( szCmd, "montar" )!=0 ) return FALSE;
 
 	if ( !*p ) {

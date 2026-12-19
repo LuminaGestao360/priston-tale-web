@@ -4363,6 +4363,7 @@ int smCHAR::Main()
 						cnt = smCharInfo.Move_Speed;
 				}
 				MoveSpeed = 250+10*cnt;
+				if ( this==lpCurPlayer ) MoveSpeed += Mount_SpeedBonus();	// montaria (Mount.cpp)
 
 				if ( PlaySlowCount )		//느려지는 모드
 					MoveSpeed=(MoveSpeed*UserSlowSpeed)>>8;			//70%로 느리게

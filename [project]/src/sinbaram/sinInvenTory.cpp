@@ -7,6 +7,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "..\\Mount.h"
 
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
@@ -1553,6 +1554,13 @@ void cINVENTORY::RButtonDown(int x , int y)
 
 			else if( InvenItem[ SelectInvenItemIndex - 1 ].CODE == (sinSP1|sin39) ) // 장별 - 카라의 눈물
 			{
+				return;
+			}
+
+			// the mounts (Mount.cpp): the item stays, the right-click rides it or gets off
+			else if( Mount_IsItem( InvenItem[ SelectInvenItemIndex - 1 ].CODE ) )
+			{
+				Mount_ItemUse( InvenItem[ SelectInvenItemIndex - 1 ].CODE );
 				return;
 			}
 

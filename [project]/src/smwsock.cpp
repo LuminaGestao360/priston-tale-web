@@ -2420,6 +2420,27 @@ SOCKET BindSock;
 
 u_short BindPort = 23;            /* Which tcp port are we going to use?   */
 
+// Start-up errors of the game port: the server runs on a hidden display (Wine + Xvfb on the VPS), where
+// a MessageBox waits forever for an OK nobody can press, so the port never opens. Windows builds write
+// the error (with the free memory) to boot_mem.log instead, the same file as the start-up memory log.
+static void BindSockError( HWND hWnd , const char *szText , const char *szTitle )
+{
+#if !defined(__EMSCRIPTEN__)
+	int err = WSAGetLastError();
+	MEMORYSTATUS ms;
+	FILE *fp;
+	ms.dwLength = sizeof(ms);
+	GlobalMemoryStatus( &ms );
+	fp = fopen( "boot_mem.log" , "ab" );
+	if ( fp ) {
+		fprintf( fp , "ERROR %s: %s (WSAGetLastError %d) free virtual %u MB\r\n" , szTitle , szText , err , (unsigned)(ms.dwAvailVirtual>>20) );
+		fclose( fp );
+	}
+#else
+	MessageBox( hWnd , szText , szTitle , MB_OK );
+#endif
+}
+
 BOOL FillAddr( HWND hWnd, PSOCKADDR_IN psin, BOOL bClient );
 
 
@@ -2432,7 +2453,7 @@ void InitBindSock( int port )
 
 	sock = socket( AF_INET, SOCK_STREAM, 0);
     if (sock == INVALID_SOCKET) {
-        MessageBox(hWnd, "socket() failed", "Error", MB_OK);
+        BindSockError(hWnd, "socket() failed", "Error");
         return;
     }
 
@@ -2445,7 +2466,7 @@ void InitBindSock( int port )
          if (bind( sock, (struct sockaddr FAR *) &local_sin, sizeof(local_sin)) == SOCKET_ERROR) {
             sprintf(szBuff, "%d is the error", WSAGetLastError());
 
-            MessageBox(hWnd, szBuff, "bind(sock) failed", MB_OK);
+            BindSockError(hWnd, szBuff, "bind(sock) failed");
             closesocket( sock );
             return;
          }
@@ -2453,7 +2474,7 @@ void InitBindSock( int port )
          if (listen( sock, MAX_PENDING_CONNECTS ) < 0) {
             sprintf(szBuff, "%d is the error", WSAGetLastError());
 
-            MessageBox(hWnd, szBuff, "listen(sock) failed", MB_OK);
+            BindSockError(hWnd, szBuff, "listen(sock) failed");
             return;
          }
 
@@ -2462,7 +2483,7 @@ void InitBindSock( int port )
          */
          if ((status = WSAAsyncSelect( sock, hWnd, WSA_ACCEPT, FD_ACCEPT)) > 0) {
             wsprintf( szBuff, "%d (0x%x)");
-            MessageBox( hWnd, "Error on WSAAsyncSelect()", szBuff, MB_OK);
+            BindSockError( hWnd, "Error on WSAAsyncSelect()", szBuff );
             SetWindowText( hWnd, "Async listen cancelled");
             closesocket( sock );
          }

@@ -1,5 +1,5 @@
 # Loja (Loja.cpp, loja.md): uma linha por item  aba|CODIGO|preco em gemas|nome
-# O nome pode ficar vazio: a janela mostra o nome do proprio jogo.
+# Nome: o que aparece na janela (pode ter acento). Sem | e sem ; no nome.
 # A ordem das linhas e a ordem na janela. Mudou aqui? Vale na hora, sem reiniciar o servidor.
 # So itens de visual e conforto: nada que aumente dano ou defesa.
 
@@ -18,18 +18,15 @@ Montarias|SP190|4000|Monstro de Gelo
 Montarias|SP197|5000|Moto a vapor
 Montarias|SP192|6000|Dragão
 
-Trajes|DA131|1200|
-Trajes|DA132|1200|
-Trajes|DA133|1200|
-Trajes|DA134|1200|
-Trajes|DA135|1200|
-Trajes|DA136|1200|
-Trajes|DA231|1200|
-Trajes|DA232|1200|
-Trajes|DA233|1200|
-Trajes|DA234|1200|
-Trajes|DA235|1200|
-Trajes|DA236|1200|
+# Trajes: so os de festa (defesa 30, so visual). Os outros trajes do jogo tem defesa de armadura.
+Trajes|DA132|1200|Traje de Festa (30 dias) modelo 1
+Trajes|DA134|1200|Traje de Festa (30 dias) modelo 2
+Trajes|DA140|1500|Traje de Festa Prata (30 dias) modelo 1
+Trajes|DA142|1500|Traje de Festa Prata (30 dias) modelo 2
+Trajes|DA232|1200|Robe de Festa (30 dias) modelo 1
+Trajes|DA234|1200|Robe de Festa (30 dias) modelo 2
+Trajes|DA240|1500|Robe de Festa Prata (30 dias) modelo 1
+Trajes|DA242|1500|Robe de Festa Prata (30 dias) modelo 2
 Trajes|BI116|300|Tinta de cabelo A
 Trajes|BI117|300|Tinta de cabelo B
 Trajes|BI118|300|Tinta de cabelo C

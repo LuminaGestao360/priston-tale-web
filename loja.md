@@ -12,13 +12,13 @@ Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pi
 
 ```
 Montarias|SP180|1500|Cavalo
-Trajes|DA131|1200|
+Trajes|DA132|1200|Traje de Festa (30 dias) modelo 1
 Conforto|BI113|400|Poção EXP +30% (1 dia)
 ```
 
-`aba|CÓDIGO|preço em gemas|nome`. CÓDIGO = item de `GameServer\OpenItem`. Nome vazio = a janela usa o nome do próprio jogo. A ordem das linhas é a da janela. Na compra o servidor confere o número e o código do item; se o arquivo mudou com a janela aberta, ele recusa e pede para abrir a Loja de novo. Mudanças valem na hora, sem reiniciar. Codificação UTF-8. Não use `|` nem `;` no nome.
+`aba|CÓDIGO|preço em gemas|nome`. CÓDIGO = item de `GameServer\OpenItem`. O nome é o que a janela mostra. A ordem das linhas é a da janela. Na compra o servidor confere o número e o código do item; se o arquivo mudou com a janela aberta, ele recusa e pede para abrir a Loja de novo. Mudanças valem na hora, sem reiniciar. Codificação UTF-8. Não use `|` nem `;` no nome.
 
-Regra do dono: só visual e conforto (nada que aumente dano ou defesa). Montaria só pela Loja, nunca prêmio grátis.
+Regra do dono: só visual e conforto (nada que aumente dano ou defesa). Por isso os trajes são só os de festa (defesa 30); os outros trajes do jogo têm defesa de armadura. Montaria só pela Loja, nunca prêmio grátis.
 
 ## Onde fica salvo
 

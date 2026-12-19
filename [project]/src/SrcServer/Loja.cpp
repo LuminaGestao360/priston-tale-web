@@ -9,7 +9,7 @@
 // #PTDAILY|L| - the web client hands every #PTDAILY| line to the page instead of the chat
 // (netplay.cpp), so the game program does not change:
 //   #PTDAILY|L|S|gems|count                         balance, then count item lines
-//   #PTDAILY|L|I|id;tab;price;code;itemCode;name    one catalogue item (name may be empty)
+//   #PTDAILY|L|I|id;tab;price;code;itemCode;name    one catalogue item
 //   #PTDAILY|L|OK|id|gems                           a purchase went through
 //   #PTDAILY|L|ERR|reason                           it did not (reason: plain text)
 // Every line has fewer than 8 '|' fields, so the missions window (daily.js) ignores them.
@@ -109,7 +109,7 @@ static DWORD LojaItemCode( const char *szCode )
 }
 
 // Loja.txt: one item per line "tab|CODE|price|name" (name may be empty: the page then shows the
-// game's own name). Lines starting with # or / are notes. An item's id is its place in the file
+// code). Lines starting with # or / are notes. An item's id is its place in the file
 // (1, 2, ...), counting only valid lines. Codes that the game does not know are skipped.
 static int LojaLoad( sLOJA_ITEM *list )
 {

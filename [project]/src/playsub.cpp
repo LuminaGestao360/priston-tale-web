@@ -621,7 +621,24 @@ int LoadOftenNpc()
 	}
 	FindClose( hFindHandle );
 */
-	LoadFolder_Ini( "Char\\Npc" , "*.inx" , "ini" , TRUE );
+	// Preloading every model in Char\\Npc (215, ~750 MB) pushed the 32-bit server past its 4 GB
+	// address space. NpcLoad.txt lists only the models the maps' NPCs use (GameServer\\NPC *.npc and
+	// Field *.spc); without the file the old full preload is kept.
+	{
+		FILE *fl = fopen( "NpcLoad.txt" , "r" );
+		if ( fl ) {
+			char line[160];
+			while ( fgets( line , sizeof(line) , fl ) ) {
+				int n = lstrlen( line );
+				while ( n>0 && ( line[n-1]=='\r' || line[n-1]=='\n' || line[n-1]==' ' ) ) line[--n] = 0;
+				if ( n<5 || line[0]=='/' ) continue;
+				LoadOftenMeshPattern( line );
+			}
+			fclose( fl );
+		}
+		else
+			LoadFolder_Ini( "Char\\Npc" , "*.inx" , "ini" , TRUE );
+	}
 
 #else
 

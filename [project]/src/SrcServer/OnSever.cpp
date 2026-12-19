@@ -21214,6 +21214,45 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		return TRUE;
 	}
 
+	// GM: /MaxMe [aging] - skills and stats as high as the game's own checks allow, in one
+	// go: level 200 as /MakeMeLevel does; the client then marks the level quests that give
+	// stat and skill points as done, takes the fifth rank, raises every skill as far as the
+	// skill points reach, sends /DeckMeOut! and spends every stat point (sinGM_MaxMe,
+	// sinInterFace.cpp; sinGM_TesterSpendStats, sinSubMain.cpp).
+	len = rsCompString( "/MaxMe" , szChatCommand );
+	if ( len && lpPlayInfo->AdminMode && ( DebugServerMode || rsServerConfig.TestSeverMode || rsServerConfig.GmCheats || lpPlayInfo->AdminMode>=4 ) )
+	{
+		int aging;								// /MaxMe [aging]: the gear's aging, 0-25
+		lpBuff = szChatCommand + len;
+		lpBuff = rsGetWord( szCmdBuff , lpBuff );
+		aging = szCmdBuff[0] ? atoi(szCmdBuff) : 25;
+		if ( aging<0 ) aging = 0;
+		if ( aging>25 ) aging = 25;		// sinTrade.h MAX_AGING
+
+		cnt = CHAR_LEVEL_MAX;
+		lpPlayInfo->spExp_Start = GetNextExp( cnt-1 );
+		SetExp64( &lpPlayInfo->smCharInfo , lpPlayInfo->spExp_Start );
+		lpPlayInfo->smCharInfo.Level = cnt;
+
+		smTransCommand.size = sizeof( smTRANS_COMMAND );
+		smTransCommand.code = smTRANSCODE_GM_SETLEVEL;
+		smTransCommand.WParam = cnt;
+		smTransCommand.LParam = 2;			// then the quests' points, rank, every skill as high as it goes, gear and stats
+		smTransCommand.SParam = aging;		// for the client's /DeckMeOut!
+		smTransCommand.EParam = 0;
+		lpPlayInfo->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
+
+		wsprintf( TransChatMessage.szMessage , "> MaxMe: level %d, then the fifth rank, every skill as high as it goes, gear +%d and every stat point." , cnt , aging );
+		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
+		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
+		TransChatMessage.dwIP = 0;
+		TransChatMessage.dwObjectSerial = 0;
+		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
+
+		rsRecordAdminCommand( lpPlayInfo , szChatCommand , 1 );
+		return TRUE;
+	}
+
 	// GM: /DeckMeOut! [aging] - the best gear for the player's level and class (GmDeckOut)
 	len = rsCompString( "/DeckMeOut!" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode && ( DebugServerMode || rsServerConfig.TestSeverMode || rsServerConfig.GmCheats || lpPlayInfo->AdminMode>=4 ) )

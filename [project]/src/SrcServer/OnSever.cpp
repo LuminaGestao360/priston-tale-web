@@ -1394,6 +1394,23 @@ int rsXTrap_Login( rsPLAYINFO *lpPlayInfo );
 
 extern int	Server_LimitVersion;				//서버 입장 제한 버전
 
+// Boot memory log: how much of the 4 GB address space is still free after each start-up step.
+// Written (and flushed) line by line to boot_mem.log, so it survives an out-of-memory stop.
+static void BootMem( const char *szStep )
+{
+#ifndef __EMSCRIPTEN__
+	MEMORYSTATUS ms;
+	FILE *fp;
+	ms.dwLength = sizeof(ms);
+	GlobalMemoryStatus( &ms );
+	fp = fopen( "boot_mem.log" , "ab" );
+	if ( fp ) {
+		fprintf( fp , "%-24s free virtual %5u MB, free physical %5u MB\r\n" , szStep , (unsigned)(ms.dwAvailVirtual>>20) , (unsigned)(ms.dwAvailPhys>>20) );
+		fclose( fp );
+	}
+#endif
+}
+
 //서버관련 메모리 확보
 int Server_AllocMemory()
 {
@@ -11504,8 +11521,10 @@ int InitAll()
 	rsNoticeMessage.Counter = 0;
 	rsNoticeMessage.szMessage[0] = 0;
 
+	BootMem( "start" );
 	//서버관련 메모리 확보
 	Server_AllocMemory();
+	BootMem( "after AllocMemory" );
 
 
 //	ZeroMemory( AreaPlayUserInfo , sizeof( rsPLAYINFO *) * AREA_MAX * AREA_USERMAX );
@@ -11534,17 +11553,22 @@ int InitAll()
 	//서버 재설정
 	//rsRefreshConfig();
 
+	BootMem( "before InitMaterial" );
 	//메트리얼 초기화
 	InitMaterial();
+	BootMem( "after InitMaterial" );
 
 	//캐릭터 초기화
 	srInitChar();
 	//몬스터 그룹 초기화
 	InitMonster();
+	BootMem( "after InitMonster" );
 	//아이템 초기화
 	InitItems();
+	BootMem( "after InitItems" );
 	//NPC 미리 로딩
 	LoadOftenNpc();
+	BootMem( "after LoadOftenNpc" );
 
 	//크랙 찾기 초기화
 	InitCrackFinding();
@@ -11554,12 +11578,15 @@ int InitAll()
 	Stage_StepHeight = fONE*20;
 
 	StageArea = new STG_AREA[STAGE_AREA_MAX];
+	BootMem( "before srReadStage" );
 	srReadStage();
+	BootMem( "after srReadStage" );
 
 	//국가별 몬스터 이름 확인 변환
 	ConvertMonsterNames();
 
 
+	BootMem( "init done" );
 	//캐릭터 NPC/MONSTER 가 존재하면 메인서버로 동작 
 	//( 그렇지 않을경우 캐릭터 동작 전송 보조 서버로 동작 )
 	AutoPlayServer = rsServerConfig.AutoPlayer;

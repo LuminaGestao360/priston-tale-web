@@ -51,6 +51,73 @@ static void Ignore( void *lpObj, DWORD dwSerial, DWORD dwMs )
 	AhIgnore[best].dwUntil = dwPlayTime + dwMs;
 }
 
+// Drops: the server puts a dead monster's items on the ground only when its death animation
+// has run (about two seconds after the kill), so the hunt remembers where its monsters died,
+// waits there a moment for the drop, and picks up items near those spots even past the range.
+#define AH_KILL_MAX		8
+#define AH_DROP_WAIT	2500		// ms to wait at a kill for its drop
+#define AH_KILL_KEEP	30000		// ms an item near a kill spot is still worth going back for
+#define AH_KILL_NEAR	128			// how near a kill spot an item counts as its drop
+struct sAH_KILL { int x, z; DWORD dwWaitUntil; DWORD dwUntil; };
+static sAH_KILL AhKill[AH_KILL_MAX];
+static smCHAR *lpAhFight = 0;		// the monster the hunt is fighting, to see it die
+static DWORD dwAhFightSerial = 0;
+static int AhFightX = 0, AhFightZ = 0;
+
+static void AddKill( int x, int z )
+{
+	int best = 0;
+	for ( int i=0; i<AH_KILL_MAX; i++ ) {
+		if ( AhKill[i].dwUntil<=dwPlayTime ) { best = i; break; }
+		if ( AhKill[i].dwUntil<AhKill[best].dwUntil ) best = i;
+	}
+	AhKill[best].x = x;
+	AhKill[best].z = z;
+	AhKill[best].dwWaitUntil = dwPlayTime + AH_DROP_WAIT;
+	AhKill[best].dwUntil = dwPlayTime + AH_KILL_KEEP;
+}
+
+// The kill spot an item lies on (its drop), or -1.
+static int KillSpotOf( int x, int z )
+{
+	for ( int i=0; i<AH_KILL_MAX; i++ ) {
+		if ( AhKill[i].dwUntil<=dwPlayTime ) continue;
+		int dx = x-AhKill[i].x, dz = z-AhKill[i].z;
+		if ( dx*dx+dz*dz <= AH_KILL_NEAR*AH_KILL_NEAR ) return i;
+	}
+	return -1;
+}
+
+static int WaitingForDrop()
+{
+	for ( int i=0; i<AH_KILL_MAX; i++ )
+		if ( AhKill[i].dwWaitUntil>dwPlayTime ) return TRUE;
+	return FALSE;
+}
+
+// Each frame: note where the monster being fought is, and when it dies, its spot.
+static void WatchFight()
+{
+	smCHAR *lpChar = ( MsTraceMode && lpCharMsTrace ) ? lpCharMsTrace : 0;
+	if ( lpAhFight && ( lpChar!=lpAhFight || lpAhFight->dwObjectSerial!=dwAhFightSerial ||
+		 lpAhFight->smCharInfo.Life[0]<=0 ) ) {
+		int dead = !lpAhFight->Flag || lpAhFight->dwObjectSerial!=dwAhFightSerial ||
+			lpAhFight->smCharInfo.Life[0]<=0 ||
+			( lpAhFight->MotionInfo && lpAhFight->MotionInfo->State==CHRMOTION_STATE_DEAD );
+		if ( dead ) {
+			AddKill( AhFightX, AhFightZ );
+			if ( !MsTraceMode ) lpCurPlayer->MoveFlag = FALSE;	// stand there, not walk on toward the mouse
+		}
+		lpAhFight = 0;
+	}
+	if ( lpChar && lpChar->smCharInfo.State==smCHAR_STATE_ENEMY && lpChar->smCharInfo.Life[0]>0 ) {
+		lpAhFight = lpChar;
+		dwAhFightSerial = lpChar->dwObjectSerial;
+		AhFightX = lpChar->pX>>FLOATNS;
+		AhFightZ = lpChar->pZ>>FLOATNS;
+	}
+}
+
 // Called while the hunt is going for lpObj: TRUE when it has been stuck on it too long.
 static int Stuck( void *lpObj, DWORD dwSerial, int life, DWORD dwMaxMs )
 {
@@ -91,6 +158,8 @@ void AutoHunt_Set( int on )
 	on = on ? TRUE : FALSE;
 	if ( on==AutoHunt.On ) return;
 	AutoHunt.On = on;
+	lpAhFight = 0;
+	memset( AhKill, 0, sizeof(AhKill) );
 	if ( !on && lpCharMsTrace ) {
 		AttAutoCont = FALSE;
 		CancelAttack();
@@ -141,13 +210,15 @@ static int IsHittingMe( smCHAR *lpChar )
 	return st==CHRMOTION_STATE_ATTACK || st==CHRMOTION_STATE_SKILL;
 }
 
-// The nearest item worth picking up (gold, or anything with AH_LOOT_ALL), within reach.
+// The nearest item worth picking up (gold, or anything with AH_LOOT_ALL): within reach, or the
+// drop of one of the hunt's kills (up to twice the reach). Its kill stops waiting for a drop.
 static scITEM *NearestLoot()
 {
 	if ( AutoHunt.Loot==AH_LOOT_OFF ) return 0;
 	scITEM *lpBest = 0;
 	int bestDist = 0;
 	int range = AutoHunt.Range;
+	int farReach = range*2>2048 ? 2048 : range*2;
 	for ( int cnt=0; cnt<DISP_ITEM_MAX; cnt++ ) {
 		scITEM *lpItem = &scItems[cnt];
 		if ( !lpItem->Flag || !lpItem->ItemCode ) continue;
@@ -155,9 +226,12 @@ static scITEM *NearestLoot()
 		if ( IsIgnored( lpItem, (DWORD)lpItem->ItemCode ) ) continue;
 		int dx = ( lpItem->pX - lpCurPlayer->pX )>>FLOATNS;
 		int dz = ( lpItem->pZ - lpCurPlayer->pZ )>>FLOATNS;
-		if ( abs(dx)>range || abs(dz)>range ) continue;
+		if ( abs(dx)>farReach || abs(dz)>farReach ) continue;
 		int dist = dx*dx + dz*dz;
-		if ( dist>range*range ) continue;
+		if ( dist>farReach*farReach ) continue;
+		int spot = KillSpotOf( lpItem->pX>>FLOATNS, lpItem->pZ>>FLOATNS );
+		if ( spot>=0 ) AhKill[spot].dwWaitUntil = 0;			// its drop has come
+		else if ( dist>range*range ) continue;
 		if ( !lpBest || dist<bestDist ) {
 			lpBest = lpItem;
 			bestDist = dist;
@@ -201,6 +275,8 @@ void AutoHunt_Frame()
 		SayState();
 		return;
 	}
+
+	WatchFight();
 
 	// potions first: a life potion when low, then mana
 	if ( dwNextPotionTime<dwPlayTime && state!=CHRMOTION_STATE_EAT ) {
@@ -249,6 +325,8 @@ void AutoHunt_Frame()
 			AutoCameraFlag = FALSE;
 			return;
 		}
+		// a monster just died: stay a moment for its drop before going for the next one
+		if ( AutoHunt.Loot!=AH_LOOT_OFF && WaitingForDrop() ) return;
 		lpTarget = NearestMonster( FALSE );
 	}
 	if ( !lpTarget ) return;

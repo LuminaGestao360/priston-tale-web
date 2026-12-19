@@ -330,23 +330,99 @@ done:
 	return 0;
 }
 
+// Threads are made at start-up, before the maps load (PtWsBridge_Prepare). Under Wine on the VPS the
+// 32-bit server cannot create threads any more once all maps are loaded ("CreateThread failed" with
+// 1.6 GB still free), so the accept thread and a pool of client workers are made while there is room.
+#define WSB_POOL		256			// web players served at once by the pool (more fall back to CreateThread)
+#define WSB_QUEUE		512
+
+static HANDLE s_hListenReady;		// set once the listening socket exists
+static SOCKET s_Listen = INVALID_SOCKET;
+static HANDLE s_hQueueSem;			// one count per queued client socket
+static CRITICAL_SECTION s_QueueLock;
+static SOCKET s_Queue[WSB_QUEUE];
+static int s_QueueHead, s_QueueLen;
+static volatile LONG s_IdleWorkers;
+static BOOL s_Prepared;
+
+static DWORD WINAPI WorkerThread( LPVOID param )
+{
+	for ( ;; ) {
+		WaitForSingleObject( s_hQueueSem, INFINITE );
+		SOCKET c = INVALID_SOCKET;
+		EnterCriticalSection( &s_QueueLock );
+		if ( s_QueueLen > 0 ) {
+			c = s_Queue[s_QueueHead];
+			s_QueueHead = ( s_QueueHead + 1 ) % WSB_QUEUE;
+			s_QueueLen--;
+		}
+		LeaveCriticalSection( &s_QueueLock );
+		if ( c == INVALID_SOCKET ) continue;
+		InterlockedDecrement( &s_IdleWorkers );
+		ClientThread( (LPVOID)(UINT_PTR)c );
+		InterlockedIncrement( &s_IdleWorkers );
+	}
+	return 0;
+}
+
+static BOOL QueueClient( SOCKET c )
+{
+	BOOL ok = FALSE;
+	EnterCriticalSection( &s_QueueLock );
+	if ( s_QueueLen < WSB_QUEUE ) {
+		s_Queue[( s_QueueHead + s_QueueLen ) % WSB_QUEUE] = c;
+		s_QueueLen++;
+		ok = TRUE;
+	}
+	LeaveCriticalSection( &s_QueueLock );
+	if ( ok ) ReleaseSemaphore( s_hQueueSem, 1, NULL );
+	return ok;
+}
+
 static DWORD WINAPI AcceptThread( LPVOID param )
 {
-	SOCKET ls = (SOCKET)(UINT_PTR)param;
+	WaitForSingleObject( s_hListenReady, INFINITE );
+	SOCKET ls = s_Listen;
 	for ( ;; ) {
 		SOCKET c = accept( ls, NULL, NULL );
 		if ( c == INVALID_SOCKET ) { Sleep( 100 ); continue; }
+		if ( s_IdleWorkers > s_QueueLen && QueueClient( c ) ) continue;
 		HANDLE h = CreateThread( NULL, 128 * 1024, ClientThread, (LPVOID)(UINT_PTR)c, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL );
-		if ( h ) CloseHandle( h );
-		else closesocket( c );
+		if ( h ) { CloseHandle( h ); continue; }
+		if ( QueueClient( c ) ) continue;		// every worker busy: wait for one
+		WsbLog( "no thread for a web player (pool of %d full)", WSB_POOL );
+		closesocket( c );
 	}
 	return 0;
+}
+
+// Call once at start-up, before the big loads: makes the accept thread and the worker pool.
+void PtWsBridge_Prepare()
+{
+	if ( s_Prepared ) return;
+	s_Prepared = TRUE;
+	InitializeCriticalSection( &s_QueueLock );
+	s_hListenReady = CreateEvent( NULL, TRUE, FALSE, NULL );
+	s_hQueueSem = CreateSemaphore( NULL, 0, WSB_QUEUE, NULL );
+	HANDLE h = CreateThread( NULL, 128 * 1024, AcceptThread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL );
+	if ( !h ) { WsbLog( "CreateThread failed (accept thread at start-up)" ); s_Prepared = FALSE; return; }
+	CloseHandle( h );
+	int n;
+	for ( n = 0; n < WSB_POOL; n++ ) {
+		h = CreateThread( NULL, 128 * 1024, WorkerThread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL );
+		if ( !h ) break;
+		CloseHandle( h );
+		InterlockedIncrement( &s_IdleWorkers );
+	}
+	WsbLog( "start-up: accept thread + %d web player threads ready", n );
 }
 
 // Starts the listener on 127.0.0.1:(gamePort + 10). Call once, after the game port listens.
 void PtWsBridge_Start( int gamePort )
 {
 	if ( s_WsPort ) return;
+	PtWsBridge_Prepare();		// no-op when start-up already did it
+	if ( !s_Prepared ) return;
 	WSADATA wd;
 	WSAStartup( MAKEWORD( 2, 2 ), &wd );
 	s_GamePort = gamePort;
@@ -366,9 +442,8 @@ void PtWsBridge_Start( int gamePort )
 		closesocket( ls );
 		return;
 	}
-	HANDLE h = CreateThread( NULL, 0, AcceptThread, (LPVOID)(UINT_PTR)ls, 0, NULL );
-	if ( !h ) { WsbLog( "CreateThread failed" ); closesocket( ls ); return; }
-	CloseHandle( h );
+	s_Listen = ls;
+	SetEvent( s_hListenReady );
 	s_WsPort = wsPort;
 	WsbLog( "WebSocket listener on 127.0.0.1:%d -> game port %d", wsPort, gamePort );
 }

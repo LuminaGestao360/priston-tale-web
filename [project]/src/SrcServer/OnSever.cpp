@@ -638,6 +638,11 @@ SetWindowText( hwnd , "Hotuk GameServer [ PT_THAILAND ]" );
 	//게임 소켓 초기화
 	InitGameSocket(TRUE);
 
+#if defined(_WIN32) && !defined(__EMSCRIPTEN__)
+	// web player threads are made now, while there is room: under Wine they cannot be made after the maps load
+	{ extern void PtWsBridge_Prepare(); PtWsBridge_Prepare(); }
+#endif
+
 	InitAll();
 
 	BootMem( "before InitBindSock (open game port)" );

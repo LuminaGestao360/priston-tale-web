@@ -467,7 +467,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Belt()
 			count[i] = kind[i] ? lpItem->sItemInfo.PotionCount : 0;
 		}
 	}
-	EM_ASM( { Module['ptBelt'] = [ $0, $1, $2, $3, $4, $5 ]; }, kind[0], count[0], kind[1], count[1], kind[2], count[2] );
+	EM_ASM( { Module['ptBelt'] = Array( $0, $1, $2, $3, $4, $5 ); }, kind[0], count[0], kind[1], count[1], kind[2], count[2] );
 }
 
 // The missions window (site daily.js) asks the server for its data (Daily.cpp /diarias_dados).

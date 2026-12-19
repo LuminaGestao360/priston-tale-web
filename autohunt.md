@@ -42,3 +42,14 @@ fica ignorado por 60 s.
 - `Module._PtWeb_AutoHunt(n)`: 1 liga, 0 desliga, -1 alterna (para botões da página).
 - `Module.ptAutoHunt` diz se está ligada, e `Module.ptAutoHuntChanged(on)`, se a página
   definir essa função, é chamada a cada mudança.
+
+## Botões do celular (site `mobile.js`)
+
+- `Module._PtWeb_Attack(botao, raio)`: vai no monstro vivo mais perto dentro do raio, como se o
+  jogador tivesse clicado nele, com o ataque normal (1) ou a skill do botão direito (2), e
+  continua até ele cair. Devolve 0 (nada perto), 1 (alvo escolhido) ou 2 (já está lutando com
+  esse botão: nada muda, então a página pode chamar de novo enquanto o botão está apertado).
+  Usa a mesma escolha de alvo da auto caça (primeiro quem está batendo no personagem), sem
+  ligar a auto caça e sem mensagens no chat.
+- `Module._PtWeb_Belt()`: escreve em `Module.ptBelt` o que há nos 3 espaços de poção do cinto,
+  `[tipo, quantidade] x3` (tipo 1 vida, 2 mana, 3 estamina, 0 vazio), para os botões de poção.

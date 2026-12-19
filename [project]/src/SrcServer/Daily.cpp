@@ -39,6 +39,7 @@ struct sDAILY {
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+void Jornada_SendData( rsPLAYINFO *lpPlayInfo );		// Jornada.cpp
 
 static int DailyToday( int *week, int *month )
 {
@@ -170,6 +171,7 @@ static int Daily_DataCommand( rsPLAYINFO *lpPlayInfo )
 		if ( lstrlen( msg )+lstrlen( part )<240 ) lstrcat( msg , part );
 	}
 	SendQuickMessage2( lpPlayInfo , msg );
+	Jornada_SendData( lpPlayInfo );		// the Jornada window rides on the same request (Jornada.cpp)
 	return TRUE;
 }
 

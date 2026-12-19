@@ -1,0 +1,236 @@
+// Loja.cpp - the item shop ("Loja") paid with gems. See loja.md.
+// Server side only. Each account has a gem balance in a small text file; the catalogue is
+// Loja.txt beside server.exe (editable without recompiling); a purchase puts the item in the
+// account's in-game mailbox (the Item Distributor, rsAddPostBoxItem in record.cpp), then takes
+// the gems. A GM gives gems with /dargemas (no real money in this version).
+//
+// The game page's shop window (site loja.js) gets its data with the missions request
+// (/diarias_dados, sent by the page through Module._PtWeb_DailyRequest), as lines that start with
+// #PTDAILY|L| - the web client hands every #PTDAILY| line to the page instead of the chat
+// (netplay.cpp), so the game program does not change:
+//   #PTDAILY|L|S|gems|count                         balance, then count item lines
+//   #PTDAILY|L|I|id;tab;price;code;itemCode;name    one catalogue item (name may be empty)
+//   #PTDAILY|L|OK|id|gems                           a purchase went through
+//   #PTDAILY|L|ERR|reason                           it did not (reason: plain text)
+// Every line has fewer than 8 '|' fields, so the missions window (daily.js) ignores them.
+// The page buys by typing "/loja_comprar <id> <code>" into the game's chat box (the code guards
+// against Loja.txt having changed since the window got it).
+#include <windows.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include "..\\smwsock.h"
+#include "..\\smlib3d\\smd3d.h"
+#include "..\\character.h"
+#include "..\\fileread.h"
+#include "..\\playmain.h"
+#include "..\\field.h"
+#include "..\\sinbaram\\sinlinkheader.h"
+#include "..\\record.h"
+#include "onserver.h"
+
+#define LOJA_MAX_ITEMS		80
+#define LOJA_MAX_GEMS		10000000		// a typo in /dargemas must not create a fortune
+
+struct sLOJA_ITEM {
+	char	szTab[24];
+	char	szCode[16];
+	int		Price;
+	DWORD	dwCode;
+	char	szName[48];
+};
+
+extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+extern rsPLAYINFO *FindUserFromID( char *szID );
+int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+
+// An account ID as a file name: letters, digits, '_' and '-' only (a GM types it).
+static int LojaSafeID( const char *szID )
+{
+	if ( !szID || !szID[0] || lstrlen( szID )>31 ) return FALSE;
+	for ( const char *p=szID; *p; p++ ) {
+		char c = *p;
+		if ( !( (c>='a'&&c<='z') || (c>='A'&&c<='Z') || (c>='0'&&c<='9') || c=='_' || c=='-' ) ) return FALSE;
+	}
+	return TRUE;
+}
+
+static void LojaFile( const char *szID , char *szFile )
+{
+	unsigned h = 0; const char *p;
+	for ( p=szID; *p; p++ ) h = h*31 + (unsigned char)tolower(*p);
+	CreateDirectory( "DataServer\\Loja" , NULL );
+	wsprintf( szFile , "DataServer\\Loja\\%02d" , h%100 );
+	CreateDirectory( szFile , NULL );
+	wsprintf( szFile , "DataServer\\Loja\\%02d\\%s.txt" , h%100 , szID );
+}
+
+static int LojaGetGems( const char *szID )
+{
+	char szFile[128]; FILE *fp; int gems = 0;
+	if ( !LojaSafeID( szID ) ) return 0;
+	LojaFile( szID , szFile );
+	fp = fopen( szFile , "r" );
+	if ( fp ) { if ( fscanf( fp , "%d" , &gems )!=1 ) gems = 0; fclose( fp ); }
+	return gems<0 ? 0 : gems;
+}
+
+static int LojaSetGems( const char *szID , int gems )
+{
+	char szFile[128]; FILE *fp;
+	if ( !LojaSafeID( szID ) ) return FALSE;
+	if ( gems<0 ) gems = 0;
+	if ( gems>LOJA_MAX_GEMS ) gems = LOJA_MAX_GEMS;
+	LojaFile( szID , szFile );
+	fp = fopen( szFile , "w" );
+	if ( !fp ) return FALSE;
+	fprintf( fp , "%d\n" , gems );
+	fclose( fp );
+	return TRUE;
+}
+
+// Every purchase and every GM change, one line each: DataServer\Loja\registro.txt
+static void LojaLog( const char *szWhat )
+{
+	SYSTEMTIME st; FILE *fp;
+	CreateDirectory( "DataServer\\Loja" , NULL );
+	fp = fopen( "DataServer\\Loja\\registro.txt" , "a" );
+	if ( !fp ) return;
+	GetLocalTime( &st );
+	fprintf( fp , "%04d-%02d-%02d %02d:%02d:%02d %s\n" , st.wYear , st.wMonth , st.wDay , st.wHour , st.wMinute , st.wSecond , szWhat );
+	fclose( fp );
+}
+
+static DWORD LojaItemCode( const char *szCode )
+{
+	for ( int cnt=0; cnt<MAX_ITEM; cnt++ )
+		if ( lstrcmpi( sItem[cnt].LastCategory , szCode )==0 ) return sItem[cnt].CODE;
+	return 0;
+}
+
+// Loja.txt: one item per line "tab|CODE|price|name" (name may be empty: the page then shows the
+// game's own name). Lines starting with # or / are notes. An item's id is its place in the file
+// (1, 2, ...), counting only valid lines. Codes that the game does not know are skipped.
+static int LojaLoad( sLOJA_ITEM *list )
+{
+	FILE *fp = fopen( "Loja.txt" , "r" );
+	char line[256]; int n = 0;
+	if ( !fp ) return 0;
+	while ( n<LOJA_MAX_ITEMS && fgets( line , sizeof(line) , fp ) ) {
+		char *f[4] = { 0 }; int k = 0; char *p = line;
+		if ( line[0]=='#' || line[0]=='/' ) continue;
+		for ( char *q=line; *q; q++ ) if ( *q=='\r' || *q=='\n' ) *q = 0;
+		f[k++] = p;
+		while ( *p && k<4 ) { if ( *p=='|' ) { *p = 0; f[k++] = p+1; } p++; }
+		if ( k<3 ) continue;
+		sLOJA_ITEM *it = &list[n];
+		ZeroMemory( it , sizeof(*it) );
+		lstrcpyn( it->szTab , f[0] , sizeof(it->szTab) );
+		lstrcpyn( it->szCode , f[1] , sizeof(it->szCode) );
+		it->Price = atoi( f[2] );
+		if ( k>3 ) lstrcpyn( it->szName , f[3] , sizeof(it->szName) );
+		it->dwCode = LojaItemCode( it->szCode );
+		if ( !it->szTab[0] || it->Price<=0 || !it->dwCode ) continue;
+		n++;
+	}
+	fclose( fp );
+	return n;
+}
+
+static void LojaSendData( rsPLAYINFO *lpPlayInfo )
+{
+	static sLOJA_ITEM list[LOJA_MAX_ITEMS];
+	char msg[256];
+	int n = LojaLoad( list );
+	wsprintf( msg , "#PTDAILY|L|S|%d|%d" , LojaGetGems( lpPlayInfo->szID ) , n );
+	SendQuickMessage2( lpPlayInfo , msg );
+	for ( int i=0; i<n; i++ ) {
+		wsprintf( msg , "#PTDAILY|L|I|%d;%s;%d;%s;%u;%s" , i+1 , list[i].szTab , list[i].Price , list[i].szCode , (unsigned)list[i].dwCode , list[i].szName );
+		SendQuickMessage2( lpPlayInfo , msg );
+	}
+}
+
+static void LojaError( rsPLAYINFO *lpPlayInfo , const char *szReason )
+{
+	char msg[200];
+	wsprintf( msg , "#PTDAILY|L|ERR|%s" , szReason );
+	SendQuickMessage2( lpPlayInfo , msg );
+	wsprintf( msg , "> Loja: %s" , szReason );
+	SendQuickMessage2( lpPlayInfo , msg );
+}
+
+static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode )
+{
+	static sLOJA_ITEM list[LOJA_MAX_ITEMS];
+	char msg[256], doc[128];
+	int n = LojaLoad( list );
+	if ( id<1 || id>n ) { LojaError( lpPlayInfo , "item nao encontrado. Abra a Loja de novo." ); return; }
+	sLOJA_ITEM *it = &list[id-1];
+	if ( szCode[0] && lstrcmpi( szCode , it->szCode )!=0 ) { LojaError( lpPlayInfo , "a Loja mudou. Abra a Loja de novo." ); return; }
+	int gems = LojaGetGems( lpPlayInfo->szID );
+	if ( gems<it->Price ) { LojaError( lpPlayInfo , "gemas insuficientes." ); return; }
+	// the item first: if the mailbox is full the gems stay where they are
+	wsprintf( doc , "Compra na Loja (%s)" , it->szCode );		// plain letters: the game's font shows no UTF-8
+	if ( !rsAddPostBoxItem( lpPlayInfo , it->szCode , doc ) ) {
+		LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." );
+		return;
+	}
+	gems -= it->Price;
+	LojaSetGems( lpPlayInfo->szID , gems );
+	wsprintf( msg , "COMPRA conta=%s personagem=%s item=%s preco=%d saldo=%d" , lpPlayInfo->szID , lpPlayInfo->smCharInfo.szName , it->szCode , it->Price , gems );
+	LojaLog( msg );
+	wsprintf( msg , "#PTDAILY|L|OK|%d|%d" , id , gems );
+	SendQuickMessage2( lpPlayInfo , msg );
+	SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! Retire o item no Distribuidor de Itens da cidade." );
+}
+
+// /dargemas <conta> <quantidade> (GM): adds gems (a negative number takes them away). The account
+// may be offline. Every change goes to the log.
+static void LojaGive( rsPLAYINFO *lpPlayInfo , char *szArgs )
+{
+	char szID[64] = { 0 }, msg[256]; int amount = 0;
+	if ( sscanf( szArgs , "%63s %d" , szID , &amount )!=2 || !amount || !LojaSafeID( szID ) ) {
+		SendQuickMessage2( lpPlayInfo , "> Uso: /dargemas <conta> <quantidade>  (negativo tira)" );
+		return;
+	}
+	int before = LojaGetGems( szID );
+	int after = before + amount;
+	if ( after<0 ) after = 0;
+	if ( after>LOJA_MAX_GEMS ) after = LOJA_MAX_GEMS;
+	if ( !LojaSetGems( szID , after ) ) { SendQuickMessage2( lpPlayInfo , "> Loja: nao consegui gravar o saldo." ); return; }
+	wsprintf( msg , "GM gm=%s conta=%s mudou=%d antes=%d depois=%d" , lpPlayInfo->szID , szID , amount , before , after );
+	LojaLog( msg );
+	wsprintf( msg , "> Loja: conta %s agora tem %d gemas (antes %d)." , szID , after , before );
+	SendQuickMessage2( lpPlayInfo , msg );
+	rsPLAYINFO *lpTarget = FindUserFromID( szID );
+	if ( lpTarget && lpTarget!=lpPlayInfo ) {
+		wsprintf( msg , "> Loja: voce recebeu %d gemas. Saldo: %d." , amount , after );
+		if ( amount>0 ) SendQuickMessage2( lpTarget , msg );
+	}
+}
+
+// Chat commands. Returns TRUE when the message was a shop command. /diarias_dados returns FALSE
+// after sending the shop lines, so the missions (Daily.cpp) still answer it too.
+int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
+{
+	char msg[160];
+	if ( !lpPlayInfo || !lpPlayInfo->szID[0] ) return FALSE;
+	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) { LojaSendData( lpPlayInfo ); return FALSE; }
+	if ( !strncmp( szChatCommand , "/loja_comprar " , 14 ) ) {
+		int id = 0; char code[16] = { 0 };
+		sscanf( szChatCommand+14 , "%d %15s" , &id , code );
+		LojaBuy( lpPlayInfo , id , code );
+		return TRUE;
+	}
+	if ( lstrcmpi( szChatCommand , "/gemas" )==0 ) {
+		wsprintf( msg , "> Loja: voce tem %d gemas. Abra a Loja pelo menu (gema do canto)." , LojaGetGems( lpPlayInfo->szID ) );
+		SendQuickMessage2( lpPlayInfo , msg );
+		return TRUE;
+	}
+	if ( !strncmp( szChatCommand , "/dargemas" , 9 ) && ( szChatCommand[9]==' ' || !szChatCommand[9] ) ) {
+		if ( lpPlayInfo->AdminMode<2 ) return FALSE;
+		LojaGive( lpPlayInfo , szChatCommand+9 );
+		return TRUE;
+	}
+	return FALSE;
+}

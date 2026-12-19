@@ -2550,7 +2550,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			dwLastRecordTime = dwPlayTime;
 			if ( lpTransCommand->WParam ) {
 				RecordFailCount = 0;				//저장 성공 실패 카운터 초기화
-				if ( smConfig.DebugMode ) AddChatBuff( "SaveGame Sucess" );
+				if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( "SaveGame Sucess" );
 			}
 			else {
 				RecordFailCount++;					//저장 실패
@@ -6495,7 +6495,7 @@ int NetWorkPlay()
 
 				if ( smWsockServer->WaitReadMessage>=0 ) {
 					smWsockServer->WaitReadMessage+=24;
-					if ( smConfig.DebugMode )
+					if ( smConfig.DebugMode && DisplayDebug )
 						AddChatBuff( "Scoop Recv Route(Main)" );
 				}
 				else {
@@ -6508,7 +6508,7 @@ int NetWorkPlay()
 				//dwUserServ_RecvTime = dwTime;
 				if ( smWsockUserServer->WaitReadMessage>=0 ) {
 					smWsockUserServer->WaitReadMessage+=24;
-					if ( smConfig.DebugMode )
+					if ( smConfig.DebugMode && DisplayDebug )
 						AddChatBuff( "Scoop Recv Route(User)" );
 				}
 				else {
@@ -6521,7 +6521,7 @@ int NetWorkPlay()
 				//dwUserServ_RecvTime = dwTime;
 				if ( smWsockExtendServer->WaitReadMessage>=0 ) {
 					smWsockExtendServer->WaitReadMessage+=24;
-					if ( smConfig.DebugMode )
+					if ( smConfig.DebugMode && DisplayDebug )
 						AddChatBuff( "Scoop Recv Route(Extend)" );
 				}
 				else {
@@ -7428,7 +7428,7 @@ int	SaveGameData()
 			rsRecorder.SendRecordDataToServer( smWsockDataServer ) ;
 			rsRecorder.dwRecordTime = dwPlayTime;					//게임 저장 시간 확인
 
-			if ( smConfig.DebugMode ) AddChatBuff( "GameSave" );
+			if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( "GameSave" );
 
 			CodeXorCharInfo();
 			ReformCharForm();

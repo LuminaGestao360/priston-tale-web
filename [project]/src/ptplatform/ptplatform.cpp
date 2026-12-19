@@ -57,7 +57,7 @@ EM_ASYNC_JS( void, PtWeb_WaitFrame, ( void ), {
 	await new Promise( function ( resolve ) {
 		var done = false, timer = 0;
 		function go() { if ( done ) return; done = true; clearTimeout( timer ); resolve(); }
-		if ( document.hidden ) { timer = setTimeout( go, 4 ); return; }
+		if ( document.hidden ) { timer = setTimeout( go, 50 ); return; }
 		requestAnimationFrame( go );
 		timer = setTimeout( go, 100 );
 	} );

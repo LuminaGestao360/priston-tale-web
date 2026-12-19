@@ -1,0 +1,32 @@
+name: Compilar server.exe (Windows)
+
+# Roda sozinho a cada mudanca em [project]/src (ou pelo botao "Run workflow").
+# O server.exe pronto fica em Actions > a execucao > "Artifacts" > server-exe.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '[[]project]/src/**'
+
+jobs:
+  server:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: microsoft/setup-msbuild@v2
+      - name: Link sem colchetes (o build nao gosta de [project])
+        shell: cmd
+        run: mklink /J C:\PristonBuild "%GITHUB_WORKSPACE%\[project]"
+      - name: Compilar o servidor (Release, Win32, GL)
+        shell: cmd
+        run: |
+          cd /d C:\PristonBuild\src
+          msbuild PristonServer.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:PtGfx=GL /p:SolutionDir=C:\PristonBuild\src\
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-exe
+          path: C:\PristonBuild\src\bin\ReleaseGL\server.exe
+          if-no-files-found: error

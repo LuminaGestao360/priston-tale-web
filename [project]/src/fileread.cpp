@@ -2284,6 +2284,21 @@ int SetServerConfig( char *decode , char *lpPoint )
 		flag++;
 	}
 
+	if ( !flag && lstrcmpi( decode , "*KS_PROTECT" )==0 ) {
+		p=fileread_GetWord(strBuff,p);
+		rsServerConfig.KsProtectSec = strBuff[0] ? atoi( strBuff ) : 20;
+		flag++;
+	}
+
+	if ( !flag && lstrcmpi( decode , "*GM_ACCOUNT" )==0 ) {
+		pb=p;p=fileread_GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
+		if ( strBuff[0] && rsServerConfig.GmAccountCount<8 ) {
+			lstrcpyn( rsServerConfig.szGmAccount[rsServerConfig.GmAccountCount] , strBuff , 32 );
+			rsServerConfig.GmAccountCount++;
+		}
+		flag++;
+	}
+
 	if ( !flag && lstrcmpi( decode , "*DISABLE_BLACKLIST" )==0 ) {
 		rsServerConfig.NoBlacklist = TRUE;
 		flag++;

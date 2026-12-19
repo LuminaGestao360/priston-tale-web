@@ -2741,6 +2741,11 @@ struct rsSERVER_CONFIG	{
 	int		GmCheats;
 	// nobody is put on (or kept off by) the black list; hack alerts are still logged (*DISABLE_BLACKLIST, test server)
 	int		NoBlacklist;
+	// GM by account: only these IDs may use admin mode (*GM_ACCOUNT id, up to 8 lines). Needed behind the web proxy, where every player has IP 127.0.0.1.
+	char	szGmAccount[8][32];
+	int		GmAccountCount;
+	// Monster with an owner (anti-KS, ks.md): first hit owns it, a party counts as one, free after this many seconds without a hit (*KS_PROTECT [sec], 0 = off)
+	int		KsProtectSec;
 	// In-game clans: no clan website or SQL; server.exe keeps the clans (*CLAN_INGAME, ClanInGame.cpp)
 	int		ClanInGame;
 	int		ClanMakeMoney;			// *CLAN_MAKE_MONEY: gold to make a clan

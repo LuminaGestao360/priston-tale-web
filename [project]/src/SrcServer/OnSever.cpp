@@ -1109,6 +1109,15 @@ int	rsSaveAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level
 int	rsRecordAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Level );
 //관리자 인지 조사
 int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
+// *GM_ACCOUNT: with at least one line, only those account IDs may become admin
+static int rsGmAccountAllowed( rsPLAYINFO *lpPlayInfo )
+{
+	int cnt;
+	if ( rsServerConfig.GmAccountCount<=0 ) return TRUE;
+	for(cnt=0;cnt<rsServerConfig.GmAccountCount;cnt++)
+		if ( lstrcmpi( lpPlayInfo->szID , rsServerConfig.szGmAccount[cnt] )==0 ) return TRUE;
+	return FALSE;
+}
 //별 포인트 관련 처리
 int rsRecvStarPoint( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand );
 //SOD 클랜 상금 관련 처리
@@ -25386,7 +25395,7 @@ pRetry:
 		//관리자 설정
 		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 
-		if ( !lpTransCommand->LParam ) {
+		if ( !lpTransCommand->LParam && rsGmAccountAllowed( lpPlayInfo ) ) {
 			lpPlayInfo->AdminMode = 1;
 			lpPlayInfo->HideMode = lpTransCommand->SParam;
 		}
@@ -26775,7 +26784,7 @@ pRetry:
 		// 장별 - 에이징 치트 서버로 전송
 		case smTRANSCODE_AGING_DATA: 
 			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-			lpPlayInfo->AdminMode = lpTransCommand->WParam;
+			if ( rsGmAccountAllowed( lpPlayInfo ) ) lpPlayInfo->AdminMode = lpTransCommand->WParam;
 		break;
 
 		// 장별 - 스킬 딜레이

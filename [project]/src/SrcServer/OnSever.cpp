@@ -723,7 +723,7 @@ smSTAGE3D	*lpsmStage[STAGE_MAX];
 DWORD		dwPlayServTime = 0;
 DWORD		dwOffsetTime = 0;
 
-#define	CHR_MONSTER_MAX		1024		// was 400: GameServer\Monster has 646 *.inf - monsters past the limit were never loaded
+#define	CHR_MONSTER_MAX		400		// 400 = what the original server.exe loads. 1024 loads all 686 *.inf and LoadOftenMeshPattern needs ~70% more memory: server.exe (32-bit, under Wine) then runs out of address space ~20s after start and never opens its ports
 #define	DEF_ITEM_MAX		2048 // was 1000: GameServer\OpenItem has 1459 files, and the ones past 1000
 								 // in name order (most weapons from WS on) were never loaded
 

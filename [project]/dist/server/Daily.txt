@@ -1,7 +1,18 @@
-// Premios dos baus das missoes diarias (ver daily.md). Uma linha por item: dia|semana|mes CODIGO
-// CODIGO = nome do item em GameServer\OpenItem (ex.: BI201). Linhas com // sao ignoradas.
-// Sem linhas validas, o bau abre sem premio (so a mensagem).
+// Premios dos baus das missoes diarias. Uma linha por item: dia|semana|mes CODIGO
+// CODIGO = nome do item em GameServer\OpenItem. Linhas com // sao ignoradas.
+// Regra: apoio ao crescimento (tempo e conforto com prazo + pouco material igual para todos).
+// Nada de forca permanente (Aging Master, Super Aging, sheltoms de topo), montarias ou asas.
 //
-// dia BI201
-// semana BI202
-// mes BI203
+// Bau do dia (fechar 3 de 4 missoes): 1 h de EXP extra e 1 Teleport Core
+dia BI179
+dia BI108
+// Bau da semana (5 dias fechados): EXP +50% e Third Eyes por 1 dia, 1 Aging Stone, 1 Sparky
+semana BI124
+semana BI112
+semana BI110
+semana OS104
+// Bau do mes (20 dias fechados): Pet Terry 7 dias, EXP +100% 1 dia, Mixture Reset Stone, 1 Copper Ore
+mes BI165
+mes BI143
+mes BI189
+mes BI111

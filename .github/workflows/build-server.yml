@@ -7,7 +7,7 @@ on:
   push:
     branches: [ main ]
     paths:
-      - '[[]project]/src/**'
+      - '*/src/**'
 
 jobs:
   server:

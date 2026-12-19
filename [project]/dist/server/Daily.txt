@@ -1,0 +1,7 @@
+// Premios dos baus das missoes diarias (ver daily.md). Uma linha por item: dia|semana|mes CODIGO
+// CODIGO = nome do item em GameServer\OpenItem (ex.: BI201). Linhas com // sao ignoradas.
+// Sem linhas validas, o bau abre sem premio (so a mensagem).
+//
+// dia BI201
+// semana BI202
+// mes BI203

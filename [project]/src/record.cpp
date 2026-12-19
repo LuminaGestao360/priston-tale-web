@@ -5000,6 +5000,42 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 }
 
 //아이템 우편 저장
+int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo );
+
+// Put one item in the account's mailbox (Item Distributor) while the player is online. szItemCode is the item
+// name as in GameServer\OpenItem (e.g. BI201). Used by the daily missions (Daily.cpp). The player gets it for any
+// character of the account ('*'). Returns TRUE when it was added.
+int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
+{
+	_POST_BOX_ITEM *lpPostItem;
+	DWORD dwCode = 0;
+	int cnt;
+
+	if ( !lpPlayInfo->szID[0] ) return FALSE;
+	rsLoadPostBox( lpPlayInfo );
+	if ( !lpPlayInfo->lpPostBoxItem ) {
+		lpPlayInfo->lpPostBoxItem = new rsPOST_BOX_ITEM;
+		if ( !lpPlayInfo->lpPostBoxItem ) return FALSE;
+		ZeroMemory( lpPlayInfo->lpPostBoxItem , sizeof(rsPOST_BOX_ITEM) );
+	}
+	if ( lpPlayInfo->lpPostBoxItem->ItemCounter>=POST_ITEM_MAX ) return FALSE;
+	for(cnt=0;cnt<MAX_ITEM;cnt++) {
+		if ( lstrcmpi( sItem[cnt].LastCategory , szItemCode )==0 ) { dwCode = sItem[cnt].CODE; break; }
+	}
+	if ( !dwCode ) return FALSE;
+
+	lpPostItem = &lpPlayInfo->lpPostBoxItem->PostItem[ lpPlayInfo->lpPostBoxItem->ItemCounter ];
+	ZeroMemory( lpPostItem , sizeof(_POST_BOX_ITEM) );
+	lstrcpy( lpPostItem->szCharName , "*" );
+	lstrcpyn( lpPostItem->szItemCode , szItemCode , 31 );
+	lstrcpyn( lpPostItem->szDoc , szDoc , 127 );
+	lpPostItem->dwItemCode = dwCode;
+	lpPostItem->Flag = 1;
+	lpPlayInfo->lpPostBoxItem->ItemCounter++;
+	rsSavePostBox( lpPlayInfo );
+	return TRUE;
+}
+
 int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 {
 	char	szFileName[64];

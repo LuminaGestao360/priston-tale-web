@@ -156,10 +156,28 @@ void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	DailySave( lpPlayInfo , &d );
 }
 
+// /diarias_dados : the same, in one line for the game page's missions window (site daily.js);
+// the web client hands lines starting with #PTDAILY| to the page instead of the chat (netplay.cpp).
+// #PTDAILY|levelOk|need|closed|weekDays|weekNeed|monthDays|monthNeed|name;count;goal|...
+static int Daily_DataCommand( rsPLAYINFO *lpPlayInfo )
+{
+	sDAILY d; char msg[256]; char part[80];
+	int ok = lpPlayInfo->smCharInfo.Level>=DAILY_MIN_LEVEL;
+	if ( ok ) DailyLoad( lpPlayInfo , &d ); else memset( &d , 0 , sizeof(d) );
+	wsprintf( msg , "#PTDAILY|%d|%d|%d|%d|%d|%d|%d" , ok , DAILY_NEED , d.closed ? 1 : 0 , d.weekDays , DAILY_WEEK_DAYS , d.monthDays , DAILY_MONTH_DAYS );
+	for ( int i=0; i<DAILY_MISSIONS; i++ ) {
+		wsprintf( part , "|%s;%d;%d" , DailyName[i] , d.kills[i] , DailyGoal[i] );
+		if ( lstrlen( msg )+lstrlen( part )<240 ) lstrcat( msg , part );
+	}
+	SendQuickMessage2( lpPlayInfo , msg );
+	return TRUE;
+}
+
 // /diarias : progress. Returns TRUE when the message was this command.
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
 	sDAILY d; char msg[160];
+	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) return Daily_DataCommand( lpPlayInfo );
 	if ( lstrcmpi( szChatCommand , "/diarias" )!=0 && lstrcmpi( szChatCommand , "/missoes" )!=0 ) return FALSE;
 	if ( lpPlayInfo->smCharInfo.Level<DAILY_MIN_LEVEL ) {
 		SendQuickMessage2( lpPlayInfo , "> Missoes diarias: a partir do nivel 60." );

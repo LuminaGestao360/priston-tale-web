@@ -91,6 +91,74 @@ int rsDisplayDamgeToClient( rsPLAYINFO *lpPlayInfo , char *szDmgMsg )
 
 
 //공격 수신 받음
+// ---- Monster with an owner (anti-KS, *KS_PROTECT, ks.md) ----
+// The first player (or party) to hit a monster owns it. Others do no damage to it until the owner
+// has not hit it for KsProtectSec seconds or logs off. A monster that is attacking you can always be
+// hit back. Bosses, summons/crystals and non-monsters are free for all.
+#include <map>
+struct KS_OWNER { rsPLAYINFO *lpHead; DWORD dwHeadSerial; DWORD dwLastHit; };
+static std::map<DWORD,KS_OWNER> KsOwners;		// monster serial -> owner
+static std::map<DWORD,DWORD> KsWarned;			// player serial -> last "hunted by another" message
+static DWORD KsLastPurge = 0;
+
+static rsPLAYINFO *KS_GroupHead( rsPLAYINFO *lpPlayInfo )
+{
+	if ( lpPlayInfo->lpPartyMaster && lpPlayInfo->lpPartyMaster->lpsmSock ) return lpPlayInfo->lpPartyMaster;
+	return lpPlayInfo;
+}
+
+int rsKS_CanHit( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
+{
+	if ( rsServerConfig.KsProtectSec<=0 || !lpPlayInfo || !lpChar ) return TRUE;
+	if ( lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) return TRUE;
+	if ( lpChar->lpMasterPlayInfo ) return TRUE;
+	if ( lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS ) return TRUE;
+
+	DWORD now = dwPlayServTime;
+	DWORD hold = (DWORD)rsServerConfig.KsProtectSec*1000;
+	rsPLAYINFO *lpHead = KS_GroupHead( lpPlayInfo );
+
+	if ( (now-KsLastPurge)>60000 ) {
+		KsLastPurge = now;
+		for( std::map<DWORD,KS_OWNER>::iterator i=KsOwners.begin(); i!=KsOwners.end(); ) {
+			if ( (now-i->second.dwLastHit)>hold ) i = KsOwners.erase( i ); else ++i;
+		}
+		KsWarned.clear();
+	}
+
+	KS_OWNER &o = KsOwners[ lpChar->dwObjectSerial ];
+	int mine  = ( o.lpHead==lpHead && o.dwHeadSerial==lpHead->dwObjectSerial );
+	int held  = ( o.lpHead && o.lpHead->lpsmSock && o.lpHead->dwObjectSerial==o.dwHeadSerial && (now-o.dwLastHit)<hold );
+
+	if ( !mine && held ) {
+		if ( lpChar->lpTargetPlayInfo==lpPlayInfo ) return TRUE;		// it is attacking you: defend, ownership stays
+		DWORD &w = KsWarned[ lpPlayInfo->dwObjectSerial ];
+		if ( !w || (now-w)>3000 ) {
+			w = now;
+			SendQuickMessage2( lpPlayInfo , "> Monstro cacado por outro jogador." );
+		}
+		return FALSE;
+	}
+
+	o.lpHead = lpHead;
+	o.dwHeadSerial = lpHead->dwObjectSerial;
+	o.dwLastHit = now;
+	return TRUE;
+}
+
+// Range skills: drop the targets owned by someone else from the list before any damage.
+void rsKS_FilterTargets( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpData )
+{
+	if ( rsServerConfig.KsProtectSec<=0 || !lpData ) return;
+	int cnt, n = 0;
+	for( cnt=0; cnt<lpData->TargetCount && cnt<SKIL_ATTACK_CHAR_MAX; cnt++ ) {
+		smCHAR *lpChar = srFindCharFromSerial( lpData->dwTarObjectSerial[cnt] );
+		if ( lpChar && !rsKS_CanHit( lpPlayInfo , lpChar ) ) continue;
+		lpData->dwTarObjectSerial[n++] = lpData->dwTarObjectSerial[cnt];
+	}
+	lpData->TargetCount = n;
+}
+
 int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAttackData , smCHAR *lpTargetChar , int Type )
 {
 #ifdef	_W_SERVER
@@ -126,6 +194,8 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 		if ( !lpChar || lpChar->smCharInfo.State!=smCHAR_STATE_NPC ) {
 			lpPlayInfo->AttackCount++;
 		}
+
+		if ( lpChar && !rsKS_CanHit( lpPlayInfo , lpChar ) ) return FALSE;	// anti-KS: someone else's monster
 
 		if ( (dwPlayServTime-lpPlayInfo->dwAttackTime)>5000 ) {
 			//공격 타이밍 계산
@@ -1635,6 +1705,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkilAttackData , int AreaNum , int PlaySkillCode )
 {
+	rsKS_FilterTargets( lpPlayInfo , lpTransSkilAttackData );	// anti-KS
 
 	smCHAR *lpChar;
 	int cnt,cnt2,pow;
@@ -2454,6 +2525,7 @@ int Distortion_UseMana[10]          = {105,110,115,120,125,130,135,140,145,150};
 
 int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkilAttackData )
 {
+	rsKS_FilterTargets( lpPlayInfo , lpTransSkilAttackData );	// anti-KS
 /*
 	smCHAR *lpChar;
 	int cnt,cnt2,pow;

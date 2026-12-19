@@ -11,6 +11,7 @@
 
 #if defined(_WIN32) && !defined(__EMSCRIPTEN__)
 
+#define FD_SETSIZE			1024		// one select() for every web player (2 sockets each)
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
@@ -174,247 +175,219 @@ static void HttpError( SOCKET s, const char *status, const char *text )
 	SendAll( s, r, (int)strlen( r ) );
 }
 
-// ---- one browser connection ----
+// ---- every browser connection, on ONE thread ----
+//
+// Under Wine on the VPS the 32-bit server cannot make threads once the maps are loaded (each costs
+// megabytes of the 4 GB address space), and a pool made at start-up leaves too little for the maps.
+// So one thread serves every web player with select(): it is made at start-up (PtWsBridge_Prepare)
+// and starts accepting once the game port listens (PtWsBridge_Start).
 
-static DWORD WINAPI ClientThread( LPVOID param )
-{
-	SOCKET ws = (SOCKET)(UINT_PTR)param;
-	SOCKET tcp = INVALID_SOCKET;
-	char *in = (char *)malloc( WSB_BUF + WSB_MAX_HEADER );		// bytes from the browser not yet handled
-	char *buf = (char *)malloc( WSB_BUF );
-	int inCap = WSB_BUF + WSB_MAX_HEADER;
-	int inLen = 0;
-	InterlockedIncrement( &s_Clients );
+#define WSB_CONN_MAX	500			// web players at once (2 sockets each, under FD_SETSIZE)
 
-	if ( !in || !buf ) goto done;
+struct WsbConn {
+	SOCKET	ws;			// the browser (through Caddy/IIS)
+	SOCKET	tcp;		// the game port, once the WebSocket is open
+	char	*in;		// bytes from the browser not yet handled
+	int		inLen, inCap;
+	DWORD	tStart;		// for the 10 s handshake limit
+};
 
-	{
-		BOOL one = TRUE;
-		setsockopt( ws, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one) );
-		DWORD tmo = 10000;
-		setsockopt( ws, SOL_SOCKET, SO_RCVTIMEO, (const char *)&tmo, sizeof(tmo) );
-
-		// HTTP upgrade request
-		char *end = NULL;
-		while ( !end ) {
-			if ( inLen >= WSB_MAX_HEADER ) { HttpError( ws, "431 Request Header Fields Too Large", "Too large." ); goto done; }
-			int r = recv( ws, in + inLen, WSB_MAX_HEADER - inLen, 0 );
-			if ( r <= 0 ) goto done;
-			inLen += r;
-			in[inLen] = 0;
-			end = strstr( in, "\r\n\r\n" );
-		}
-		int headerLen = (int)( end + 4 - in );
-		char saved = in[headerLen];
-		in[headerLen] = 0;
-
-		char key[128], upgrade[64];
-		if ( !GetHeader( in, "upgrade:", upgrade, sizeof(upgrade) ) || !ContainsNoCase( upgrade, "websocket" )
-			|| !GetHeader( in, "sec-websocket-key:", key, sizeof(key) ) || !key[0] ) {
-			HttpError( ws, "400 Bad Request", "Priston Tale game server bridge: WebSocket connections only." );
-			goto done;
-		}
-		in[headerLen] = saved;
-		inLen -= headerLen;
-		memmove( in, in + headerLen, inLen );
-
-		tmo = 0;		// no timeout from here: players can idle
-		setsockopt( ws, SOL_SOCKET, SO_RCVTIMEO, (const char *)&tmo, sizeof(tmo) );
-
-		char cat[256];
-		_snprintf( cat, sizeof(cat) - 1, "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", key );
-		cat[sizeof(cat) - 1] = 0;
-		unsigned char dig[20];
-		char acc[40];
-		Sha1( (const unsigned char *)cat, strlen( cat ), dig );
-		Base64( dig, 20, acc );
-		char resp[256];
-		_snprintf( resp, sizeof(resp) - 1,
-			"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n", acc );
-		resp[sizeof(resp) - 1] = 0;
-		if ( !SendAll( ws, resp, (int)strlen( resp ) ) ) goto done;
-
-		// the game server, on this computer
-		tcp = socket( AF_INET, SOCK_STREAM, IPPROTO_TCP );
-		sockaddr_in sa;
-		memset( &sa, 0, sizeof(sa) );
-		sa.sin_family = AF_INET;
-		sa.sin_port = htons( (u_short)s_GamePort );
-		sa.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
-		if ( tcp == INVALID_SOCKET || connect( tcp, (sockaddr *)&sa, sizeof(sa) ) != 0 ) {
-			SendClose( ws, 1011 );
-			goto done;
-		}
-		setsockopt( tcp, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one) );
-	}
-
-	for ( ;; ) {
-		// handle every complete frame already received
-		for ( ;; ) {
-			if ( inLen < 2 ) break;
-			unsigned char *p = (unsigned char *)in;
-			int opcode = p[0] & 0x0F;
-			bool masked = ( p[1] & 0x80 ) != 0;
-			unsigned long long plen = p[1] & 0x7F;
-			int hl = 2;
-			if ( plen == 126 ) {
-				if ( inLen < 4 ) break;
-				plen = ( p[2] << 8 ) | p[3]; hl = 4;
-			} else if ( plen == 127 ) {
-				if ( inLen < 10 ) break;
-				plen = 0;
-				for ( int i = 0; i < 8; i++ ) plen = ( plen << 8 ) | p[2 + i];
-				hl = 10;
-			}
-			if ( plen > WSB_MAX_FRAME ) { SendClose( ws, 1009 ); goto done; }
-			int maskAt = hl;
-			if ( masked ) hl += 4;
-			unsigned long long need = hl + plen;
-			if ( (unsigned long long)inLen < need ) {
-				if ( need + 1 > (unsigned long long)inCap ) {		// a frame bigger than the buffer: grow it
-					char *big = (char *)realloc( in, (size_t)need + 1 );
-					if ( !big ) goto done;
-					in = big;
-					inCap = (int)need + 1;
-				}
-				break;
-			}
-			char *data = in + hl;
-			int n = (int)plen;
-			if ( masked ) {
-				unsigned char *mk = p + maskAt;
-				for ( int i = 0; i < n; i++ ) data[i] ^= mk[i & 3];
-			}
-			if ( opcode == 0x0 || opcode == 0x1 || opcode == 0x2 ) {
-				if ( n && !SendAll( tcp, data, n ) ) { SendClose( ws, 1011 ); goto done; }
-			} else if ( opcode == 0x8 ) {
-				SendClose( ws, 1000 );
-				goto done;
-			} else if ( opcode == 0x9 ) {
-				if ( !SendFrame( ws, 0xA, data, n ) ) goto done;
-			}
-			inLen -= (int)need;
-			memmove( in, in + need, inLen );
-		}
-
-		fd_set rd;
-		FD_ZERO( &rd );
-		FD_SET( ws, &rd );
-		FD_SET( tcp, &rd );
-		timeval tv = { 60, 0 };
-		int sel = select( 0, &rd, NULL, NULL, &tv );
-		if ( sel < 0 ) goto done;
-		if ( sel == 0 ) continue;
-
-		if ( FD_ISSET( tcp, &rd ) ) {
-			int r = recv( tcp, buf, WSB_BUF, 0 );
-			if ( r <= 0 ) { SendClose( ws, 1000 ); goto done; }
-			if ( !SendFrame( ws, 0x2, buf, r ) ) goto done;
-		}
-		if ( FD_ISSET( ws, &rd ) ) {
-			int room = inCap - 1 - inLen;
-			if ( room <= 0 ) goto done;
-			int r = recv( ws, in + inLen, room, 0 );
-			if ( r <= 0 ) goto done;
-			inLen += r;
-		}
-	}
-
-done:
-	if ( tcp != INVALID_SOCKET ) { shutdown( tcp, SD_BOTH ); closesocket( tcp ); }
-	shutdown( ws, SD_BOTH );
-	closesocket( ws );
-	free( in );
-	free( buf );
-	InterlockedDecrement( &s_Clients );
-	return 0;
-}
-
-// Threads are made at start-up, before the maps load (PtWsBridge_Prepare). Under Wine on the VPS the
-// 32-bit server cannot create threads any more once all maps are loaded ("CreateThread failed" with
-// 1.6 GB still free), so the accept thread and a pool of client workers are made while there is room.
-#define WSB_POOL		256			// web players served at once by the pool (more fall back to CreateThread)
-#define WSB_QUEUE		512
-
-static HANDLE s_hListenReady;		// set once the listening socket exists
+static WsbConn s_Conn[WSB_CONN_MAX];
+static int s_ConnCount;
+static HANDLE s_hListenReady;
 static SOCKET s_Listen = INVALID_SOCKET;
-static HANDLE s_hQueueSem;			// one count per queued client socket
-static CRITICAL_SECTION s_QueueLock;
-static SOCKET s_Queue[WSB_QUEUE];
-static int s_QueueHead, s_QueueLen;
-static volatile LONG s_IdleWorkers;
 static BOOL s_Prepared;
+static char s_TcpBuf[WSB_BUF];
 
-static DWORD WINAPI WorkerThread( LPVOID param )
+static void ConnClose( int i )
+{
+	WsbConn *c = &s_Conn[i];
+	if ( c->tcp != INVALID_SOCKET ) { shutdown( c->tcp, SD_BOTH ); closesocket( c->tcp ); }
+	shutdown( c->ws, SD_BOTH );
+	closesocket( c->ws );
+	free( c->in );
+	s_Conn[i] = s_Conn[--s_ConnCount];
+	InterlockedDecrement( &s_Clients );
+}
+
+// the HTTP upgrade; returns false to drop the connection, true (open or still waiting) otherwise
+static bool ConnHandshake( WsbConn *c )
+{
+	c->in[c->inLen] = 0;
+	char *end = strstr( c->in, "\r\n\r\n" );
+	if ( !end ) {
+		if ( c->inLen >= WSB_MAX_HEADER ) { HttpError( c->ws, "431 Request Header Fields Too Large", "Too large." ); return false; }
+		return true;
+	}
+	int headerLen = (int)( end + 4 - c->in );
+	char saved = c->in[headerLen];
+	c->in[headerLen] = 0;
+	char key[128], upgrade[64];
+	if ( !GetHeader( c->in, "upgrade:", upgrade, sizeof(upgrade) ) || !ContainsNoCase( upgrade, "websocket" )
+		|| !GetHeader( c->in, "sec-websocket-key:", key, sizeof(key) ) || !key[0] ) {
+		HttpError( c->ws, "400 Bad Request", "Priston Tale game server bridge: WebSocket connections only." );
+		return false;
+	}
+	c->in[headerLen] = saved;
+	c->inLen -= headerLen;
+	memmove( c->in, c->in + headerLen, c->inLen );
+
+	char cat[256];
+	_snprintf( cat, sizeof(cat) - 1, "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", key );
+	cat[sizeof(cat) - 1] = 0;
+	unsigned char dig[20];
+	char acc[40];
+	Sha1( (const unsigned char *)cat, strlen( cat ), dig );
+	Base64( dig, 20, acc );
+	char resp[256];
+	_snprintf( resp, sizeof(resp) - 1,
+		"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n", acc );
+	resp[sizeof(resp) - 1] = 0;
+	if ( !SendAll( c->ws, resp, (int)strlen( resp ) ) ) return false;
+
+	// the game server, on this computer
+	SOCKET tcp = socket( AF_INET, SOCK_STREAM, IPPROTO_TCP );
+	sockaddr_in sa;
+	memset( &sa, 0, sizeof(sa) );
+	sa.sin_family = AF_INET;
+	sa.sin_port = htons( (u_short)s_GamePort );
+	sa.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
+	if ( tcp == INVALID_SOCKET || connect( tcp, (sockaddr *)&sa, sizeof(sa) ) != 0 ) {
+		if ( tcp != INVALID_SOCKET ) closesocket( tcp );
+		SendClose( c->ws, 1011 );
+		return false;
+	}
+	BOOL one = TRUE;
+	setsockopt( tcp, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one) );
+	c->tcp = tcp;
+	return true;
+}
+
+// every complete frame received from the browser; false to drop the connection
+static bool ConnFrames( WsbConn *c )
 {
 	for ( ;; ) {
-		WaitForSingleObject( s_hQueueSem, INFINITE );
-		SOCKET c = INVALID_SOCKET;
-		EnterCriticalSection( &s_QueueLock );
-		if ( s_QueueLen > 0 ) {
-			c = s_Queue[s_QueueHead];
-			s_QueueHead = ( s_QueueHead + 1 ) % WSB_QUEUE;
-			s_QueueLen--;
+		if ( c->inLen < 2 ) return true;
+		unsigned char *p = (unsigned char *)c->in;
+		int opcode = p[0] & 0x0F;
+		bool masked = ( p[1] & 0x80 ) != 0;
+		unsigned long long plen = p[1] & 0x7F;
+		int hl = 2;
+		if ( plen == 126 ) {
+			if ( c->inLen < 4 ) return true;
+			plen = ( p[2] << 8 ) | p[3]; hl = 4;
+		} else if ( plen == 127 ) {
+			if ( c->inLen < 10 ) return true;
+			plen = 0;
+			for ( int i = 0; i < 8; i++ ) plen = ( plen << 8 ) | p[2 + i];
+			hl = 10;
 		}
-		LeaveCriticalSection( &s_QueueLock );
-		if ( c == INVALID_SOCKET ) continue;
-		InterlockedDecrement( &s_IdleWorkers );
-		ClientThread( (LPVOID)(UINT_PTR)c );
-		InterlockedIncrement( &s_IdleWorkers );
+		if ( plen > WSB_MAX_FRAME ) { SendClose( c->ws, 1009 ); return false; }
+		int maskAt = hl;
+		if ( masked ) hl += 4;
+		unsigned long long need = hl + plen;
+		if ( (unsigned long long)c->inLen < need ) {
+			if ( need + 1 > (unsigned long long)c->inCap ) {		// a frame bigger than the buffer: grow it
+				char *big = (char *)realloc( c->in, (size_t)need + 1 );
+				if ( !big ) return false;
+				c->in = big;
+				c->inCap = (int)need + 1;
+			}
+			return true;
+		}
+		char *data = c->in + hl;
+		int n = (int)plen;
+		if ( masked ) {
+			unsigned char *mk = p + maskAt;
+			for ( int i = 0; i < n; i++ ) data[i] ^= mk[i & 3];
+		}
+		if ( opcode == 0x0 || opcode == 0x1 || opcode == 0x2 ) {
+			if ( n && !SendAll( c->tcp, data, n ) ) { SendClose( c->ws, 1011 ); return false; }
+		} else if ( opcode == 0x8 ) {
+			SendClose( c->ws, 1000 );
+			return false;
+		} else if ( opcode == 0x9 ) {
+			if ( !SendFrame( c->ws, 0xA, data, n ) ) return false;
+		}
+		c->inLen -= (int)need;
+		memmove( c->in, c->in + need, c->inLen );
 	}
-	return 0;
 }
 
-static BOOL QueueClient( SOCKET c )
-{
-	BOOL ok = FALSE;
-	EnterCriticalSection( &s_QueueLock );
-	if ( s_QueueLen < WSB_QUEUE ) {
-		s_Queue[( s_QueueHead + s_QueueLen ) % WSB_QUEUE] = c;
-		s_QueueLen++;
-		ok = TRUE;
-	}
-	LeaveCriticalSection( &s_QueueLock );
-	if ( ok ) ReleaseSemaphore( s_hQueueSem, 1, NULL );
-	return ok;
-}
-
-static DWORD WINAPI AcceptThread( LPVOID param )
+static DWORD WINAPI BridgeThread( LPVOID param )
 {
 	WaitForSingleObject( s_hListenReady, INFINITE );
 	SOCKET ls = s_Listen;
 	for ( ;; ) {
-		SOCKET c = accept( ls, NULL, NULL );
-		if ( c == INVALID_SOCKET ) { Sleep( 100 ); continue; }
-		if ( s_IdleWorkers > s_QueueLen && QueueClient( c ) ) continue;
-		HANDLE h = CreateThread( NULL, 128 * 1024, ClientThread, (LPVOID)(UINT_PTR)c, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL );
-		if ( h ) { CloseHandle( h ); continue; }
-		if ( QueueClient( c ) ) continue;		// every worker busy: wait for one
-		WsbLog( "no thread for a web player (pool of %d full)", WSB_POOL );
-		closesocket( c );
+		fd_set rd;
+		FD_ZERO( &rd );
+		if ( s_ConnCount < WSB_CONN_MAX ) FD_SET( ls, &rd );
+		for ( int i = 0; i < s_ConnCount; i++ ) {
+			FD_SET( s_Conn[i].ws, &rd );
+			if ( s_Conn[i].tcp != INVALID_SOCKET ) FD_SET( s_Conn[i].tcp, &rd );
+		}
+		timeval tv = { 1, 0 };
+		int sel = select( 0, &rd, NULL, NULL, &tv );
+		if ( sel < 0 ) { Sleep( 50 ); continue; }
+
+		if ( sel > 0 && FD_ISSET( ls, &rd ) ) {
+			SOCKET a = accept( ls, NULL, NULL );
+			if ( a != INVALID_SOCKET ) {
+				WsbConn *c = &s_Conn[s_ConnCount];
+				c->in = (char *)malloc( WSB_BUF + WSB_MAX_HEADER );
+				if ( !c->in ) closesocket( a );
+				else {
+					BOOL one = TRUE;
+					setsockopt( a, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one) );
+					c->ws = a;
+					c->tcp = INVALID_SOCKET;
+					c->inLen = 0;
+					c->inCap = WSB_BUF + WSB_MAX_HEADER;
+					c->tStart = GetTickCount();
+					s_ConnCount++;
+					InterlockedIncrement( &s_Clients );
+				}
+			}
+		}
+
+		for ( int i = s_ConnCount - 1; i >= 0; i-- ) {
+			WsbConn *c = &s_Conn[i];
+			bool keep = true;
+			if ( sel > 0 && c->tcp != INVALID_SOCKET && FD_ISSET( c->tcp, &rd ) ) {
+				int r = recv( c->tcp, s_TcpBuf, WSB_BUF, 0 );
+				if ( r <= 0 ) { SendClose( c->ws, 1000 ); keep = false; }
+				else if ( !SendFrame( c->ws, 0x2, s_TcpBuf, r ) ) keep = false;
+			}
+			if ( keep && sel > 0 && FD_ISSET( c->ws, &rd ) ) {
+				int room = c->inCap - 1 - c->inLen;
+				if ( room <= 0 ) keep = false;
+				else {
+					int r = recv( c->ws, c->in + c->inLen, room, 0 );
+					if ( r <= 0 ) keep = false;
+					else {
+						c->inLen += r;
+						if ( c->tcp == INVALID_SOCKET ) keep = ConnHandshake( c );
+						if ( keep && c->tcp != INVALID_SOCKET ) keep = ConnFrames( c );
+					}
+				}
+			}
+			if ( keep && c->tcp == INVALID_SOCKET && GetTickCount() - c->tStart > 10000 ) keep = false;	// no handshake in 10 s
+			if ( !keep ) ConnClose( i );
+		}
 	}
 	return 0;
 }
 
-// Call once at start-up, before the big loads: makes the accept thread and the worker pool.
+// Call once at start-up, before the big loads: makes the bridge thread while there is room for it.
 void PtWsBridge_Prepare()
 {
 	if ( s_Prepared ) return;
-	s_Prepared = TRUE;
-	InitializeCriticalSection( &s_QueueLock );
 	s_hListenReady = CreateEvent( NULL, TRUE, FALSE, NULL );
-	s_hQueueSem = CreateSemaphore( NULL, 0, WSB_QUEUE, NULL );
-	HANDLE h = CreateThread( NULL, 128 * 1024, AcceptThread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL );
-	if ( !h ) { WsbLog( "CreateThread failed (accept thread at start-up)" ); s_Prepared = FALSE; return; }
+	HANDLE h = CreateThread( NULL, 256 * 1024, BridgeThread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL );
+	if ( !h ) { WsbLog( "CreateThread failed (bridge thread)" ); return; }
 	CloseHandle( h );
-	int n;
-	for ( n = 0; n < WSB_POOL; n++ ) {
-		h = CreateThread( NULL, 128 * 1024, WorkerThread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL );
-		if ( !h ) break;
-		CloseHandle( h );
-		InterlockedIncrement( &s_IdleWorkers );
-	}
-	WsbLog( "start-up: accept thread + %d web player threads ready", n );
+	s_Prepared = TRUE;
+	WsbLog( "start-up: bridge thread ready (one thread for every web player)" );
 }
 
 // Starts the listener on 127.0.0.1:(gamePort + 10). Call once, after the game port listens.

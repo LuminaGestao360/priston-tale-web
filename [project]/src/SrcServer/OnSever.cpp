@@ -8504,6 +8504,46 @@ STG_AREA *FindStageField( int x, int z )
 
 
 
+// StageSkip.txt: maps the server must not load (see srReadStage). Default if the file is missing:
+// the old-client copies ("old\\") and the "LL\\" maps, which have no monster spawn files.
+static int StageSkipped( char *szName )
+{
+	static char list[32][48];
+	static int count = -1;
+	char full[160], low[160];
+	int i;
+
+	if ( count<0 ) {
+		FILE *fl = fopen( "StageSkip.txt" , "r" );
+		char line[96];
+		count = 0;
+		if ( fl ) {
+			while ( fgets( line , sizeof(line) , fl ) && count<32 ) {
+				int n = lstrlen( line );
+				while ( n>0 && ( line[n-1]=='\r' || line[n-1]=='\n' ) ) line[--n] = 0;
+				if ( n<2 || n>=48 || line[0]=='/' ) continue;
+				CharLower( line );
+				lstrcpy( list[count++] , line );
+			}
+			fclose( fl );
+		}
+		else {
+			lstrcpy( list[count++] , "\\old\\" );
+			lstrcpy( list[count++] , "\\ll\\" );
+		}
+	}
+
+	if ( lstrlen( szName )>=150 ) return FALSE;
+	full[0] = '\\'; full[1] = 0;
+	lstrcat( full , szName );
+	lstrcpy( low , full );
+	CharLower( low );
+	for ( i=0; i<count; i++ ) {
+		if ( strstr( low , list[i] ) ) return TRUE;
+	}
+	return FALSE;
+}
+
 int srReadStage()
 {
 	int cnt;
@@ -8520,6 +8560,7 @@ int srReadStage()
 //sFIELD	sField[ FIELD_MAX ];
 
 	cnt = 0;
+	int skipCnt = 0;
 
 	while(1) {
 		if ( sField[cnt].szName[0]==0 ) break;
@@ -8528,12 +8569,24 @@ int srReadStage()
 //		if ( cnt>5 ) break;						
 ////////////////////
 
-		StageArea[cnt].LoadStage(  sField[cnt].szName );
+		// Every loaded map costs memory and the 32-bit server.exe runs out of address space (~4 GB) when
+		// it loads all ~94 maps. StageSkip.txt lists maps to leave out (one text per line, matched anywhere in
+		// the map path, e.g. "old\\" or "LL\\"); a skipped map behaves like a map whose file is missing.
+		if ( !StageSkipped( sField[cnt].szName ) ) {
+			StageArea[cnt].LoadStage(  sField[cnt].szName );
+		}
+		else {
+			skipCnt++;
+		}
 		StageArea[cnt].lpField = &sField[cnt];
+		if ( (cnt%10)==9 ) { char sz[48]; sprintf( sz , "after %d maps" , cnt+1 ); BootMem( sz ); }
 		cnt++;
 	}
 //	StageArea[0].AddStartPoint( -10006 , -10283 , TRUE );
 
+
+	BootMem( "maps done" );
+	{ FILE *fl = fopen( "boot_mem.log" , "ab" ); if ( fl ) { fprintf( fl , "maps in table %d, skipped %d\r\n" , cnt , skipCnt ); fclose( fl ); } }
 
 	lpsmStage[0] = StageArea[0].lpStage;
 	lpsmStage[1] = StageArea[0].lpStage;

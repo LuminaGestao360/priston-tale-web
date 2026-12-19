@@ -1,0 +1,41 @@
+# Loja (Loja.cpp, loja.md): uma linha por item  aba|CODIGO|preco em gemas|nome
+# Nome: o que aparece na janela (pode ter acento). Sem | e sem ; no nome.
+# A ordem das linhas e a ordem na janela. Mudou aqui? Vale na hora, sem reiniciar o servidor.
+# So itens de visual e conforto: nada que aumente dano ou defesa.
+
+Montarias|SP180|1500|Cavalo
+Montarias|SP187|1500|Galinha
+Montarias|SP194|1500|Porco
+Montarias|SP195|1500|Coelho
+Montarias|SP198|1500|Tartaruga
+Montarias|SP189|2000|Hopy
+Montarias|SP188|2000|Festival
+Montarias|SP196|2500|Rena
+Montarias|SP184|3000|Lobo
+Montarias|SP191|3000|Tigre
+Montarias|SP193|3500|MTT
+Montarias|SP190|4000|Monstro de Gelo
+Montarias|SP197|5000|Moto a vapor
+Montarias|SP192|6000|Dragão
+
+# Trajes: so os de festa (defesa 30, so visual). Os outros trajes do jogo tem defesa de armadura.
+Trajes|DA132|1200|Traje de Festa (30 dias) modelo 1
+Trajes|DA134|1200|Traje de Festa (30 dias) modelo 2
+Trajes|DA140|1500|Traje de Festa Prata (30 dias) modelo 1
+Trajes|DA142|1500|Traje de Festa Prata (30 dias) modelo 2
+Trajes|DA232|1200|Robe de Festa (30 dias) modelo 1
+Trajes|DA234|1200|Robe de Festa (30 dias) modelo 2
+Trajes|DA240|1500|Robe de Festa Prata (30 dias) modelo 1
+Trajes|DA242|1500|Robe de Festa Prata (30 dias) modelo 2
+Trajes|BI116|300|Tinta de cabelo A
+Trajes|BI117|300|Tinta de cabelo B
+Trajes|BI118|300|Tinta de cabelo C
+
+Conforto|BI179|100|Poção EXP +30% (1 hora)
+Conforto|BI113|400|Poção EXP +30% (1 dia)
+Conforto|BI115|2000|Poção EXP +30% (7 dias)
+Conforto|BI124|600|Poção EXP +50% (1 dia)
+Conforto|BI125|3000|Poção EXP +50% (7 dias)
+Conforto|BI178|100|Olho Extra (1 hora)
+Conforto|BI112|400|Olho Extra (1 dia)
+Conforto|BI114|2000|Olho Extra (7 dias)

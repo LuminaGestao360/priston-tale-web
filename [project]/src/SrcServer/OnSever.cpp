@@ -1120,6 +1120,7 @@ int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
 int FixedEvents_ExpPercent();		// FixedEvents.cpp
 int FixedEvents_DropPercent();
 void FixedEvents_Tick();
+int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cpp
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Jornada.cpp
@@ -21322,6 +21323,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 	//유저 정보 보기
 #ifndef _LANGUAGE_CHINESE
+	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
 	if ( Daily_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /diarias (Daily.cpp)
 	if ( Jornada_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /jornada (Jornada.cpp)
 

@@ -16,6 +16,11 @@ Código: `[project]/src/AutoHunt.cpp` e `AutoHunt.h`. É chamado uma vez por qua
 2. Coleta: só com a vida acima do limite da poção (luta e bebe primeiro), dentro do raio.
 3. O monstro vivo mais perto.
 
+Depois de matar, a caça espera até 2,5 s no lugar pelo drop (o servidor só põe os itens no chão
+quando a animação de morte termina), a não ser que outro monstro a ataque. Ela guarda onde os
+últimos monstros morreram por 30 s e volta para pegar os itens perto desses lugares mesmo além
+do raio (até o dobro).
+
 Se a caça ficar 8 s num monstro sem tirar vida dele (em cima de pilar, atrás de muro, de outro
 jogador), ela ignora esse monstro por 20 s. Item que não é pego em 6 s (bolsa cheia, preso)
 fica ignorado por 60 s.

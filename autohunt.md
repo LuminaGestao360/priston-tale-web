@@ -10,6 +10,16 @@ Código: `[project]/src/AutoHunt.cpp` e `AutoHunt.h`. É chamado uma vez por qua
 `PlayPat3D` (`playmain.cpp`) e o comando de chat é lido em `SendChatMessageToServer`
 (`netplay.cpp`). Só o cliente muda; o `server.exe` não precisa ser atualizado.
 
+## Prioridades (a cada quadro, quando está livre)
+
+1. Monstro colado no personagem e atacando: luta com ele primeiro.
+2. Coleta: só com a vida acima do limite da poção (luta e bebe primeiro), dentro do raio.
+3. O monstro vivo mais perto.
+
+Se a caça ficar 8 s num monstro sem tirar vida dele (em cima de pilar, atrás de muro, de outro
+jogador), ela ignora esse monstro por 20 s. Item que não é pego em 6 s (bolsa cheia, preso)
+fica ignorado por 60 s.
+
 ## Comandos no chat
 
 | Comando | O que faz |
@@ -20,6 +30,7 @@ Código: `[project]/src/AutoHunt.cpp` e `AutoHunt.h`. É chamado uma vez por qua
 | `/auto mana 30` | toma poção de mana abaixo de 30% (0 = nunca) |
 | `/auto raio 640` | distância máxima para procurar monstros (64 = uma célula do mapa; 128 a 2048) |
 | `/auto skill on` / `off` | usa a skill do botão direito / só ataque normal |
+| `/auto coleta ouro` / `tudo` / `off` | pega só ouro (padrão) / ouro e itens / nada do chão |
 
 ## Na página
 

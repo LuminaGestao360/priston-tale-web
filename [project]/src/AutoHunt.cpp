@@ -18,15 +18,57 @@ extern int	AutoCameraFlag;				// Winmain.cpp: the camera follows the walk
 extern int	rsCompString( char *src1 , char *src2 );
 extern char *rsGetWord( char *q , char *p );
 
-sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE };
+sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, AH_LOOT_GOLD };
 
 static DWORD dwNextPotionTime = 0;
+
+// Stuck guard: a monster whose life does not drop, or an item that is never picked up, is
+// skipped for a while (on a pillar, behind a wall, another player's, bag full...).
+#define AH_IGNORE_MAX	16
+struct sAH_IGNORE { void *lpObj; DWORD dwSerial; DWORD dwUntil; };
+static sAH_IGNORE AhIgnore[AH_IGNORE_MAX];
+static void *lpAhTrack = 0;			// what the hunt is going for now
+static DWORD dwAhTrackSerial = 0;
+static DWORD dwAhTrackStart = 0;
+static int   AhTrackLife = 0;
+
+static int IsIgnored( void *lpObj, DWORD dwSerial )
+{
+	for ( int i=0; i<AH_IGNORE_MAX; i++ )
+		if ( AhIgnore[i].lpObj==lpObj && AhIgnore[i].dwSerial==dwSerial && AhIgnore[i].dwUntil>dwPlayTime ) return TRUE;
+	return FALSE;
+}
+
+static void Ignore( void *lpObj, DWORD dwSerial, DWORD dwMs )
+{
+	int best = 0;
+	for ( int i=0; i<AH_IGNORE_MAX; i++ ) {
+		if ( AhIgnore[i].dwUntil<=dwPlayTime ) { best = i; break; }
+		if ( AhIgnore[i].dwUntil<AhIgnore[best].dwUntil ) best = i;
+	}
+	AhIgnore[best].lpObj = lpObj;
+	AhIgnore[best].dwSerial = dwSerial;
+	AhIgnore[best].dwUntil = dwPlayTime + dwMs;
+}
+
+// Called while the hunt is going for lpObj: TRUE when it has been stuck on it too long.
+static int Stuck( void *lpObj, DWORD dwSerial, int life, DWORD dwMaxMs )
+{
+	if ( lpObj!=lpAhTrack || dwSerial!=dwAhTrackSerial || life!=AhTrackLife ) {
+		lpAhTrack = lpObj;
+		dwAhTrackSerial = dwSerial;
+		AhTrackLife = life;
+		dwAhTrackStart = dwPlayTime;
+		return FALSE;
+	}
+	return ( dwPlayTime-dwAhTrackStart )>dwMaxMs;
+}
 
 // Messages: Windows-1252, as the chat font draws them.
 #define AH_MSG_ON		"> Auto ca\xE7" "a ligada. /auto para desligar."
 #define AH_MSG_OFF		"> Auto ca\xE7" "a desligada."
 #define AH_MSG_DEAD		"> Auto ca\xE7" "a desligada: o personagem morreu."
-#define AH_MSG_HELP		"> /auto  |  /auto vida 50  |  /auto mana 30  |  /auto raio 640  |  /auto skill on/off"
+#define AH_MSG_HELP		"> /auto  |  vida 50  |  mana 30  |  raio 640  |  skill on/off  |  coleta ouro/tudo/off"
 
 // The chat box takes a writable string.
 static void Say( const char *szMsg )
@@ -85,10 +127,46 @@ static int IsTarget( smCHAR *lpChar )
 	if ( lpChar->smCharInfo.Life[0]<=0 ) return FALSE;
 	if ( lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) return FALSE;
 	if ( (lpChar->dwLastTransTime+DISPLAY_TRANS_TIME_OVER)<dwPlayTime ) return FALSE;
+	if ( IsIgnored( lpChar, lpChar->dwObjectSerial ) ) return FALSE;
 	return TRUE;
 }
 
-static smCHAR *NearestMonster()
+// A monster next to the character that is swinging: most likely hitting us, so it goes first.
+static int IsHittingMe( smCHAR *lpChar )
+{
+	int dx = ( lpChar->pX - lpCurPlayer->pX )>>FLOATNS;
+	int dz = ( lpChar->pZ - lpCurPlayer->pZ )>>FLOATNS;
+	if ( dx*dx+dz*dz > 128*128 ) return FALSE;
+	int st = lpChar->MotionInfo->State;
+	return st==CHRMOTION_STATE_ATTACK || st==CHRMOTION_STATE_SKILL;
+}
+
+// The nearest item worth picking up (gold, or anything with AH_LOOT_ALL), within reach.
+static scITEM *NearestLoot()
+{
+	if ( AutoHunt.Loot==AH_LOOT_OFF ) return 0;
+	scITEM *lpBest = 0;
+	int bestDist = 0;
+	int range = AutoHunt.Range;
+	for ( int cnt=0; cnt<DISP_ITEM_MAX; cnt++ ) {
+		scITEM *lpItem = &scItems[cnt];
+		if ( !lpItem->Flag || !lpItem->ItemCode ) continue;
+		if ( AutoHunt.Loot==AH_LOOT_GOLD && ( (DWORD)lpItem->ItemCode & sinITEM_MASK2 )!=sinGG1 ) continue;
+		if ( IsIgnored( lpItem, (DWORD)lpItem->ItemCode ) ) continue;
+		int dx = ( lpItem->pX - lpCurPlayer->pX )>>FLOATNS;
+		int dz = ( lpItem->pZ - lpCurPlayer->pZ )>>FLOATNS;
+		if ( abs(dx)>range || abs(dz)>range ) continue;
+		int dist = dx*dx + dz*dz;
+		if ( dist>range*range ) continue;
+		if ( !lpBest || dist<bestDist ) {
+			lpBest = lpItem;
+			bestDist = dist;
+		}
+	}
+	return lpBest;
+}
+
+static smCHAR *NearestMonster( int onlyHittingMe )
 {
 	smCHAR *lpBest = 0;
 	int bestDist = 0;
@@ -96,6 +174,7 @@ static smCHAR *NearestMonster()
 	for ( int cnt=0; cnt<OTHER_PLAYER_MAX; cnt++ ) {
 		smCHAR *lpChar = &chrOtherPlayer[cnt];
 		if ( !IsTarget( lpChar ) ) continue;
+		if ( onlyHittingMe && !IsHittingMe( lpChar ) ) continue;
 		int dx = ( lpChar->pX - lpCurPlayer->pX )>>FLOATNS;
 		int dz = ( lpChar->pZ - lpCurPlayer->pZ )>>FLOATNS;
 		if ( abs(dx)>range || abs(dz)>range ) continue;
@@ -138,10 +217,42 @@ void AutoHunt_Frame()
 	if ( cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ) return;
 	if ( lpCurPlayer->PlayStunCount ) return;
 	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;
-	if ( MsTraceMode && ( lpCharMsTrace || lpMsTraceItem ) ) return;
+	// already going for something: give up on it if nothing has changed for too long
+	if ( MsTraceMode && lpCharMsTrace ) {
+		if ( Stuck( lpCharMsTrace, lpCharMsTrace->dwObjectSerial, lpCharMsTrace->smCharInfo.Life[0], 8000 ) ) {
+			Ignore( lpCharMsTrace, lpCharMsTrace->dwObjectSerial, 20000 );
+			AttAutoCont = FALSE;
+			CancelAttack();
+		}
+		return;
+	}
+	if ( MsTraceMode && lpMsTraceItem ) {
+		if ( Stuck( lpMsTraceItem, (DWORD)lpMsTraceItem->ItemCode, 0, 6000 ) ) {
+			Ignore( lpMsTraceItem, (DWORD)lpMsTraceItem->ItemCode, 60000 );
+			CancelAttack();
+		}
+		return;
+	}
 
-	smCHAR *lpTarget = NearestMonster();
+	// 1) a monster hitting us; 2) loot, only with life above the potion line (fight and drink first);
+	// 3) the nearest monster
+	smCHAR *lpTarget = NearestMonster( TRUE );
+	if ( !lpTarget ) {
+		int lifeMax = sinChar->Life[1];
+		int lifeOk = lifeMax<=0 || sinGetLife()*100 >= lifeMax*( AutoHunt.LifePct ? AutoHunt.LifePct : 30 );
+		scITEM *lpLoot = lifeOk ? NearestLoot() : 0;
+		if ( lpLoot ) {
+			Stuck( lpLoot, (DWORD)lpLoot->ItemCode, 0, 6000 );
+			MsTraceMode = TRUE;
+			lpMsTraceItem = lpLoot;
+			lpCharMsTrace = 0;
+			AutoCameraFlag = FALSE;
+			return;
+		}
+		lpTarget = NearestMonster( FALSE );
+	}
 	if ( !lpTarget ) return;
+	Stuck( lpTarget, lpTarget->dwObjectSerial, lpTarget->smCharInfo.Life[0], 8000 );
 
 	// as if the player had clicked the monster (TraceAttackPlay) and held Shift (keep attacking)
 	// the right-button skill while there is mana for it; the normal attack otherwise
@@ -196,6 +307,14 @@ int AutoHunt_ChatCommand( char *szMessage )
 	else if ( !lstrcmpi( szWord, "skill" ) && ReadOnOff( szValue, &onOff ) ) {
 		AutoHunt.UseSkill = onOff;
 		Say( onOff ? "> Auto ca\xE7" "a: usa a skill do bot\xE3o direito" : "> Auto ca\xE7" "a: s\xF3 ataque normal" );
+	}
+	else if ( !lstrcmpi( szWord, "coleta" ) && szValue[0] ) {
+		if ( !lstrcmpi( szValue, "ouro" ) ) AutoHunt.Loot = AH_LOOT_GOLD;
+		else if ( !lstrcmpi( szValue, "tudo" ) ) AutoHunt.Loot = AH_LOOT_ALL;
+		else if ( ReadOnOff( szValue, &onOff ) && !onOff ) AutoHunt.Loot = AH_LOOT_OFF;
+		else { Say( AH_MSG_HELP ); return TRUE; }
+		Say( AutoHunt.Loot==AH_LOOT_ALL ? "> Auto ca\xE7" "a: pega ouro e itens" :
+			 AutoHunt.Loot==AH_LOOT_GOLD ? "> Auto ca\xE7" "a: pega s\xF3 ouro" : "> Auto ca\xE7" "a: n\xE3o pega nada do ch\xE3o" );
 	}
 	else Say( AH_MSG_HELP );
 	return TRUE;

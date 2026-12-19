@@ -1650,7 +1650,11 @@ void cINTERFACE::LButtonDown(int x , int y)
 	};
 
 	if(sinMenuBottonPosi == 3){ //게임을 종료한다 
+#ifdef PT_WEB
+			{ int PtWeb_AskQuit(); if ( !PtWeb_AskQuit() ) QuitGame(); }	// sair.md: the page offers "Trocar de personagem" / "Sair"
+#else
 			QuitGame();
+#endif
 	}
 
 	char *HelpFilePath = "image\\Sinimage\\Help\\Help.sin"; 

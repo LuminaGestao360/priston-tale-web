@@ -20,6 +20,69 @@
 #include <emscripten.h>
 #include "lang\\pt_lang.h"
 extern "C" void PtFs_Preload();
+// sair.md - leaving the game in the browser. The program cannot end there (the page would stay
+// frozen on "Saindo do Jogo"), so once the character is saved the page starts over: on the
+// login screen, or - "Trocar de personagem" - logged in again by itself and on the character
+// selection. For that the account and password wait in the tab's sessionStorage (hex, read
+// once and removed by HoOpening::Init, kept for 2 minutes at most).
+int PtWeb_QuitMode = 0;			// 1: back to the character selection
+int PtWeb_LastServer = 0;		// game server picked on the server list (HoOpening::LoginGameServer)
+extern int GameMode;
+extern char UserAccount[256];
+extern char UserPassword[256];
+static void PtWeb_Hex( char *out, const char *s, int max )
+{
+	static const char h[] = "0123456789abcdef";
+	int n = 0;
+	for ( ; *s && n<max; s++, n++ ) {
+		*out++ = h[ ((unsigned char)*s)>>4 ];
+		*out++ = h[ ((unsigned char)*s)&15 ];
+	}
+	*out = 0;
+}
+int DisconnectServerFull();
+static void PtWeb_AfterQuit()
+{
+	char id[160], pw[160];
+	id[0] = pw[0] = 0;
+	if ( PtWeb_QuitMode==1 && UserAccount[0] ) {
+		PtWeb_Hex( id, UserAccount, 63 );
+		PtWeb_Hex( pw, UserPassword, 63 );
+	}
+	printf( "[web] left the game (%s)\n", id[0] ? "back to character selection" : "login screen" );
+	DisconnectServerFull();			// the server lets the account go now, before the page logs in again
+	emscripten_sleep( 500 );
+	MAIN_THREAD_EM_ASM( {
+		var id = UTF8ToString( $0 ); var pw = UTF8ToString( $1 );
+		try {
+			if ( id ) sessionStorage.setItem( 'pt-relogin', JSON.stringify( { id: id, pw: pw, sv: $2, t: Date.now() } ) );
+			else sessionStorage.removeItem( 'pt-relogin' );
+		} catch ( e ) {}
+		var f = Module['ptGameExited'];
+		if ( typeof f === 'function' ) { try { if ( f( id ? 1 : 0 ) ) return; } catch ( e ) {} }
+		location.reload();
+	}, id, pw, PtWeb_LastServer );
+	memset( pw, 0, sizeof(pw) );
+	for ( ;; ) emscripten_sleep( 1000 );		// the page is reloading
+}
+int QuitGame();
+// The page's "Sair" window (site ptui.js): 1 = back to the character selection, 0 = leave.
+// Returns QuitGame's answer: 0 while fighting or with the warehouse / trade / crafting open
+// (the game shows why), 1 when it is saving and leaving.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Quit( int toSelect )
+{
+	if ( GameMode!=2 ) return 0;
+	PtWeb_QuitMode = toSelect ? 1 : 0;
+	int r = QuitGame();
+	if ( !r ) PtWeb_QuitMode = 0;
+	return r;
+}
+// The game's own Quit button: the page offers the choice when it can (Module.ptQuitMenu),
+// else the game leaves as before.
+int PtWeb_AskQuit()
+{
+	return MAIN_THREAD_EM_ASM_INT( { var f = Module['ptQuitMenu']; if ( typeof f !== 'function' ) return 0; try { return f() ? 1 : 0; } catch ( e ) { return 0; } } );
+}
 // Start-up in steps: the time each took into the log, and the browser gets its turn between
 // them - one long stretch without it and Firefox calls the page stuck ("slowing down")
 static void PtWeb_StartStep( const char *szDone )
@@ -1333,6 +1396,12 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 			}
 		}
 	}
+
+#ifdef PT_WEB
+	// sair.md: the program never ends in the browser; after the save, the page starts over
+	// (login screen, or straight back to character selection)
+	PtWeb_AfterQuit();
+#endif
 
 	SetGameMode( 0 );
 

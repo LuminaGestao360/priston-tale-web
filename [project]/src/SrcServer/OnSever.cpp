@@ -538,6 +538,7 @@ static int WSA_RecvMsgCount = 0;
 
 static	int AccountPerl = 100;
 static	int	ShutDownFlag =0;
+static void BootMem( const char *szStep );		// start-up memory log (defined below)
 static	int	ShutDownLeftTime =0;
 
 INT SetupDefWindow(HINSTANCE hInstance, HANDLE hPreInst, LPSTR lpszCmdParam, int nCmdShow)
@@ -639,10 +640,12 @@ SetWindowText( hwnd , "Hotuk GameServer [ PT_THAILAND ]" );
 
 	InitAll();
 
+	BootMem( "before InitBindSock (open game port)" );
 	if ( smConfig.dwServerPort )
 		InitBindSock(smConfig.dwServerPort);
 	else
 		InitBindSock(TCP_SERVPORT);
+	BootMem( "after InitBindSock" );
 
 #if defined(_WIN32) && !defined(__EMSCRIPTEN__)
 	// web players: WebSocket listener on 127.0.0.1:(game port + 10), which IIS forwards ws.ashx to

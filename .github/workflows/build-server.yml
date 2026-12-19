@@ -42,3 +42,46 @@ jobs:
           cp "C:/PristonBuild/src/bin/ReleaseDX6/server.exe" server.exe
           gh release delete server-latest --yes --cleanup-tag || true
           gh release create server-latest server.exe --title "server.exe mais recente" --notes "Compilado automaticamente do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"
+
+  # Servidor 64 bits (x64.md): sem o limite de 4 GB do 32 bits, que no Wine do VPS
+  # derruba o servidor ao carregar os mapas. Release separada: server64-latest.
+  server64:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: microsoft/setup-msbuild@v2
+      - name: Link sem colchetes (o build nao gosta de [project])
+        shell: cmd
+        run: mklink /J C:\PristonBuild "%GITHUB_WORKSPACE%\[project]"
+      - name: SDL2 x64 (mesma versao dos headers, 2.30.9)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/libsdl-org/SDL/releases/download/release-2.30.9/SDL2-devel-2.30.9-VC.zip -OutFile sdl.zip
+          Expand-Archive sdl.zip -DestinationPath sdl
+          New-Item -ItemType Directory -Force C:\PristonBuild\src\thirdparty\SDL2\lib\x64 | Out-Null
+          Copy-Item sdl\SDL2-2.30.9\lib\x64\* C:\PristonBuild\src\thirdparty\SDL2\lib\x64\
+      - name: Compilar o servidor (Release, x64, GL)
+        shell: cmd
+        run: |
+          cd /d C:\PristonBuild\src
+          msbuild PristonServer.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:PtGfx=GL /p:SolutionDir=C:\PristonBuild\src\
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server64-exe
+          path: |
+            C:\PristonBuild\src\bin\ReleaseGLx64\server.exe
+            C:\PristonBuild\src\thirdparty\SDL2\lib\x64\SDL2.dll
+          if-no-files-found: error
+      - name: Publicar server.exe 64 bits + SDL2.dll (Release server64-latest)
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir pub
+          cp "C:/PristonBuild/src/bin/ReleaseGLx64/server.exe" pub/server.exe
+          cp "C:/PristonBuild/src/thirdparty/SDL2/lib/x64/SDL2.dll" pub/SDL2.dll
+          gh release delete server64-latest --yes --cleanup-tag || true
+          gh release create server64-latest pub/server.exe pub/SDL2.dll --title "server.exe 64 bits mais recente" --notes "Compilado automaticamente (x64) do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"

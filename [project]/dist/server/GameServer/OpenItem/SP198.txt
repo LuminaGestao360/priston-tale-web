@@ -1,8 +1,8 @@
 //		아이템 정보		//
 
 
-*이름		"Montaria: SP198"
-*Name		"Montaria: SP198"
+*이름		"Montaria: Tartaruga"
+*Name		"Montaria: Tartaruga"
 *코드		"SP198"
 
 ///////////////	공통사항		 ////////////

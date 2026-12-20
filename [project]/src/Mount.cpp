@@ -254,9 +254,9 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	if ( step>160*10 ) step = 160*10;
 	lpChar->MountLastTick = now;
 	if ( running!=lpChar->MountRunning ) { lpChar->MountRunning = running; lpChar->MountFrame = ms; lpChar->RiderFrame = rs; }
-	// standing still the mount and the rider hold one pose (no sliding legs, no riding sway);
-	// the clocks only run while the player walks or runs
-	if ( !running ) step = 0;
+	// standing still the mount and the rider breathe: the same motion at a fifth of the speed
+	// (a frozen mount looked like a statue)
+	if ( !running ) step /= 5;
 	int MountFrame = lpChar->MountFrame + step;
 	int RiderFrame = lpChar->RiderFrame + step;
 	if ( MountFrame<ms || MountFrame>=me ) MountFrame = ms + ( me>ms ? (MountFrame-ms)%(me-ms) : 0 );

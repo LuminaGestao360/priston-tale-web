@@ -1,8 +1,8 @@
 //		아이템 정보		//
 
 
-*이름		"Montaria: SP188"
-*Name		"Montaria: SP188"
+*이름		"Montaria: Festival"
+*Name		"Montaria: Festival"
 *코드		"SP188"
 
 ///////////////	공통사항		 ////////////

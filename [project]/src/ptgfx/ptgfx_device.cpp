@@ -900,6 +900,9 @@ public:
 			DWORD fc = m_RS[D3DRENDERSTATE_FOGCOLOR];
 			U4f( UC_FogColor, u_FogColor, ((fc>>16)&0xFF)/255.0f, ((fc>>8)&0xFF)/255.0f, (fc&0xFF)/255.0f, 1.0f );
 			float fs = *(float *)&m_RS[D3DRENDERSTATE_FOGTABLESTART], fe = *(float *)&m_RS[D3DRENDERSTATE_FOGTABLEEND];
+			// Eternal Priston: the original fog starts early and hides the scenery well before the far plane (4000).
+			// Push it out 30% (never past the far plane) so the edge of the world is not a grey wall.
+			if ( fe>fs && fe<3900.0f ) { float k = 1.3f; if ( fe*k>3900.0f ) k = 3900.0f/fe; fs *= k; fe *= k; }
 			U2f( UC_FogRange, u_FogRange, fs, fe );
 		}
 

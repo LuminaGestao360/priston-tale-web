@@ -1,0 +1,21 @@
+// Kit por nivel e classe: "<nivel> <classe> CODIGO ..." (ate 6 itens). Entregue uma vez por personagem no Distribuidor.
+// Classes: mecanico lutador pique arqueira cavaleiro atalanta sacerdotisa mago assassina xama todas
+// Nivel 10: arma + armadura da classe (itens de nivel 7 a 12).
+10 lutador WA104 da104
+10 mecanico WC104 da104
+10 pique WP104 da104
+10 arqueira WS105 da104
+10 cavaleiro WS205 da104
+10 atalanta WT105 da104
+10 mago WM105 da204
+10 sacerdotisa WM105 da204
+10 assassina WD104 da104
+10 xama WN104 da204
+// Nivel 15: botas, luvas e amuleto para todas; escudo para quem usa; esfera para quem conjura.
+15 todas db104 DG104 OA107
+15 lutador DS104
+15 cavaleiro DS104
+15 mecanico DS104
+15 mago OM104
+15 sacerdotisa OM104
+15 xama OM104

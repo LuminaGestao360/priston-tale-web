@@ -7942,9 +7942,17 @@ int smCHAR::Draw()
 			lpModelGroup = &lpDinaPattern2->lpModelInfo->LowModel;
 
 
-		Pattern2->SetPosi( &Posi , &angle );
+		int mountLift = 0, mountFrame = -1;
+		if ( Mount_HeadAdjust( this, &mountLift, &mountFrame ) ) {
+			POINT3D posi2 = Posi;
+			posi2.y += mountLift;
+			Pattern2->SetPosi( &posi2 , &angle );
+		}
+		else
+			Pattern2->SetPosi( &Posi , &angle );
 		if ( Pattern2->TmParent && Pattern2->TmParent->MaxFrame>(int)frame ) 
 			Pattern2->Frame = frame;
+		if ( mountFrame>=0 ) Pattern2->Frame = mountFrame;
 
 		//프레임 캐시 초기화 ( 안그러면 캐릭터 죽을때 찌그러짐 )
 		if ( Pattern2->TmParent ) Pattern2->TmParent->TmLastFrame = -1;

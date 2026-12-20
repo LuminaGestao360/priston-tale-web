@@ -8,4 +8,4 @@ janela 0 24
 exp 15
 ouro 5
 gemas 200
-caixa BI143
+caixa BI180

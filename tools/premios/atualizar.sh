@@ -15,7 +15,7 @@ cp -f /tmp/Oferenda.txt Oferenda.txt
 cp -f /tmp/Daily.txt Daily.txt
 if [ -f Torneio.txt ]; then
   sed -i '/^caixa /d' Torneio.txt
-  printf 'caixa BI143\r\n' >> Torneio.txt
+  printf 'caixa BI180\r\n' >> Torneio.txt
 fi
 echo "PRONTO! Premios atualizados (sem reiniciar). Conferindo:"
 grep -E '^(5|6|7) ' Oferenda.txt | tr -d '\r' | sed 's/^/  Oferenda: /'

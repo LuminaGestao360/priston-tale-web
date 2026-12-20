@@ -2,12 +2,11 @@
 *모양파일	"char\npc\Nadia\Nadia.INI"
 *레벨		100
 
-*이름		"[TESTE] Montarias e Visual"
-*Name		"[TESTE] Montarias e Visual"
+*이름		"[TESTE] Montarias"
+*Name		"[TESTE] Montarias"
 
 *대화		"Loja de TESTE: itens para testar. Some antes da abertura."
 
 // Loja de teste (tools/npc-teste). Ate 30 itens por aba.
 *무기판매	SP180 SP184 SP187 SP188 SP189 SP190 SP191 SP192 SP193 SP194 SP195 SP196 SP197 SP198 SP170 SP140 BI109
 
-*방어구판매	BI116 BI117 BI118 BI213 BI214 BI215 BI216 BI217 BI218 BI219 BI220 BI221 BI222

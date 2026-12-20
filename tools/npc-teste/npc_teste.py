@@ -20,14 +20,13 @@ REC, NREC = 504, 100
 NPCS = [
     ("teste-premium1", "[TESTE] Pacotes e EXP", r"char\npc\SN-001\SN-001.ini"),
     ("teste-premium2", "[TESTE] Pets e Status", r"Char\Npc\Hunter\hunter.ini"),
-    ("teste-montarias", "[TESTE] Montarias e Visual", r"char\npc\Nadia\Nadia.INI"),
-    ("teste-fantasias", "[TESTE] Fantasias", r"char\npc\Nadia\Nadia.INI"),
-    ("teste-aging", "[TESTE] Aging", r"char\npc\TN-011\TN-011.ini"),
-    ("teste-mix", "[TESTE] Mix e Forca", r"char\npc\MN-012\MN-012.INI"),
-    ("teste-runas", "[TESTE] Runas e Receitas", r"char\npc\tN-014\tN-014.ini"),
-    ("teste-armaduras", "[TESTE] Armaduras e Robes", r"char\npc\ji_woo\jiwoo.INI"),
-    ("teste-armas", "[TESTE] Armas de Topo", r"Char\Npc\Hunter\hunter.ini"),
-    ("teste-acessorios", "[TESTE] Acessorios de Topo", r"char\npc\TN-011\TN-011.ini"),
+    ("teste-montarias", "[TESTE] Montarias", r"char\npc\Nadia\Nadia.INI"),
+    ("teste-fantasias", "[TESTE] Trajes e Robes", r"char\npc\Nadia\Nadia.INI"),
+    ("teste-armas", "[TESTE] Cabelos e Tintas", r"char\npc\ji_woo\jiwoo.INI"),
+    ("teste-aging", "[TESTE] Pocoes e Pedras", r"char\npc\TN-011\TN-011.ini"),
+    ("teste-mix", "[TESTE] Forcas e Cristais", r"char\npc\MN-012\MN-012.INI"),
+    ("teste-runas", "[TESTE] Pets e Premios", r"char\npc\tN-014\tN-014.ini"),
+    ("teste-armaduras", "[TESTE] Acessorios e Eventos", r"char\npc\ji_woo\jiwoo.INI"),
 ]
 
 # cidade: arquivo .spc, posicoes (x, z, altura) na mesma ordem dos NPCS.

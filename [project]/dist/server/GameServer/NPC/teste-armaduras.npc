@@ -2,12 +2,12 @@
 *모양파일	"char\npc\ji_woo\jiwoo.INI"
 *레벨		100
 
-*이름		"[TESTE] Armaduras e Robes"
-*Name		"[TESTE] Armaduras e Robes"
+*이름		"[TESTE] Acessorios e Eventos"
+*Name		"[TESTE] Acessorios e Eventos"
 
 *대화		"Loja de TESTE: itens para testar. Some antes da abertura."
 
 // Loja de teste (tools/npc-teste). Ate 30 itens por aba.
-*무기판매	DA102 DA103 DA104 DA105 DA106 DA107 DA108 DA109 DA110 DA111 DA112 DA113 DA114 DA115 DA116 DA117 DA118 DA119 DA120 DA121 DA122 DA123 DA124 DA125
+*무기판매	DB131 DB132 DB134 OA231 OA232
 
-*방어구판매	DA202 DA203 DA204 DA205 DA206 DA207 DA208 DA209 DA210 DA211 DA212 DA213 DA214 DA215 DA216 DA217 DA218 DA219 DA220 DA221 DA222 DA223 DA224 DA225
+*방어구판매	SP101 SP102 SP103 SP105 SP106 SP107 SP108 SP109 SP110 SP115 SP140 SP142 SP170

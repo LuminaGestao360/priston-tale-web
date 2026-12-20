@@ -18,9 +18,32 @@ extern int	AutoCameraFlag;				// Winmain.cpp: the camera follows the walk
 extern int	rsCompString( char *src1 , char *src2 );
 extern char *rsGetWord( char *q , char *p );
 
-sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, AH_LOOT_GOLD };
+sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, AH_LOOT_GOLD, 1500, 0, 10, 0, FALSE, TRUE, TRUE };
 
 static DWORD dwNextPotionTime = 0;
+
+// The player takes over: any click of theirs pauses the hunt (and drops its attack-hold), and it
+// comes back by itself once they have stood still for AutoHunt.PauseMs without clicking.
+extern int MouseButton[3];		// Winmain.cpp, set by the game's own mouse handling
+static DWORD dwAhUserTime = 0;
+static int AhPrevMouse = 0;
+static int AhPaused = FALSE;
+static int AhAnchorX = 0, AhAnchorZ = 0;	// where the hunt started (AutoHunt.Leash)
+
+static void SetAnchor()
+{
+	if ( !lpCurPlayer ) return;
+	AhAnchorX = lpCurPlayer->pX>>FLOATNS;
+	AhAnchorZ = lpCurPlayer->pZ>>FLOATNS;
+}
+
+// Within the leash (AutoHunt.Leash) of where the hunt started: x, z in map units.
+static int InLeash( int x, int z )
+{
+	if ( AutoHunt.Leash<=0 ) return TRUE;
+	int dx = x-AhAnchorX, dz = z-AhAnchorZ;
+	return dx*dx+dz*dz <= AutoHunt.Leash*AutoHunt.Leash;
+}
 
 // Stuck guard: a monster whose life does not drop, or an item that is never picked up, is
 // skipped for a while (on a pillar, behind a wall, another player's, bag full...).
@@ -135,6 +158,7 @@ static int Stuck( void *lpObj, DWORD dwSerial, int life, DWORD dwMaxMs )
 #define AH_MSG_ON		"> Auto ca\xE7" "a ligada. /auto para desligar."
 #define AH_MSG_OFF		"> Auto ca\xE7" "a desligada."
 #define AH_MSG_DEAD		"> Auto ca\xE7" "a desligada: o personagem morreu."
+#define AH_MSG_NOPOT	"> Auto ca\xE7" "a desligada: acabaram as po\xE7\xF5" "es de vida do cinto."
 #define AH_MSG_HELP		"> /auto  |  vida 50  |  mana 30  |  raio 640  |  skill on/off  |  coleta ouro/tudo/off"
 
 // The chat box takes a writable string.
@@ -149,7 +173,8 @@ static void SayState()
 {
 #ifdef PT_WEB
 	int on = AutoHunt.On;
-	EM_ASM( { Module['ptAutoHunt'] = !!$0; if ( Module['ptAutoHuntChanged'] ) Module['ptAutoHuntChanged']( !!$0 ); }, on );
+	int paused = AutoHunt.On && AhPaused;
+	EM_ASM( { Module['ptAutoHunt'] = !!$0; Module['ptAutoHuntPaused'] = !!$1; if ( Module['ptAutoHuntChanged'] ) Module['ptAutoHuntChanged']( !!$0, !!$1 ); }, on, paused );
 #endif
 }
 
@@ -160,6 +185,8 @@ void AutoHunt_Set( int on )
 	AutoHunt.On = on;
 	lpAhFight = 0;
 	memset( AhKill, 0, sizeof(AhKill) );
+	AhPaused = FALSE;
+	SetAnchor();
 	if ( !on && lpCharMsTrace ) {
 		AttAutoCont = FALSE;
 		CancelAttack();
@@ -229,6 +256,7 @@ static scITEM *NearestLoot()
 		if ( abs(dx)>farReach || abs(dz)>farReach ) continue;
 		int dist = dx*dx + dz*dz;
 		if ( dist>farReach*farReach ) continue;
+		if ( !InLeash( lpItem->pX>>FLOATNS, lpItem->pZ>>FLOATNS ) ) continue;
 		int spot = KillSpotOf( lpItem->pX>>FLOATNS, lpItem->pZ>>FLOATNS );
 		if ( spot>=0 ) AhKill[spot].dwWaitUntil = 0;			// its drop has come
 		else if ( dist>range*range ) continue;
@@ -238,6 +266,32 @@ static scITEM *NearestLoot()
 		}
 	}
 	return lpBest;
+}
+
+// Another player stands next to this monster (most likely fighting it): leave it to them.
+static int NearOtherPlayer( smCHAR *lpMon )
+{
+	for ( int cnt=0; cnt<OTHER_PLAYER_MAX; cnt++ ) {
+		smCHAR *lpChar = &chrOtherPlayer[cnt];
+		if ( !lpChar->Flag || lpChar==lpCurPlayer || lpChar->smCharInfo.State!=smCHAR_STATE_USER || lpChar->PartyFlag ) continue;	// party members share
+		if ( lpChar->smCharInfo.Life[0]<=0 ) continue;
+		int dx = ( lpChar->pX - lpMon->pX )>>FLOATNS;
+		int dz = ( lpChar->pZ - lpMon->pZ )>>FLOATNS;
+		if ( dx*dx+dz*dz <= 160*160 ) return TRUE;
+	}
+	return FALSE;
+}
+
+// Any life potion left in the belt (slots 1-3).
+static int HasLifePotion()
+{
+	for ( int i=0; i<3; i++ ) {
+		int idx = sInven[i+10].ItemIndex;
+		if ( !idx ) continue;
+		sITEM *lpItem = &cInvenTory.InvenItem[idx-1];
+		if ( lpItem->Flag && lpItem->sItemInfo.PotionCount>0 && ( lpItem->CODE & sinITEM_MASK2 )==sinPL1 ) return TRUE;
+	}
+	return FALSE;
 }
 
 static smCHAR *NearestMonster( int onlyHittingMe )
@@ -254,6 +308,10 @@ static smCHAR *NearestMonster( int onlyHittingMe )
 		if ( abs(dx)>range || abs(dz)>range ) continue;
 		int dist = dx*dx + dz*dz;
 		if ( dist>range*range ) continue;
+		if ( !onlyHittingMe ) {				// one hitting us is always fair game
+			if ( !InLeash( lpChar->pX>>FLOATNS, lpChar->pZ>>FLOATNS ) ) continue;
+			if ( AutoHunt.NoSteal && NearOtherPlayer( lpChar ) ) continue;
+		}
 		if ( !lpBest || dist<bestDist ) {
 			lpBest = lpChar;
 			bestDist = dist;
@@ -291,7 +349,47 @@ void AutoHunt_Frame()
 		int drank = FALSE;
 		if ( AutoHunt.LifePct && lifeMax>0 && life*100<lifeMax*AutoHunt.LifePct ) drank = DrinkPotion( sinPL1 );
 		if ( !drank && AutoHunt.ManaPct && manaMax>0 && mana*100<manaMax*AutoHunt.ManaPct ) drank = DrinkPotion( sinPM1 );
+		int stam = sinGetStamina(), stamMax = sinChar->Stamina[1];
+		if ( !drank && AutoHunt.StaminaPct && stamMax>0 && stam*100<stamMax*AutoHunt.StaminaPct ) drank = DrinkPotion( sinPS1 );
 		if ( drank ) dwNextPotionTime = dwPlayTime + 1500;
+	}
+
+	// out of life potions: stop rather than fight on without them
+	if ( AutoHunt.StopNoPotion && !HasLifePotion() ) {
+		AutoHunt.On = FALSE;
+		AhPaused = FALSE;
+		AttAutoCont = FALSE;
+		Say( AH_MSG_NOPOT );
+		SayState();
+		return;
+	}
+
+	// the player's own clicks pause the hunt; it comes back once they stand still
+	{
+		int down = ( MouseButton[0] || MouseButton[1] ) ? TRUE : FALSE;
+		if ( down ) dwAhUserTime = dwPlayTime;
+		if ( down && !AhPrevMouse ) {
+			if ( !AhPaused ) {
+				AhPaused = TRUE;
+				SayState();
+			}
+			AttAutoCont = FALSE;			// the click's own action is done once, not held by the hunt
+		}
+		AhPrevMouse = down;
+		if ( AhPaused ) {
+			if ( down || dwPlayTime-dwAhUserTime < (DWORD)AutoHunt.PauseMs ) return;
+			if ( lpCurPlayer->MoveFlag || state==CHRMOTION_STATE_WALK || state==CHRMOTION_STATE_RUN ||
+				 state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) {
+				dwAhUserTime = dwPlayTime - AutoHunt.PauseMs + 400;		// still busy: look again shortly
+				return;
+			}
+			AhPaused = FALSE;
+			MsTraceMode = FALSE;
+			lpCharMsTrace = 0;
+			lpMsTraceItem = 0;
+			SetAnchor();					// the player chose a new spot: hunt around it
+			SayState();
+		}
 	}
 
 	// never in town; never while the player is trading, eating or already on a target
@@ -318,7 +416,7 @@ void AutoHunt_Frame()
 
 	// 1) a monster hitting us; 2) loot, only with life above the potion line (fight and drink first);
 	// 3) the nearest monster
-	smCHAR *lpTarget = NearestMonster( TRUE );
+	smCHAR *lpTarget = AutoHunt.HitMeFirst ? NearestMonster( TRUE ) : 0;
 	if ( !lpTarget ) {
 		int lifeMax = sinChar->Life[1];
 		int lifeOk = lifeMax<=0 || sinGetLife()*100 >= lifeMax*( AutoHunt.LifePct ? AutoHunt.LifePct : 30 );
@@ -341,7 +439,7 @@ void AutoHunt_Frame()
 	// as if the player had clicked the monster (TraceAttackPlay) and held Shift (keep attacking)
 	// the right-button skill while there is mana for it; the normal attack otherwise
 	int manaMax = sinChar->Mana[1];
-	int skillOk = AutoHunt.UseSkill && sinSkill.pRightSkill && ( manaMax<=0 || sinGetMana()*10>=manaMax );
+	int skillOk = AutoHunt.UseSkill && sinSkill.pRightSkill && ( manaMax<=0 || sinGetMana()*100>=manaMax*AutoHunt.SkillManaPct );
 	SelMouseButton = skillOk ? 2 : 1;
 	MsTraceMode = TRUE;
 	lpCharMsTrace = lpTarget;
@@ -432,8 +530,25 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntConfig( int range, int lifePc
 // ...and what is set now (chat commands may have changed it too), to Module.ptAutoHuntInfo, at once.
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntState()
 {
-	EM_ASM( { var o = {}; o.on = $0; o.range = $1; o.life = $2; o.mana = $3; o.skill = $4; o.loot = $5; o.inGame = $6; Module['ptAutoHuntInfo'] = o; },
-		AutoHunt.On ? 1 : 0, AutoHunt.Range, AutoHunt.LifePct, AutoHunt.ManaPct, AutoHunt.UseSkill ? 1 : 0, AutoHunt.Loot, lpCurPlayer && GameMode==2 ? 1 : 0 );
+	int inGame = lpCurPlayer && GameMode==2 ? 1 : 0;
+	EM_ASM( { var o = {}; o.on = $0; o.range = $1; o.life = $2; o.mana = $3; o.skill = $4; o.loot = $5; o.inGame = $6; o.paused = $7;
+		o.name = $8 ? UTF8ToString( $8 ) : ''; Module['ptAutoHuntInfo'] = o; },
+		AutoHunt.On ? 1 : 0, AutoHunt.Range, AutoHunt.LifePct, AutoHunt.ManaPct, AutoHunt.UseSkill ? 1 : 0, AutoHunt.Loot, inGame,
+		AutoHunt.On && AhPaused ? 1 : 0, inGame ? lpCurPlayer->smCharInfo.szName : 0 );
+}
+
+// One option of the page's window (AH_OPT_* in AutoHunt.h).
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntOpt( int id, int value )
+{
+	switch ( id ) {
+	case AH_OPT_PAUSE:		AutoHunt.PauseMs = value<500 ? 500 : value>10000 ? 10000 : value; break;
+	case AH_OPT_STAMINA:	AutoHunt.StaminaPct = value<0 ? 0 : value>95 ? 95 : value; break;
+	case AH_OPT_SKILLMANA:	AutoHunt.SkillManaPct = value<0 ? 0 : value>90 ? 90 : value; break;
+	case AH_OPT_LEASH:		AutoHunt.Leash = value<=0 ? 0 : value<256 ? 256 : value>4096 ? 4096 : value; SetAnchor(); break;
+	case AH_OPT_STOPNOPOT:	AutoHunt.StopNoPotion = value ? TRUE : FALSE; break;
+	case AH_OPT_NOSTEAL:	AutoHunt.NoSteal = value ? TRUE : FALSE; break;
+	case AH_OPT_HITMEFIRST:	AutoHunt.HitMeFirst = value ? TRUE : FALSE; break;
+	}
 }
 
 // The phone's attack buttons (site mobile.js): go for the nearest live monster within range as

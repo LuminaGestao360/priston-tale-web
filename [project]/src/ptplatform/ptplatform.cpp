@@ -50,17 +50,54 @@ EM_JS( void, PtPerf_Push, ( const double *p, int n ), {
 // (requestAnimationFrame) instead of a setTimeout(0): the game then runs its frame inside that
 // refresh, so what it draws is shown at once and frames follow the monitor (vsync). A
 // setTimeout(0) is stretched to 4+ ms once nested and runs whenever, not when the screen updates.
-// - page hidden (another tab, minimised): no refreshes happen, so a short timer keeps the game
-//   (and its connection) going, as before
+// - page hidden (another tab, minimised): no refreshes happen, and the browser stretches a
+//   hidden page's timers to a second or more (a minute after 5 minutes), so the game would wake
+//   rarely and then run a burst of catch-up ticks, freezing the PC and stuttering the sound.
+//   A tiny worker beats 20 times a second instead (a worker's messages are not throttled), so
+//   the game (auto hunt, chat, connection) runs evenly; PlayD3D draws nothing while hidden.
+// - frame rate limit (page settings, Module.ptFpsCap: 30, 60 or 0 = every refresh): refreshes
+//   that come sooner are skipped, so a 144 Hz laptop does not draw 144 frames a second. Behind
+//   another window (visible, not focused) 30 at most.
 // - no refresh within 100 ms (the browser stopped drawing the page): the timer wins
 EM_ASYNC_JS( void, PtWeb_WaitFrame, ( void ), {
 	await new Promise( function ( resolve ) {
-		var done = false, timer = 0;
-		function go() { if ( done ) return; done = true; clearTimeout( timer ); resolve(); }
-		if ( document.hidden ) { timer = setTimeout( go, 50 ); return; }
-		requestAnimationFrame( go );
+		var done = false, timer = 0, w = null;
+		function go() {
+			if ( done ) return;
+			done = true; clearTimeout( timer );
+			if ( w ) w.onmessage = null;
+			Module['ptLastWake'] = performance.now();
+			resolve();
+		}
+		if ( document.hidden ) {
+			w = Module['ptWakeWorker'];
+			if ( w === undefined ) {
+				try { w = new Worker( URL.createObjectURL( new Blob( [ 'setInterval(function(){postMessage(0)},50)' ], { type: 'text/javascript' } ) ) ); }
+				catch ( e ) { w = null; }
+				Module['ptWakeWorker'] = w;
+			}
+			if ( w ) w.onmessage = go;
+			timer = setTimeout( go, w ? 1000 : 50 );
+			return;
+		}
+		var cap = Module['ptFpsCap'];
+		cap = typeof cap == 'number' ? cap : 60;
+		if ( !document.hasFocus() && ( !cap || cap>30 ) ) cap = 30;
+		var min = cap>0 ? 1000/cap - 2 : 0;
+		var last = Module['ptLastWake'] || 0;
+		function raf() {
+			if ( done ) return;
+			if ( min && performance.now() - last < min ) { requestAnimationFrame( raf ); return; }
+			go();
+		}
+		requestAnimationFrame( raf );
 		timer = setTimeout( go, 100 );
 	} );
+} );
+
+// The page is hidden (another tab, minimised): PlayD3D runs the game but draws nothing.
+EM_JS( int, PtWeb_PageHidden, ( void ), {
+	return document.hidden ? 1 : 0;
 } );
 
 EM_JS( void, PtPerf_GpuMark, ( int bEnd ), {

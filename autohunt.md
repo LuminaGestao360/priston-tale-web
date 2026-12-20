@@ -25,6 +25,29 @@ Se a caça ficar 8 s num monstro sem tirar vida dele (em cima de pilar, atrás d
 jogador), ela ignora esse monstro por 20 s. Item que não é pego em 6 s (bolsa cheia, preso)
 fica ignorado por 60 s.
 
+## O jogador no controle (pausa ao clicar)
+
+Qualquer clique do jogador no jogo (andar, falar com NPC, atacar outro alvo) pausa a caça: ela
+solta o alvo e não segura o ataque do clique. Volta sozinha quando o personagem fica parado, sem
+cliques, por `AutoHunt.PauseMs` (1,5 s; 1 a 5 s na janela), e passa a caçar em volta do novo lugar.
+`Module.ptAutoHuntPaused` e `Module.ptAutoHuntChanged(on, paused)` avisam a página.
+
+## Opções da janela (site `autohunt.js`)
+
+`Module._PtWeb_AutoHuntOpt(id, valor)`, ids `AH_OPT_*` em `AutoHunt.h`: 1 pausa (ms), 2 poção de
+estamina (%), 3 mana mínima para a skill (%), 4 ficar perto de onde ligou (distância, 0 = livre),
+5 desligar sem poção de vida, 6 não pegar monstro com outro jogador do lado (grupo não conta),
+7 atacar primeiro quem está batendo. `_PtWeb_AutoHuntState` também manda `paused` e `name` (o
+personagem), e a página guarda as opções por personagem.
+
+## Página escondida (desempenho)
+
+Com a aba escondida ou minimizada o jogo continua rodando (auto caça, chat, conexão) mas não desenha
+nada (`PlayD3D`, `PtWeb_PageHidden`), e acorda 20 vezes por segundo por um worker em vez de um timer
+(o navegador segura os timers de abas escondidas e o jogo rodava em rajadas, travando o PC e o som).
+O som para enquanto a aba está escondida (opção "Sound in background" em `settings.js`). O limite de
+quadros (`Module.ptFpsCap`: 30, 60 padrão, 0 = monitor) vale no `PtWeb_WaitFrame`; sem foco, 30.
+
 ## Comandos no chat
 
 | Comando | O que faz |

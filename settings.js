@@ -24,7 +24,7 @@
 	if (!window.Module) return;
 	var KEY = 'pt-settings';
 	var DEF = { quality: 'max', shadows: true, shadowDark: 0.6, shadowQuality: 4096, view: 38, music: 70, musicOn: true, effects: 80, effectsOn: true,
-		wxOwn: false, wxKind: 2, flakes: true, lang: 0, resolution: 'auto', uiLines: 768, cameraInvert: false };
+		wxOwn: false, wxKind: 2, flakes: true, lang: 0, resolution: 'auto', uiLines: 768, cameraInvert: false, fpsCap: 60, bgSound: false };
 	// weather.h PTWX_* order
 	var WEATHER = ['Clear', 'Cloudy', 'Rain', 'Storm', 'Fog', 'Snow', 'Blizzard', 'Dust haze', 'Melted snow', 'Snow cover'];
 	// lang\pt_lang.h PT_LANG_* order, each in its own language
@@ -98,9 +98,25 @@
 			// these used to need a restart (fpsfix.md "Settings without a restart")
 			color16: s.quality == 'standard', shadows: !!s.shadows, cameraInvert: !!s.cameraInvert };
 		if (typeof Module.ptAdmin == 'boolean') Module.ptOpts.admin = Module.ptAdmin;	// admin.js
+		// read by the frame loop itself (ptplatform.cpp PtWeb_WaitFrame), every frame
+		Module.ptFpsCap = typeof s.fpsCap == 'number' ? s.fpsCap : 60;
+		Module.ptBgSound = !!s.bgSound;
+		bgAudio();
 		Module.ptShadowDark = s.shadowDark;
 		Module.ptShadowQuality = s.shadowQuality;
 	}
+	// The game's sound (SDL's Web Audio context) stops while the page is hidden, unless the
+	// player wants it: a hidden tab gets few turns, and a sound mixed on those turns comes out
+	// as a stutter.
+	var bgSuspended = false;
+	function bgAudio() {
+		var c = Module.SDL2 && Module.SDL2.audioContext;
+		if (!c) return;
+		if (document.hidden && !Module.ptBgSound) {
+			if (c.state == 'running') { bgSuspended = true; c.suspend(); }
+		} else if (bgSuspended) { bgSuspended = false; c.resume(); }
+	}
+	document.addEventListener('visibilitychange', bgAudio);
 	Module.ptPushOptions = pushLive;		// admin.js sends admin mode the same way
 	Module.ptShadows = !!s.shadows;
 	pushLive();
@@ -265,6 +281,14 @@
 			'<button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div></div>' +
 		'<p class="note">On: a new picture every screen refresh (120 Hz and up), with characters and the camera placed between ' +
 			'the game\'s 70 steps a second. Off: at most 70 frames a second, as the original. Changes straight away.</p>' +
+		'<div class="pt-row"><label>Frame rate limit</label><div class="ctl"><span class="pt-seg" id="setFpsCap">' +
+			'<button type="button" data-v="30">30</button><button type="button" data-v="60">60</button><button type="button" data-v="0">Monitor</button></span></div></div>' +
+		'<p class="note">The most pictures a second the game draws. 60 is smooth and light; 30 for weak computers and laptops on battery; ' +
+			'Monitor draws every screen refresh (144 Hz screens work twice as hard). While the game is behind another window it draws 30 at most, ' +
+			'and in a hidden tab or minimised it does not draw at all but keeps playing (auto hunt, chat, connection). Changes straight away.</p>' +
+		'<div class="pt-row"><label>Sound in background</label><div class="ctl"><span class="pt-seg" id="setBgSound">' +
+			'<button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div></div>' +
+		'<p class="note">Off: the game goes quiet while its tab is hidden or minimised, and the sound comes back when you return. Changes straight away.</p>' +
 		'<div class="pt-row"><label>Invert camera</label><div class="ctl"><span class="pt-seg" id="setCameraInvert">' +
 			'<button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div></div>' +
 		'<p class="note">Reverses the left/right camera rotation (arrow keys and drag). Changes straight away.</p>' +
@@ -337,6 +361,8 @@
 		$('setViewV').textContent = viewText(s.view);
 		seg('setCameraInvert', s.cameraInvert ? 1 : 0);
 		seg('setSmooth', s.smooth !== false ? 1 : 0);
+		seg('setFpsCap', s.fpsCap | 0);
+		seg('setBgSound', s.bgSound ? 1 : 0);
 		seg('setWxMode', s.wxOwn ? 1 : 0);
 		seg('setFlakes', s.flakes !== false ? 1 : 0);
 		$('setWeather').value = s.wxKind;
@@ -366,6 +392,8 @@
 	$('setQuality').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.quality = v; change(); } });
 	$('setShadows').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.shadows = v == '1'; change(); } });
 	$('setSmooth').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.smooth = v == '1'; change(); } });
+	$('setFpsCap').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.fpsCap = +v; change(); } });
+	$('setBgSound').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.bgSound = v == '1'; change(); } });
 	$('setShadowQ').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.shadowQuality = +v; change(); } });
 	// sliders: while dragging (input) and when let go (change)
 	function slider(id, set) {

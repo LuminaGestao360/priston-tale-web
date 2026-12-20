@@ -17,7 +17,23 @@ struct sAUTOHUNT {
 	int		ManaPct;		// drink a mana potion below this % of max mana (0 = never)
 	int		UseSkill;		// attack with the right-button skill when one is set
 	int		Loot;			// pick up from the ground: AH_LOOT_OFF / _GOLD / _ALL
+	// options of the page's window (site autohunt.js, PtWeb_AutoHuntOpt)
+	int		PauseMs;		// a click of the player pauses the hunt; it comes back after this long standing still
+	int		StaminaPct;		// drink a stamina potion below this % (0 = never)
+	int		SkillManaPct;	// use the skill only with at least this % of mana
+	int		Leash;			// stay within this distance of where the hunt started (0 = anywhere)
+	int		StopNoPotion;	// turn off when the belt has no life potion left
+	int		NoSteal;		// leave monsters another player is next to
+	int		HitMeFirst;		// a monster hitting the character goes first
 };
+
+#define AH_OPT_PAUSE		1
+#define AH_OPT_STAMINA		2
+#define AH_OPT_SKILLMANA	3
+#define AH_OPT_LEASH		4
+#define AH_OPT_STOPNOPOT	5
+#define AH_OPT_NOSTEAL		6
+#define AH_OPT_HITMEFIRST	7
 
 #define AH_LOOT_OFF		0
 #define AH_LOOT_GOLD	1

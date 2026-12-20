@@ -39,6 +39,14 @@ Conforto|BI125|3000|Poção EXP +50% (7 dias)
 Conforto|BI178|100|Olho Extra (1 hora)
 Conforto|BI112|400|Olho Extra (1 dia)
 Conforto|BI114|2000|Olho Extra (7 dias)
+Conforto|BI180|300|Poção de EXP +100% (1 hora)
+Conforto|BI177|150|Fênix (1 hora)
+Conforto|BI134|400|Fênix (3 horas)
+Conforto|BI181|150|Vampiro (1 hora)
+Conforto|BI119|400|Vampiro (3 horas)
+Conforto|BI182|150|Recarga de Mana (1 hora)
+Conforto|BI121|400|Recarga de Mana (3 horas)
+Conforto|BI108|80|Teleport Core
 
 # Aba Lembrancas: pagas com Lembrancas (moeda gratis, ganha cacando: 1 por minuto de caca, ate 480 por dia).
 Lembrancas|BI108|60|Teleport Core

@@ -1,0 +1,5 @@
+// Kit de boas-vindas (Boas.cpp, boas.md): ganho uma vez por personagem, no Distribuidor de Itens.
+// Uma linha por item: CODIGO [QUANTIDADE ate 20]. Simbolico: so tempo e conforto, nenhum item de forca.
+// Vale em ate 5 minutos, sem reiniciar o servidor.
+BI108 3
+BI179 1

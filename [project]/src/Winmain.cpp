@@ -2846,7 +2846,15 @@ void PlayMain()
 		if ( VRKeyBuff[VK_PRIOR] ) { anx +=16; AutoCameraFlag=FALSE; }
 	}
 
-	if ( cInterFace.sInterFlags.CameraAutoFlag!=2 ) {
+#ifdef PT_WEB
+	extern int PtWebUiHover;
+	if ( PtWebUiHover ) dsCameraRotation = 0;
+#endif
+	if ( cInterFace.sInterFlags.CameraAutoFlag!=2
+#ifdef PT_WEB
+		&& !PtWebUiHover
+#endif
+		) {
 		//던전시즈 카메라
 		if ( pCursorPos.x>=8 && pCursorPos.x<=WinSizeX-8 ) {
 			dsCameraRotation = 0;

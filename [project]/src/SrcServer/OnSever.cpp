@@ -1125,6 +1125,9 @@ int Torneio_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Torn
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );		// Torneio.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );
 int Torneio_GoldPercent( rsPLAYINFO *p );
+int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
+int Mare_Percent( smCHAR *lpChar , int kind );
+void Mare_Tick();
 int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Oferenda.cpp
 void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Oferenda.cpp
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
@@ -9405,6 +9408,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			FallRandom += 50;
 
 		FallRandom += FixedEvents_DropPercent();							// weekly fixed events
+		FallRandom += Mare_Percent( lpChar , 1 );							// A Mare do Esquecimento (Mare.cpp)
 		FallRandom += rsBeginnerBuff_DropUp( lprsPlayInfo );				// the helper NPCs' blessing
 
 		if ( FallRandom && (rand()%100)<FallRandom )
@@ -9429,7 +9433,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	//몬스터 아이템 떨어짐
 		if ( srGetMonsterItem( lprsPlayInfo , lpChar , lpsItem )==TRUE ) {
 			if ( lpsItem->ItemInfo.CODE==(sinGG1|sin01) && lpsItem->ItemInfo.Money>0 ) {		// champion's gold bonus (Torneio.cpp)
-				int gp = Torneio_GoldPercent( lprsPlayInfo );
+				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Mare_Percent( lpChar , 2 );
 				if ( gp>0 ) { lpsItem->ItemInfo.Money += (lpsItem->ItemInfo.Money*gp)/100; ReformItem( &lpsItem->ItemInfo ); }
 			}
 			
@@ -9518,6 +9522,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	{	// weekly fixed events (FixedEvents.cpp): extra EXP in percent
 		int evPct = FixedEvents_ExpPercent();
 		evPct += Torneio_ExpPercent( lprsPlayInfo );		// the month's champion (Torneio.cpp)
+		evPct += Mare_Percent( lpChar , 0 );		// the month's champion (Torneio.cpp)
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
 			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*evPct)/100;
@@ -21335,6 +21340,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 	//유저 정보 보기
 #ifndef _LANGUAGE_CHINESE
+	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
@@ -27935,6 +27941,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			dwOldTime = dwPlayServTime;
 			dwPlayServTime = GetCurrentTime();
 			FixedEvents_Tick();
+			Mare_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료

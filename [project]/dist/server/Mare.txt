@@ -2,8 +2,8 @@
 // hora H M DURACAO : comeca as H:M e dura DURACAO minutos (horario de Brasilia, o da VPS).
 // bonus EXP DROP OURO : percentuais extras nos mapas do dia.
 // mapa NIVEL nomes-do-arquivo | Nome : NIVEL 1 = iniciante, 2 = meio, 3 = avancado. Cada dia a Mare sobe em UM mapa de cada nivel (muda todo dia).
-hora 20 0 30
-bonus 30 30 20
+hora 20 0 60
+bonus 50 15 20
 mapa 1 fore-1,o_fore-1 | Jardim da Liberdade
 mapa 1 fore-2,o_fore-2 | Floresta de Bambu
 mapa 1 fore-3,o_fore-3 | Floresta Acacia

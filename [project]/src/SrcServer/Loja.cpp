@@ -29,7 +29,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 
-#define LOJA_MAX_ITEMS		80
+#define LOJA_MAX_ITEMS		160
 #define LOJA_MAX_GEMS		10000000		// a typo in /dargemas must not create a fortune
 
 struct sLOJA_ITEM {
@@ -38,6 +38,11 @@ struct sLOJA_ITEM {
 	int		Price;
 	DWORD	dwCode;
 	char	szName[48];
+	int		OldPrice;		// "antes:N" - the usual price, shown struck through
+	int		DayLimit;		// "limite:N" - purchases per account per day, 0 = no limit
+	int		KitN;			// "kit:A,B*3,C" - a kit puts several items in the Item Distributor
+	char	Kit[8][12];
+	int		KitQty[8];
 };
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -123,6 +128,31 @@ static DWORD LojaItemCode( const char *szCode )
 	return 0;
 }
 
+// fifth column: words "antes:740 limite:1 kit:BI179,BI178,BI108*5"
+static void LojaExtras( sLOJA_ITEM *it , char *s )
+{
+	char *w = strtok( s , " \t" );
+	while ( w ) {
+		if ( !strncmp( w , "antes:" , 6 ) ) it->OldPrice = atoi( w+6 );
+		else if ( !strncmp( w , "limite:" , 7 ) ) it->DayLimit = atoi( w+7 );
+		else if ( !strncmp( w , "kit:" , 4 ) ) {
+			char *q = w+4;
+			while ( *q && it->KitN<8 ) {
+				char code[12]; int n = 0, qty = 1;
+				while ( *q && *q!=',' && *q!='*' && n<11 ) code[n++] = *q++;
+				code[n] = 0;
+				if ( *q=='*' ) { qty = atoi( q+1 ); while ( *q && *q!=',' ) q++; }
+				if ( *q==',' ) q++;
+				if ( !code[0] ) continue;
+				if ( qty<1 ) qty = 1;
+				if ( qty>20 ) qty = 20;
+				lstrcpy( it->Kit[it->KitN] , code ); it->KitQty[it->KitN] = qty; it->KitN++;
+			}
+		}
+		w = strtok( NULL , " \t" );
+	}
+}
+
 // Loja.txt: one item per line "tab|CODE|price|name" (name may be empty: the page then shows the
 // code). Lines starting with # or / are notes. An item's id is its place in the file
 // (1, 2, ...), counting only valid lines. Codes that the game does not know are skipped.
@@ -132,11 +162,11 @@ static int LojaLoad( sLOJA_ITEM *list )
 	char line[256]; int n = 0;
 	if ( !fp ) return 0;
 	while ( n<LOJA_MAX_ITEMS && fgets( line , sizeof(line) , fp ) ) {
-		char *f[4] = { 0 }; int k = 0; char *p = line;
+		char *f[5] = { 0 }; int k = 0; char *p = line;
 		if ( line[0]=='#' || line[0]=='/' ) continue;
 		for ( char *q=line; *q; q++ ) if ( *q=='\r' || *q=='\n' ) *q = 0;
 		f[k++] = p;
-		while ( *p && k<4 ) { if ( *p=='|' ) { *p = 0; f[k++] = p+1; } p++; }
+		while ( *p && k<5 ) { if ( *p=='|' ) { *p = 0; f[k++] = p+1; } p++; }
 		if ( k<3 ) continue;
 		sLOJA_ITEM *it = &list[n];
 		ZeroMemory( it , sizeof(*it) );
@@ -144,12 +174,66 @@ static int LojaLoad( sLOJA_ITEM *list )
 		lstrcpyn( it->szCode , f[1] , sizeof(it->szCode) );
 		it->Price = atoi( f[2] );
 		if ( k>3 ) lstrcpyn( it->szName , f[3] , sizeof(it->szName) );
-		it->dwCode = LojaItemCode( it->szCode );
+		if ( k>4 ) LojaExtras( it , f[4] );
+		it->dwCode = LojaItemCode( it->KitN ? it->Kit[0] : it->szCode );
 		if ( !it->szTab[0] || it->Price<=0 || !it->dwCode ) continue;
+		{	// every kit member must be a known item
+			int bad = 0;
+			for ( int i=0; i<it->KitN; i++ ) if ( !LojaItemCode( it->Kit[i] ) ) bad = 1;
+			if ( bad ) continue;
+		}
 		n++;
 	}
 	fclose( fp );
 	return n;
+}
+
+// Purchases today per item: DataServer\Loja\dia\<account>.txt, first line the date, then "CODE count" lines.
+static int LojaDayDate() { SYSTEMTIME st; GetLocalTime( &st ); return st.wYear*10000 + st.wMonth*100 + st.wDay; }
+static void LojaDayFile( const char *szID , char *szFile )
+{
+	CreateDirectory( "DataServer\\Loja" , NULL );
+	CreateDirectory( "DataServer\\Loja\\dia" , NULL );
+	wsprintf( szFile , "DataServer\\Loja\\dia\\%s.txt" , szID );
+}
+static int LojaDayGet( const char *szID , const char *szCode )
+{
+	char szFile[128], line[96]; FILE *fp; int date = 0, count = 0;
+	if ( !LojaSafeID( szID ) ) return 0;
+	LojaDayFile( szID , szFile );
+	fp = fopen( szFile , "r" );
+	if ( !fp ) return 0;
+	if ( fgets( line , sizeof(line) , fp ) ) date = atoi( line );
+	if ( date==LojaDayDate() ) {
+		while ( fgets( line , sizeof(line) , fp ) ) {
+			char c[16]; int n = 0;
+			if ( sscanf( line , "%15s %d" , c , &n )==2 && !lstrcmpi( c , szCode ) ) count = n;
+		}
+	}
+	fclose( fp );
+	return count;
+}
+static void LojaDayAdd( const char *szID , const char *szCode )
+{
+	char szFile[128], line[96]; FILE *fp; int date = 0, found = 0, n = 0;
+	char codes[40][16]; int counts[40];
+	if ( !LojaSafeID( szID ) ) return;
+	LojaDayFile( szID , szFile );
+	fp = fopen( szFile , "r" );
+	if ( fp ) {
+		if ( fgets( line , sizeof(line) , fp ) ) date = atoi( line );
+		if ( date==LojaDayDate() )
+			while ( n<40 && fgets( line , sizeof(line) , fp ) )
+				if ( sscanf( line , "%15s %d" , codes[n] , &counts[n] )==2 ) n++;
+		fclose( fp );
+	}
+	for ( int i=0; i<n; i++ ) if ( !lstrcmpi( codes[i] , szCode ) ) { counts[i]++; found = 1; }
+	if ( !found && n<40 ) { lstrcpyn( codes[n] , szCode , 16 ); counts[n] = 1; n++; }
+	fp = fopen( szFile , "w" );
+	if ( !fp ) return;
+	fprintf( fp , "%d\n" , LojaDayDate() );
+	for ( int i=0; i<n; i++ ) fprintf( fp , "%s %d\n" , codes[i] , counts[i] );
+	fclose( fp );
 }
 
 static void LojaSendData( rsPLAYINFO *lpPlayInfo )
@@ -160,7 +244,13 @@ static void LojaSendData( rsPLAYINFO *lpPlayInfo )
 	wsprintf( msg , "#PTDAILY|L|S|%d|%d|%d" , LojaGetGems( lpPlayInfo->szID ) , n , Oferenda_GetLemb( lpPlayInfo->szID ) );
 	SendQuickMessage2( lpPlayInfo , msg );
 	for ( int i=0; i<n; i++ ) {
-		wsprintf( msg , "#PTDAILY|L|I|%d;%s;%d;%s;%u;%s" , i+1 , list[i].szTab , list[i].Price , list[i].szCode , (unsigned)list[i].dwCode , list[i].szName );
+		char ex[120] = "", kit[80] = "";
+		for ( int k=0; k<list[i].KitN; k++ ) {
+			char t[20]; wsprintf( t , "%s%s*%d" , k ? "," : "" , list[i].Kit[k] , list[i].KitQty[k] );
+			lstrcat( kit , t );
+		}
+		wsprintf( ex , "~%d;%d;%d;%s" , list[i].OldPrice , list[i].DayLimit , list[i].DayLimit ? LojaDayGet( lpPlayInfo->szID , list[i].szCode ) : 0 , kit );
+		wsprintf( msg , "#PTDAILY|L|I|%d;%s;%d;%s;%u;%s%s" , i+1 , list[i].szTab , list[i].Price , list[i].szCode , (unsigned)list[i].dwCode , list[i].szName , ex );
 		SendQuickMessage2( lpPlayInfo , msg );
 	}
 }
@@ -174,7 +264,10 @@ static void LojaError( rsPLAYINFO *lpPlayInfo , const char *szReason )
 	SendQuickMessage2( lpPlayInfo , msg );
 }
 
-static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode )
+extern rsPLAYINFO *FindUserFromName( char *szName );
+
+// szGift: the character that receives it (online), or NULL to buy for oneself
+static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char *szGift = NULL )
 {
 	static sLOJA_ITEM list[LOJA_MAX_ITEMS];
 	char msg[256], doc[128];
@@ -185,11 +278,30 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode )
 	int lemb = LojaIsLemb( it );
 	int gems = lemb ? Oferenda_GetLemb( lpPlayInfo->szID ) : LojaGetGems( lpPlayInfo->szID );
 	if ( gems<it->Price ) { LojaError( lpPlayInfo , lemb ? "lembrancas insuficientes." : "gemas insuficientes." ); return; }
+	if ( it->DayLimit && LojaDayGet( lpPlayInfo->szID , it->szCode )>=it->DayLimit ) { LojaError( lpPlayInfo , "limite diario deste item atingido. Volte amanha." ); return; }
+	rsPLAYINFO *lpTo = lpPlayInfo;
+	if ( szGift && szGift[0] ) {
+		lpTo = FindUserFromName( szGift );
+		if ( !lpTo || !lpTo->szID[0] ) { LojaError( lpPlayInfo , "esse personagem nao esta online agora." ); return; }
+		if ( lpTo==lpPlayInfo ) { LojaError( lpPlayInfo , "para voce, use Comprar." ); return; }
+	}
 	// the item first: if the mailbox is full the gems stay where they are
-	wsprintf( doc , "Compra na Loja (%s)" , it->szCode );		// plain letters: the game's font shows no UTF-8
-	if ( !rsAddPostBoxItem( lpPlayInfo , it->szCode , doc ) ) {
+	wsprintf( doc , szGift && szGift[0] ? "Presente da Loja de %s" : "Compra na Loja (%s)" , szGift && szGift[0] ? lpPlayInfo->smCharInfo.szName : it->szCode );		// plain letters: the game's font shows no UTF-8
+	if ( it->KitN ) {
+		int total = 0;
+		for ( int k=0; k<it->KitN; k++ ) total += it->KitQty[k];
+		for ( int k=0; k<it->KitN; k++ )
+			for ( int q=0; q<it->KitQty[k]; q++ )
+				if ( !rsAddPostBoxItem( lpTo , it->Kit[k] , doc ) ) { LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." ); return; }
+	} else if ( !rsAddPostBoxItem( lpTo , it->szCode , doc ) ) {
 		LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." );
 		return;
+	}
+	if ( it->DayLimit ) LojaDayAdd( lpPlayInfo->szID , it->szCode );
+	if ( lpTo!=lpPlayInfo ) {
+		char gm[160];
+		wsprintf( gm , "> Loja: %s lhe deu um presente! Veja o Distribuidor de Itens." , lpPlayInfo->smCharInfo.szName );
+		SendQuickMessage2( lpTo , gm );
 	}
 	gems -= it->Price;
 	if ( lemb ) Oferenda_SpendLemb( lpPlayInfo->szID , it->Price ); else LojaSetGems( lpPlayInfo->szID , gems );
@@ -232,6 +344,13 @@ int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	char msg[160];
 	if ( !lpPlayInfo || !lpPlayInfo->szID[0] ) return FALSE;
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) { LojaSendData( lpPlayInfo ); return FALSE; }
+	if ( !strncmp( szChatCommand , "/loja_presente " , 15 ) ) {
+		int id = 0; char code[16] = { 0 }, who[40] = { 0 };
+		sscanf( szChatCommand+15 , "%d %15s %31s" , &id , code , who );
+		if ( !who[0] ) { LojaError( lpPlayInfo , "diga o nome do personagem." ); return TRUE; }
+		LojaBuy( lpPlayInfo , id , code , who );
+		return TRUE;
+	}
 	if ( !strncmp( szChatCommand , "/loja_comprar " , 14 ) ) {
 		int id = 0; char code[16] = { 0 };
 		sscanf( szChatCommand+14 , "%d %15s" , &id , code );

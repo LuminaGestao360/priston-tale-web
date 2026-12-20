@@ -1,0 +1,30 @@
+// A Mare do Esquecimento (Mare.cpp, mare.md): evento diario. Vale em ate 5 minutos, sem reiniciar o servidor.
+// hora H M DURACAO : comeca as H:M e dura DURACAO minutos (horario de Brasilia, o da VPS).
+// bonus EXP DROP OURO : percentuais extras nos mapas do dia.
+// mapa NIVEL nomes-do-arquivo | Nome : NIVEL 1 = iniciante, 2 = meio, 3 = avancado. Cada dia a Mare sobe em UM mapa de cada nivel (muda todo dia).
+hora 20 0 30
+bonus 30 30 20
+mapa 1 fore-1,o_fore-1 | Jardim da Liberdade
+mapa 1 fore-2,o_fore-2 | Floresta de Bambu
+mapa 1 fore-3,o_fore-3 | Floresta Acacia
+mapa 1 forever-fall-01,o_forever-fall-01 | Estrada do Vento
+mapa 1 forever-fall-02,o_forever-fall-02 | Vale da Tranquilidade
+mapa 1 forever-fall-03,o_forever-fall-03 | Terra do Crepusculo
+mapa 1 forever-fall-04,o_forever-fall-04 | Floresta dos Espiritos
+mapa 1 ruin-4,o_ruin-4 | Refugio dos Ancioes
+mapa 1 ruin-3,o_ruin-3 | Castelo dos Perdidos
+mapa 1 ruin-2,o_ruin-2 | Vila Ruinen
+mapa 1 ruin-1,o_ruin-1 | Terra Amaldicoada
+mapa 2 De-1,o_De-1 | Terra Esquecida
+mapa 2 De-2,o_De-2 | Oasis
+mapa 2 De-3,o_De-3 | Campo de Batalha dos Ancioes
+mapa 2 De-4,o_De-4 | Terra Proibida
+mapa 2 dun-1,o_dun-1 | Prisao Antiga 1
+mapa 2 dun-2,o_dun-2 | Prisao Antiga 2
+mapa 2 dun-3,o_dun-3 | Prisao Antiga 3
+mapa 3 dun-4 | Prisao Antiga 4
+mapa 3 dun-5 | Prisao Antiga 5
+mapa 3 iron-1 | Trilhos do Caos 1
+mapa 3 iron-2 | Trilhos do Caos 2
+mapa 3 ice1 | Montanha de Gelo
+mapa 3 Greedy | Lago da Ganancia

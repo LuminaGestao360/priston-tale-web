@@ -55,6 +55,70 @@ static void MarkerFile( const char *szName , char *szFile )
 	wsprintf( szFile , "DataServer\\Boas\\%02d\\%s.txt" , h%100 , name );
 }
 
+// Kit por nivel e classe (KitNivel.txt): "<nivel> <classe> CODIGO CODIGO ...", classe = mecanico lutador pique arqueira cavaleiro
+// atalanta sacerdotisa mago assassina xama todas. Cada nivel e entregue uma vez por personagem (marcador .n<nivel>).
+#define KIT_MAX 48
+struct sKIT { int level; DWORD job; char code[6][12]; int n; };
+static sKIT Kits[KIT_MAX];
+static int KitCount = 0, KitLoaded = 0;
+static DWORD dwKitLoaded = 0;
+
+static DWORD KitJob( const char *s )
+{
+	static const struct { const char *n; DWORD j; } T[] = {
+		{"mecanico",0x1},{"lutador",0x2},{"pique",0x4},{"arqueira",0x8},{"cavaleiro",0x10000},{"atalanta",0x20000},
+		{"sacerdotisa",0x40000},{"mago",0x80000},{"assassina",0x400000},{"xama",0x2000000},{"todas",0} };
+	for ( int i=0; i<11; i++ ) if ( !lstrcmpi( s , T[i].n ) ) return T[i].j;
+	return 0xFFFFFFFF;
+}
+
+static void LoadKits()
+{
+	char line[200]; FILE *fp;
+	if ( KitLoaded && GetTickCount()-dwKitLoaded<300000 ) return;
+	KitLoaded = 1; dwKitLoaded = GetTickCount(); KitCount = 0;
+	fp = fopen( "KitNivel.txt" , "r" );
+	if ( !fp ) return;
+	while ( fgets( line , sizeof(line) , fp ) && KitCount<KIT_MAX ) {
+		char cls[24], c[6][12]; int lv = 0, n;
+		if ( line[0]=='/' || line[0]=='#' || line[0]=='\r' || line[0]=='\n' ) continue;
+		memset( c , 0 , sizeof(c) );
+		n = sscanf( line , "%d %23s %11s %11s %11s %11s %11s %11s" , &lv , cls , c[0] , c[1] , c[2] , c[3] , c[4] , c[5] );
+		if ( n<3 || lv<1 ) continue;
+		DWORD j = KitJob( cls );
+		if ( j==0xFFFFFFFF ) continue;
+		Kits[KitCount].level = lv; Kits[KitCount].job = j; Kits[KitCount].n = n-2;
+		memcpy( Kits[KitCount].code , c , sizeof(c) ); KitCount++;
+	}
+	fclose( fp );
+}
+
+static void GiveLevelKits( rsPLAYINFO *p )
+{
+	char szFile[128], mk[140]; FILE *fp; int given[8], ng = 0;
+	LoadKits();
+	if ( !KitCount ) return;
+	MarkerFile( p->smCharInfo.szName , szFile );
+	for ( int k=0; k<KitCount; k++ ) {
+		sKIT *K = &Kits[k];
+		if ( (int)p->smCharInfo.Level < K->level ) continue;
+		if ( K->job && K->job!=(DWORD)p->smCharInfo.JOB_CODE ) continue;
+		wsprintf( mk , "%s.n%d" , szFile , K->level );
+		fp = fopen( mk , "r" );
+		if ( fp ) { fclose( fp ); continue; }
+		fp = fopen( mk , "w" );
+		if ( !fp ) continue;
+		fprintf( fp , "1\n" ); fclose( fp );
+		for ( int i=0; i<K->n; i++ ) rsAddPostBoxItem( p , K->code[i] , "Kit de nivel" );
+		if ( ng<8 ) given[ng++] = K->level;
+	}
+	if ( ng ) {
+		char msg[120];
+		wsprintf( msg , "> Kit de nivel %d da sua classe esta no Distribuidor de Itens." , given[ng-1] );
+		SendQuickMessage2( p , msg );
+	}
+}
+
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	char szFile[128]; FILE *fp;
@@ -62,7 +126,7 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )!=0 ) return FALSE;
 	MarkerFile( p->smCharInfo.szName , szFile );
 	fp = fopen( szFile , "r" );
-	if ( fp ) { fclose( fp ); return FALSE; }
+	if ( fp ) { fclose( fp ); GiveLevelKits( p ); return FALSE; }
 	Load();
 	if ( !Count ) return FALSE;
 	fp = fopen( szFile , "w" );
@@ -74,5 +138,6 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	char msg[120];
 	lstrcpy( msg , "> Bem-vindo! Seu kit de boas-vindas esta no Distribuidor de Itens." );
 	SendQuickMessage2( p , msg );
+	GiveLevelKits( p );
 	return FALSE;
 }

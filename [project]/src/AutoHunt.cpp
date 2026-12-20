@@ -406,6 +406,14 @@ int AutoHunt_ChatCommand( char *szMessage )
 
 #ifdef PT_WEB
 // The page's buttons: 1 on, 0 off, -1 toggle.
+// The page tells the game the mouse is over one of its own windows or buttons (outside the game picture),
+// so the camera does not spin when the pointer is at the left or right edge (Winmain.cpp).
+int PtWebUiHover = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_UiHover( int on )
+{
+	PtWebUiHover = on;
+}
+
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHunt( int on )
 {
 	AutoHunt_Set( on<0 ? !AutoHunt.On : on );

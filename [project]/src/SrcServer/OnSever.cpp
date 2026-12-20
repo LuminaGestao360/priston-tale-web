@@ -1127,6 +1127,7 @@ int Torneio_ExpPercent( rsPLAYINFO *p );
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
+int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
 int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Oferenda.cpp
@@ -21343,6 +21344,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 #ifndef _LANGUAGE_CHINESE
 	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
+	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)

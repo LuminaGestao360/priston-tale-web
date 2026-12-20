@@ -333,6 +333,18 @@ static void StageKey( smCHAR *lpChar , char *key , int size )
 }
 
 // Call when lpPlayInfo's character killed lpChar (OnSever.cpp, where the kill is credited).
+void Mural_OnGold( rsPLAYINFO *p , const char *key , const char *mapName );		// Mural.cpp
+
+// the maps of the Jornada, for the Mural: main key and display name; 0 when i is past the last map
+int Jornada_MapInfo( int i , char *key , int ksize , char *name , int nsize )
+{
+	CheckLoad();
+	if ( i<0 || i>=MapCount ) return 0;
+	lstrcpyn( key , Maps[i].key[0] , ksize );
+	lstrcpyn( name , Maps[i].name , nsize );
+	return 1;
+}
+
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
 	char key[48], text[200]; sJORPLAYER *pl; sJORMAP *m = NULL; sJORREC *r;
@@ -366,6 +378,7 @@ void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 				wsprintf( text , "Selo de %s em %s!" , SealName[seal] , m->name );
 				Notice( lpPlayInfo , "selo" , text );
 			}
+			if ( seal==3 ) { char pm[64]; Ascii( m->name , pm , sizeof(pm) ); Mural_OnGold( lpPlayInfo , m->key[0] , pm ); }
 			CheckChapter( lpPlayInfo , pl , m->cap );
 		}
 		PlayerSave( lpPlayInfo , pl );

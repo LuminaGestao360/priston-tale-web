@@ -1,0 +1,10 @@
+// Torneio dos Campeoes (Torneio.cpp, torneio.md). Vale na hora, sem reiniciar o servidor.
+// janela DE ATE : horas em que a arena (Rival Ground) da Pontos de Honra. "janela 21 23" = das 21h as 23h.
+//   (0 24 = o dia todo, so para testar.)
+// exp / ouro : vantagem do Campeao em porcento, por 30 dias.
+// gemas : bonus de Gemas que o Campeao recebe ao ser coroado.
+// caixa CODIGO : item da "Caixa dos Campeoes" (codigo de GameServer\OpenItem) entregue no Distribuidor de Itens.
+janela 0 24
+exp 15
+ouro 5
+gemas 200

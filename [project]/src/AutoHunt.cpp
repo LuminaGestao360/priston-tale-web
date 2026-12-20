@@ -264,9 +264,12 @@ static smCHAR *NearestMonster( int onlyHittingMe )
 
 static void GoTo_Frame();
 
+static void Titles_Frame();
+
 void AutoHunt_Frame()
 {
 	GoTo_Frame();
+	Titles_Frame();
 	if ( !AutoHunt.On || !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
 
 	int state = lpCurPlayer->MotionInfo->State;
@@ -489,6 +492,57 @@ void PtWeb_DailyToPage( const char *szData )
 }
 #endif
 
+
+
+// ---------------------------------------------------------------------------------------------
+// Titles under the names of the players on the map (server Titulo.cpp). The game asks the server for
+// the titles of this map's players every 20 seconds and when the map changes; the answer, lines
+// "#PTTITLE|-|" (start) and "#PTTITLE|name|title" (netplay.cpp hands them to PtWeb_TitleLine), is kept here
+// and playmain.cpp draws each title small under the player's name (PtWeb_TitleOf).
+int SendChatMessageToServer( char *szChatMessage );		// netplay.cpp
+#ifdef PT_WEB
+#define PT_TITLE_MAX	96
+static struct { char name[32]; char text[48]; } PtTitles[PT_TITLE_MAX];
+static int PtTitleCount = 0;
+
+void PtWeb_TitleLine( const char *szLine )		// "#PTTITLE|name|text"
+{
+	char name[32], text[48]; const char *p = szLine+9, *bar;
+	bar = strchr( p , '|' );
+	if ( !bar || bar-p<1 || bar-p>=32 ) return;
+	memcpy( name , p , bar-p ); name[bar-p] = 0;
+	lstrcpyn( text , bar+1 , sizeof(text) );
+	if ( name[0]=='-' && !name[1] ) { PtTitleCount = 0; return; }
+	for ( int i=0; i<PtTitleCount; i++ )
+		if ( !lstrcmpi( PtTitles[i].name , name ) ) { lstrcpy( PtTitles[i].text , text ); return; }
+	if ( PtTitleCount<PT_TITLE_MAX ) {
+		lstrcpy( PtTitles[PtTitleCount].name , name );
+		lstrcpy( PtTitles[PtTitleCount].text , text );
+		PtTitleCount++;
+	}
+}
+
+const char *PtWeb_TitleOf( const char *szName )
+{
+	for ( int i=0; i<PtTitleCount; i++ )
+		if ( !lstrcmpi( PtTitles[i].name , szName ) ) return PtTitles[i].text;
+	return NULL;
+}
+
+static void Titles_Frame()
+{
+	static DWORD dwLast = 0; static int lastField = -2;
+	if ( !lpCurPlayer || GameMode!=2 ) return;
+	if ( lpCurPlayer->OnStageField!=lastField || (dwPlayTime-dwLast)>20000 ) {
+		char szBuff[32] = "/titulos_mapa";
+		lastField = lpCurPlayer->OnStageField;
+		dwLast = dwPlayTime;
+		SendChatMessageToServer( szBuff );
+	}
+}
+#else
+static void Titles_Frame() {}
+#endif
 
 // ---------------------------------------------------------------------------------------------
 // "Ir até" / "Ir e caçar" (site guia.js): the character walks by itself to another map, through

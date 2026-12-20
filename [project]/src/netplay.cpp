@@ -2217,6 +2217,16 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			}
 #endif
 
+#ifdef PT_WEB
+			// titles of the players on the map (Titulo.cpp): kept by the game, drawn under their names
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTTITLE|" , 9 ) ) {
+				extern void PtWeb_TitleLine( const char *szLine );		// AutoHunt.cpp
+				lpTransChatMessage->szMessage[255] = 0;
+				PtWeb_TitleLine( lpTransChatMessage->szMessage );
+				break;
+			}
+#endif
+
 			lpChar = FindAutoPlayer( lpTransChatMessage->dwObjectSerial );
 			if ( lpChar && lpTransChatMessage->dwIP!=4 ) { //&& lpChar->smCharInfo.State!=smCHAR_STATE_USER ) {
 				lstrcpy( lpChar->szChatMessage , lpTransChatMessage->szMessage );

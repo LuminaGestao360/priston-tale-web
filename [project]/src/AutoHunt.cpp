@@ -553,8 +553,10 @@ static int GoRoute( int from, int to, int *lpX, int *lpZ )
 
 static void GoReport( const char *szState )
 {
+#ifdef PT_WEB
 	EM_ASM( { var f = Module['ptGoToChanged']; var o = {}; o.state = UTF8ToString( $0 ); o.target = $1; Module['ptGoTo'] = o; if ( f ) try { f( Module['ptGoTo'] ); } catch ( e ) {} },
 		szState, GoTarget );
+#endif
 }
 
 static void GoStop( const char *szState )
@@ -568,9 +570,11 @@ static void GoStop( const char *szState )
 static void FieldReport( int idx )
 {
 	if ( idx<0 || !lpCurPlayer ) return;
+#ifdef PT_WEB
 	EM_ASM( { var o = {}; o.idx = $0; o.name = UTF8ToString( $1 ); o.village = $2; o.level = $3; o.player = UTF8ToString( $4 ); o.walking = $5;
 		Module['ptField'] = o; var f = Module['ptFieldChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
 		idx, sField[idx].szName, sField[idx].State==FIELD_STATE_VILLAGE ? 1 : 0, lpCurPlayer->smCharInfo.Level, lpCurPlayer->smCharInfo.szName, GoTarget>=0 ? 1 : 0 );
+#endif
 }
 
 static void GoTo_Frame()

@@ -1,0 +1,11 @@
+*속성		NPC
+*모양파일	"char\npc\MN-012\MN-012.INI"
+*레벨		100
+
+*이름		"Mestre das Ordens"
+*Name		"Mestre das Ordens"
+
+*대화		"Cada classe tem a sua Ordem. Faca o juramento e suba de posto."
+
+// Abre a janela da Ordem de classe (Ordem.cpp, ordem.md): *텔레포트 9 = codigo 9 no cliente web.
+*텔레포트	9

@@ -262,8 +262,11 @@ static smCHAR *NearestMonster( int onlyHittingMe )
 	return lpBest;
 }
 
+static void GoTo_Frame();
+
 void AutoHunt_Frame()
 {
+	GoTo_Frame();
 	if ( !AutoHunt.On || !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
 
 	int state = lpCurPlayer->MotionInfo->State;
@@ -483,5 +486,175 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_DailyRequest()
 void PtWeb_DailyToPage( const char *szData )
 {
 	MAIN_THREAD_EM_ASM( { var f = Module['ptDaily']; if ( f ) try { f( UTF8ToString( $0 ) ); } catch ( e ) {} }, szData );
+}
+#endif
+
+
+// ---------------------------------------------------------------------------------------------
+// "Ir até" / "Ir e caçar" (site guia.js): the character walks by itself to another map, through
+// the field gates (the points where walking on loads the next map, field.cpp FieldGate), the way a
+// player holding the mouse would. The route is a breadth-first search over the gates, worked out
+// again every second from the map the character is on. Maps reached only by portal or teleport
+// (dungeons) are not reachable this way: PtWeb_GoToField answers -1 and the page shows the route.
+// Any click of the player, death, or a wall it cannot get past for long stops the walk.
+// The map the character is on goes to the page as Module.ptField (and Module.ptFieldChanged()).
+#include "smlib3d\\smGeosub.h"
+
+static int  GoTarget = -1;			// sField index to reach, -1 = not walking
+static int  GoHunt = FALSE;			// start the auto hunt on arrival
+static int  GoNextX, GoNextZ;		// the gate walked to now (world units)
+static int  GoHaveNext = FALSE;
+static DWORD dwGoRoute = 0;			// next route search
+static DWORD dwGoCheck = 0;			// progress check
+static int  GoBestDist = 0;
+static int  GoStuck = 0;			// failed progress checks in a row
+static DWORD dwGoSide = 0;			// stepping aside until then
+static int  GoSideAngle = 0;
+static int  LastFieldIdx = -2;
+
+static int CurFieldIdx()
+{
+	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || lpCurPlayer->OnStageField>1 ) return -1;
+	sFIELD *f = StageField[ lpCurPlayer->OnStageField ];
+	if ( !f ) return -1;
+	int i = (int)( f - sField );
+	return ( i>=0 && i<FIELD_MAX ) ? i : -1;
+}
+
+// First gate on the shortest route from field 'from' to field 'to' (by gate count).
+// Returns the number of maps to cross, 0 when already there, -1 when no walking route.
+static int GoRoute( int from, int to, int *lpX, int *lpZ )
+{
+	static short prev[FIELD_MAX], prevGate[FIELD_MAX], queue[FIELD_MAX];
+	if ( from<0 || to<0 ) return -1;
+	if ( from==to ) return 0;
+	for ( int i=0; i<FIELD_MAX; i++ ) prev[i] = -1;
+	int qh = 0, qt = 0;
+	queue[qt++] = from; prev[from] = from;
+	while ( qh<qt ) {
+		int f = queue[qh++];
+		if ( f==to ) break;
+		for ( int g=0; g<sField[f].GateCount; g++ ) {
+			sFIELD *n = sField[f].FieldGate[g].lpsField;
+			if ( !n ) continue;
+			int ni = (int)( n - sField );
+			if ( ni<0 || ni>=FIELD_MAX || prev[ni]>=0 ) continue;
+			prev[ni] = f; prevGate[ni] = g;
+			queue[qt++] = ni;
+		}
+	}
+	if ( prev[to]<0 ) return -1;
+	int steps = 0, cur = to;
+	while ( prev[cur]!=from ) { cur = prev[cur]; steps++; }
+	sFGATE *lpGate = &sField[from].FieldGate[ prevGate[cur] ];
+	*lpX = lpGate->x; *lpZ = lpGate->z;
+	return steps+1;
+}
+
+static void GoReport( const char *szState )
+{
+	EM_ASM( { var f = Module['ptGoToChanged']; var o = {}; o.state = UTF8ToString( $0 ); o.target = $1; Module['ptGoTo'] = o; if ( f ) try { f( Module['ptGoTo'] ); } catch ( e ) {} },
+		szState, GoTarget );
+}
+
+static void GoStop( const char *szState )
+{
+	if ( GoTarget<0 ) return;
+	if ( lpCurPlayer ) lpCurPlayer->MoveFlag = FALSE;
+	GoReport( szState );
+	GoTarget = -1;
+}
+
+static void FieldReport( int idx )
+{
+	if ( idx<0 || !lpCurPlayer ) return;
+	EM_ASM( { var o = {}; o.idx = $0; o.name = UTF8ToString( $1 ); o.village = $2; o.level = $3; o.player = UTF8ToString( $4 ); o.walking = $5;
+		Module['ptField'] = o; var f = Module['ptFieldChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
+		idx, sField[idx].szName, sField[idx].State==FIELD_STATE_VILLAGE ? 1 : 0, lpCurPlayer->smCharInfo.Level, lpCurPlayer->smCharInfo.szName, GoTarget>=0 ? 1 : 0 );
+}
+
+static void GoTo_Frame()
+{
+	if ( !lpCurPlayer || GameMode!=2 || !lpCurPlayer->MotionInfo ) return;
+
+	int idx = CurFieldIdx();
+	if ( idx>=0 && idx!=LastFieldIdx ) { LastFieldIdx = idx; FieldReport( idx ); }
+
+	if ( GoTarget<0 ) return;
+	int state = lpCurPlayer->MotionInfo->State;
+	if ( state==CHRMOTION_STATE_DEAD || lpCurPlayer->smCharInfo.Life[0]<=0 ) { GoStop( "dead" ); return; }
+	if ( idx==GoTarget ) {
+		int hunt = GoHunt;
+		GoStop( "arrived" );
+		if ( hunt && sField[idx].State!=FIELD_STATE_VILLAGE ) AutoHunt_Set( TRUE );
+		return;
+	}
+	if ( lpCurPlayer->PlayStunCount || state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL ) return;
+
+	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
+	if ( dwGoRoute<dwPlayTime ) {
+		dwGoRoute = dwPlayTime + 1000;
+		int x, z;
+		int r = GoRoute( idx, GoTarget, &x, &z );
+		if ( r<0 ) { GoStop( "noroute" ); return; }
+		if ( !GoHaveNext || x!=GoNextX || z!=GoNextZ ) { GoNextX = x; GoNextZ = z; GoHaveNext = TRUE; GoBestDist = 0x7FFFFFFF; GoStuck = 0; dwGoCheck = dwPlayTime + 4000; }
+	}
+	if ( !GoHaveNext ) return;
+
+	int dx = GoNextX-px, dz = GoNextZ-pz;
+	int dist = (int)sqrt( (double)dx*dx + (double)dz*dz );
+	if ( dist<GoBestDist-48 ) { GoBestDist = dist; GoStuck = 0; dwGoCheck = dwPlayTime + 4000; }
+	else if ( dwGoCheck<dwPlayTime ) {
+		// no progress for 4 s: step aside, alternately left and right, a little longer each time
+		GoStuck++;
+		if ( GoStuck>4 ) { GoStop( "stuck" ); return; }
+		GoSideAngle = ( GoStuck&1 ) ? ANGLE_90 : -ANGLE_90;
+		dwGoSide = dwPlayTime + 700 + GoStuck*300;
+		dwGoCheck = dwPlayTime + 4000;
+		GoBestDist = dist;
+	}
+
+	MsTraceMode = FALSE;
+	lpCharMsTrace = 0;
+	lpMsTraceItem = 0;
+	int angle = GetRadian2D( px, pz, GoNextX, GoNextZ );
+	if ( dwGoSide>dwPlayTime ) angle = ( angle + GoSideAngle ) & ANGCLIP;
+	lpCurPlayer->Angle.y = angle;
+	lpCurPlayer->MoveFlag = TRUE;
+	AutoCameraFlag = TRUE;
+}
+
+#ifdef PT_WEB
+// Walk to sField[field]; hunt: turn the auto hunt on when there. Returns the number of maps to
+// cross, 0 when already there, -1 when there is no walking route (portal or teleport needed).
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToField( int field, int hunt )
+{
+	if ( !lpCurPlayer || GameMode!=2 || field<0 || field>=FIELD_MAX ) return -1;
+	int x, z, idx = CurFieldIdx();
+	int r = GoRoute( idx, field, &x, &z );
+	if ( r<0 ) return -1;
+	if ( r==0 ) { if ( hunt && sField[field].State!=FIELD_STATE_VILLAGE ) AutoHunt_Set( TRUE ); return 0; }
+	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
+	GoTarget = field; GoHunt = hunt ? TRUE : FALSE;
+	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0;
+	GoReport( "walking" );
+	return r;
+}
+
+// Stop walking (the player clicked or pressed a key: site guia.js).
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_GoToStop()
+{
+	GoStop( "stopped" );
+}
+
+// Every map's file name, Module.ptFields[index], and the map now (Module.ptField).
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Fields()
+{
+	EM_ASM( { Module['ptFields'] = []; } );
+	for ( int i=0; i<FIELD_MAX; i++ ) {
+		if ( !sField[i].szName[0] ) continue;
+		EM_ASM( { Module['ptFields'][$0] = UTF8ToString( $1 ); }, i, sField[i].szName );
+	}
+	FieldReport( CurFieldIdx() );
 }
 #endif

@@ -1125,6 +1125,7 @@ int Torneio_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Torn
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );		// Torneio.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );
 int Torneio_GoldPercent( rsPLAYINFO *p );
+int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
@@ -21340,6 +21341,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 	//유저 정보 보기
 #ifndef _LANGUAGE_CHINESE
+	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp

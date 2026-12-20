@@ -423,6 +423,32 @@ void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
 	delete pl;
 }
 
+// The titles this character has earned (chapter concluded / mastered, prizes with code TITULO), as plain
+// text without the "Titulo:" lead, for Titulo.cpp. Returns how many were written to out[i] (size 48).
+int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max )
+{
+	int n = 0; sJORPLAYER *pl;
+	if ( !lpPlayInfo ) return 0;
+	CheckLoad();
+	if ( !CapCount ) return 0;
+	pl = new sJORPLAYER;
+	if ( !pl ) return 0;
+	PlayerLoad( lpPlayInfo , pl );
+	for ( int i=0; i<PrizeCount && n<max; i++ ) {
+		if ( lstrcmpi( Prizes[i].code , "TITULO" )!=0 ) continue;
+		int *c = FindCap( pl , Caps[Prizes[i].cap].num , 0 );
+		if ( !c || !c[1+( Prizes[i].gold ? 1 : 0 )] ) continue;
+		char plain[96]; const char *t = Prizes[i].label, *colon = strchr( t , ':' );
+		if ( colon ) t = colon+1;
+		while ( *t==' ' ) t++;
+		Ascii( t , plain , sizeof(plain) );
+		lstrcpyn( out[n] , plain , 48 );
+		if ( out[n][0] ) n++;
+	}
+	delete pl;
+	return n;
+}
+
 // /jornada : a short summary in the chat. Returns TRUE when the message was this command.
 int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {

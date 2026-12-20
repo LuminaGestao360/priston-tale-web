@@ -240,6 +240,15 @@ int Torneio_GoldPercent( rsPLAYINFO *p )
 	return c.gold;
 }
 
+// The champion's title for Titulo.cpp ("Campeao de Mago"), empty if p is not a champion now.
+void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size )
+{
+	sTOR_CHAMP *c = p ? TorChampOf( p ) : NULL;
+	out[0] = 0;
+	if ( c ) wsprintf( out , "Campeao de %s" , TorClass[c->cls] );
+	if ( lstrlen( out )>=size ) out[size-1] = 0;
+}
+
 // ---- fights -----------------------------------------------------------------------------------
 struct sPAIR { char k[32], v[32]; int day, n; };
 static sPAIR Pairs[256];

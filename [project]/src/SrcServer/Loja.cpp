@@ -94,6 +94,16 @@ static int LojaSetGems( const char *szID , int gems )
 	return TRUE;
 }
 
+// Gems from the game itself (the Torneio champion's bonus). Returns the new balance.
+int Loja_AddGems( const char *szID , int amount )
+{
+	int g = LojaGetGems( szID ) + amount;
+	if ( g<0 ) g = 0;
+	if ( g>LOJA_MAX_GEMS ) g = LOJA_MAX_GEMS;
+	LojaSetGems( szID , g );
+	return g;
+}
+
 // Every purchase and every GM change, one line each: DataServer\Loja\registro.txt
 static void LojaLog( const char *szWhat )
 {

@@ -2,6 +2,8 @@
 // Uma linha por item: CODIGO [QUANTIDADE ate 20]. Simbolico: so tempo e conforto, nenhum item de forca.
 // Vale em ate 5 minutos, sem reiniciar o servidor.
 // Pocoes (vida, mana e stamina): ver quantas vem por item no teste; se vier 1 so, o servidor ganha um empilhador.
+// 3 Teleport Core (o core azul)
+BI108 3
 PL103 1
 PM103 1
 PS103 1

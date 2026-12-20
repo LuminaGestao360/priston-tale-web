@@ -31,6 +31,13 @@ Trajes|BI116|300|Tinta de cabelo A
 Trajes|BI117|300|Tinta de cabelo B
 Trajes|BI118|300|Tinta de cabelo C
 
+# Kits: varios itens num so (vao todos para o Distribuidor). Coluna 5: antes:<preco normal> limite:<compras por dia> kit:<codigo>[*quantidade],...
+Kits|KIT01|340|Kit Novato (1 hora cada)|antes:430 limite:1 kit:BI179,BI178,BI177,BI108
+Kits|KIT02|560|Kit Caçador (1 hora cada)|antes:700 limite:1 kit:BI180,BI178,BI181,BI182
+Kits|KIT03|960|Kit Caçador Longo (3 horas cada)|antes:1200 limite:1 kit:BI134,BI119,BI121
+Kits|KIT04|320|5 Cores de Teletransporte|antes:400 limite:3 kit:BI108*5
+Kits|KIT05|470|Kit Aventureiro (EXP, Fênix e Cores)|antes:590 limite:2 kit:BI179*2,BI177,BI108*3
+
 Conforto|BI179|100|Poção EXP +30% (1 hora)
 Conforto|BI113|400|Poção EXP +30% (1 dia)
 Conforto|BI115|2000|Poção EXP +30% (7 dias)

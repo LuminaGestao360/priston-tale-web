@@ -104,6 +104,7 @@ static int s_WebSmooth = 1;			// fpsfix.md: draw every display refresh, blending
 // quality (color16: 1 = Standard), shadows (1 = real-time), cameraInvert, admin (the game's
 // GM mode). -1 = not sent. Applied by PtWeb_ApplyOptions (further down, next to PlayD3D).
 static int s_WebColor16 = -1, s_WebShadows = -1, s_WebCamInv = -1, s_WebAdmin = -1;
+extern "C" int PtWeb_PageHidden( void );		// ptplatform.cpp
 static void PtWeb_ApplyOptions();
 static void PtWeb_PollOptions()
 {
@@ -3417,6 +3418,10 @@ void PlayD3D()
 	}
 #ifdef PT_WEB
 	PTPERF_ADD( PTP_LOGIC, ( PtPerf_Now()-tLogic ) - ( PtPerf_Waits()-wLogic ) );
+	// page hidden (another tab, minimised): the game runs on (auto hunt, chat, connection) but
+	// draws nothing - nobody sees it, and drawing is most of a frame's work (ptplatform.cpp
+	// PtWeb_WaitFrame wakes the loop 20 times a second meanwhile)
+	if ( PtWeb_PageHidden() ) return;
 	PTPERF_TIME( PTP_RENDER );			// the rest of PlayD3D (every return below)
 	// fpsfix.md: smooth motion - how far between the last tick and the next this frame is drawn
 	// (0..1), and whether it follows no tick at all (things the game steps once per drawn frame

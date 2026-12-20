@@ -50,7 +50,11 @@ for i in $(seq 1 40); do
     echo "PRONTO! Servidor no ar em $((i*3))s. NPCs de teste: $MODO"
     sleep 5
     python3 $PY estado $DIR
-    M=$(grep -ci teste "$DIR"/missing_models.txt 2>/dev/null); echo "Modelos faltando dos NPCs de teste: ${M:-0}"
+    echo "--- diagnostico ---"
+    for P in $(pgrep -f 'server\.exe'); do echo "processo $P pasta: $(readlink /proc/$P/cwd)"; done
+    systemctl cat priston 2>/dev/null | grep -iE 'WorkingDirectory|ExecStart'
+    echo "copias dos mapas:"; find /opt /root /home /srv -xdev \( -iname 'village-2.ase.spc' -o -iname 'pilai.ase.spc' \) -not -path '*backup*' -printf '%TY-%Tm-%Td %TH:%TM %s %p\n' 2>/dev/null
+    find /opt /root /home /srv -xdev -iname 'missing_models.txt' -exec sh -c 'echo "$1: $(grep -ci teste "$1") linhas TESTE"' _ {} \; 2>/dev/null
     exit 0
   fi
   sleep 3

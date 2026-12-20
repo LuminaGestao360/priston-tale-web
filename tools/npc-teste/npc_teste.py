@@ -558,6 +558,18 @@ def find(base, *parts):
     return cur
 
 
+def find_all(base, *parts):
+    """Todos os caminhos que batem ignorando maiusculas (pode haver mais de uma copia)."""
+    cur = [base]
+    for p in parts:
+        nxt = []
+        for c in cur:
+            if os.path.isdir(c):
+                nxt += [os.path.join(c, n) for n in sorted(os.listdir(c)) if n.lower() == p.lower()]
+        cur = nxt
+    return cur
+
+
 def fetch(url, dest):
     with urllib.request.urlopen(url, timeout=30) as r:
         data = r.read()
@@ -570,12 +582,13 @@ def fetch(url, dest):
 
 
 def preparar(base):
-    npcdir = find(base, "GameServer", "NPC")
+    npcdirs = find_all(base, "GameServer", "NPC")
     itemdir = find(base, "GameServer", "OpenItem")
-    if not npcdir or not itemdir:
+    if not npcdirs or not itemdir:
         sys.exit("ERRO: nao achei GameServer/NPC ou GameServer/OpenItem em " + base)
-    for f, _, _ in NPCS:
-        fetch(RAW + "NPC/" + f + ".npc", os.path.join(npcdir, f + ".npc"))
+    for npcdir in npcdirs:
+        for f, _, _ in NPCS:
+            fetch(RAW + "NPC/" + f + ".npc", os.path.join(npcdir, f + ".npc"))
     have = {n.lower() for n in os.listdir(itemdir)}
     novos = 0
     for code, fn in ITEMS.items():
@@ -598,17 +611,21 @@ def is_test(rec):
 
 
 def mexer(base, modo, backup):
-    fielddir = find(base, "GameServer", "Field")
-    if not fielddir:
-        sys.exit("ERRO: nao achei GameServer/Field em " + base)
+    paths_all = []
     for town, (spc, spots) in TOWNS.items():
-        path = find(fielddir, spc)
-        if not path:
+        paths = find_all(base, "GameServer", "Field", spc)
+        if not paths:
             sys.exit("ERRO: nao achei " + spc)
+        paths_all += [(town, spc, spots, p) for p in paths]
+    for town, spc, spots, path in paths_all:
         data = bytearray(open(path, "rb").read())
         if len(data) != REC * NREC:
             sys.exit("ERRO: tamanho estranho em " + path)
         recs = [bytearray(data[i * REC:(i + 1) * REC]) for i in range(NREC)]
+        before = sum(1 for r in recs if is_test(r))
+        if modo == "estado":
+            print("%s: %d NPCs de teste em %s" % (town, before, path))
+            continue
         removed = 0
         for i, r in enumerate(recs):
             if is_test(r):
@@ -638,13 +655,15 @@ def mexer(base, modo, backup):
         if modo in ("ligar", "desligar"):
             if backup:
                 os.makedirs(backup, exist_ok=True)
-                shutil.copy2(path, os.path.join(backup, os.path.basename(path)))
+                bk = os.path.join(backup, os.path.basename(path))
+                if not os.path.exists(bk):
+                    shutil.copy2(path, bk)
             tmp = path + ".novo"
             with open(tmp, "wb") as fo:
                 fo.write(b"".join(recs))
             os.replace(tmp, path)
         now = sum(1 for r in recs if is_test(r))
-        print("%s: %d NPCs de teste (tirados %d, postos %d)" % (town, now, removed, added))
+        print("%s: %d NPCs de teste agora em %s" % (town, now, path))
 
 
 def main():

@@ -13,6 +13,6 @@ semana BI110
 semana OS104
 // Bau do mes (20 dias fechados): Pet Terry 7 dias, EXP +100% 1 dia, Mixture Reset Stone, 1 Copper Ore
 mes BI165
-mes BI143
+mes BI124
 mes BI189
 mes BI111

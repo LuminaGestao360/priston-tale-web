@@ -9,9 +9,9 @@
 3 lembrancas 50
 4 BI108
 4 lembrancas 60
-5 BI124
+5 BI179
 5 lembrancas 80
-6 BI112
+6 BI178
 6 lembrancas 100
 7 BI124
 7 BI110

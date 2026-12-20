@@ -235,6 +235,7 @@
     <ClCompile Include="SrcServer\Torneio.cpp" />
     <ClCompile Include="SrcServer\Mare.cpp" />
     <ClCompile Include="SrcServer\Titulo.cpp" />
+    <ClCompile Include="SrcServer\Mural.cpp" />
     <ClCompile Include="SrcServer\gameSQL.cpp" />
     <ClCompile Include="SrcServer\openlive.cpp" />
     <ClCompile Include="SrcServer\svrEventSpawn.cpp" />

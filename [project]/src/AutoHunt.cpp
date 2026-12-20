@@ -505,6 +505,12 @@ int SendChatMessageToServer( char *szChatMessage );		// netplay.cpp
 static struct { char name[32]; char text[48]; } PtTitles[PT_TITLE_MAX];
 static int PtTitleCount = 0;
 
+// the Mestre das Ordens NPC (netplay.cpp, smTRANSCODE_WING_NPC code 9) asks the page to open the Ordem window
+void PtWeb_OpenOrdem()
+{
+	EM_ASM({ if ( Module.ptOpenOrdem ) Module.ptOpenOrdem(); });
+}
+
 void PtWeb_TitleLine( const char *szLine )		// "#PTTITLE|name|text"
 {
 	char name[32], text[48]; const char *p = szLine+9, *bar;

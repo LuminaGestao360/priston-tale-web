@@ -3967,6 +3967,12 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				case 3:
 					TeleportDungeon();	// pluto 추가던전으로 텔레포트
 					break;
+#ifdef PT_WEB
+				case 9: {
+					extern void PtWeb_OpenOrdem();
+					PtWeb_OpenOrdem();	// Mestre das Ordens (AutoHunt.cpp)
+					break; }
+#endif
 				}
 			}
 

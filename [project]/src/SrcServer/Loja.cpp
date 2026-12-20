@@ -29,7 +29,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 
-#define LOJA_MAX_ITEMS		160
+#define LOJA_MAX_ITEMS		400
 #define LOJA_MAX_GEMS		10000000		// a typo in /dargemas must not create a fortune
 
 struct sLOJA_ITEM {
@@ -243,14 +243,25 @@ static void LojaSendData( rsPLAYINFO *lpPlayInfo )
 	int n = LojaLoad( list );
 	wsprintf( msg , "#PTDAILY|L|S|%d|%d|%d" , LojaGetGems( lpPlayInfo->szID ) , n , Oferenda_GetLemb( lpPlayInfo->szID ) );
 	SendQuickMessage2( lpPlayInfo , msg );
+	char pack[256]; pack[0] = 0;		// item records "a^b^c" in one whisper (up to ~235 characters): 3-4 items per message
 	for ( int i=0; i<n; i++ ) {
-		char ex[120] = "", kit[80] = "";
+		char ex[120] = "", kit[80] = "", rec[200];
 		for ( int k=0; k<list[i].KitN; k++ ) {
 			char t[20]; wsprintf( t , "%s%s*%d" , k ? "," : "" , list[i].Kit[k] , list[i].KitQty[k] );
 			lstrcat( kit , t );
 		}
 		wsprintf( ex , "~%d;%d;%d;%s" , list[i].OldPrice , list[i].DayLimit , list[i].DayLimit ? LojaDayGet( lpPlayInfo->szID , list[i].szCode ) : 0 , kit );
-		wsprintf( msg , "#PTDAILY|L|I|%d;%s;%d;%s;%u;%s%s" , i+1 , list[i].szTab , list[i].Price , list[i].szCode , (unsigned)list[i].dwCode , list[i].szName , ex );
+		wsprintf( rec , "%d;%s;%d;%s;%u;%s%s" , i+1 , list[i].szTab , list[i].Price , list[i].szCode , (unsigned)list[i].dwCode , list[i].szName , ex );
+		if ( pack[0] && lstrlen( pack )+1+lstrlen( rec )>230 ) {
+			wsprintf( msg , "#PTDAILY|L|I|%s" , pack );
+			SendQuickMessage2( lpPlayInfo , msg );
+			pack[0] = 0;
+		}
+		if ( pack[0] ) lstrcat( pack , "^" );
+		lstrcat( pack , rec );
+	}
+	if ( pack[0] ) {
+		wsprintf( msg , "#PTDAILY|L|I|%s" , pack );
 		SendQuickMessage2( lpPlayInfo , msg );
 	}
 }

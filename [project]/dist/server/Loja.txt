@@ -1,60 +1,185 @@
-# Loja (Loja.cpp, loja.md): uma linha por item  aba|CODIGO|preco em gemas|nome
-# Nome: o que aparece na janela (pode ter acento). Sem | e sem ; no nome.
-# A ordem das linhas e a ordem na janela. Mudou aqui? Vale na hora, sem reiniciar o servidor.
-# So itens de visual e conforto: nada que aumente dano ou defesa.
-
-Montarias|SP180|1500|Cavalo
-Montarias|SP187|1500|Galinha
-Montarias|SP194|1500|Porco
-Montarias|SP195|1500|Coelho
-Montarias|SP198|1500|Tartaruga
-Montarias|SP189|2000|Hopy
-Montarias|SP188|2000|Festival
-Montarias|SP196|2500|Rena
-Montarias|SP184|3000|Lobo
-Montarias|SP191|3000|Tigre
-Montarias|SP193|3500|MTT
-Montarias|SP190|4000|Monstro de Gelo
-Montarias|SP197|5000|Moto a vapor
-Montarias|SP192|6000|Dragão
-
-# Trajes: so os de festa (defesa 30, so visual). Os outros trajes do jogo tem defesa de armadura.
-Trajes|DA132|1200|Traje de Festa (30 dias) modelo 1
-Trajes|DA134|1200|Traje de Festa (30 dias) modelo 2
-Trajes|DA140|1500|Traje de Festa Prata (30 dias) modelo 1
-Trajes|DA142|1500|Traje de Festa Prata (30 dias) modelo 2
-Trajes|DA232|1200|Robe de Festa (30 dias) modelo 1
-Trajes|DA234|1200|Robe de Festa (30 dias) modelo 2
-Trajes|DA240|1500|Robe de Festa Prata (30 dias) modelo 1
-Trajes|DA242|1500|Robe de Festa Prata (30 dias) modelo 2
-Trajes|BI116|300|Tinta de cabelo A
-Trajes|BI117|300|Tinta de cabelo B
-Trajes|BI118|300|Tinta de cabelo C
-
-# Kits: varios itens num so (vao todos para o Distribuidor). Coluna 5: antes:<preco normal> limite:<compras por dia> kit:<codigo>[*quantidade],...
-Kits|KIT01|340|Kit Novato (1 hora cada)|antes:430 limite:1 kit:BI179,BI178,BI177,BI108
-Kits|KIT02|560|Kit Caçador (1 hora cada)|antes:700 limite:1 kit:BI180,BI178,BI181,BI182
-Kits|KIT03|960|Kit Caçador Longo (3 horas cada)|antes:1200 limite:1 kit:BI134,BI119,BI121
-Kits|KIT04|320|5 Cores de Teletransporte|antes:400 limite:3 kit:BI108*5
-Kits|KIT05|470|Kit Aventureiro (EXP, Fênix e Cores)|antes:590 limite:2 kit:BI179*2,BI177,BI108*3
-
-Conforto|BI179|100|Poção EXP +30% (1 hora)
-Conforto|BI113|400|Poção EXP +30% (1 dia)
-Conforto|BI115|2000|Poção EXP +30% (7 dias)
-Conforto|BI124|600|Poção EXP +50% (1 dia)
-Conforto|BI125|3000|Poção EXP +50% (7 dias)
-Conforto|BI178|100|Olho Extra (1 hora)
-Conforto|BI112|400|Olho Extra (1 dia)
-Conforto|BI114|2000|Olho Extra (7 dias)
-Conforto|BI180|300|Poção de EXP +100% (1 hora)
-Conforto|BI177|150|Fênix (1 hora)
-Conforto|BI134|400|Fênix (3 horas)
-Conforto|BI181|150|Vampiro (1 hora)
-Conforto|BI119|400|Vampiro (3 horas)
-Conforto|BI182|150|Recarga de Mana (1 hora)
-Conforto|BI121|400|Recarga de Mana (3 horas)
-Conforto|BI108|80|Teleport Core
-
-# Aba Lembrancas: pagas com Lembrancas (moeda gratis, ganha cacando: 1 por minuto de caca, ate 480 por dia).
-Lembrancas|BI108|60|Teleport Core
-Lembrancas|BI179|300|EXP extra por 1 hora
+# Loja (Loja.cpp, loja.md): uma linha por item  aba|CODIGO|preco em gemas|nome|extras
+# Gerado por scripts/loja/gerar.py do projeto do site: edite la e rode de novo. Extras: antes:<preco normal> limite:<por dia> kit:<codigo[*qtd],...>
+# Nome: o que aparece na janela. Sem | e sem ; no nome. Vale na hora, sem reiniciar o servidor.
+# Nada que de dano ou defesa de armadura: so visual, conforto, tempo e materiais.
+
+Kits|KIT01|340|Kit Novato (1 hora cada)|antes:430 limite:1 kit:BI179,BI178,BI177,BI108
+Kits|KIT02|560|Kit Caçador (1 hora cada)|antes:700 limite:1 kit:BI180,BI178,BI181,BI182
+Kits|KIT03|960|Kit Caçador Longo (3 horas cada)|antes:1200 limite:1 kit:BI134,BI119,BI121
+Kits|KIT04|320|5 Cores de Teletransporte|antes:400 limite:3 kit:BI108*5
+Kits|KIT05|470|Kit Aventureiro (EXP, Fênix e Cores)|antes:590 limite:2 kit:BI179*2,BI177,BI108*3
+
+Premium|BI179|100|Poção de EXP +30% (1 hora)
+Premium|BI113|400|Poção de EXP +30% (1 dia)
+Premium|BI115|2000|Poção de EXP +30% (7 dias)
+Premium|BI124|600|Poção de EXP +50% (1 dia)
+Premium|BI125|3000|Poção de EXP +50% (7 dias)
+Premium|BI180|300|Poção de EXP +100% (1 hora)
+Premium|BI143|1000|Poção de EXP +100% (1 dia)
+Premium|BI144|5000|Poção de EXP +100% (7 dias)
+Premium|BI178|100|Terceiro Olho (1 hora)
+Premium|BI112|400|Terceiro Olho (1 dia)
+Premium|BI114|2000|Terceiro Olho (7 dias)
+Premium|BI177|150|Fênix (1 hora)
+Premium|BI134|400|Fênix (3 horas)
+Premium|BI132|900|Fênix (1 dia)
+Premium|BI133|3900|Fênix (7 dias)
+Premium|BI151|9500|Fênix (30 dias)
+Premium|BI181|150|Presa de Vampiro (1 hora)
+Premium|BI119|400|Presa de Vampiro (3 horas)
+Premium|BI120|800|Presa de Vampiro (1 dia)
+Premium|BI186|250|Super Presa de Vampiro (1 hora)
+Premium|BI187|650|Super Presa de Vampiro (3 horas)
+Premium|BI188|1300|Super Presa de Vampiro (1 dia)
+Premium|BI182|150|Poção Recarga de Mana (1 hora)
+Premium|BI121|400|Poção Recarga de Mana (3 horas)
+Premium|BI122|800|Poção Recarga de Mana (1 dia)
+Premium|BI183|150|Poção Redução de Mana (1 hora)
+Premium|BI128|700|Poção Redução de Mana (1 dia)
+Premium|BI129|3500|Poção Redução de Mana (7 dias)
+Premium|BI191|500|Poção Redução de Vigor (1 dia)
+Premium|BI192|2500|Poção Redução de Vigor (7 dias)
+Premium|BI109|50|Poção do Cabeção (3 horas)
+Premium|BI106|120|Lâmina Fatal (1 hora)
+
+Pacotes|BI201|250|Pacote Bronze (3 horas)
+Pacotes|BI202|600|Pacote Bronze (1 dia)
+Pacotes|BI203|2800|Pacote Bronze (7 dias)
+Pacotes|BI204|8000|Pacote Bronze (30 dias)
+Pacotes|BI205|350|Pacote Prata (3 horas)
+Pacotes|BI206|800|Pacote Prata (1 dia)
+Pacotes|BI207|3800|Pacote Prata (7 dias)
+Pacotes|BI208|11000|Pacote Prata (30 dias)
+Pacotes|BI209|450|Pacote Ouro (3 horas)
+Pacotes|BI210|1000|Pacote Ouro (1 dia)
+Pacotes|BI211|4800|Pacote Ouro (7 dias)
+Pacotes|BI212|14000|Pacote Ouro (30 dias)
+Pacotes|BI223|600|Pacote Superior (3 horas)
+Pacotes|BI224|1300|Pacote Superior (1 dia)
+Pacotes|BI225|6200|Pacote Superior (7 dias)
+
+Pets|BI169|200|Terry (mascote, 1 dia)
+Pets|BI165|900|Terry (mascote, 7 dias)
+Pets|BI152|2800|Terry (mascote, 30 dias)
+Pets|BI170|200|Nepsys (mascote, 1 dia)
+Pets|BI166|900|Nepsys (mascote, 7 dias)
+Pets|BI153|2800|Nepsys (mascote, 30 dias)
+Pets|BI171|200|Io (mascote, 1 dia)
+Pets|BI167|900|Io (mascote, 7 dias)
+Pets|BI154|2800|Io (mascote, 30 dias)
+Pets|BI172|200|Mute (mascote, 1 dia)
+Pets|BI168|900|Mute (mascote, 7 dias)
+Pets|BI155|2800|Mute (mascote, 30 dias)
+
+Montarias|SP180|1500|Cavalo
+Montarias|SP187|1500|Galinha
+Montarias|SP194|1500|Porco
+Montarias|SP195|1500|Coelho
+Montarias|SP198|1500|Tartaruga
+Montarias|SP189|2000|Hopy
+Montarias|SP188|2000|Festival
+Montarias|SP196|2500|Rena
+Montarias|SP184|3000|Lobo
+Montarias|SP191|3000|Tigre
+Montarias|SP193|3500|MTT
+Montarias|SP190|4000|Monstro de Gelo
+Montarias|SP197|5000|Moto a vapor
+Montarias|SP192|6000|Dragão
+
+Trajes|DA131|400|Traje de Festa (armadura masculina)
+Trajes|DA132|1000|Traje de Festa (armadura masculina)
+Trajes|DA133|400|Traje de Festa II (armadura feminina)
+Trajes|DA134|1000|Traje de Festa II (armadura feminina)
+Trajes|DA139|500|Traje de Festa Prateado (armadura masculina)
+Trajes|DA140|1300|Traje de Festa Prateado (armadura masculina)
+Trajes|DA141|500|Traje de Festa Prateado II (armadura feminina)
+Trajes|DA142|1300|Traje de Festa Prateado II (armadura feminina)
+Trajes|DA231|400|Traje de Festa (robe masculino)
+Trajes|DA232|1000|Traje de Festa (robe masculino)
+Trajes|DA233|400|Traje de Festa II (robe feminino)
+Trajes|DA234|1000|Traje de Festa II (robe feminino)
+Trajes|DA239|500|Traje de Festa Prateado (robe masculino)
+Trajes|DA240|1300|Traje de Festa Prateado (robe masculino)
+Trajes|DA241|500|Traje de Festa Prateado II (robe feminino)
+Trajes|DA242|1300|Traje de Festa Prateado II (robe feminino)
+
+Cabelos|BI116|170|Tintura de Cabelo A
+Cabelos|BI117|170|Tintura de Cabelo B
+Cabelos|BI118|170|Tintura de Cabelo C
+Cabelos|BI213|170|Tintura de Cabelo D
+Cabelos|BI214|170|Tintura de Cabelo E
+Cabelos|BI215|170|Tintura de Cabelo F
+Cabelos|BI216|170|Tintura de Cabelo G
+Cabelos|BI217|170|Tintura de Cabelo H
+Cabelos|BI218|170|Tintura de Cabelo I
+Cabelos|BI219|170|Tintura de Cabelo J
+Cabelos|BI220|170|Tintura de Cabelo K
+Cabelos|BI221|170|Tintura de Cabelo L
+Cabelos|BI222|170|Tintura de Cabelo M
+
+Forcas|FO101|15|Força Lucidy
+Forcas|FO102|20|Força Sereneo
+Forcas|FO103|25|Força Fadeo
+Forcas|FO104|30|Força Sparky
+Forcas|FO105|40|Força Raident
+Forcas|FO106|50|Força Transparo
+Forcas|FO107|60|Força Murky
+Forcas|FO108|80|Força Devine
+Forcas|FO109|100|Força Celesto
+Forcas|FO110|120|Força Mirage
+Forcas|FO111|140|Força Inferna
+Forcas|FO112|160|Força Enigma
+Forcas|FO113|180|Força Bellum
+Forcas|FO121|200|Força Lucidy Mágica
+Forcas|FO122|230|Força Sereneo Mágica
+Forcas|FO123|260|Força Fadeo Mágica
+Forcas|FO124|300|Força Sparky Mágica
+Forcas|FO125|340|Força Raident Mágica
+Forcas|FO126|380|Força Transparo Mágica
+Forcas|FO127|420|Força Murky Mágica
+Forcas|FO128|460|Força Devine Mágica
+Forcas|FO129|500|Força Celesto Mágica
+Forcas|FO130|550|Força Mirage Mágica
+Forcas|FO131|600|Força Inferna Mágica
+
+Acessorios|DB134|100|Botas da Velocidade (1 hora)
+Acessorios|DB131|1200|Botas da Velocidade (7 dias)
+Acessorios|DB132|3000|Botas da Velocidade (30 dias)
+Acessorios|OA231|1200|Super Braceletes (7 dias)
+Acessorios|OA232|3000|Super Braceletes (30 dias)
+
+Aging|BI110|500|Pedra de Aging
+Aging|BI161|1000|Super Pedra de Aging
+Aging|BI111|500|Minério de Cobre
+Aging|BI160|700|Minério de Cobre Antigo
+Aging|BI185|830|Minério de Cobre Superior
+Aging|BI189|100|Pedra de Reset de Mix
+Aging|BI190|300|Pedra de Redistribuição
+
+Servicos|BI108|50|Núcleo de Teleporte
+Servicos|BI104|25|Pergaminho do Renascimento
+Servicos|BI107|25|Pergaminho de Desvio
+Servicos|BI123|10|Rojão
+
+Outros|GP101|30|Cristal Hopy
+Outros|GP102|40|Cristal Hobgoblin
+Outros|GP103|50|Cristal Decoy
+Outros|GP104|60|Cristal Bargon
+Outros|GP105|70|Cristal HeadCutter
+Outros|GP106|80|Cristal Figon
+Outros|GP107|80|Cristal KingHopy
+Outros|GP108|100|Cristal Hulk
+Outros|GP109|100|Cristal Místico
+Outros|GP110|80|Santo Guardião
+Outros|GP111|70|Cristal Web
+Outros|GP112|120|Cristal Sombrio
+Outros|GP113|130|Cristal de Ferro
+Outros|GP117|70|Cristal Skeleton
+Outros|GP118|70|Cristal do Caos
+Outros|GP119|150|Cristal Inferna
+Outros|GP120|100|Cristal Extremo
+Outros|GP121|150|Cristal Marvel
+
+# Aba Lembrancas: pagas com Lembrancas (moeda gratis, ganha cacando: 1 por minuto de caca, ate 480 por dia).
+Lembrancas|BI108|60|Teleport Core
+Lembrancas|BI179|300|EXP extra por 1 hora

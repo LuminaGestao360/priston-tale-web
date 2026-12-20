@@ -30,7 +30,8 @@ NPCS = [
     ("teste-acessorios", "[TESTE] Acessorios de Topo", r"char\npc\TN-011\TN-011.ini"),
 ]
 
-# cidade: arquivo .spc, posicoes (x, y, z) na mesma ordem dos NPCS
+# cidade: arquivo .spc, posicoes (x, z, altura) na mesma ordem dos NPCS.
+# No .spc a ordem e x, altura, z (offset 476): veja o pack_into abaixo.
 TOWNS = {
   "Ricarten": ("village-2.ase.spc", [
     (-131040,-4469040,52608),
@@ -644,12 +645,12 @@ def mexer(base, modo, backup):
             free = [i for i, r in enumerate(recs) if struct.unpack_from("<i", r, 4)[0] == 0]
             if len(free) < len(NPCS):
                 sys.exit("ERRO: %s sem espaco para os NPCs" % town)
-            for (f, name, model), (x, y, z), slot in zip(NPCS, spots, free):
+            for (f, name, model), (x, z, h), slot in zip(NPCS, spots, free):
                 r = bytearray(tpl)
                 r[8:40] = cstr(name.encode("ascii"), 32)
                 r[40:104] = cstr(model.encode("ascii"), 64)
                 r[104:168] = cstr(("GameServer\\npc\\" + f + ".npc").encode("ascii"), 64)
-                struct.pack_into("<I6i", r, 472, 0, x, y, z, 0, ay, 0)
+                struct.pack_into("<I6i", r, 472, 0, x, h, z, 0, ay, 0)
                 recs[slot] = r
                 added += 1
         if modo in ("ligar", "desligar"):

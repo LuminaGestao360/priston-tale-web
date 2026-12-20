@@ -1,0 +1,218 @@
+// Oferenda.cpp - "Oferenda do Santuario" (7-day login calendar) and "Lembrancas" (free currency
+// earned by hunting). See oferenda.md. Server side only, one small text file per account:
+// DataServer\Oferenda\<hash>\<account>.txt
+//   Lembrancas are earned 1 per minute in which the account killed a monster, max 480 a day.
+//   The same minutes unlock the daily box: 10 active minutes.
+//   Calendar: 7 boxes. Claiming today moves to the next box; missing a day steps back ONE box;
+//   after box 7 the calendar restarts at box 1.
+// Prizes: Oferenda.txt beside server.exe, lines "N CODE" (N = box 1..7, CODE = item as in OpenItem,
+// several lines per box allowed) and "N lembrancas 50" for a Lembrancas bonus.
+// Page lines (all have fewer than 8 '|' fields, the missions window ignores them):
+//   #PTDAILY|O|S|cur|next|claimedToday|activeMin|needMin|lemb       state (answers /diarias_dados)
+//   #PTDAILY|O|D|box|code|qty ...                                    one prize line per item (code or "lembrancas")
+//   #PTDAILY|O|OK|box|lemb                                           claimed
+//   #PTDAILY|O|ERR|reason
+// The page claims with the chat command "/oferenda_receber".
+#include <windows.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include "..\\smwsock.h"
+#include "..\\smlib3d\\smd3d.h"
+#include "..\\character.h"
+#include "..\\fileread.h"
+#include "..\\playmain.h"
+#include "..\\field.h"
+#include "..\\sinbaram\\sinlinkheader.h"
+#include "..\\record.h"
+#include "onserver.h"
+
+#define OFER_BOXES		7
+#define OFER_NEED_MIN	10
+#define LEMB_DAY_MAX	480
+#define LEMB_MAX		10000000
+
+struct sOFER {
+	int cur;			// last box claimed (0..7)
+	int lastClaim;		// day number of the last claim
+	int day;			// day number of "active"
+	int active;			// distinct minutes with a kill today
+	int lastMin;		// minute stamp of the last counted kill
+	int lemb;			// Lembrancas balance
+};
+
+extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+
+// local day number (days since 0000-03-01, civil calendar, local time)
+static int OferDay()
+{
+	SYSTEMTIME st;
+	GetLocalTime( &st );
+	int y = st.wYear, m = st.wMonth, d = st.wDay;
+	if ( m<=2 ) { y--; m += 12; }
+	return 365*y + y/4 - y/100 + y/400 + (153*(m-3)+2)/5 + d;
+}
+
+static int OferSafeID( const char *szID )
+{
+	if ( !szID || !szID[0] || lstrlen( szID )>31 ) return FALSE;
+	for ( const char *p=szID; *p; p++ ) {
+		char c = *p;
+		if ( !( (c>='a'&&c<='z') || (c>='A'&&c<='Z') || (c>='0'&&c<='9') || c=='_' || c=='-' ) ) return FALSE;
+	}
+	return TRUE;
+}
+
+static void OferFile( const char *szID , char *szFile )
+{
+	unsigned h = 0; const char *p;
+	for ( p=szID; *p; p++ ) h = h*31 + (unsigned char)tolower(*p);
+	CreateDirectory( "DataServer\\Oferenda" , NULL );
+	wsprintf( szFile , "DataServer\\Oferenda\\%02d" , h%100 );
+	CreateDirectory( szFile , NULL );
+	wsprintf( szFile , "DataServer\\Oferenda\\%02d\\%s.txt" , h%100 , szID );
+}
+
+static void OferLoad( const char *szID , sOFER *o )
+{
+	char szFile[128]; FILE *fp;
+	ZeroMemory( o , sizeof(*o) );
+	if ( !OferSafeID( szID ) ) return;
+	OferFile( szID , szFile );
+	fp = fopen( szFile , "r" );
+	if ( fp ) {
+		fscanf( fp , "%d %d %d %d %d %d" , &o->cur , &o->lastClaim , &o->day , &o->active , &o->lastMin , &o->lemb );
+		fclose( fp );
+	}
+	if ( o->cur<0 || o->cur>OFER_BOXES ) o->cur = 0;
+	if ( o->lemb<0 ) o->lemb = 0;
+	int today = OferDay();
+	if ( o->day!=today ) { o->day = today; o->active = 0; }
+}
+
+static void OferSave( const char *szID , sOFER *o )
+{
+	char szFile[128]; FILE *fp;
+	if ( !OferSafeID( szID ) ) return;
+	OferFile( szID , szFile );
+	fp = fopen( szFile , "w" );
+	if ( !fp ) return;
+	fprintf( fp , "%d %d %d %d %d %d\n" , o->cur , o->lastClaim , o->day , o->active , o->lastMin , o->lemb );
+	fclose( fp );
+}
+
+// the box that today's claim opens (1..7)
+static int OferNext( sOFER *o )
+{
+	int today = OferDay(), base = o->cur;
+	if ( o->lastClaim==today ) return o->cur;			// already claimed: the box of today
+	if ( o->lastClaim<today-1 && base>0 ) base--;		// missed a day: one box back
+	if ( base>=OFER_BOXES ) base = 0;
+	return base+1;
+}
+
+int Oferenda_GetLemb( const char *szID )
+{
+	sOFER o;
+	OferLoad( szID , &o );
+	return o.lemb;
+}
+
+// returns FALSE when there are not enough Lembrancas
+int Oferenda_SpendLemb( const char *szID , int price )
+{
+	sOFER o;
+	OferLoad( szID , &o );
+	if ( price<=0 || o.lemb<price ) return FALSE;
+	o.lemb -= price;
+	OferSave( szID , &o );
+	return TRUE;
+}
+
+// Call where the kill is credited (OnSever.cpp, beside Daily_OnKill).
+void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
+{
+	sOFER o;
+	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->szID[0] ) return;
+	if ( lpChar->lpMasterPlayInfo ) return;
+	int stamp = (int)( time( NULL )/60 );
+	OferLoad( lpPlayInfo->szID , &o );
+	if ( o.lastMin==stamp ) return;
+	o.lastMin = stamp;
+	if ( o.active<LEMB_DAY_MAX ) {
+		o.active++;
+		if ( o.lemb<LEMB_MAX ) o.lemb++;
+	}
+	OferSave( lpPlayInfo->szID , &o );
+}
+
+static void OferSendPrizes( rsPLAYINFO *lpPlayInfo )
+{
+	FILE *fp = fopen( "Oferenda.txt" , "r" );
+	char line[160], code[64], msg[160]; int box, qty;
+	if ( !fp ) return;
+	while ( fgets( line , sizeof(line) , fp ) ) {
+		if ( line[0]=='/' || line[0]=='#' ) continue;
+		qty = 1;
+		if ( sscanf( line , "%d %63s %d" , &box , code , &qty )<2 ) continue;
+		if ( box<1 || box>OFER_BOXES ) continue;
+		wsprintf( msg , "#PTDAILY|O|D|%d|%s|%d" , box , code , qty );
+		SendQuickMessage2( lpPlayInfo , msg );
+	}
+	fclose( fp );
+}
+
+static void OferSendData( rsPLAYINFO *lpPlayInfo )
+{
+	sOFER o; char msg[160];
+	OferLoad( lpPlayInfo->szID , &o );
+	wsprintf( msg , "#PTDAILY|O|S|%d|%d|%d|%d|%d" , o.cur , OferNext( &o ) , o.lastClaim==OferDay() ? 1 : 0 , o.active , OFER_NEED_MIN );
+	SendQuickMessage2( lpPlayInfo , msg );
+	wsprintf( msg , "#PTDAILY|O|B|%d|%d" , o.lemb , LEMB_DAY_MAX );		// Lembrancas balance and the day limit
+	SendQuickMessage2( lpPlayInfo , msg );
+	OferSendPrizes( lpPlayInfo );
+}
+
+static void OferError( rsPLAYINFO *lpPlayInfo , const char *szReason )
+{
+	char msg[200];
+	wsprintf( msg , "#PTDAILY|O|ERR|%s" , szReason );
+	SendQuickMessage2( lpPlayInfo , msg );
+}
+
+static void OferClaim( rsPLAYINFO *lpPlayInfo )
+{
+	sOFER o; char msg[160], line[160], code[64]; int box, b, qty, given = 0, bonus = 0;
+	OferLoad( lpPlayInfo->szID , &o );
+	if ( o.lastClaim==OferDay() ) { OferError( lpPlayInfo , "voce ja recebeu a Oferenda de hoje." ); return; }
+	if ( o.active<OFER_NEED_MIN ) { OferError( lpPlayInfo , "cace por mais alguns minutos para liberar." ); return; }
+	box = OferNext( &o );
+	FILE *fp = fopen( "Oferenda.txt" , "r" );
+	if ( fp ) {
+		while ( fgets( line , sizeof(line) , fp ) ) {
+			if ( line[0]=='/' || line[0]=='#' ) continue;
+			qty = 1;
+			if ( sscanf( line , "%d %63s %d" , &b , code , &qty )<2 || b!=box ) continue;
+			if ( lstrcmpi( code , "lembrancas" )==0 ) { if ( qty>0 && qty<=100000 ) bonus += qty; continue; }
+			if ( rsAddPostBoxItem( lpPlayInfo , code , "Oferenda do Santuario" ) ) given++;
+		}
+		fclose( fp );
+	}
+	o.cur = box; o.lastClaim = OferDay();
+	o.lemb += bonus; if ( o.lemb>LEMB_MAX ) o.lemb = LEMB_MAX;
+	OferSave( lpPlayInfo->szID , &o );
+	wsprintf( msg , "#PTDAILY|O|OK|%d|%d" , box , o.lemb );
+	SendQuickMessage2( lpPlayInfo , msg );
+	wsprintf( msg , "> Oferenda do Santuario: dia %d recebido! %s" , box , given ? "Retire os itens no Distribuidor de Itens." : "" );
+	SendQuickMessage2( lpPlayInfo , msg );
+}
+
+// Returns TRUE when the message was an Oferenda command. /diarias_dados returns FALSE after the lines.
+int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
+{
+	if ( !lpPlayInfo || !lpPlayInfo->szID[0] ) return FALSE;
+	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) { OferSendData( lpPlayInfo ); return FALSE; }
+	if ( lstrcmpi( szChatCommand , "/oferenda_receber" )==0 ) { OferClaim( lpPlayInfo ); return TRUE; }
+	return FALSE;
+}

@@ -1,0 +1,18 @@
+// Oferenda do Santuario (Oferenda.cpp, oferenda.md): premios do calendario de 7 dias.
+// Uma linha por premio:  DIA CODIGO [QUANTIDADE]   (DIA 1 a 7; CODIGO = item de GameServer\OpenItem)
+// "DIA lembrancas N" da N Lembrancas de bonus. Vale na hora, sem reiniciar o servidor.
+// Regra: tempo e conforto, nada de forca permanente, montaria ou asa.
+1 lembrancas 30
+2 BI108
+2 lembrancas 40
+3 BI179
+3 lembrancas 50
+4 BI108
+4 lembrancas 60
+5 BI124
+5 lembrancas 80
+6 BI112
+6 lembrancas 100
+7 BI124
+7 BI110
+7 lembrancas 200

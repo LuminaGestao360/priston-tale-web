@@ -43,6 +43,11 @@ struct sLOJA_ITEM {
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromID( char *szID );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+int Oferenda_GetLemb( const char *szID );		// Oferenda.cpp
+int Oferenda_SpendLemb( const char *szID , int price );
+
+// Items whose tab is "lembrancas" are paid with Lembrancas (free currency from hunting), not gems.
+static int LojaIsLemb( sLOJA_ITEM *it ) { return lstrcmpi( it->szTab , "lembrancas" )==0; }
 
 // An account ID as a file name: letters, digits, '_' and '-' only (a GM types it).
 static int LojaSafeID( const char *szID )
@@ -142,7 +147,7 @@ static void LojaSendData( rsPLAYINFO *lpPlayInfo )
 	static sLOJA_ITEM list[LOJA_MAX_ITEMS];
 	char msg[256];
 	int n = LojaLoad( list );
-	wsprintf( msg , "#PTDAILY|L|S|%d|%d" , LojaGetGems( lpPlayInfo->szID ) , n );
+	wsprintf( msg , "#PTDAILY|L|S|%d|%d|%d" , LojaGetGems( lpPlayInfo->szID ) , n , Oferenda_GetLemb( lpPlayInfo->szID ) );
 	SendQuickMessage2( lpPlayInfo , msg );
 	for ( int i=0; i<n; i++ ) {
 		wsprintf( msg , "#PTDAILY|L|I|%d;%s;%d;%s;%u;%s" , i+1 , list[i].szTab , list[i].Price , list[i].szCode , (unsigned)list[i].dwCode , list[i].szName );
@@ -167,8 +172,9 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode )
 	if ( id<1 || id>n ) { LojaError( lpPlayInfo , "item nao encontrado. Abra a Loja de novo." ); return; }
 	sLOJA_ITEM *it = &list[id-1];
 	if ( szCode[0] && lstrcmpi( szCode , it->szCode )!=0 ) { LojaError( lpPlayInfo , "a Loja mudou. Abra a Loja de novo." ); return; }
-	int gems = LojaGetGems( lpPlayInfo->szID );
-	if ( gems<it->Price ) { LojaError( lpPlayInfo , "gemas insuficientes." ); return; }
+	int lemb = LojaIsLemb( it );
+	int gems = lemb ? Oferenda_GetLemb( lpPlayInfo->szID ) : LojaGetGems( lpPlayInfo->szID );
+	if ( gems<it->Price ) { LojaError( lpPlayInfo , lemb ? "lembrancas insuficientes." : "gemas insuficientes." ); return; }
 	// the item first: if the mailbox is full the gems stay where they are
 	wsprintf( doc , "Compra na Loja (%s)" , it->szCode );		// plain letters: the game's font shows no UTF-8
 	if ( !rsAddPostBoxItem( lpPlayInfo , it->szCode , doc ) ) {
@@ -176,7 +182,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode )
 		return;
 	}
 	gems -= it->Price;
-	LojaSetGems( lpPlayInfo->szID , gems );
+	if ( lemb ) Oferenda_SpendLemb( lpPlayInfo->szID , it->Price ); else LojaSetGems( lpPlayInfo->szID , gems );
 	wsprintf( msg , "COMPRA conta=%s personagem=%s item=%s preco=%d saldo=%d" , lpPlayInfo->szID , lpPlayInfo->smCharInfo.szName , it->szCode , it->Price , gems );
 	LojaLog( msg );
 	wsprintf( msg , "#PTDAILY|L|OK|%d|%d" , id , gems );

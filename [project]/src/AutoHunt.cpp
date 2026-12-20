@@ -658,3 +658,26 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Fields()
 	FieldReport( CurFieldIdx() );
 }
 #endif
+
+
+#ifdef PT_WEB
+// The page's quest book (site missoes-jogo.js): how far the character is in the game's own rank-up
+// and level quests. Module.ptQuests = { rank, level, log, active: [code, state, ...] }:
+//   rank   = sinChar->ChangeJob (0 first rank ... 4 fifth rank);
+//   log    = sinQuest_levelLog (bits QUESTBIT_LEVEL_30 = 1, _55 = 2, _70 = 4, _80 = 8, _85 = 16, _90 = 32, _80_2 = 64, _90_2 = 128);
+//   active = pairs "quest code, its state" of every quest the character has under way.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Quests()
+{
+	if ( !lpCurPlayer || GameMode!=2 || !sinChar ) return;
+	EM_ASM( { var o = {}; o.rank = $0; o.level = $1; o.log = $2; o.active = []; Module['ptQuests'] = o; },
+		sinChar->ChangeJob, sinChar->Level, (int)sinQuest_levelLog );
+	sQUEST_CHANGEJOB3 *list[] = { &sinQuest_ChangeJob3, &sinQuest_ChangeJob4, &sinQuest_ChangeJob5, &sinQuest_Level30, &sinQuest_Level55,
+		&sinQuest_Level55_2, &sinQuest_Level70, &sinQuest_Level80, &sinQuest_Level85, &sinQuest_Level90, &sinQuest_Level80_2, &sinQuest_Level90_2 };
+	for ( int i=0; i<(int)( sizeof(list)/sizeof(list[0]) ); i++ )
+		if ( list[i]->CODE ) EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)list[i]->CODE, list[i]->State );
+	sQUEST_CHANGEJOB *job2[] = { &sinQuest_ChangeJob, &sinQuest_ChangeJob2 };
+	for ( int i=0; i<2; i++ )
+		if ( job2[i]->CODE ) EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)job2[i]->CODE, job2[i]->State );
+	EM_ASM( { var f = Module['ptQuestsChanged']; if ( f ) try { f( Module['ptQuests'] ); } catch ( e ) {} } );
+}
+#endif

@@ -23,6 +23,7 @@ parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/n
 
 echo "1/4 Baixando..."
 curl -fsSL -o $PY $B/npc_teste.py || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
+echo "   Antes:"; python3 $PY estado $DIR | sed "s/^/   /"
 NOVOEXE=0
 if [ "$MODO" = ligar ]; then
   curl -fsSL -o /tmp/s.exe $U/server.exe && curl -fsSL -o /tmp/s.dll $U/SDL2.dll || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
@@ -47,6 +48,9 @@ systemctl restart priston
 for i in $(seq 1 40); do
   if ss -ltn | grep -q ':10017'; then
     echo "PRONTO! Servidor no ar em $((i*3))s. NPCs de teste: $MODO"
+    sleep 5
+    python3 $PY estado $DIR
+    M=$(grep -ci teste "$DIR"/missing_models.txt 2>/dev/null); echo "Modelos faltando dos NPCs de teste: ${M:-0}"
     exit 0
   fi
   sleep 3

@@ -1,0 +1,12 @@
+// Ordens de classe (Ordem.cpp, ordem.md). Vale em ate 5 minutos, sem reiniciar o servidor.
+// nivel = nivel minimo para fazer o juramento.
+nivel 20
+// rank N MONSTROS CHEFES   (contados depois do juramento)
+rank 1 1000 0
+rank 2 5000 10
+rank 3 20000 50
+// premio N CODIGO [QUANTIDADE]  (vai para o Distribuidor de Itens)
+premio 1 BI108 1
+premio 2 BI179 2
+premio 3 BI124 2
+premio 3 BI112 1

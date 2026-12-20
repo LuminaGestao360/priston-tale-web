@@ -1121,6 +1121,8 @@ int FixedEvents_ExpPercent();		// FixedEvents.cpp
 int FixedEvents_DropPercent();
 void FixedEvents_Tick();
 int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cpp
+int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Oferenda.cpp
+void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Oferenda.cpp
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Jornada.cpp
@@ -9805,6 +9807,7 @@ int srAutoCharMain( smCHAR *lpChar )
 
 					//몬스터 사냥정보 보관
 					Daily_OnKill( lprsPlayInfo , lpChar );		// daily missions (Daily.cpp)
+					Oferenda_OnKill( lprsPlayInfo , lpChar );		// Oferenda / Lembrancas (Oferenda.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
@@ -21323,6 +21326,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 	//유저 정보 보기
 #ifndef _LANGUAGE_CHINESE
+	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
 	if ( Daily_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /diarias (Daily.cpp)
 	if ( Jornada_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /jornada (Jornada.cpp)

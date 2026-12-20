@@ -39,3 +39,7 @@ Conforto|BI125|3000|Poção EXP +50% (7 dias)
 Conforto|BI178|100|Olho Extra (1 hora)
 Conforto|BI112|400|Olho Extra (1 dia)
 Conforto|BI114|2000|Olho Extra (7 dias)
+
+# Aba Lembrancas: pagas com Lembrancas (moeda gratis, ganha cacando: 1 por minuto de caca, ate 480 por dia).
+Lembrancas|BI108|60|Teleport Core
+Lembrancas|BI179|300|EXP extra por 1 hora

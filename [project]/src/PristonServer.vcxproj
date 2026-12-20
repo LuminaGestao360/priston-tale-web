@@ -231,6 +231,7 @@
     <ClCompile Include="SrcServer\FixedEvents.cpp" />
     <ClCompile Include="SrcServer\MapDrops.cpp" />
     <ClCompile Include="SrcServer\Loja.cpp" />
+    <ClCompile Include="SrcServer\Oferenda.cpp" />
     <ClCompile Include="SrcServer\gameSQL.cpp" />
     <ClCompile Include="SrcServer\openlive.cpp" />
     <ClCompile Include="SrcServer\svrEventSpawn.cpp" />

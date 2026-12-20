@@ -81,7 +81,7 @@ static const WxLook s_Looks[WX_KINDS] = {
 	{ { 0.84f, 0.85f, 0.89f }, { 0.62f, 0.64f, 0.68f }, 0.00012f,  0.0f,  0.0f,   20.0f, 0.0f, 0.40f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// cloudy
 	{ { 0.68f, 0.70f, 0.76f }, { 0.50f, 0.53f, 0.58f }, 0.00028f,  0.6f,  0.0f,   40.0f, 0.0f, 0.12f,  0.0012f, 170.0f, 0.55f,     0.012f, 10.0f, 0.50f,     0.0f,  12.0f, 0.40f, 0.0f },	// rain: mist
 	{ { 0.50f, 0.52f, 0.60f }, { 0.34f, 0.36f, 0.42f }, 0.00042f,  1.0f,  0.0f,  170.0f, 1.0f, 0.00f,  0.0015f, 220.0f, 0.52f,     0.010f, 10.0f, 0.52f,     0.0f,  12.0f, 0.40f, 0.0f },	// storm
-	{ { 0.88f, 0.89f, 0.91f }, { 0.74f, 0.76f, 0.78f }, 0.00055f,  0.0f,  0.0f,    0.0f, 0.0f, 0.35f,  0.0045f, 240.0f, 0.42f,     0.035f, 16.0f, 0.42f,     0.0f,  12.0f, 0.40f, 0.0f },	// fog
+	{ { 0.90f, 0.91f, 0.93f }, { 0.74f, 0.76f, 0.78f }, 0.00020f,  0.0f,  0.0f,    0.0f, 0.0f, 0.55f,  0.0016f, 240.0f, 0.42f,     0.010f, 16.0f, 0.42f,     0.0f,  12.0f, 0.40f, 0.0f },	// fog
 	{ { 0.92f, 0.94f, 1.00f }, { 0.82f, 0.85f, 0.90f }, 0.00038f,  0.0f,  0.7f,   25.0f, 0.0f, 0.30f,  0.0015f, 200.0f, 0.50f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow
 	{ { 0.80f, 0.83f, 0.90f }, { 0.80f, 0.83f, 0.88f }, 0.0006f,   0.0f,  1.0f,  140.0f, 0.0f, 0.05f,  0.004f,  300.0f, 0.40f,     0.0f,   14.0f, 0.45f,     0.03f, 12.0f, 0.40f, 1.0f },	// blizzard
 	{ { 0.92f, 0.86f, 0.76f }, { 0.78f, 0.67f, 0.50f }, 0.0007f,   0.0f,  0.0f,   60.0f, 0.0f, 0.55f,  0.003f,  260.0f, 0.45f,     0.022f, 12.0f, 0.45f,     0.0f,  12.0f, 0.40f, 0.0f },	// dust haze (desert): dust clouds, dust low on the ground
@@ -117,10 +117,10 @@ static int ChangingKind()
 	DWORD h = ( dwGameWorldTime/480 )*2654435761u;
 	h ^= h>>15; h *= 2246822519u; h ^= h>>13;
 	int r = (int)( h%100 );
-	if ( r<45 ) return WX_CLEAR;
-	if ( r<60 ) return WX_CLOUDY;
-	if ( r<77 ) return WX_RAIN;
-	if ( r<87 ) return WX_STORM;
+	if ( r<50 ) return WX_CLEAR;
+	if ( r<66 ) return WX_CLOUDY;
+	if ( r<85 ) return WX_RAIN;
+	if ( r<94 ) return WX_STORM;
 	return WX_FOG;
 }
 

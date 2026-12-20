@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Poe o NPC "Mestre das Ordens" em Ricarten e Pillai (ao lado da fileira das lojas de teste).
+r"""Poe o NPC "Mestre das Ordens" em Ricarten e Pillai (ao lado dos Mestres de Habilidade: Berkan em Ricarten, Raymon em Pillai).
 Usa o mesmo metodo de tools/npc-teste/npc_teste.py (acrescenta um registro nos .spc das cidades).
 
   python3 npc_ordem.py preparar /opt/priston        baixa GameServer/NPC/ordens.npc
@@ -17,8 +17,8 @@ spec.loader.exec_module(T)
 
 T.NPCS = [("ordens", "Mestre das Ordens", r"char\npc\MN-012\MN-012.INI")]
 T.TOWNS = {
-    "Ricarten": ("village-2.ase.spc", [(-157664, -4469040, 52608)]),
-    "Pillai": ("pilai.ase.spc", [(434800, 19263376, 138287)]),
+    "Ricarten": ("village-2.ase.spc", [(649600, -4839680, 83812)]),
+    "Pillai": ("pilai.ase.spc", [(801426, 19321137, 144102)]),
 }
 T.ITEMS = {}
 

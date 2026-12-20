@@ -32,20 +32,20 @@ struct MOUNT_INFO {
 };
 
 static MOUNT_INFO MountList[] = {
-	{ "cavalo",	"char\\mount\\horse\\horse",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin80 },
-	{ "galinha",	"char\\mount\\chicken\\chicken",	"char\\mount\\rider\\chicken-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin87 },
-	{ "festival",	"char\\mount\\festivalmonster\\festivalmonster",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin88 },
-	{ "hopy",	"char\\mount\\hopy\\hopy",	"char\\mount\\rider\\hopy-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin89 },
-	{ "gelo",	"char\\mount\\icemonster\\icemonster",	"char\\mount\\rider\\icemonster-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 50, sinSP1|sin90 },
-	{ "tigre",	"char\\mount\\icetiger\\icetiger",	"char\\mount\\rider\\tiger-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin91 },
-	{ "dragao",	"char\\mount\\lanlong\\lanlong",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 60, 0,0,0, 60, sinSP1|sin92 },
-	{ "mtt",	"char\\mount\\mtt\\mtt",	"char\\mount\\rider\\mtt-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin93 },
-	{ "porco",	"char\\mount\\piggy\\piggy",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin94 },
-	{ "coelho",	"char\\mount\\rabbie\\rabbie",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 30, sinSP1|sin95 },
-	{ "rena",	"char\\mount\\snowdeer\\snowdeer",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin96 },
-	{ "moto",	"char\\mount\\steam\\motobike",	"char\\mount\\rider\\motobike-rider",	0,0, 0,0, 0,0, 0,0, 0, 2048,0,0, 50, sinSP1|sin97 },
-	{ "tartaruga",	"char\\mount\\turtle\\turtle",	"char\\mount\\rider\\turtle-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 20, sinSP1|sin98 },
-	{ "lobo",	"char\\mount\\wolf\\ll_blackwolf",	"char\\mount\\rider\\wolf-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 40, sinSP1|sin84 },
+	{ "cavalo",	"char\\mount\\horse\\horse",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 100, sinSP1|sin80 },
+	{ "galinha",	"char\\mount\\chicken\\chicken",	"char\\mount\\rider\\chicken-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 80, sinSP1|sin87 },
+	{ "festival",	"char\\mount\\festivalmonster\\festivalmonster",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 40, 0,0,0, 100, sinSP1|sin88 },
+	{ "hopy",	"char\\mount\\hopy\\hopy",	"char\\mount\\rider\\hopy-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 100, sinSP1|sin89 },
+	{ "gelo",	"char\\mount\\icemonster\\icemonster",	"char\\mount\\rider\\icemonster-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 110, sinSP1|sin90 },
+	{ "tigre",	"char\\mount\\icetiger\\icetiger",	"char\\mount\\rider\\tiger-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 130, sinSP1|sin91 },
+	{ "dragao",	"char\\mount\\lanlong\\lanlong",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 60, 0,0,0, 160, sinSP1|sin92 },
+	{ "mtt",	"char\\mount\\mtt\\mtt",	"char\\mount\\rider\\mtt-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 140, sinSP1|sin93 },
+	{ "porco",	"char\\mount\\piggy\\piggy",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 100, sinSP1|sin94 },
+	{ "coelho",	"char\\mount\\rabbie\\rabbie",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 110, sinSP1|sin95 },
+	{ "rena",	"char\\mount\\snowdeer\\snowdeer",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 120, sinSP1|sin96 },
+	{ "moto",	"char\\mount\\steam\\motobike",	"char\\mount\\rider\\motobike-rider",	0,0, 0,0, 0,0, 0,0, 0, 2048,0,0, 150, sinSP1|sin97 },
+	{ "tartaruga",	"char\\mount\\turtle\\turtle",	"char\\mount\\rider\\turtle-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 70, sinSP1|sin98 },
+	{ "lobo",	"char\\mount\\wolf\\ll_blackwolf",	"char\\mount\\rider\\wolf-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 130, sinSP1|sin84 },
 };
 #define MOUNT_COUNT		( (int)(sizeof(MountList)/sizeof(MountList[0])) )
 
@@ -218,6 +218,8 @@ static struct {
 	int					PatFrame;
 	SMotionStEndInfo	FrameInfo;
 	int					PosiY;
+	int					Lift;		// the seat height added to the body (the head has to follow)
+	int					RiderFrame;
 } Saved;
 
 void Mount_BeginDraw( smCHAR *lpChar )
@@ -254,9 +256,10 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	if ( step>160*10 ) step = 160*10;
 	lpChar->MountLastTick = now;
 	if ( running!=lpChar->MountRunning ) { lpChar->MountRunning = running; lpChar->MountFrame = ms; lpChar->RiderFrame = rs; }
-	// standing still the mount and the rider breathe: the same motion at a fifth of the speed
-	// (a frozen mount looked like a statue)
-	if ( !running ) step /= 5;
+	// standing still the mount and the rider hold one pose (no sliding legs, no riding sway);
+	// the clocks only run while the player walks or runs
+	if ( !running ) step = 0;
+	else step = step*( 250 + mi->Speed )/250;		// the legs keep up with the faster walk
 	int MountFrame = lpChar->MountFrame + step;
 	int RiderFrame = lpChar->RiderFrame + step;
 	if ( MountFrame<ms || MountFrame>=me ) MountFrame = ms + ( me>ms ? (MountFrame-ms)%(me-ms) : 0 );
@@ -297,10 +300,21 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	if ( lpChar->Pattern2 ) lpChar->Pattern2->Frame = RiderFrame;
 	lpChar->FrameInfo.StartFrame = rs;
 	lpChar->FrameInfo.EndFrame = re;
+	Saved.Lift = mi->Height<<FLOATNS;
+	Saved.RiderFrame = RiderFrame;
 	if ( mi->Height ) {
 		Posi.y += mi->Height<<FLOATNS;
 		lpChar->Pattern->SetPosi( &Posi, &Angle );
 	}
+}
+
+// The head (Pattern2) is drawn later, from the body's own position: it has to sit on the raised body and play the same frame
+int Mount_HeadAdjust( smCHAR *lpChar, int *lpLift, int *lpFrame )
+{
+	if ( !Saved.Active || Saved.lpChar!=lpChar ) return FALSE;
+	*lpLift = Saved.Lift;
+	*lpFrame = Saved.RiderFrame;
+	return TRUE;
 }
 
 void Mount_EndDraw( smCHAR *lpChar )

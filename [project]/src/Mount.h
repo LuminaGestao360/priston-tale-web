@@ -12,6 +12,7 @@ class smCHAR;
 int  Mount_ChatCommand( char *szMessage );	// /montar, /desmontar: TRUE when it was ours
 void Mount_BeginDraw( smCHAR *lpChar );		// smCHAR::Draw, after the pattern is placed
 void Mount_EndDraw( smCHAR *lpChar );		// smCHAR::Draw, on the way out
+int  Mount_HeadAdjust( smCHAR *lpChar, int *lpLift, int *lpFrame );	// smCHAR::Draw, for the head: TRUE while ridden
 int  Mount_Riding();
 int  Mount_SpeedBonus();					// walking speed added by the mount ridden
 int  Mount_ItemUse( DWORD dwCode );			// right-click on a mount item: ride / get off

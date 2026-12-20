@@ -108,6 +108,52 @@ HoOpening::~HoOpening()
 	Close();
 }
 
+#ifdef PT_WEB
+// sair.md - "Trocar de personagem": the page started over after the save (Winmain.cpp
+// PtWeb_AfterQuit) and left the account in sessionStorage. Read it once, remove it, and log in
+// by itself as the old HanGame command line did (HoCommandLineFlag); the server list then
+// picks the same server by itself (Main), and the character selection opens.
+extern int PtWeb_LastServer;
+static int PtWeb_AutoServer = -1;
+static int PtWeb_UnHex( char *out, int max, const char *hex )
+{
+	int n = 0;
+	memset( out, 0, max );
+	while ( hex[0] && hex[1] && n<max-1 ) {
+		int a = hex[0]<='9' ? hex[0]-'0' : (hex[0]|32)-'a'+10;
+		int c = hex[1]<='9' ? hex[1]-'0' : (hex[1]|32)-'a'+10;
+		if ( a<0 || a>15 || c<0 || c>15 ) return 0;
+		out[n++] = (char)( (a<<4)|c );
+		hex += 2;
+	}
+	return n;
+}
+static int PtWeb_TakeRelogin()
+{
+	char id[160], pw[160];
+	id[0] = pw[0] = 0;
+	int sv = EM_ASM_INT( {
+		var s = null; var o = null;
+		try { s = sessionStorage.getItem( 'pt-relogin' ); sessionStorage.removeItem( 'pt-relogin' ); } catch ( e ) {}
+		try { o = s ? JSON.parse( s ) : null; } catch ( e ) {}
+		if ( !o || !o.id || !/^[0-9a-f]{2,126}$/.test( o.id ) || !/^[0-9a-f]{0,126}$/.test( o.pw || '' ) || !( Date.now() - o.t < 120000 ) ) return -1;
+		stringToUTF8( o.id, $0, 160 ); stringToUTF8( o.pw || '', $1, 160 );
+		return o.sv | 0;
+	}, id, pw );
+	HoCommandLineFlag = FALSE;
+	PtWeb_AutoServer = -1;
+	if ( sv<0 ) return FALSE;
+	memset( &HoCommandInfo, 0, sizeof(HoCommandInfo) );
+	if ( PtWeb_UnHex( HoCommandInfo.Id, sizeof(HoCommandInfo.Id), id )>0 && PtWeb_UnHex( HoCommandInfo.Pass, sizeof(HoCommandInfo.Pass), pw )>=0 ) {
+		HoCommandLineFlag = TRUE;
+		PtWeb_AutoServer = sv;
+		printf( "[web] back to character selection: logging in again\n" );
+	}
+	memset( pw, 0, sizeof(pw) );
+	return HoCommandLineFlag;
+}
+#endif
+
 int HoOpening::Init()
 {
 	GameErrorValue = -1;
@@ -211,6 +257,11 @@ int HoOpening::Init()
 	startLogoAddX = 32;
 	startAccountAddX = 230;
 	startAccountAddY = 290;
+
+#ifdef PT_WEB
+	if ( PtWeb_TakeRelogin() )
+		NextWorkState = STATE_LOGIN_INPUT;	// no opening film: straight to logging in
+#endif
 
 	return TRUE;
 }
@@ -1059,6 +1110,9 @@ int HoOpening::LoginDataServer()
 
 int HoOpening::LoginGameServer(int serverIndex)
 {
+#ifdef PT_WEB
+	PtWeb_LastServer = serverIndex;		// sair.md
+#endif
 	
 	PlayWav2(13-1);
 	DisconnectServer_GameMain();
@@ -1626,6 +1680,21 @@ int HoOpening::Main()
 		}
 	}
 	
+#ifdef PT_WEB
+	// sair.md: logged in again by itself - the same server as before, without a click
+	if( HoCommandLineFlag && PtWeb_AutoServer>=0
+		&& CurrentWorkState == STATE_SERVER_SELECT && NextWorkState == STATE_SERVER_SELECT
+		&& ConnectError == ERROR_NONE && !StartConnectServerFlag && UserServerListInfoCount>0 )
+	{
+		int sv = PtWeb_AutoServer<UserServerListInfoCount ? PtWeb_AutoServer : 0;
+		HoCommandLineFlag = FALSE;			// from here on, as if the player had typed it
+		PtWeb_AutoServer = -1;
+		memset( &HoCommandInfo, 0, sizeof(HoCommandInfo) );
+		MouseDownServerIndex = sv;
+		LoginGameServer( sv );
+	}
+#endif
+
 	//Game Server를 선택하기
 	if( CurrentWorkState == STATE_SERVER_SELECT 
 		&& NextWorkState == STATE_SERVER_SELECT)

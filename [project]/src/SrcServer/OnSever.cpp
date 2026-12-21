@@ -13373,6 +13373,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 	int		cnt,cnt2;
 	psITEM	psItem;
 	int		spJobCode;
+	int		agingNum = 0;
 	DWORD	dwPassCode;
 	DWORD	dwFormCode;
 	char	*szPassCode;
@@ -13446,9 +13447,19 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , 0 , spJobCode , dwFormCode , szPassCode , ITEMLOG_EXPRESS );
 			}
 			else {
+				{	// weapons and armor from the kits come as job + aging*100 (Boas.cpp)
+					DWORD dwFam = dwItemCode&sinITEM_MASK2;
+					if ( spJobCode>=100 && ( (dwFam>=sinWA1 && dwFam<=sinDA2) || dwFam==sinOA2 || dwFam==sinOM1 ) ) { agingNum = spJobCode/100; spJobCode %= 100; }
+				}
 				for(cnt=0;cnt<DefaultItemCount;cnt++) {
 					if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) {
 						CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] , spJobCode , 1 );
+						if ( agingNum>0 ) {
+							int lvl = psItem.ItemInfo.Level;
+							SetAgingItem( &psItem.ItemInfo , agingNum );
+							psItem.ItemInfo.Level = lvl;			// still wearable
+							ReformItem( &psItem.ItemInfo );
+						}
 						lpTransPostItem->dwItemFlag = TRUE;
 						// pluto 해외 빌링 아이템 무게
 						TempWeight = DefaultItems[cnt].Item.Weight;

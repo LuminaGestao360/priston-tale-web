@@ -16,6 +16,7 @@
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+extern int rsPostBoxAging;			// record.cpp: ... aged +N
 extern int rsPostBoxSpecJob;		// record.cpp: the next item is made for this class
 
 #define BOA_MAX 12
@@ -59,7 +60,7 @@ static void MarkerFile( const char *szName , char *szFile )
 // Kit por nivel e classe (KitNivel.txt): "<nivel> <classe> CODIGO CODIGO ...", classe = mecanico lutador pique arqueira cavaleiro
 // atalanta sacerdotisa mago assassina xama todas. Cada nivel e entregue uma vez por personagem (marcador .n<nivel>).
 #define KIT_MAX 48
-struct sKIT { int level; DWORD job; char code[6][12]; int n; };
+struct sKIT { int level; DWORD job; char code[6][12]; int n; int aging[6]; };
 static sKIT Kits[KIT_MAX];
 static int KitCount = 0, KitLoaded = 0;
 static DWORD dwKitLoaded = 0;
@@ -90,6 +91,11 @@ static void LoadKits()
 		DWORD j = KitJob( cls );
 		if ( j==0xFFFFFFFF ) continue;
 		Kits[KitCount].level = lv; Kits[KitCount].job = j; Kits[KitCount].n = n-2;
+		for ( int q=0; q<6; q++ ) {		// "WA104+10": the item aged +10
+			char *pl = strchr( c[q] , '+' );
+			Kits[KitCount].aging[q] = 0;
+			if ( pl ) { *pl = 0; Kits[KitCount].aging[q] = atoi( pl+1 ); }
+		}
 		memcpy( Kits[KitCount].code , c , sizeof(c) ); KitCount++;
 	}
 	fclose( fp );
@@ -111,7 +117,7 @@ static void GiveLevelKits( rsPLAYINFO *p )
 		fp = fopen( mk , "w" );
 		if ( !fp ) continue;
 		fprintf( fp , "1\n" ); fclose( fp );
-		for ( int i=0; i<K->n; i++ ) { rsPostBoxSpecJob = p->smCharInfo.JOB_CODE; rsAddPostBoxItem( p , K->code[i] , "Kit de nivel" ); }
+		for ( int i=0; i<K->n; i++ ) { rsPostBoxSpecJob = p->smCharInfo.JOB_CODE; rsPostBoxAging = K->aging[i]; rsAddPostBoxItem( p , K->code[i] , "Kit de nivel" ); }
 		if ( ng<8 ) given[ng++] = K->level;
 	}
 	if ( ng ) {

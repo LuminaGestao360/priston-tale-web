@@ -2639,6 +2639,7 @@ int sinSkillMaster(int ChangeJob)
 					if(SkillTreeCheckFlag)CheckQuestButtonShow3 = 1;
 		break;
 		case 3:
+		case 4:		// the town skill masters (ricarden-master.npc, phillay-master.npc) send 4: every rank-up
 			if(sinChar->ChangeJob == 0)
 				if(SkillTreeCheckFlag)CheckQuestButtonShow1 = 1;
 			if(sinChar->ChangeJob == 1)

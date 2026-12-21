@@ -16,7 +16,7 @@ cHaPremiumItem  chaPremiumitem;
 
 
 // 장별 - 텔레포트 코어 필드 추가
-#define  TELEPORT_FIELDMAX 33
+#define  TELEPORT_FIELDMAX 43
 int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	// (Number, FieldNum, FieldLevel)
 
@@ -30,7 +30,9 @@ int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	{20,42,80}, {21,34,70}, {22,27,80}, {23,28,85}, {24,29,90}, {25,31,90}, {26,35,90}, {27,36,90}, {28,37,95}, {29,38,100}, 
 
 	// Page4 -> 끝없는탑1층, 끝없는탑2층, 끝없는탑3층
-	{30,40,100}, {31,41,100}, {32,43,102}
+	{30,40,100}, {31,41,100}, {32,43,102}, {33,72,111}, {34,74,113}, {35,71,115}, {36,76,119}, {37,77,126}, {38,78,129}, {39,79,134},
+	// Page5 -> Beach of Oblivion, Temple of Abyss, Endless Tower 4 (the web build's extra pages; levels = the maps' monsters)
+	{40,80,139}, {41,81,122}, {42,82,109}
 };
 
 
@@ -40,6 +42,7 @@ char *haTeleport_Field[] = {
 	"image\\Sinimage\\help\\haTeleport_Field[2].sin",
 	"image\\Sinimage\\help\\haTeleport_Field[3].sin",
 	"image\\Sinimage\\help\\haTeleport_Field[4].sin",
+	"image\\Sinimage\\help\\haTeleport_Field[5].sin",
 };
 /*----------------------------------------------------------------------------*
 *					  생성자		
@@ -689,7 +692,7 @@ void cHaPremiumItem::LButtonDown(int x,int y)
 {
 	//텔레포트 코어 버튼 처리 // 장별 - 텔레포트코어
 	if(TelePortCore.PageButtonFlag[1]){
-		if( TelePortCore.PageIndex < 3 )
+		if( TelePortCore.PageIndex < 4 )
 			TelePortCore.PageIndex++;
 		cSinHelp.sinShowHelp(SIN_HELP_KIND_TELEPORT_SCROLL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),haTeleport_Field[TelePortCore.PageIndex]);  																
 	}

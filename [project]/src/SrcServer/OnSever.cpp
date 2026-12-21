@@ -1129,6 +1129,8 @@ int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
 int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
 int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Ordem.cpp
+int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
+void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
 void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
@@ -9828,6 +9830,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Daily_OnKill( lprsPlayInfo , lpChar );		// daily missions (Daily.cpp)
 					Oferenda_OnKill( lprsPlayInfo , lpChar );		// Oferenda / Lembrancas (Oferenda.cpp)
 					Ordem_OnKill( lprsPlayInfo , lpChar );		// class Order ranks (Ordem.cpp)
+					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
@@ -21350,6 +21353,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
+	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp

@@ -10,9 +10,15 @@ Código: fim de `[project]/src/AutoHunt.cpp` (`GoTo_Frame`, chamado no começo d
   personagem está. Anda até o portão do próximo mapa; ao entrar no mapa de destino para e, em
   "Ir e caçar", liga a auto caça (nunca em cidade).
 - Mapas que só se alcançam por portal ou teleporte (masmorras) não têm rota a pé: a página avisa.
-- Sem avanço por 4 s ele dá um passo para o lado (esquerda, direita, cada vez um pouco mais);
-  depois de 5 tentativas desiste (`stuck`). Morrer também para a caminhada.
-- Qualquer clique ou tecla do jogador para a caminhada (a página chama `PtWeb_GoToStop`).
+- Dentro do mapa o caminho até o portão é calculado (A* numa grade de 32 unidades, testando cada
+  passo com o próprio teste de movimento do jogo, `CheckNextMove`), então ele contorna muros,
+  cercas e prédios. A busca roda alguns ms por quadro; enquanto isso ele anda reto. Chegando ao
+  portão, continua na mesma direção até o mapa vizinho carregar.
+- Sem avanço por 3 s ele recalcula o caminho; sem caminho, dá um passo para o lado. Depois de
+  6 tentativas desiste (`stuck`). Morrer também para a caminhada.
+- Qualquer clique novo do jogador no jogo para a caminhada (no próprio jogo, venha de onde vier o
+  "Ir até": Guia, Maré, Torneio), e a página também chama `PtWeb_GoToStop`.
+- `PtWeb_GoDebug()` põe em `Module.ptGoDebug` a posição, o portão e o estado da busca.
 
 Funções para a página (site `guia.js`):
 

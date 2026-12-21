@@ -11,6 +11,7 @@
 10 sacerdotisa WM105 da204
 10 assassina WD104 da104
 10 xama WN104 da204
+10 marcial da104
 // Nivel 15: botas, luvas e amuleto para todas; escudo para quem usa; esfera para quem conjura.
 15 todas db104 DG104 OA107
 15 lutador DS104

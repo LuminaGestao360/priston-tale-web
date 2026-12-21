@@ -234,3 +234,7 @@ Generated from the server files on 2026-12-02.
 
 "Spooky" (level 8, with 8 "Spooky Scary Skeletons", every hour) is an event boss someone added to fields
 68, 71, 74 and 76 before this change.
+
+### 2026-12-21: equipamento de fim de jogo ligado aos mapas novos (tools/fimdejogo)
+
+Os conjuntos Abyss, Vertex, Lunatic, Amentia, Degney, Titoum, Ibuki e Anima (nivel 117-145) existiam em `OpenItem` e no cliente, mas nenhum monstro os soltava. `tools/fimdejogo/aplicar_drops.py` acrescenta linhas `*아이템` (marcador `//FIM-DE-JOGO`) nos monstros: Heart of Fire e Temple of Abyss soltam Abyss, Crystal Nest Vertex/Lunatic, Land of Nurn Lunatic/Amentia/Degney, Beach of Oblivion Degney/Titoum e raros Ibuki/Anima. Chefes: 5 a 7% por morte de uma peca do conjunto do mapa; Flame Maiden, Aragonian e Midranda tambem soltam OA252, OR249 e DG150. O limite de 200 itens por monstro (FALLITEM_MAX) fez tirar as linhas da8/da301 (nivel 100-116) dos monstros novos mais cheios (Oblivion, Deius, Samsara). Yagditha ficou de fora (tabela ja cheia): OA251 ainda sem fonte. `make_new_monsters.py` reescreve esses .inf: rode `aplicar_drops.py` de novo depois dele. VPS: `tools/fimdejogo/atualizar.sh` (reinicia o servidor).

@@ -16,6 +16,7 @@
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+extern int rsPostBoxSpecJob;		// record.cpp: the next item is made for this class
 
 #define BOA_MAX 12
 struct sBOA { char code[16]; int qty; };
@@ -65,10 +66,11 @@ static DWORD dwKitLoaded = 0;
 
 static DWORD KitJob( const char *s )
 {
+	// JOB_CODE of the character (smPacket.h JOBCODE_*), not the item class masks
 	static const struct { const char *n; DWORD j; } T[] = {
-		{"mecanico",0x1},{"lutador",0x2},{"pique",0x4},{"arqueira",0x8},{"cavaleiro",0x10000},{"atalanta",0x20000},
-		{"sacerdotisa",0x40000},{"mago",0x80000},{"assassina",0x400000},{"xama",0x2000000},{"todas",0} };
-	for ( int i=0; i<11; i++ ) if ( !lstrcmpi( s , T[i].n ) ) return T[i].j;
+		{"lutador",1},{"mecanico",2},{"arqueira",3},{"pique",4},{"atalanta",5},{"cavaleiro",6},
+		{"mago",7},{"sacerdotisa",8},{"assassina",9},{"xama",10},{"marcial",11},{"todas",0} };
+	for ( int i=0; i<12; i++ ) if ( !lstrcmpi( s , T[i].n ) ) return T[i].j;
 	return 0xFFFFFFFF;
 }
 
@@ -109,7 +111,7 @@ static void GiveLevelKits( rsPLAYINFO *p )
 		fp = fopen( mk , "w" );
 		if ( !fp ) continue;
 		fprintf( fp , "1\n" ); fclose( fp );
-		for ( int i=0; i<K->n; i++ ) rsAddPostBoxItem( p , K->code[i] , "Kit de nivel" );
+		for ( int i=0; i<K->n; i++ ) { rsPostBoxSpecJob = p->smCharInfo.JOB_CODE; rsAddPostBoxItem( p , K->code[i] , "Kit de nivel" ); }
 		if ( ng<8 ) given[ng++] = K->level;
 	}
 	if ( ng ) {
@@ -134,7 +136,7 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	fprintf( fp , "1\n" );
 	fclose( fp );
 	for ( int i=0; i<Count; i++ )
-		for ( int q=0; q<Items[i].qty; q++ ) rsAddPostBoxItem( p , Items[i].code , "Kit de boas-vindas" );
+		for ( int q=0; q<Items[i].qty; q++ ) { rsPostBoxSpecJob = p->smCharInfo.JOB_CODE; rsAddPostBoxItem( p , Items[i].code , "Kit de boas-vindas" ); }
 	char msg[120];
 	lstrcpy( msg , "> Bem-vindo! Seu kit de boas-vindas esta no Distribuidor de Itens." );
 	SendQuickMessage2( p , msg );

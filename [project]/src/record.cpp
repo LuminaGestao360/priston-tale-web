@@ -5005,6 +5005,8 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo );
 // Put one item in the account's mailbox (Item Distributor) while the player is online. szItemCode is the item
 // name as in GameServer\OpenItem (e.g. BI201). Used by the daily missions (Daily.cpp). The player gets it for any
 // character of the account ('*'). Returns TRUE when it was added.
+int rsPostBoxSpecJob = 0;		// set by a caller just before rsAddPostBoxItem: the item is made for this class (JOB_CODE), then cleared
+
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 {
 	_POST_BOX_ITEM *lpPostItem;
@@ -5030,6 +5032,11 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 	lstrcpyn( lpPostItem->szItemCode , szItemCode , 31 );
 	lstrcpyn( lpPostItem->szDoc , szDoc , 127 );
 	lpPostItem->dwItemCode = dwCode;
+	if ( rsPostBoxSpecJob>0 && rsPostBoxSpecJob<=12 ) {		// forced class specialization instead of a random one
+		wsprintf( lpPostItem->szSpeJob , "%d" , rsPostBoxSpecJob );
+		lpPostItem->dwJobCode = rsPostBoxSpecJob;
+	}
+	rsPostBoxSpecJob = 0;
 	lpPostItem->Flag = 1;
 	lpPlayInfo->lpPostBoxItem->ItemCounter++;
 	rsSavePostBox( lpPlayInfo );

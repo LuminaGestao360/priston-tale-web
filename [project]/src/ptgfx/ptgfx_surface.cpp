@@ -112,6 +112,7 @@ PtSurface::PtSurface()
 	m_Kind = PTSURF_PLAIN;
 	m_pPixels = 0; m_Pitch = 0;
 	m_pAttached = 0;
+	m_bKeepCPU = FALSE; m_bCompact = FALSE; m_pMipRoot = 0; m_MipLevel = 0;
 	m_Texture.m_pSurface = this;
 	m_dwLockFlags = 0;
 	m_bHasSrcKey = FALSE;
@@ -126,6 +127,7 @@ PtSurface::~PtSurface()
 	if ( g_PtGL.pBack==this ) g_PtGL.pBack = 0;
 	if ( g_PtGL.pPrimary==this ) g_PtGL.pPrimary = 0;
 	if ( g_PtGL.pRenderTarget==this ) g_PtGL.pRenderTarget = g_PtGL.pBack;
+	for ( PtSurface *s = m_pAttached; s; s = s->m_pAttached ) if ( s->m_pMipRoot==this ) s->m_pMipRoot = 0;
 	if ( m_pAttached ) m_pAttached->Release();
 	if ( m_hDC ) { SelectObject( m_hDC, m_hOldBmp ); DeleteDC( m_hDC ); }
 	if ( m_hDIB ) DeleteObject( m_hDIB );
@@ -222,6 +224,47 @@ BOOL PtSurface::NeedsUpload() const
 	return !m_bGPUNewer && ( m_bDirty || ( !m_FBO && m_ColorGen!=g_PtColorGen ) );
 }
 
+// Brings back a CPU copy freed by FreeCPU, from the GPU texture. FALSE: out of memory.
+BOOL PtSurface::EnsureCPU()
+{
+	if ( m_pPixels ) return TRUE;
+	m_pPixels = (BYTE *)calloc( m_Pitch, Height() );
+	if ( !m_pPixels ) return FALSE;
+	m_bKeepCPU = TRUE;
+	GLuint tex = m_pMipRoot ? m_pMipRoot->m_GLTex : m_GLTex;
+	int level = m_pMipRoot ? m_MipLevel : 0;
+	m_pMipRoot = 0; m_MipLevel = 0;
+	int w = Width(), h = Height();
+	DWORD *rgba = tex && g_PtGL.bContext ? (DWORD *)malloc( (size_t)w*h*4 ) : 0;
+	if ( !rgba ) return TRUE;					// nothing to read: blank, as a new surface is
+	GLuint fbo = 0;
+	glGenFramebuffers( 1, &fbo );
+	glBindFramebuffer( GL_READ_FRAMEBUFFER, fbo );	// (what is being drawn into stays bound)
+	glFramebufferTexture2D( GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, level );
+	if ( glCheckFramebufferStatus( GL_READ_FRAMEBUFFER )==GL_FRAMEBUFFER_COMPLETE ) {
+		glPixelStorei( GL_PACK_ALIGNMENT, 4 );
+		glReadPixels( 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba );
+		DWORD bpp = m_Format.BytesPerPixel();
+		for ( int y=0; y<h; y++ ) {
+			BYTE *dst = m_pPixels + y*m_Pitch;
+			const DWORD *src = rgba + (size_t)y*w;
+			// colour-keyed pixels were uploaded with alpha 0
+			for ( int x=0; x<w; x++, dst+=bpp )
+				m_Format.Write( dst, m_bHasSrcKey && !(src[x]>>24) ? m_SrcKey.dwColorSpaceLowValue : m_Format.FromRGBA( src[x] ) );
+		}
+	}
+	else PtGL_Log( "texture %dx%d level %d: cannot read it back", w, h, level );
+	free( rgba );
+	glDeleteFramebuffers( 1, &fbo );
+	return TRUE;
+}
+
+void PtSurface::FreeCPU()
+{
+	free( m_pPixels );
+	m_pPixels = 0;
+}
+
 // 8-bit channel cut to n bits (dropping the low bits, as the game's own 16-bit loaders
 // did) and widened back to 8
 static inline DWORD Cut( DWORD c, int n )
@@ -235,15 +278,31 @@ GLuint PtSurface::GetGLTexture()
 {
 	if ( m_GLTex && !NeedsUpload() ) return m_GLTex;
 	PTPERF_TIME( PTP_UPLOAD );
+	// image quality changed: the pixels come back from the GPU. From Standard to Max a texture
+	// already on the GPU stays at 16-bit colour until the game loads it again.
+	for ( PtSurface *s = this; s; s = s->m_pAttached ) {
+		BOOL bKeep = s->m_bKeepCPU;
+		if ( !s->EnsureCPU() ) return m_GLTex;
+		s->m_bKeepCPU = bKeep;				// not a use by the game: free it again below
+		if ( !(s->m_pAttached && (s->m_pAttached->m_Desc.ddsCaps.dwCaps & DDSCAPS_MIPMAP)) ) break;
+	}
 	if ( !m_GLTex ) glGenTextures( 1, &m_GLTex );
 	glBindTexture( GL_TEXTURE_2D, m_GLTex );
 	g_PtStats.Uploads++;
 
+	// Standard quality cuts every pixel to 16 bits, so the GPU can hold it in 16 bits too: the
+	// same picture in half the memory. Not with a colour key (it needs its own alpha bit).
+	BOOL bAlpha16 = m_Format.mask[3]!=0;
+	m_bCompact = g_PtColor16 && !m_FBO && m_Kind==PTSURF_PLAIN;
+	for ( PtSurface *s = this; s && m_bCompact; s = s->m_pAttached )
+		if ( s->m_Format.bpp<=16 || s->m_bHasSrcKey || ( s->m_Format.mask[3]!=0 )!=bAlpha16 ) m_bCompact = FALSE;
+
 	int level = 0;
+	BOOL bAll = TRUE;
 	for ( PtSurface *s = this; s; s = s->m_pAttached, level++ ) {
 		int w = s->Width(), h = s->Height();
 		DWORD *rgba = (DWORD *)malloc( w*h*4 );
-		if ( !rgba ) break;
+		if ( !rgba ) { bAll = FALSE; break; }
 		DWORD bpp = s->m_Format.BytesPerPixel();
 		for ( int y=0; y<h; y++ ) {
 			const BYTE *src = s->m_pPixels + y*s->m_Pitch;
@@ -284,8 +343,21 @@ GLuint PtSurface::GetGLTexture()
 					}
 				}
 		}
-		glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
-		glTexImage2D( GL_TEXTURE_2D, level, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba );
+		if ( m_bCompact ) {
+			WORD *p16 = (WORD *)rgba;			// packed in place: never ahead of the pixel being read
+			for ( int i=0; i<w*h; i++ ) {
+				DWORD p = rgba[i], r = p & 0xFF, g = (p>>8) & 0xFF, b = (p>>16) & 0xFF, a = p>>24;
+				p16[i] = bAlpha16 ? (WORD)( (r>>4)<<12 | (g>>4)<<8 | (b>>4)<<4 | a>>4 ) : (WORD)( (r>>3)<<11 | (g>>2)<<5 | b>>3 );
+			}
+			glPixelStorei( GL_UNPACK_ALIGNMENT, 2 );
+			if ( bAlpha16 ) glTexImage2D( GL_TEXTURE_2D, level, GL_RGBA4, w, h, 0, GL_RGBA, GL_UNSIGNED_SHORT_4_4_4_4, rgba );
+			else glTexImage2D( GL_TEXTURE_2D, level, GL_RGB565, w, h, 0, GL_RGB, GL_UNSIGNED_SHORT_5_6_5, rgba );
+			glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
+		}
+		else {
+			glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
+			glTexImage2D( GL_TEXTURE_2D, level, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba );
+		}
 		free( rgba );
 		s->m_bDirty = FALSE;
 		if ( !(s->m_pAttached && (s->m_pAttached->m_Desc.ddsCaps.dwCaps & DDSCAPS_MIPMAP)) ) break;
@@ -293,6 +365,19 @@ GLuint PtSurface::GetGLTexture()
 	glTexParameteri( GL_TEXTURE_2D, 0x813D /*GL_TEXTURE_MAX_LEVEL*/, level>0 ? level : 0 );
 	m_bDirty = FALSE;
 	m_ColorGen = g_PtColorGen;
+
+	// on the GPU now: free the CPU copies (see EnsureCPU)
+	if ( bAll && m_Kind==PTSURF_PLAIN && !m_FBO ) {
+		level = 0;
+		for ( PtSurface *s = this; s; s = s->m_pAttached, level++ ) {
+			if ( !s->m_bKeepCPU ) {
+				s->FreeCPU();
+				s->m_pMipRoot = level ? this : 0;
+				s->m_MipLevel = level;
+			}
+			if ( !(s->m_pAttached && (s->m_pAttached->m_Desc.ddsCaps.dwCaps & DDSCAPS_MIPMAP)) ) break;
+		}
+	}
 	return m_GLTex;
 }
 
@@ -300,6 +385,9 @@ BOOL PtSurface::MakeRenderTarget()
 {
 	if ( m_FBO ) return TRUE;
 	if ( !g_PtGL.bContext ) return FALSE;
+	if ( !EnsureCPU() ) return FALSE;
+	m_bKeepCPU = TRUE;
+	if ( m_bCompact && m_GLTex ) { glDeleteTextures( 1, &m_GLTex ); m_GLTex = 0; m_bCompact = FALSE; }
 	if ( !m_GLTex ) {
 		glGenTextures( 1, &m_GLTex );
 		glBindTexture( GL_TEXTURE_2D, m_GLTex );
@@ -385,6 +473,7 @@ STDMETHODIMP_(HRESULT) PtSurface::GetColorKey( DWORD dwFlags, LPDDCOLORKEY lpKey
 STDMETHODIMP_(HRESULT) PtSurface::SetColorKey( DWORD dwFlags, LPDDCOLORKEY lpKey )
 {
 	if ( dwFlags & DDCKEY_SRCBLT ) {
+		if ( !EnsureCPU() ) return DDERR_OUTOFMEMORY;		// uploaded again with the new key
 		m_bHasSrcKey = lpKey!=NULL;
 		if ( lpKey ) {
 			m_SrcKey = *lpKey;
@@ -413,6 +502,7 @@ STDMETHODIMP_(HRESULT) PtSurface::GetSurfaceDesc( LPDDSURFACEDESC2 lpDesc )
 STDMETHODIMP_(HRESULT) PtSurface::Lock( LPRECT lpRect, LPDDSURFACEDESC2 lpDesc, DWORD dwFlags, HANDLE )
 {
 	if ( !lpDesc ) return DDERR_INVALIDPARAMS;
+	if ( !EnsureCPU() ) return DDERR_OUTOFMEMORY;
 	if ( m_bGPUNewer ) ReadBackFromGPU();
 	m_dwLockFlags = dwFlags;
 	*lpDesc = m_Desc;
@@ -517,6 +607,7 @@ STDMETHODIMP_(HRESULT) PtSurface::Blt( LPRECT lpDst, LPDIRECTDRAWSURFACE4 lpSrcS
 			m_bGPUNewer = TRUE;
 		}
 		else {
+			if ( !EnsureCPU() ) return DDERR_OUTOFMEMORY;
 			ClampRect( dst, Width(), Height() );
 			DWORD bpp = m_Format.BytesPerPixel();
 			for ( int y=dst.top; y<dst.bottom; y++ )
@@ -544,6 +635,7 @@ STDMETHODIMP_(HRESULT) PtSurface::Blt( LPRECT lpDst, LPDIRECTDRAWSURFACE4 lpSrcS
 		return DD_OK;
 	}
 
+	if ( !EnsureCPU() || !pSrc->EnsureCPU() ) return DDERR_OUTOFMEMORY;
 	if ( pSrc->m_bGPUNewer ) pSrc->ReadBackFromGPU();
 	CPUBlt( this, dst, pSrc, src, bKey );
 	return DD_OK;
@@ -665,6 +757,7 @@ STDMETHODIMP_(HRESULT) PtSurface::GetDC( HDC FAR *lphDC )
 
 	if ( !m_hDC && !CreateDIB32( &m_hDC, &m_pDIBBits, Width(), Height(), &m_hOldBmp ) ) return DDERR_OUTOFMEMORY;
 	if ( !m_hDIB ) m_hDIB = (HBITMAP)GetCurrentObject( m_hDC, OBJ_BITMAP );
+	if ( !EnsureCPU() ) return DDERR_OUTOFMEMORY;
 	if ( m_bGPUNewer ) ReadBackFromGPU();
 	for ( int y=0; y<Height(); y++ )
 		for ( int x=0; x<Width(); x++ ) m_pDIBBits[y*Width()+x] = BGRAtoRGBA( PixelRGBA( x, y ) );		// same swap both ways
@@ -706,6 +799,7 @@ STDMETHODIMP_(HRESULT) PtSurface::ReleaseDC( HDC hDC )
 	}
 
 	if ( hDC==m_hDC && m_pDIBBits ) {
+		if ( !EnsureCPU() ) return DDERR_OUTOFMEMORY;
 		DWORD bpp = m_Format.BytesPerPixel();
 		for ( int y=0; y<Height(); y++ ) {
 			BYTE *dst = m_pPixels + y*m_Pitch;
@@ -1130,7 +1224,7 @@ void PtPerf_glTexImage2D( GLenum target, GLint level, GLint ifmt, GLsizei w, GLs
 	GLuint tex = g_PtGLC.Unit>=0 ? g_PtGLC.Tex[g_PtGLC.Unit] : 0;
 	if ( target!=GL_TEXTURE_2D || !tex || tex==PTGLC_UNKNOWN || level<0 || level>31 ) return;
 	unsigned long long key = ( (unsigned long long)tex<<5 ) | (unsigned)level;
-	double bytes = (double)w*h*4;			// RGBA8 / DEPTH24 / DEPTH24_STENCIL8: 4 bytes a pixel
+	double bytes = (double)w*h*( ifmt==GL_RGB565 || ifmt==GL_RGBA4 ? 2 : 4 );		// RGBA8 / DEPTH24 / DEPTH24_STENCIL8: 4 bytes a pixel
 	auto it = s_PerfTexBytes.find( key );
 	if ( it!=s_PerfTexBytes.end() ) { s_PerfTexTotal -= it->second; it->second = bytes; }
 	else { s_PerfTexBytes[key] = bytes; if ( level==0 ) s_PerfTexCount++; }

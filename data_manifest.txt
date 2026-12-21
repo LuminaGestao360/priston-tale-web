@@ -24847,7 +24847,6 @@ image/Sinimage/help/chattap_05.bmp	1976	af0746321ca3d967
 image/Sinimage/help/haTeleport_Field[1].sin	314	ee81fdf920ccd570
 image/Sinimage/help/haTeleport_Field[2].sin	390	9047b69aafebfa2f
 image/Sinimage/help/haTeleport_Field[3].sin	302	37adc3c0d3c19940
-image/Sinimage/help/haTeleport_Field[4].sin	255	146e20bf887b5205
 image/Sinimage/help/help_Glist.tga	8236	81cbf9c43dc89529
 image/Sinimage/help/help_icon00.tga	8236	764180450bffe8d8
 image/Sinimage/help/help_icon01.tga	4140	d1199ed7354e2b28
@@ -30515,3 +30514,5 @@ image/Sinimage/Items/DropItem/itSP198.tga	65580	22c0058375476b56
 image/Sinimage/Items/Event/itSP184.bmp	5862	0384a1b1b7c6561c
 image/Sinimage/Items/DropItem/itSP184.smd	3560	84c57d420936f41f
 image/Sinimage/Items/DropItem/itSP184.tga	65580	22c0058375476b56
+image/Sinimage/help/haTeleport_Field[4].sin	302	66f91fa31b104dc6
+image/Sinimage/help/haTeleport_Field[5].sin	182	ae12f1566a0c99a3

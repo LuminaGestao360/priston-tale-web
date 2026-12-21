@@ -402,7 +402,7 @@ void cSINHELP::Main()
 			short Temp=0;
 			//텔레포트 코어 
 			if(sSinHelp[i].KindFlag == SIN_HELP_KIND_TELEPORT_SCROLL){
-				if(chaPremiumitem.TelePortCore.PageIndex == 3)
+				if(chaPremiumitem.TelePortCore.PageIndex == 4)
 					Temp = 3;	//kyle //로스트아일랜드, 로스트템플  // 장별 - 텔레포트 코어 필드 추가
 				else
 					Temp = 10;

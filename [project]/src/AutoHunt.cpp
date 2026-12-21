@@ -634,6 +634,12 @@ void PtWeb_OpenOrdem()
 	EM_ASM({ if ( Module.ptOpenOrdem ) Module.ptOpenOrdem(); });
 }
 
+// an NPC with contracts (netplay.cpp, smTRANSCODE_WING_NPC codes 21..29, Contratos.txt) asks the page to open its window
+void PtWeb_OpenNpc( int npc )
+{
+	EM_ASM({ if ( Module.ptOpenContratos ) Module.ptOpenContratos($0); }, npc);
+}
+
 void PtWeb_TitleLine( const char *szLine )		// "#PTTITLE|name|text"
 {
 	char name[32], text[48]; const char *p = szLine+9, *bar;

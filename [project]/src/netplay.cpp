@@ -3972,6 +3972,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					extern void PtWeb_OpenOrdem();
 					PtWeb_OpenOrdem();	// Mestre das Ordens (AutoHunt.cpp)
 					break; }
+				case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: {
+					extern void PtWeb_OpenNpc( int npc );
+					PtWeb_OpenNpc( lpTransCommand->LParam );	// NPC with contracts (AutoHunt.cpp, Contratos.cpp)
+					break; }
 #endif
 				}
 			}

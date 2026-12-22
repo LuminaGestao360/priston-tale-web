@@ -276,7 +276,10 @@ int  sinGetItemInfo(DWORD CODE , char *szImagePath)
 
 	for(int j=0 ; j < MAX_ITEM ; j++){
 		if(sItem[j].CODE == CODE){	
-			wsprintf(szImagePath ,"Image\\sinImage\\Items\\DropItem\\it%s.ASE",sItem[j].DorpItem);
+			// the costumes have no model of their own for the ground: a folded armour or robe
+			DWORD dwKind = CODE&sinITEM_MASK2;
+			const char *szDrop = dwKind==sinCA1 || dwKind==sinCA5 ? "da103" : dwKind==sinCA2 || dwKind==sinCA6 ? "da203" : sItem[j].DorpItem;
+			wsprintf(szImagePath ,"Image\\sinImage\\Items\\DropItem\\it%s.ASE",szDrop);
 			return TRUE;
 		}
 	}

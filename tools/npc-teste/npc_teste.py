@@ -1,65 +1,36 @@
 #!/usr/bin/env python3
-r"""NPCs de teste que vendem tudo (Ricarten e Pillai). So para o periodo de teste.
+r"""Itens do servidor (OpenItem) e registros de NPC nos mapas das cidades.
+
+As lojas [TESTE] acabaram em 2026-12-22: NPCS ficou vazio, entao "ligar" e "desligar" so TIRAM as que
+ainda estiverem nos mapas. tools/ordem/npc_ordem.py e tools/casamento/npc_casamento.py usam este
+arquivo com a lista deles para por o Mestre das Ordens e o Sacerdote do Templo.
 
 Uso (na VPS, com o servidor PARADO para ligar/desligar):
-  python3 npc_teste.py preparar /opt/priston   baixa os .npc e os itens (OpenItem) que faltam; nao mexe nos mapas
-  python3 npc_teste.py ligar    /opt/priston [pasta_backup]   poe os 10 NPCs em cada cidade
+  python3 npc_teste.py preparar /opt/priston   baixa os itens (OpenItem, com os precos) e as vendedoras de pocao; nao mexe nos mapas
   python3 npc_teste.py desligar /opt/priston [pasta_backup]   tira todos os NPCs de teste
   python3 npc_teste.py estado   /opt/priston
 
 Os NPCs ficam nos arquivos .spc das cidades (GameServer/Field): 100 registros de 504 bytes
 (smTRNAS_PLAYERINFO). Um NPC de teste e reconhecido pelo arquivo GameServer\npc\teste-*.npc.
-As posicoes foram tiradas do relevo dos mapas (chao plano, longe de casas e arvores).
 """
 import os, sys, struct, shutil, urllib.request, urllib.parse
 
 RAW = "https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/%5Bproject%5D/dist/server/GameServer/"
 REC, NREC = 504, 100
 
-# arquivo .npc, nome mostrado, modelo (existe nas duas cidades)
-NPCS = [
-    ("teste-premium1", "[TESTE] Pacotes e EXP", r"char\npc\SN-001\SN-001.ini"),
-    ("teste-premium2", "[TESTE] Pets e Status", r"Char\Npc\Hunter\hunter.ini"),
-    ("teste-montarias", "[TESTE] Montarias", r"char\npc\Nadia\Nadia.INI"),
-    ("teste-fantasias", "[TESTE] Trajes e Robes", r"char\npc\Nadia\Nadia.INI"),
-    ("teste-armas", "[TESTE] Cabelos e Tintas", r"char\npc\ji_woo\jiwoo.INI"),
-    ("teste-aging", "[TESTE] Pocoes e Pedras", r"char\npc\TN-011\TN-011.ini"),
-    ("teste-mix", "[TESTE] Forcas e Cristais", r"char\npc\MN-012\MN-012.INI"),
-    ("teste-runas", "[TESTE] Pets e Premios", r"char\npc\tN-014\tN-014.ini"),
-    ("teste-armaduras", "[TESTE] Acessorios e Eventos", r"char\npc\ji_woo\jiwoo.INI"),
-    ("teste-trajes", "[TESTE] Trajes Especiais", r"char\npc\Nadia\Nadia.INI"),
-]
+# arquivo .npc, nome mostrado, modelo (existe nas duas cidades). Vazio de proposito: veja o texto acima.
+NPCS = []
 
 # cidade: arquivo .spc, posicoes (x, z, altura) na mesma ordem dos NPCS.
 # No .spc a ordem e x, altura, z (offset 476): veja o pack_into abaixo.
 TOWNS = {
-  "Ricarten": ("village-2.ase.spc", [
-    (-131040,-4469040,52608),
-    (-104416,-4469040,52609),
-    (-79840,-4469040,52610),
-    (-53216,-4469040,52610),
-    (-28640,-4469040,52610),
-    (-131040,-4499760,52607),
-    (-104416,-4499760,52608),
-    (-79840,-4499760,52609),
-    (-53216,-4499760,52610),
-    (-28640,-4499760,52609)]),
-  "Pillai": ("pilai.ase.spc", [
-    (459424,19263376,138287),
-    (484000,19263376,138287),
-    (510624,19263376,138287),
-    (535200,19263376,138287),
-    (459424,19236752,138286),
-    (484000,19236752,138287),
-    (510624,19236752,138287),
-    (535200,19236752,138287),
-    (484000,19212176,138493),
-    (510624,19212176,138389)]),
+    "Ricarten": ("village-2.ase.spc", []),
+    "Pillai": ("pilai.ase.spc", []),
 }
 
 ANGULO = {}     # cidade: para onde os NPCs olham (sem ela, o mesmo lado do NPC modelo)
 
-# itens vendidos -> arquivo em GameServer/OpenItem (baixado se faltar na VPS)
+# item -> arquivo em GameServer/OpenItem (baixado sempre: traz os precos)
 ITEMS = {
     "CA131": "CA131.txt",
     "CA133": "CA133.txt",
@@ -746,7 +717,7 @@ def preparar(base):
     have = {n.lower() for n in os.listdir(itemdir)}
     novos = 0
     for code, fn in ITEMS.items():
-        if True:   # sempre baixa de novo: os precos (Cores 1k, lojas de teste a 0) mudam
+        if True:   # sempre baixa de novo: os precos mudam
             fetch(RAW + "OpenItem/" + urllib.parse.quote(fn), os.path.join(itemdir, fn))
             novos += 1
     print("Lojas baixadas: %d NPCs, %d itens novos no OpenItem" % (len(NPCS), novos))

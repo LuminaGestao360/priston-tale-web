@@ -1,6 +1,6 @@
 #!/bin/bash
-# Poe os trajes novos a venda na VPS: catalogo da Loja, nomes em portugues e itens so visuais.
-# Os NPCs [TESTE] ficam fora das cidades: os itens deles estao na Loja (npc-teste.md).
+# Poe os trajes novos a venda na VPS: catalogo da Loja, nomes em portugues, itens so visuais.
+# As lojas [TESTE] nao voltam: a venda e so pela Loja do jogo.
 #
 # Traz tambem os modelos, texturas, icones e itens de tools/trajes/novos.py (dez visuais) e anime.py (cinco estilo anime).
 # Se os conjuntos 150-200 ainda nao estao na VPS, rode antes o tools/conjuntos/atualizar.sh: o
@@ -65,5 +65,5 @@ else
   echo "   nomes nao baixaram; segue com os atuais"
 fi
 
-echo "Trajes 4/4: itens, com reinicio..."
+echo "Trajes 4/4: itens e precos, com reinicio..."
 bash /root/npc-teste.sh atualizar

@@ -2,7 +2,7 @@
 
 Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pix entra depois.
 
-- **Valor da gema: R$ 1 = 100 gemas.** Os preços seguem a loja oficial brasileira (Zenit, Z$ 1.000 = R$ 1): preço oficial dividido por 10, arredondado. Montarias, trajes permanentes e Passe não existem lá: preço nosso (R$ 15 a 60, R$ 30 a 35, R$ 3 e 9). Fontes: https://zenit.games/priston/loja/creditos.php e https://zenit.games/priston/loja/index.php
+- **Valor da gema: R$ 1 = 100 gemas.** Base: preço da loja oficial brasileira (Zenit, Z$ 1.000 = R$ 1) dividido por 10. Preço de venda = base x 2 (minutos, horas e 1 dia), x 1,5 (7 dias e materiais) ou x 1,3 (30 dias), a pedido do dono (22/12/2026: "tá muito barato"). Preço nosso, sem base oficial: montarias (R$ 25 a 99), trajes permanentes (R$ 39 e 45) e Passe (R$ 6,90 e 19,90). Fontes: https://zenit.games/priston/loja/creditos.php e https://zenit.games/priston/loja/index.php
 - Cada **conta** tem um saldo de gemas (vale para todos os personagens dela).
 - A janela **Loja** abre pela gema ◆ do Hub (site, `loja.js`). As abas e a ordem delas estão em `TABS` do `loja.js`.
 - Comprou: o item vai para o **Distribuidor de Itens** da cidade e as gemas saem do saldo. Se o Distribuidor estiver cheio, nada é cobrado.
@@ -12,9 +12,9 @@ Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pi
 ## Catálogo: `Loja.txt` (ao lado do server.exe)
 
 ```
-Montarias|SP180|1500|Cavalo
-Trajes|DA132|170|Traje de Festa (armadura masculina)
-Premium|BI113|40|Poção de EXP +30% (1 dia)
+Montarias|SP180|2500|Cavalo
+Trajes|DA132|220|Traje de Festa (armadura masculina)
+Premium|BI113|80|Poção de EXP +30% (1 dia)
 ```
 
 `aba|CÓDIGO|preço em gemas|nome`. CÓDIGO = item de `GameServer\OpenItem`. O nome é o que a janela mostra. A ordem das linhas é a da janela. Não edite o arquivo: ele sai de `scripts/loja/gerar.py` do projeto do site. Prazo e corte no fim do nome (`(7 dias)`, `(robe feminino)`) viram opções de um cartão só. Na compra o servidor confere o número e o código do item; se o arquivo mudou com a janela aberta, ele recusa e pede para abrir a Loja de novo. Mudanças valem na hora, sem reiniciar. Codificação UTF-8. Não use `|` nem `;` no nome.
@@ -28,6 +28,16 @@ Regra do dono: visual e conforto, nada que aumente o dano. **Exceção pedida pe
 | Mira | Precisão por nível, absorção +1 |
 | Viagem | Velocidade +1, regeneração +1 de vida, mana e vigor |
 | Magia | Mana por nível, regeneração de mana +2 |
+
+**Raridade (pedido do dono, 22/12/2026).** O bônus acima é o do Comum. "Por nível" vale (20 + nível) x 1, x 1,5 e x 2, e cada outro número ganha +1 e +2:
+
+| Tipo | Preço permanente | Visuais que caem | Onde cai (chance em `TrajesDrop.txt`) |
+|---|---|---|---|
+| Comum | 3900 | Escolar, Natal, Hopy, Natal Verde, três Hanbok | chefes dos mapas de nível 50+ (1 em 200), Zzangpy (1 em 100), Velho do Saco (1 em 100), Grandes Caçadas abaixo do nível 100 (1 em 50), Novo Jogo+ (1 em 500) |
+| Raro | 4500 | Mecânico, Kung Fu, Quimono, Marinha, Selva, Tropa de Choque | chefes de masmorras de nível 100+ (1 em 150), masmorras do Novo Jogo+ (1 em 500) |
+| Prime | 5900 | Casamento e os cinco estilo anime | chefes das quatro masmorras de nível 145 a 200 (campos 90 a 93, 1 em 200), Grandes Caçadas de nível 100+ (1 em 150), e um para cada campeão do Torneio, no corte da classe dele |
+
+O corte do traje que cai é sorteado. O código é `SrcServer/TrajesDrop.cpp`. O Velho do Saco é o Santa Goblin, de hora em hora em Fore-2, Ruin-1, De-1 e ice1 (`GameServer/Field/*.spm`); os ajudantes dele não contam. O chefe do Desafio conta só nos três que dão prêmio por dia.
 
 Os números e a lista de trajes de cada tipo ficam em `sinbaram/sinCostumeBonus.h` (o cliente soma em `SetItemToChar`); depois de mudar, rode `scripts/loja/gerar.py` do site, que lê as mesmas tabelas. O bônus vai pelo código do item, então vale para trajes já comprados, e conta mesmo com o traje escondido (tecla T). Os `GameServer/OpenItem/CA*.txt` continuam sem atributos. Os visuais do Passe não são itens e não dão bônus. Os trajes DA à venda são só os de festa (defesa 30). Cada visual tem quatro cortes (armadura ou robe, masculino ou feminino). Os outros trajes DA têm defesa de armadura. Na VPS: `tools/trajes/atualizar.sh`. Montaria só pela Loja, com uma exceção pedida pelo dono: o Cavalo também vem da quest dele (`montarias.md`).
 
@@ -57,4 +67,4 @@ Baixa o server.exe da release `server64-latest` e o `Loja.txt`, faz backup em `/
 
 ## De fora, de propósito
 
-Equipamentos, sheltoms, runas, minérios e ouro (são o que os jogadores vendem nas lojinhas), Vida Eterna, pergaminhos do Bless Castle, Gorro de Natal (cai de monstro), asas (vêm de conquistas) e os trajes só do Passe. A aba Mestres só termina na hora o amadurecimento do aging e o treino das habilidades: não sobe nível de aging nem dá pontos.
+Equipamentos, sheltoms, runas, minérios e ouro (são o que os jogadores vendem nas lojinhas), Vida Eterna, pergaminhos do Bless Castle, Gorro de Natal (cai de monstro), asas (vêm de conquistas, caçadas e, algumas, por gemas no Guarda-roupa: `asas.md`) e os trajes só do Passe. A aba Mestres só termina na hora o amadurecimento do aging e o treino das habilidades: não sobe nível de aging nem dá pontos.

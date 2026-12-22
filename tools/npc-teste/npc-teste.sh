@@ -1,18 +1,17 @@
 #!/bin/bash
-# NPCs de teste que vendem tudo em Ricarten e Pillai (so para o periodo de teste).
+# Atualiza os itens (OpenItem, com os precos) e o server.exe, e garante que os NPCs [TESTE] nao estejam nas cidades.
+# As lojas de teste acabaram em 2026-12-22 (a Loja do jogo ficou no lugar): nenhum modo poe elas de volta.
 #
 # Na VPS, como root:
-#   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/npc-teste/npc-teste.sh -o /root/npc-teste.sh && bash /root/npc-teste.sh ligar
-#   bash /root/npc-teste.sh desligar      (tira os NPCs antes da abertura)
-#   bash /root/npc-teste.sh atualizar     (itens e server.exe novos, com os NPCs de teste FORA)
+#   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/npc-teste/npc-teste.sh -o /root/npc-teste.sh && bash /root/npc-teste.sh
+#   bash /root/npc-teste.sh desligar      (so tira os NPCs, sem trocar itens nem server.exe)
 #
-# "ligar" e "atualizar" tambem atualizam o server.exe para o ultimo da release server64-latest (trazem os itens
-# de montaria). Faz backup de tudo que muda em /opt/priston/backup-npcteste-<data>. Se o servidor
-# nao abrir a porta 10017 em 2 minutos, volta sozinho os arquivos antigos.
+# Backup do server.exe e dos mapas em /opt/priston/backup-npcteste-<data>. Se o servidor nao abrir a
+# porta 10017 em 2 minutos, volta sozinho esses arquivos. Quem chama: tools/trajes/atualizar.sh.
 
-MODO=${1:-ligar}
-case "$MODO" in ligar|desligar|atualizar) ;; *) echo "use: bash npc-teste.sh ligar|desligar|atualizar"; exit 1;; esac
-MAPAS=$MODO; [ "$MODO" = atualizar ] && MAPAS=desligar
+MODO=${1:-atualizar}
+[ "$MODO" = ligar ] && MODO=atualizar   # nome antigo
+case "$MODO" in atualizar|desligar) ;; *) echo "use: bash npc-teste.sh [desligar]"; exit 1;; esac
 
 DIR=/opt/priston
 cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
@@ -27,10 +26,10 @@ echo "1/4 Baixando..."
 curl -fsSL -o $PY $B/npc_teste.py || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
 echo "   Antes:"; python3 $PY estado $DIR | sed "s/^/   /"
 NOVOEXE=0
-if [ "$MODO" != desligar ]; then
+if [ "$MODO" = atualizar ]; then
   curl -fsSL -o /tmp/s.exe $U/server.exe && curl -fsSL -o /tmp/s.dll $U/SDL2.dll || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
   cmp -s /tmp/s.exe server.exe || NOVOEXE=1
-  python3 $PY preparar $DIR || { echo "FALHOU AO BAIXAR AS LOJAS, nada mudou"; exit 1; }
+  python3 $PY preparar $DIR || { echo "FALHOU AO BAIXAR OS ITENS, nada mudou"; exit 1; }
 fi
 
 echo "2/4 Parando o servidor..."
@@ -38,8 +37,8 @@ mkdir -p "$BK"
 cp -f server.exe SDL2.dll "$BK"/
 parar
 
-echo "3/4 Mudando os NPCs..."
-if ! python3 $PY $MAPAS $DIR "$BK"; then
+echo "3/4 Trocando os arquivos..."
+if ! python3 $PY desligar $DIR "$BK"; then
   echo "ERRO nos mapas, nada foi trocado. Ligando o servidor de novo."
   systemctl restart priston; exit 1
 fi
@@ -49,7 +48,7 @@ echo "4/4 Ligando o servidor (ate 2 minutos)..."
 systemctl restart priston
 for i in $(seq 1 40); do
   if ss -ltn | grep -q ':10017'; then
-    echo "PRONTO! Servidor no ar em $((i*3))s. NPCs de teste: $MODO"
+    echo "PRONTO! Servidor no ar em $((i*3))s. Lojas de teste fora das cidades."
     sleep 5
     python3 $PY estado $DIR
     echo "--- diagnostico ---"

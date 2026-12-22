@@ -1016,9 +1016,8 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 				b = smRender.Color_B;
 				l = smRender.nRendLight;
 
-				smRender.Color_R>>=1;
-				smRender.Color_G>>=1;
-				smRender.Color_B>>=1;
+				// Towns used to take half the night's darkness here and never looked dark. Now they
+				// take all of it, lit by their lamps; the people in them stay lighter (character.cpp).
 	
 				if ( smRender.nRendLight>0 && smRender.smRendLight[0].Range==DarkLightRange ) {
 					smRender.smRendLight[0].Range = 0;

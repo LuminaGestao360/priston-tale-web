@@ -5,4 +5,5 @@ Nove NPCs que eram so decoracao (Ian, Rucia, Owen, Fraud, Celina, Alma Errante, 
 - Servidor: `SrcServer/Contratos.cpp`, configuracao em `Contratos.txt` (npc / contrato, formato descrito no topo do arquivo de codigo).
 - Cada NPC `.NPC` tem `*telep` 21..29 que o cliente (`netplay.cpp`) manda abrir `Module.ptOpenContratos(N)`.
 - Janela: `contratos.js` no site. Maximo 3 contratos ativos; repetiveis diarios/semanais; premio vai para a caixa postal.
+- Opcionais no fim da linha: contrato que precisa vir antes e mapas onde os abates contam (a quest do Cavalo usa os dois, `montarias.md`).
 - VPS: `tools/contratos/atualizar.sh`.

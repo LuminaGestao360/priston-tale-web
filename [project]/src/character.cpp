@@ -2133,7 +2133,7 @@ int smCHAR::MoveAngle2( int step )
 			pY = y;
 			PHeight = y;
 			if ( MotionInfo->State==CHRMOTION_STATE_FALLDOWN ) {
-				if ( FallHeight>200*fONE )
+				if ( FallHeight>200*fONE && !( this==lpCurPlayer && Mount_SoftFall() ) )
 					SetMotionFromCode( CHRMOTION_STATE_FALLDAMAGE );
 				else
 					SetMotionFromCode( CHRMOTION_STATE_FALLSTAND );
@@ -2215,7 +2215,7 @@ int smCHAR::MoveAngle2( int step )
 		pY = y;
 		PHeight = y;
 		if ( MotionInfo->State==CHRMOTION_STATE_FALLDOWN ) {
-			if ( FallHeight>200*fONE ) 
+			if ( FallHeight>200*fONE && !( this==lpCurPlayer && Mount_SoftFall() ) ) 
 				SetMotionFromCode( CHRMOTION_STATE_FALLDAMAGE );
 			else
 				SetMotionFromCode( CHRMOTION_STATE_FALLSTAND );
@@ -4365,7 +4365,7 @@ int smCHAR::Main()
 				MoveSpeed = 250+10*cnt;
 				if ( this==lpCurPlayer ) MoveSpeed += Mount_SpeedBonus();	// montaria (Mount.cpp)
 
-				if ( PlaySlowCount )		//느려지는 모드
+				if ( PlaySlowCount && !( this==lpCurPlayer && Mount_NoSlow() ) )		//느려지는 모드
 					MoveSpeed=(MoveSpeed*UserSlowSpeed)>>8;			//70%로 느리게
 
 
@@ -4382,7 +4382,7 @@ int smCHAR::Main()
 				if ( !ShootingFlag ) chrAttackTarget = 0;
 
 				if ( !smConfig.DebugMode && !Pattern2 ) MoveMode = 0;			//머리없는 캐릭은 뛰지 못함
-				if ( smCharInfo.Weight[0]>smCharInfo.Weight[1] ) MoveMode = 0;	//무계초과 캐릭터 뛰지 못함
+				if ( smCharInfo.Weight[0]>smCharInfo.Weight[1] && !( this==lpCurPlayer && Mount_Cargo() ) ) MoveMode = 0;	//무계초과 캐릭터 뛰지 못함
 
 				if ( MoveMode==0 || ShootingFlag || smCharInfo.Stamina[0]==0 ) {
 					//걷기
@@ -7950,14 +7950,8 @@ int smCHAR::Draw()
 			lpModelGroup = &lpDinaPattern2->lpModelInfo->LowModel;
 
 
-		int mountLift = 0, mountFrame = -1;
-		if ( Mount_HeadAdjust( this, &mountLift, &mountFrame ) ) {
-			POINT3D posi2 = Posi;
-			posi2.y += mountLift;
-			Pattern2->SetPosi( &posi2 , &angle );
-		}
-		else
-			Pattern2->SetPosi( &Posi , &angle );
+		int mountFrame = Mount_HeadFrame( this );
+		Pattern2->SetPosi( &Posi , &angle );
 		if ( Pattern2->TmParent && Pattern2->TmParent->MaxFrame>(int)frame ) 
 			Pattern2->Frame = frame;
 		if ( mountFrame>=0 ) Pattern2->Frame = mountFrame;
@@ -8017,6 +8011,7 @@ int smCHAR::Draw()
 		}
 
 		if ( He<44*fONE ) He=44*fONE;
+		He += Mount_Lift( this );
 
 		smRender.SetCameraPosi( CameraPosi.x,CameraPosi.y,CameraPosi.z,CameraAngle.x,CameraAngle.y,CameraAngle.z );
 		//RendPoint.z = smRender.GetRect2D( pX , pY+(24*fONE), pZ , 32*fONE , 40*fONE , &RendRect2D , &sPos );

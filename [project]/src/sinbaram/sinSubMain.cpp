@@ -10,6 +10,7 @@
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\tjboy\\clanmenu\\Help.h"
 
+#include "..\\Mount.h"
 #include "..\\FullZoomMap.h" //오영석
 
 #ifdef _XTRAP_GUARD_4_CLIENT //HEAP TEST MEMORY
@@ -1657,6 +1658,7 @@ void sinRegen()
 		InCreaLIFE = (float)(((fLevel+(fStrength/2)+fHealth)/180 + sinChar->Life_Regen)/1.5);
 		//마나 재생 
 		InCreaMANA = (fLevel+(fSpirit*1.2f)+(fHealth/2))/115 + sinChar->Mana_Regen;
+		Mount_Regen( &InCreaLIFE , &InCreaMANA );		// montaria (Mount.cpp)
 	}
 
 }
@@ -1665,6 +1667,7 @@ void sinUseStamina()
 {
 
 	DeCreaSTM = 0;
+	if ( Mount_Riding()>=0 ) return;		// the mount does the running
 	if(lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_RUN){
 		//DeCreaSTM = (float)(100+(sinChar->Weight[0]/2))/(100+(sinChar->Strength/5)); 
 		//DeCreaSTM = (float)1000/(((sinChar->Weight[1] - sinChar->Weight[0])+(sinChar->Strength/2)+500)+0.5);

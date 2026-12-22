@@ -1,6 +1,7 @@
 // Contratos dos NPCs (Contratos.cpp, contratos.md). UTF-8, lido de novo a cada 5 minutos (nao precisa reiniciar).
 // npc ID | NOME | fala de abertura
 // contrato ID | NPC | NIVEL MINIMO | NIVEL DOS MONSTROS A-B | SO CHEFES 0/1 | QUANTIDADE | REPETE EM N DIAS (0 = uma vez) | TITULO | HISTORIA | TEXTO DO PREMIO | CODIGO[:QTD] ...
+//   No fim, opcionais: | DEPOIS DO CONTRATO (so aparece quando esse ja foi entregue, 0 = sempre) | MAPAS (so contam os abates ali: nome do arquivo do mapa, separados por virgula)
 // Premios: apoio ao crescimento (potions, Teleport Core, 1 hora de EXP, Aging Stone). Nada de forca permanente nem tempo maior que 3 horas.
 npc 21 | Mensageiro Ian | A Névoa do Esquecimento avança sobre Tempskron. Cada caçador que resiste é uma carta a menos de despedida.
 npc 22 | Mensageira Rucia | Morion também sente a Névoa. Quem caça por nós, caça pelo continente inteiro.
@@ -39,3 +40,10 @@ contrato 161 | 27 | 15 | 15-30 | 0 | 100 | 0 | O Abraço de Skadi | Ajude a limp
 contrato 171 | 28 | 15 | 15-30 | 0 | 100 | 0 | Notícias de Jin | Cace aqui em Pillai e eu te dou algo para levar à minha irmã. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
 // ---- Caçador de Cobras ----
 contrato 181 | 29 | 20 | 20-35 | 0 | 100 | 0 | As Cobras Negras | Não sei para onde fugiram. Caçando nos arredores de Ruinen você vai encontrar rastros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
+// ---- A Lenda do Cavalo: 6 capítulos em ordem, o último dá a primeira montaria (montarias.md) ----
+contrato 201 | 27 | 20 | 1-150 | 0 | 60 | 0 | O Cavalo (1 de 6): Pegadas | Vi pegadas de cavalo na Floresta Acácia. Ninguém aqui lembra o que é um cavalo, só eu. Limpe a floresta para eu seguir o rastro. | 3 Poções Mystic de Vida. Agora fale com Jin, em Pillai | PL104:3 | 0 | fore-3,o_fore-3
+contrato 202 | 28 | 20 | 1-150 | 0 | 60 | 0 | O Cavalo (2 de 6): O Sino | Toda noite toca um sino na Floresta dos Espíritos. Era do arreio dele! Os espíritos o guardam. Traga o sino e avise o Caçador de Cobras. | 3 Poções Mystic de Mana. Agora: Caçador de Cobras, em Ruinen | PM104:3 | 201 | forever-fall-04,o_forever-fall-04
+contrato 203 | 29 | 22 | 1-150 | 0 | 80 | 0 | O Cavalo (3 de 6): O Rastro | Um bicho grande passou pela Vila Ruinen, com medo e com fome. Os mortos vão atrás dele. Segure os mortos para ele fugir. Depois procure Owen. | 3 Poções Mystic de Vida. Agora fale com o Caçador Owen | PL104:3 | 202 | ruin-2,o_ruin-2
+contrato 204 | 23 | 25 | 1-150 | 1 | 2 | 0 | O Cavalo (4 de 6): Os Guardas | A Névoa pôs chefes para vigiar o cavalo. Derrote dois, na Floresta Acácia, em Ruinen, no Castelo dos Perdidos ou na Terra Amaldiçoada. | 1 Teleport Core. Agora fale com a Sábia Celina, em Pillai | BI108 | 203 | fore-3,o_fore-3,ruin-1,o_ruin-1,ruin-2,o_ruin-2,ruin-3,o_ruin-3
+contrato 205 | 25 | 28 | 1-150 | 0 | 100 | 0 | O Cavalo (5 de 6): O Nome | Um cavalo só volta se alguém o chamar pelo nome. O nome dele está preso na Terra Amaldiçoada. Liberte-o, e eu o escrevo para Skadi. | 1 hora de EXP. Agora volte para Skadi, em Ricarten | BI179 | 204 | ruin-1,o_ruin-1
+contrato 206 | 27 | 30 | 1-150 | 0 | 50 | 0 | O Cavalo (6 de 6): O Reencontro | Ele ouviu o nome! Está na Floresta de Bambu, assustado. Afaste as criaturas para ele chegar até você. Ele já escolheu com quem quer correr. | Montaria: Cavalo | SP180 | 205 | fore-2,o_fore-2

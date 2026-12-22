@@ -2817,21 +2817,22 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		ItemInfoCol++;
 
 	}
-	if ( const sCOSTUMEBONUS *b = sinCostumeBonus_Of( sInfo.CODE ) ) {
+	sCOSTUMEBONUS Bonus;
+	if ( int nTier = sinCostumeBonus_Of( sInfo.CODE , sinChar->Level , &Bonus ) ) {
 		// The costume's bonus (sinCostumeBonus.h): lit where it counts, dim on the tournament's map.
-		int v = COSTUME_BONUS_BASE + sinChar->Level, on = sinCostumeBonus_Here(), n = 0;
+		int on = sinCostumeBonus_Here(), n = 0;
 		char szL[8][64];
-		wsprintf(szL[n++],"B\364nus do Traje: %s\r",b->Name);
-		if ( b->LevLife )		wsprintf(szL[n++],"Vida +%d\r",v);
-		if ( b->LevMana )		wsprintf(szL[n++],"Mana +%d\r",v);
-		if ( b->LevDefense )	wsprintf(szL[n++],"Defesa +%d\r",v);
-		if ( b->LevRating )		wsprintf(szL[n++],"Precis\343o +%d\r",v);
-		if ( b->Absorb )		wsprintf(szL[n++],"Absor\347\343o +%d\r",(int)b->Absorb);
-		if ( b->Speed )			wsprintf(szL[n++],"Velocidade +%d\r",(int)b->Speed);
-		if ( b->RegenLife && b->RegenMana && b->RegenStamina )
-								wsprintf(szL[n++],"Regenera\347\343o +%d\r",(int)b->RegenLife);
-		else if ( b->RegenLife )	wsprintf(szL[n++],"Regenera\347\343o de Vida +%d\r",(int)b->RegenLife);
-		else if ( b->RegenMana )	wsprintf(szL[n++],"Regenera\347\343o de Mana +%d\r",(int)b->RegenMana);
+		wsprintf(szL[n++],"Traje %s: %s\r",sinCostumeTierName[nTier-1],Bonus.Name);
+		if ( Bonus.LevLife )		wsprintf(szL[n++],"Vida +%d\r",Bonus.LevLife);
+		if ( Bonus.LevMana )		wsprintf(szL[n++],"Mana +%d\r",Bonus.LevMana);
+		if ( Bonus.LevDefense )	wsprintf(szL[n++],"Defesa +%d\r",Bonus.LevDefense);
+		if ( Bonus.LevRating )		wsprintf(szL[n++],"Precis\343o +%d\r",Bonus.LevRating);
+		if ( Bonus.Absorb )		wsprintf(szL[n++],"Absor\347\343o +%d\r",(int)Bonus.Absorb);
+		if ( Bonus.Speed )			wsprintf(szL[n++],"Velocidade +%d\r",(int)Bonus.Speed);
+		if ( Bonus.RegenLife && Bonus.RegenMana && Bonus.RegenStamina )
+								wsprintf(szL[n++],"Regenera\347\343o +%d\r",(int)Bonus.RegenLife);
+		else if ( Bonus.RegenLife )	wsprintf(szL[n++],"Regenera\347\343o de Vida +%d\r",(int)Bonus.RegenLife);
+		else if ( Bonus.RegenMana )	wsprintf(szL[n++],"Regenera\347\343o de Mana +%d\r",(int)Bonus.RegenMana);
 		lstrcpy(szL[n++],"(n\343o vale no Torneio)\r");
 		for ( int k = 0; k < n; k++ ) {
 			lstrcat(szInfoBuff,szL[k]);

@@ -1,0 +1,53 @@
+//Eco Final de Doral - nivel 161. Novo Jogo+ (novojogo.md, tools/novojogo/gerar.py).
+*속성			적
+*모델크기		1.20
+*이름			"Eco Final de Doral"
+*Name			"Eco Final de Doral"
+*레벨			161
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			350
+*생명력			24000
+*공격력			1434	1514
+*기술공격력		1474	1554
+*흡수율			95
+*스턴율			31
+*방어력			3625
+*명중력			4595
+*구별코드		50
+*모양파일		"char\monster\doral\doral.ini"
+*지능		6
+*블럭율		10
+*공격속도		7
+*특수공격률		20
+*크기		중형
+*공격범위		60
+*생체		40
+*번개		40
+*얼음		40
+*불		40
+*독		50
+*매직		15
+*몬스터종족		뮤턴트
+*이동속도		3
+*이동타입		0
+*효과음		doral
+*물약보유수		3
+*물약보유률		100
+*경험치			22108383
+
+*아이템카운터		1
+*아이템 	22973	없음
+*아이템 	11000	돈 30800	34800
+*아이템 	8414	ps104 ps104 ps104 pm104
+*아이템 	1500	os110 os111 os112 gp144 fo112 fo113 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	1000	fo131 gp141 fo131 gp141
+*아이템 	1200	os113 os114 se101 ec105 ec106 ec107
+*아이템 	500	os115 os116 os117 se101 se105 ec105 ec106 ec107 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	300		pr503 pr506 pr509 pr512 pr515 pr503 pr506 pr509 pr512 pr515 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266
+*아이템 	60		da309 da409 dg136 ds138 oa242 wa137 wc136 wd136 wh138 wm138 wn136 wp137 ws138 ws240 wt137 wv136
+*아이템 	30		da310 da410 dg137 ds139 oa243 wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+//CONJUNTOS-150-200
+*아이템 	25		da312 da412 wa175 wc175 wd175 wh175 wm175 wn175 wp175 ws175 ws275 wt175 wv175 ds175 db175 dg175 oa175 oa275 or175 om175
+*아이템 	3		da313 da413 wa176 wc176 wd176 wh176 wm176 wn176 wp176 ws176 ws276 wt176 wv176 ds176 db176 dg176 oa176 oa276 or176 om176

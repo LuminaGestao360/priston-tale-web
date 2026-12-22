@@ -1,0 +1,53 @@
+//Sombra Maior de Cokris - nivel 173. Novo Jogo+ (novojogo.md, tools/novojogo/gerar.py).
+*속성			적
+*모델크기		1.20
+*이름			"Sombra Maior de Cokris"
+*Name			"Sombra Maior de Cokris"
+*레벨			173
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			350
+*생명력			24000
+*공격력			1578	1658
+*기술공격력		1618	1698
+*흡수율			95
+*스턴율			31
+*방어력			3925
+*명중력			5015
+*구별코드		51
+*모양파일		"char\monster\cokris\cokris.INI"
+*지능		5
+*블럭율		10
+*공격속도		5
+*특수공격률		20
+*크기		중대형
+*공격범위		100
+*생체		40
+*번개		40
+*얼음		50
+*불		40
+*독		100
+*매직		5
+*몬스터종족		뮤턴트
+*이동속도		2
+*이동타입		0
+*효과음		SCORPION
+*물약보유수		3
+*물약보유률		100
+*경험치			44486410
+
+*아이템카운터		1
+*아이템 	22973	없음
+*아이템 	11000	돈 35600	39600
+*아이템 	8414	ps104 ps104 ps104 pm104
+*아이템 	1500	os110 os111 os112 gp144 fo112 fo113 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	1000	fo131 gp141 fo131 gp141
+*아이템 	1200	os113 os114 se101 ec105 ec106 ec107
+*아이템 	500	os115 os116 os117 se101 se105 ec105 ec106 ec107 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	300		pr503 pr506 pr509 pr512 pr515 pr503 pr506 pr509 pr512 pr515 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266
+*아이템 	60		da309 da409 dg136 ds138 oa242 wa137 wc136 wd136 wh138 wm138 wn136 wp137 ws138 ws240 wt137 wv136
+*아이템 	30		da310 da410 dg137 ds139 oa243 wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+//CONJUNTOS-150-200
+*아이템 	25		da313 da413 wa176 wc176 wd176 wh176 wm176 wn176 wp176 ws176 ws276 wt176 wv176 ds176 db176 dg176 oa176 oa276 or176 om176
+*아이템 	3		da314 da414 wa177 wc177 wd177 wh177 wm177 wn177 wp177 ws177 ws277 wt177 wv177 ds177 db177 dg177 oa177 oa277 or177 om177

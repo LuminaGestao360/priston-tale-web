@@ -1883,7 +1883,7 @@ void cSHOP::DeleteShopItem()
 int cSHOP::CheckHighRankItem(sITEM *pItem)
 {
 	// pluto 광석, 수정, 룬, 레시피 추가
-	DWORD Code[] = {sinOS1,sinQT1,sinSP1,sinGP1,sinQW1,sinGF1,sinMA1,sinMA2,sinSE1,sinBI1, sinBI2, sinWR1, sinDR1, sinPR1, sinPR2, sinPR3 };
+	DWORD Code[] = {sinOS1,sinQT1,sinSP1,sinGP1,sinQW1,sinGF1,sinMA1,sinMA2,sinSE1,sinBI1, sinBI2, sinWR1, sinDR1, sinPR1, sinPR2, sinPR3, 0 };
 	int Cnt = 0;
 	while(1){
 		if(!Code[Cnt])break;

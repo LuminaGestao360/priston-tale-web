@@ -1,0 +1,49 @@
+//Furia de Vermun Actarun - nivel 200. Novo Jogo+ (novojogo.md, tools/novojogo/gerar.py).
+*보스
+*속성			적
+*모델크기		1.49
+*이름			"Furia de Vermun Actarun"
+*Name			"Furia de Vermun Actarun"
+*레벨			200
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			450
+*생명력			30000
+*공격력			2846	3096
+*기술공격력		2996	3296
+*흡수율			96
+*스턴율			50
+*방어력			4200
+*명중력			5860
+*모양파일		"char\monster\Golem\Golem.ini"
+*지능		8
+*블럭율		10
+*공격속도		7
+*특수공격률		20
+*크기		대형
+*공격범위		85
+*생체		50
+*번개		40
+*얼음		50
+*불		100
+*독		100
+*매직		25
+*몬스터종족		뮤턴트
+*이동속도		4
+*이동타입		0
+*효과음		GOLEM
+*물약보유수		3
+*물약보유률		100
+*경험치			313059084
+
+*아이템카운터		4
+*아이템 	120		os111 os112 os113 os114 se101 se101 se105 se105 se105 se105 se105
+*아이템 	60		os115 os116 os117 se101 se101 se101 se101 se105 se105 se105 se105 se105
+*아이템 	700		pr503 pr506 pr509 pr512 pr515 pr503 pr506 pr509 pr512 pr515 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266
+*아이템 	80		da309 da409 dg136 ds138 oa242 wa137 wc136 wd136 wh138 wm138 wn136 wp137 ws138 ws240 wt137 wv136
+*아이템 	80		da310 da410 dg137 ds139 oa243 wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+//CONJUNTOS-150-200
+*아이템 	60		da315 da415 wa178 wc178 wd178 wh178 wm178 wn178 wp178 ws178 ws278 wt178 wv178 ds178 db178 dg178 oa178 oa278 or178 om178
+*아이템 	15		da316 da416 wa179 wc179 wd179 wh179 wm179 wn179 wp179 ws179 ws279 wt179 wv179 ds179 db179 dg179 oa179 oa279 or179 om179
+*아이템 	25		os119

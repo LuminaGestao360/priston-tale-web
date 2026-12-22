@@ -1,0 +1,53 @@
+//Furia de Figon - nivel 198. Novo Jogo+ (novojogo.md, tools/novojogo/gerar.py).
+*속성			적
+*모델크기		1.20
+*이름			"Furia de Figon"
+*Name			"Furia de Figon"
+*레벨			198
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			350
+*생명력			24000
+*공격력			1878	1958
+*기술공격력		1918	1998
+*흡수율			95
+*스턴율			31
+*방어력			4550
+*명중력			5890
+*구별코드		21
+*모양파일		"char\monster\figon\figon.ini"
+*지능		8
+*블럭율		10
+*공격속도		8
+*특수공격률		20
+*크기		대형
+*공격범위		230
+*생체		100
+*번개		40
+*얼음		40
+*불		100
+*독		100
+*매직		0
+*몬스터종족		디먼
+*이동속도		3
+*이동타입		0
+*효과음		figon
+*물약보유수		3
+*물약보유률		100
+*경험치			190929921
+
+*아이템카운터		1
+*아이템 	22973	없음
+*아이템 	11000	돈 45600	49600
+*아이템 	8414	ps104 ps104 ps104 pm104
+*아이템 	1500	os110 os111 os112 gp144 fo112 fo113 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	1000	fo131 gp141 fo131 gp141
+*아이템 	1200	os113 os114 se101 ec105 ec106 ec107
+*아이템 	500	os115 os116 os117 se101 se105 ec105 ec106 ec107 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	300		pr503 pr506 pr509 pr512 pr515 pr503 pr506 pr509 pr512 pr515 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266
+*아이템 	60		da309 da409 dg136 ds138 oa242 wa137 wc136 wd136 wh138 wm138 wn136 wp137 ws138 ws240 wt137 wv136
+*아이템 	30		da310 da410 dg137 ds139 oa243 wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+//CONJUNTOS-150-200
+*아이템 	25		da315 da415 wa178 wc178 wd178 wh178 wm178 wn178 wp178 ws178 ws278 wt178 wv178 ds178 db178 dg178 oa178 oa278 or178 om178
+*아이템 	1		da316 da416 wa179 wc179 wd179 wh179 wm179 wn179 wp179 ws179 ws279 wt179 wv179 ds179 db179 dg179 oa179 oa279 or179 om179

@@ -2875,6 +2875,14 @@ int sinSetDurabilityAging(sITEMINFO *pItem)
 //공격력
 int sinSetDamageAging(sITEMINFO *pItem)
 {
+	int Tier = sinGear200Tier( pItem->CODE );	// the 150..200 sets gain more
+	if( Tier ){
+		int Add = sinGear200Damage( Tier , pItem->ItemAgingNum[0]+1 ) - sinGear200Damage( Tier , pItem->ItemAgingNum[0] );
+		pItem->Damage[0] += Add;
+		pItem->Damage[1] += Add;
+		return TRUE;
+	}
+
 	pItem->Damage[0]++;
 	pItem->Damage[1]++;
 
@@ -3101,7 +3109,8 @@ int sinSetAgingItemIncreState(sITEMINFO *pItem)
 		pItem->ItemAgingCount[1] = 0;
 
 		
-		if( pItem->Level == 100 || pItem->Level == 102 || pItem->Level == 105 ||	// pluto 102레벨 아템 레벨 고정 할려고 // 장별 - 105렙 아이템 고정
+		if( sinGear200Tier( pItem->CODE ) ||		// the 150..200 sets keep their level
+			pItem->Level == 100 || pItem->Level == 102 || pItem->Level == 105 ||	// pluto 102레벨 아템 레벨 고정 할려고 // 장별 - 105렙 아이템 고정
 			cAging.AginStoneKind == 3 || cAging.AginStoneKind == 4 || // 박재원 - 엘더 코퍼 오어, 슈퍼 에이징 스톤 사용시에는 에이징 차수가 상승해도 아이템 레벨이 올라가지 않는다.
 			cAging.AginStoneKind == 5  ) // 장별 - 슈퍼 에이징 스톤 1.5
 		{
@@ -3109,7 +3118,7 @@ int sinSetAgingItemIncreState(sITEMINFO *pItem)
 		}
 		else
 		{
-			if((pItem->ItemAgingNum[0] % 2 ) == 0)
+			if((pItem->ItemAgingNum[0] % 2 ) == 0 && pItem->Level<CHAR_LEVEL_MAX )	// a level 200 item stays wearable
 			{
 				pItem->Level++;
 			}
@@ -3135,6 +3144,14 @@ int sinDownDurabilityAging(sITEMINFO *pItem)
 // 에이징 공격력
 int sinDownDamageAging(sITEMINFO *pItem , int Level)
 {
+	int Tier = sinGear200Tier( pItem->CODE );	// takes back exactly what those levels gave
+	if( Tier ){
+		int Sub = sinGear200Damage( Tier , Level ) - sinGear200Damage( Tier , Level-DownNum );
+		pItem->Damage[0] -= Sub;
+		pItem->Damage[1] -= Sub;
+		return TRUE;
+	}
+
 	/*
 		DownNum =  Down + 1;		
 	*/
@@ -3416,7 +3433,9 @@ int sinAgingItemInit(sITEMINFO *pItem , int Down)
 		pItem->ItemAgingCount[1] = 0;
 	
 		// pluto 에이징
-		if( pItem->Level >= 100 ){
+		if( sinGear200Tier( pItem->CODE ) ){
+		}
+		else if( pItem->Level >= 100 ){
 			pItem->Level -= 0 ;
 		}
 		else

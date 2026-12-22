@@ -20,7 +20,7 @@ struct BAGPLACE { sITEM *pItem; int Group; int w , h; int cx , cy; };
 static int BagLocked()
 {
 	if ( MouseItem.Flag || SpecialItemShowFlag || SetDelayFlag || sinMessageBoxShowFlag || bGiftBoxDelay ) return TRUE;
-	if ( cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag || cMyShop.OpenFlag || cCharShop.OpenFlag || MyShopSendButton ) return TRUE;
+	if ( cTrade.OpenFlag || cWareHouse.OpenFlag || cWareHouse.TabWaiting() || cShop.OpenFlag || cMyShop.OpenFlag || cCharShop.OpenFlag || MyShopSendButton ) return TRUE;
 	if ( cCraftItem.OpenFlag || cAging.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag || cMixtureReset.OpenFlag ) return TRUE;
 	if ( sinCraftItemStartFlag || sinCraftItemStartFlag2 || StartInterEffectAging2 || MixItemNoCopyFlag ) return TRUE;
 	for ( int i=0; i<SIN_MAX_HELP_NUMBER; i++ )

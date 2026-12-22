@@ -1136,6 +1136,7 @@ int Torneio_PkMode( rsPLAYINFO *p );
 void Torneio_Tick();
 int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Aura.cpp
 int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Asas.cpp
+void Asas_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 int Aura_ExpExtra( rsPLAYINFO *p , int existing );
 int Aura_GoldPercent( rsPLAYINFO *p );
 int Aura_DropPercent( rsPLAYINFO *p );
@@ -9882,6 +9883,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Ordem_OnKill( lprsPlayInfo , lpChar );		// class Order ranks (Ordem.cpp)
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
+					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)

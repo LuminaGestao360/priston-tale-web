@@ -6,7 +6,7 @@
 # Se os conjuntos 150-200 ainda nao estao na VPS, rode antes o tools/conjuntos/atualizar.sh: o
 # server.exe e um so para os dois.
 #
-# Na VPS, como root (depois do Publish no Lovable, por causa dos nomes):
+# Na VPS, como root:
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/trajes/atualizar.sh -o /root/trajes.sh && bash /root/trajes.sh
 #
 # O Loja.txt anterior fica em /opt/priston/backup-trajes-<data>. A troca de NPCs e itens, o
@@ -52,6 +52,14 @@ echo "Trajes 3/4: nomes em portugues..."
 P=$DIR/traducao-nomes
 mkdir -p "$P"
 if curl -fsS -o "$P/traduzir.py" $SITE/traduzir-nomes.py && curl -fsS -o "$P/nomes-pt.json" $SITE/nomes-pt.json; then
+  # nomes dos trajes estilo anime: valem mesmo antes do Publish
+  curl -fsS -o "$P/anime.json" "$RAW/tools/trajes/nomes-anime.json" && python3 - "$P" <<'PY'
+import json, sys
+p = sys.argv[1] + '/nomes-pt.json'
+d = json.load(open(p, encoding='utf8'))
+d['items'].update(json.load(open(sys.argv[1] + '/anime.json', encoding='utf8')))
+json.dump(d, open(p, 'w', encoding='utf8'), ensure_ascii=False)
+PY
   (cd "$P" && python3 traduzir.py aplicar "$DIR")
 else
   echo "   nomes nao baixaram; segue com os atuais"

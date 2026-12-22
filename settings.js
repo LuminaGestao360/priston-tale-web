@@ -381,7 +381,7 @@
 		var w = Module.ptWeatherNow, now = '';
 		if (w && w.name) {
 			var left = Math.max(0, Math.round(w.secs - (Date.now() - w.at)/1000));
-			now = 'Server weather here now: ' + w.name + (w.secs ? ' (changes in ' + (left >= 60 ? Math.ceil(left/60) + ' min' : left + ' s') + ')' : '') + '. ';
+			now = 'Server weather here now: ' + (w.kind == -1 ? 'Indoors (dry)' : WEATHER[w.kind] || w.name) + (w.secs ? ' (changes in ' + (left >= 60 ? Math.ceil(left/60) + ' min' : left + ' s') + ')' : '') + '. ';
 		}
 		$('setWeatherN').textContent = s.wxOwn
 			? now + 'Only you see your own weather. It shows behind the login screen too; dungeons stay dry.'

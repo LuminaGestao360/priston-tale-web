@@ -298,6 +298,7 @@ struct PtWeatherState {
 	BOOL	bWorld;					// the world is being drawn
 	BOOL	bLook;					// Tint / Fog differ from clear weather
 	float	Tint[3], Fog[3], Density;
+	BOOL	bOpenAir;				// outdoors (PtGfx_WeatherOpenAir)
 	GLuint	Prog, SplashProg, SkyProg, VAO, VBO;
 	BOOL	bInitTried;
 	// Fog banks and ground fog (PtGfx_WeatherVolume): the device shader rebuilds each

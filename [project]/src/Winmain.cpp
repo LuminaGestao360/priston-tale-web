@@ -2737,13 +2737,24 @@ int SetRendSight()
 			if ( cells<=0 || cells>LL_DUNGEON_VIEW ) cells = LL_DUNGEON_VIEW;
 		}
 	}
+	if ( cells<=0 && smRender.m_GameFieldView ) cells = 38 + RendSightPos/SizeMAPCELL;	// the game's own distance
 	if ( cells>0 ) {
 		const int LL_DUNGEON_FADE = 12;
 		ViewPointLen = cells * SizeMAPCELL;
 		if ( llDungeon )
 			ccDistZMin = ViewPointLen - LL_DUNGEON_FADE * SizeMAPCELL;
 		else
-			ccDistZMin = ViewPointLen - (20 + cells/8) * SizeMAPCELL;	// far colour fade starts here
+		{
+			// The far colour fade starts here and everything is gone FADE_CELLS (8) further on
+			// (SetColorZclip: 256 steps in 512 units). The game's own start, 20 cells before the
+			// end, left the last 12 cells of the view undrawn: with 24 cells the world ended 16
+			// cells away. Now the whole distance is used, up to 38 cells; longer views keep the
+			// old start until it is the further one (their cost stays as it was).
+			const int FADE_CELLS = 8, FULL_CELLS = 38;
+			int start = ( cells<FULL_CELLS ? cells : FULL_CELLS ) - FADE_CELLS;
+			int old = cells - (20 + cells/8);
+			ccDistZMin = ( start>old ? start : old ) * SizeMAPCELL;
+		}
 		if ( ccDistZMin<ViewPointLen/3 ) ccDistZMin = ViewPointLen/3;
 		return TRUE;
 	}

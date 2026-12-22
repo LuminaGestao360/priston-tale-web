@@ -55,7 +55,9 @@ enum { WX_CLEAR = PTWX_CLEAR, WX_CLOUDY, WX_RAIN, WX_STORM, WX_FOG, WX_SNOW, WX_
 static const char *s_Names[WX_KINDS] = { "Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow", "Blizzard", "Dust haze", "Melted snow", "Snow cover" };
 
 // What a kind of weather looks like. Fog density is per world unit (a character is
-// about 50 units tall; the default view reaches about 2400).
+// about 50 units tall; the default view reaches about 2400). Keep it low: the world must
+// stay in sight in every weather (0.0001 hides about a fifth at 2400), and only the fog
+// weather, the blizzard and the dust have banks. The players took denser fog for a fault.
 struct WxLook {
 	float	Tint[3];			// the world is multiplied by this
 	float	Fog[3];				// fog colour (daylight)
@@ -78,15 +80,15 @@ struct WxLook {
 static const WxLook s_Looks[WX_KINDS] = {
 	//  tint                      fog colour                 density    rain   snow   wind  storm  sun     bank (density top cover)   ground (density depth cover)   still (density depth cover)   lying
 	{ { 1.00f, 1.00f, 1.00f }, { 0.70f, 0.72f, 0.75f }, 0.0f,      0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// clear
-	{ { 0.84f, 0.85f, 0.89f }, { 0.62f, 0.64f, 0.68f }, 0.00012f,  0.0f,  0.0f,   20.0f, 0.0f, 0.40f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// cloudy
-	{ { 0.68f, 0.70f, 0.76f }, { 0.50f, 0.53f, 0.58f }, 0.00028f,  0.6f,  0.0f,   40.0f, 0.0f, 0.12f,  0.0012f, 170.0f, 0.55f,     0.012f, 10.0f, 0.50f,     0.0f,  12.0f, 0.40f, 0.0f },	// rain: mist
-	{ { 0.50f, 0.52f, 0.60f }, { 0.34f, 0.36f, 0.42f }, 0.00042f,  1.0f,  0.0f,  170.0f, 1.0f, 0.00f,  0.0015f, 220.0f, 0.52f,     0.010f, 10.0f, 0.52f,     0.0f,  12.0f, 0.40f, 0.0f },	// storm
-	{ { 0.90f, 0.91f, 0.93f }, { 0.74f, 0.76f, 0.78f }, 0.00020f,  0.0f,  0.0f,    0.0f, 0.0f, 0.55f,  0.0016f, 240.0f, 0.42f,     0.010f, 16.0f, 0.42f,     0.0f,  12.0f, 0.40f, 0.0f },	// fog
-	{ { 0.92f, 0.94f, 1.00f }, { 0.82f, 0.85f, 0.90f }, 0.00038f,  0.0f,  0.7f,   25.0f, 0.0f, 0.30f,  0.0015f, 200.0f, 0.50f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow
-	{ { 0.80f, 0.83f, 0.90f }, { 0.80f, 0.83f, 0.88f }, 0.0006f,   0.0f,  1.0f,  140.0f, 0.0f, 0.05f,  0.004f,  300.0f, 0.40f,     0.0f,   14.0f, 0.45f,     0.03f, 12.0f, 0.40f, 1.0f },	// blizzard
-	{ { 0.92f, 0.86f, 0.76f }, { 0.78f, 0.67f, 0.50f }, 0.0007f,   0.0f,  0.0f,   60.0f, 0.0f, 0.55f,  0.003f,  260.0f, 0.45f,     0.022f, 12.0f, 0.45f,     0.0f,  12.0f, 0.40f, 0.0f },	// dust haze (desert): dust clouds, dust low on the ground
-	{ { 1.00f, 1.00f, 1.00f }, { 0.74f, 0.77f, 0.82f }, 0.00008f,  0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.06f, 12.0f, 0.40f, 0.0f },	// melted snow (the Christmas event between snowfalls): sun, a patchy days-old layer
-	{ { 0.94f, 0.95f, 1.00f }, { 0.80f, 0.83f, 0.88f }, 0.00025f,  0.0f,  0.0f,   10.0f, 0.0f, 0.55f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow cover (the Christmas event): the snow's white ground, nothing falling
+	{ { 0.84f, 0.85f, 0.89f }, { 0.62f, 0.64f, 0.68f }, 0.00002f,  0.0f,  0.0f,   20.0f, 0.0f, 0.40f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// cloudy
+	{ { 0.68f, 0.70f, 0.76f }, { 0.50f, 0.53f, 0.58f }, 0.00006f,  0.6f,  0.0f,   40.0f, 0.0f, 0.12f,  0.0f,    170.0f, 0.55f,     0.003f, 10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// rain
+	{ { 0.50f, 0.52f, 0.60f }, { 0.34f, 0.36f, 0.42f }, 0.00010f,  1.0f,  0.0f,  170.0f, 1.0f, 0.00f,  0.0f,    220.0f, 0.52f,     0.003f, 10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// storm
+	{ { 0.90f, 0.91f, 0.93f }, { 0.74f, 0.76f, 0.78f }, 0.00018f,  0.0f,  0.0f,    0.0f, 0.0f, 0.55f,  0.0008f, 240.0f, 0.42f,     0.010f, 16.0f, 0.46f,     0.0f,  12.0f, 0.40f, 0.0f },	// fog
+	{ { 0.92f, 0.94f, 1.00f }, { 0.82f, 0.85f, 0.90f }, 0.00005f,  0.0f,  0.7f,   25.0f, 0.0f, 0.30f,  0.0f,    200.0f, 0.50f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow
+	{ { 0.80f, 0.83f, 0.90f }, { 0.80f, 0.83f, 0.88f }, 0.00018f,  0.0f,  1.0f,  140.0f, 0.0f, 0.05f,  0.0007f, 300.0f, 0.40f,     0.0f,   14.0f, 0.45f,     0.03f, 12.0f, 0.40f, 1.0f },	// blizzard
+	{ { 0.92f, 0.86f, 0.76f }, { 0.78f, 0.67f, 0.50f }, 0.00016f,  0.0f,  0.0f,   60.0f, 0.0f, 0.55f,  0.0006f, 260.0f, 0.45f,     0.012f, 12.0f, 0.48f,     0.0f,  12.0f, 0.40f, 0.0f },	// dust haze (desert): dust clouds, dust low on the ground
+	{ { 1.00f, 1.00f, 1.00f }, { 0.74f, 0.77f, 0.82f }, 0.00002f,  0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.06f, 12.0f, 0.40f, 0.0f },	// melted snow (the Christmas event between snowfalls): sun, a patchy days-old layer
+	{ { 0.94f, 0.95f, 1.00f }, { 0.80f, 0.83f, 0.88f }, 0.00003f,  0.0f,  0.0f,   10.0f, 0.0f, 0.55f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow cover (the Christmas event): the snow's white ground, nothing falling
 };
 // how big the fog's shapes are (world units across one tile of its noise): ground
 // fog in big patches a few hundred units across, the still fog in small ones
@@ -98,6 +100,7 @@ static WxLook s_Cur = s_Looks[WX_CLEAR];		// eases towards the weather picked
 static double s_BankOfs[2], s_Bank2Ofs[2], s_GroundOfs[2];	// how far the wind has carried the fog (world units)
 static float s_FogNow[3] = { 0.7f, 0.72f, 0.75f };			// the fog's colour this frame (day, lightning)
 static double s_Time, s_LastTime = -1;			// seconds
+static double s_Hour, s_Day;			// game clock: hour 0..24 (with the minute's fraction), days
 static float s_Dt;
 static double s_BoltTime = -100, s_NextBolt = 0, s_ThunderAt = -1;
 static float s_BoltPower;
@@ -111,17 +114,35 @@ static float Rand01()
 	return ( (s_Rand>>8)&0xFFFF )/65536.0f;
 }
 
-// 8 game hours (6.4 minutes) of each weather; a hash of the period number picks it
+// 8 game hours (6.4 minutes) of each weather. The kinds come from a bag of 10 periods
+// (64 minutes), shuffled anew for each round by a hash of its number: every round has
+// sun, rain, a storm, fog and snow, never the same kind twice running. A hash of the
+// single period (as it was) could give an hour of sun or of rain.
+#define WX_PERIOD		480			// game minutes
+#define WX_ROUND		10			// periods
+static DWORD Mix( DWORD h ) { h ^= h>>15; h *= 2246822519u; h ^= h>>13; h *= 3266489917u; return h ^ ( h>>16 ); }
+
 static int ChangingKind()
 {
-	DWORD h = ( dwGameWorldTime/480 )*2654435761u;
-	h ^= h>>15; h *= 2246822519u; h ^= h>>13;
-	int r = (int)( h%100 );
-	if ( r<50 ) return WX_CLEAR;
-	if ( r<66 ) return WX_CLOUDY;
-	if ( r<85 ) return WX_RAIN;
-	if ( r<94 ) return WX_STORM;
-	return WX_FOG;
+	static const BYTE s_Bag[WX_ROUND] = { WX_CLEAR, WX_RAIN, WX_CLEAR, WX_SNOW, WX_CLOUDY, WX_STORM, WX_CLEAR, WX_FOG, WX_RAIN, WX_SNOW };
+	static BYTE s_Order[WX_ROUND];
+	static DWORD s_Round = 0xFFFFFFFF;
+	DWORD period = dwGameWorldTime/WX_PERIOD, round = period/WX_ROUND;
+	if ( round!=s_Round ) {
+		s_Round = round;
+		BOOL good = FALSE;
+		for ( DWORD t=0; t<200 && !good; t++ ) {
+			memcpy( s_Order, s_Bag, sizeof(s_Bag) );
+			for ( int i=WX_ROUND-1; i>1; i-- ) {			// the first stays: a round starts with sun
+				int j = 1 + Mix( round*2654435761u + t*64 + i )%i;
+				BYTE k = s_Order[i]; s_Order[i] = s_Order[j]; s_Order[j] = k;
+			}
+			good = s_Order[WX_ROUND-1]!=WX_CLEAR;			// the next round starts with it
+			for ( int i=1; i<WX_ROUND; i++ ) if ( s_Order[i]==s_Order[i-1] ) good = FALSE;
+		}
+		if ( !good ) memcpy( s_Order, s_Bag, sizeof(s_Bag) );
+	}
+	return s_Order[period%WX_ROUND];
 }
 
 // How hard it snows (the Snow weather, picked by the server or in the settings): each snowy period (8 game hours)
@@ -133,7 +154,7 @@ static int ChangingKind()
 #define WX_SNOW_HIGH	0.70f
 static void SnowFallAmount( WxLook &t )
 {
-	DWORD h = ( dwGameWorldTime/480 )*2246822519u + 0x5EED;
+	DWORD h = ( dwGameWorldTime/WX_PERIOD )*2246822519u + 0x5EED;
 	h ^= h>>15; h *= 2654435761u; h ^= h>>13;
 	int level = (int)( ( h>>7 )%3 );
 	static const float s_Amount[3] = { WX_SNOW_LIGHT, WX_SNOW_MEDIUM, WX_SNOW_HIGH };
@@ -155,21 +176,21 @@ static int ServerKind()
 {
 	if ( Indoors() ) return -1;
 	int k = ChangingKind();
-	// *ENABLE_CHRISTMAS: every map outdoors goes round the snow weathers only - snow cover
-	// (clear, cloudy, fog periods), falling snow (rain, storm). The two Christmas towns
-	// also get melted snow in sun in the clear periods (it looked poor on the hunting maps).
-	if ( PtChristmas ) {
-		if ( k==WX_CLEAR && PtIsChristmasField( StageField[lpCurPlayer->OnStageField] ) ) return WX_OLDSNOW;
-		return ( k==WX_CLEAR || k==WX_CLOUDY || k==WX_FOG ) ? WX_SNOWCOVER : WX_SNOW;
-	}
 	int state = StageField[lpCurPlayer->OnStageField]->State;
 	if ( state==FIELD_STATE_ICE ) {						// it snows there instead
 		if ( k==WX_RAIN ) return WX_SNOW;
 		if ( k==WX_STORM ) return WX_BLIZZARD;
 	}
-	else if ( state==FIELD_STATE_DESERT ) {				// no rain in the desert: dust
+	else if ( state==FIELD_STATE_DESERT ) {				// no rain or snow in the desert: dust
 		if ( k==WX_RAIN || k==WX_STORM ) return WX_CLOUDY;
 		if ( k==WX_FOG ) return WX_DUST;
+		if ( k==WX_SNOW ) return WX_CLEAR;
+	}
+	// *ENABLE_CHRISTMAS: more snow (the cloudy periods too), between sun, rain and fog. The
+	// two Christmas towns keep a melting layer in the sun (it looked poor on the hunting maps).
+	else if ( PtChristmas ) {
+		if ( k==WX_CLOUDY ) return WX_SNOW;
+		if ( k==WX_CLEAR && PtIsChristmasField( StageField[lpCurPlayer->OnStageField] ) ) return WX_OLDSNOW;
 	}
 	return k;
 }
@@ -192,14 +213,16 @@ static void Report( BOOL bIntro )
 	s_Last = s_Time;
 	int k = bIntro ? -2 : ServerKind();
 	const char *name = k>=0 ? s_Names[k] : k==-1 ? "Indoors (dry)" : "";
-	int secs = (int)( ( 480 - dwGameWorldTime%480 )*( GAME_WORLDTIME_MIN/1000.0 ) );		// game minutes left, real seconds
+	int secs = (int)( ( WX_PERIOD - dwGameWorldTime%WX_PERIOD )*( GAME_WORLDTIME_MIN/1000.0 ) );		// game minutes left, real seconds
 	EM_ASM({
 		var w = {};
 		w.name = UTF8ToString($0);
 		w.secs = $1;
 		w.at = Date.now();
+		w.kind = $2;			// PTWX_* (weather.h); -1: indoors, -2: not in the world
+		w.hour = $3;			// the game's clock, 0..24
 		Module['ptWeatherNow'] = w;
-	}, name, bIntro ? 0 : secs );
+	}, name, bIntro ? 0 : secs, k, s_Hour );
 #endif
 }
 
@@ -239,7 +262,6 @@ static float Daylight()
 #define SHADOW_MIN_ELEV	18.0f			// a lower light: shadows stop growing (the shadow map's depth, ptgfx_shadow.cpp)
 #define WX_PI			3.14159265358979
 
-static double s_Hour, s_Day;			// game clock: hour 0..24 (with the minute's fraction), days
 static PtSkyLight s_Sun, s_Moon;
 
 static void GameClock()
@@ -446,6 +468,7 @@ void PtWeather_Frame( BOOL bIntro )
 	}
 
 	Report( bIntro );
+	PtGfx_WeatherOpenAir( !bIntro && !Indoors() );
 
 	// the world's look
 	float day = Daylight();

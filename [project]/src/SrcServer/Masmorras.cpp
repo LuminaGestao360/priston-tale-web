@@ -50,6 +50,7 @@ extern rsPLAYINFO *FindUserFromName( char *szName );	// OnSever.cpp
 extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lpPlayInfo );	// OnSever.cpp
 int rsSetNoticeMessage( char *szMessage );
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
 
 #define MS_MAX 16
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
@@ -313,6 +314,13 @@ static int ChampionPlace( rsPLAYINFO *p )
 	for ( int i=0; i<3; i++ ) for ( int b=1; b<=BANDS; b++ ) for ( int mode=0; mode<2; mode++ )
 		if ( Last[b][mode][i][0] && !lstrcmpi( Last[b][mode][i] , p->smCharInfo.szName ) ) return i;
 	return -1;
+}
+
+int Masmorras_Place( rsPLAYINFO *p )		// Aura.cpp: yesterday's place 0 to 2, -1 none
+{
+	if ( !p || !p->smCharInfo.szName[0] ) return -1;
+	CheckLoad(); CheckDay();
+	return ChampionPlace( p );
 }
 
 int Masmorras_ExpPercent( rsPLAYINFO *p )		// OnSever.cpp, beside Torneio_ExpPercent
@@ -591,6 +599,7 @@ static void Finish( sRUN *r )
 	int ms = (int)( GetTickCount()-r->start ), cls = 0, record = FALSE;
 	if ( !m ) { r->on = 0; return; }
 	CheckDay();
+	for ( int k=0; k<r->n; k++ ) if ( Aura_IsGm( FindUserFromName( r->name[k] ) ) ) r->over = 1;		// a GM in the group: training only
 	int points = r->over ? 0 : m->points;
 	if ( m->fast && ms<=m->fast*60000 ) points += points/2;
 	for ( int k=0; k<r->n; k++ ) {			// always in the same order, so a party is one line whoever opened it

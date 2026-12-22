@@ -850,6 +850,7 @@ int Torneio_CanHit( rsPLAYINFO *a , rsPLAYINFO *b )
 }
 
 // A player reported that he was killed by another player (smTRANSCODE_PLAYERKILLING, OnSever.cpp).
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer )
 {
 	sTOR_CFG cfg; char msg[200];
@@ -857,6 +858,7 @@ void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer )
 	if ( !TorInArena( victim ) || !TorInArena( killer ) ) return;
 	if ( Fin.on==2 ) { DuelDeath( victim , killer ); return; }
 	if ( !lstrcmpi( victim->szID , killer->szID ) ) return;			// two characters of the same account
+	if ( Aura_IsGm( victim ) || Aura_IsGm( killer ) ) return;		// GM accounts stay out of the ranking (Aura.cpp)
 	if ( victim->smCharInfo.Level<TOR_MIN_LEVEL || killer->smCharInfo.Level<TOR_MIN_LEVEL ) return;
 	if ( TorClassOf( victim )==0 || TorClassOf( killer )==0 ) return;
 	TorConfig( &cfg );

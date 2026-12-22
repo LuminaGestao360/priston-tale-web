@@ -12,7 +12,7 @@ on:
       - '.github/workflows/build-client.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   cliente:
@@ -50,3 +50,13 @@ jobs:
           name: game-web
           path: pub
           if-no-files-found: error
+      # So the build can be fetched without the artifact host (blob.core.windows.net is not always reachable):
+      # run by hand ("Run workflow"), it also posts the three files as a pre-release named client-test.
+      - name: Publicar numa pre-release (so a mao)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete client-test --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create client-test pub/game.js pub/game.wasm pub/version.txt --prerelease --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "game.wasm de teste" --notes "Compilado do commit ${GITHUB_SHA}. Para copiar para site-build/."

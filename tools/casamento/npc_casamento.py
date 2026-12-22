@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Poe o NPC "Sacerdote do Templo" (casamento.md) em Ricarten e Pillai, ao lado da fileira das lojas de teste.
+r"""Poe o NPC "Sacerdote do Templo" (casamento.md) em Ricarten e Pillai, na praca (Ricarten) e perto da fonte (Pillai).
 Usa o mesmo metodo de tools/npc-teste/npc_teste.py (acrescenta um registro nos .spc das cidades).
 
   python3 npc_casamento.py preparar /opt/priston        baixa GameServer/NPC/casamento.npc

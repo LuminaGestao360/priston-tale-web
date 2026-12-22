@@ -100,6 +100,15 @@ void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c )
 	Tell( a );
 }
 
+// Is this monster one that a map's timetable brought (and not one of its helpers)? Also true just after it fell.
+int Chefes_IsBoss( smCHAR *c )
+{
+	for ( int i=0; i<STAGE_AREA_MAX; i++ )
+		for ( int n=0; n<rsBOSS_MONSTER_MAX; n++ )
+			if ( Place[i][n].boss==c && Place[i][n].serial==c->dwObjectSerial ) return TRUE;
+	return FALSE;
+}
+
 // "2,6,10", or "" for a boss that comes every hour. FALSE = it has no hour: it never comes.
 static int HoursOf( sBOSS_MONSTER *b , char *out )
 {

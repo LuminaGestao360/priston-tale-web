@@ -16,14 +16,17 @@ BK=$DIR/backup-queda-$(date +%Y%m%d-%H%M%S)
 parar() { systemctl stop priston; pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
 ligar() {
   systemctl restart priston
-  for i in $(seq 1 40); do ss -ltn | grep -q ':10017' && return 0; sleep 3; done
+  for i in $(seq 1 40); do ss -ltn | grep -q ':10017' && { echo; return 0; }; printf .; sleep 3; done
+  echo
   return 1
 }
+
+if grep -aq 'PACOTES-3000' server.exe && ss -ltn | grep -q ':10017'; then echo "JA ESTA PRONTO, a correcao ja esta no ar. Nao precisa rodar de novo."; exit 0; fi
 
 echo "1/2 Baixando o servidor novo..."
 curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll \
   || { echo "FALHOU O DOWNLOAD, nada mudou. Rode de novo."; exit 1; }
-grep -aq 'EXP-CONTA-64' "$T/server.exe" || { echo "O programa novo ainda nao ficou pronto, nada mudou. Tente em 10 minutos."; exit 1; }
+grep -aq 'EXP-CONTA-64' "$T/server.exe" && grep -aq 'PACOTES-3000' "$T/server.exe" || { echo "O programa novo ainda nao ficou pronto, nada mudou. Tente em 10 minutos."; exit 1; }
 
 echo "2/2 Trocando e ligando (ate 2 minutos)..."
 mkdir -p "$BK" && cp -f server.exe "$BK"/ || { echo "NAO CONSEGUI FAZER A COPIA (disco cheio?). Nada mudou."; exit 1; }

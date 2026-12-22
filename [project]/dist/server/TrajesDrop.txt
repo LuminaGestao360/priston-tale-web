@@ -1,0 +1,16 @@
+// Trajes que caem de chefes (SrcServer/TrajesDrop.cpp, loja.md). Uma linha por tipo:  nome N   = 1 chance em N (0 = nunca).
+// Lido de novo a cada 5 minutos: pode mudar sem reiniciar o servidor. So caem visuais permanentes.
+// chefe     Traje Comum: chefes dos mapas, nivel 50 ou mais
+// masmorra  Traje Raro: chefes de masmorras, nivel 100 ou mais
+// alta      Traje Prime: chefes das quatro masmorras do nivel 145 ao 200, e do Desafio delas que da premio
+// cacada    Grandes Cacadas: Traje Comum; no nivel 100 ou mais, Traje Prime com um terco desta chance
+// hopy      Traje Comum: Zzangpy, o Hopy dourado
+// velho     Traje Comum: Velho do Saco
+// novojogo  mapas do Novo Jogo+ (chefes voltam em minutos): Comum, e Raro nas masmorras
+chefe 200
+masmorra 150
+alta 200
+cacada 50
+hopy 100
+velho 100
+novojogo 500

@@ -109,6 +109,7 @@ HoOpening::~HoOpening()
 	Close();
 }
 
+extern HANDLE hHoLoginThread;
 #ifdef PT_WEB
 // sair.md - "Trocar de personagem": the page started over after the save (Winmain.cpp
 // PtWeb_AfterQuit) and left the account in sessionStorage. Read it once, remove it, and log in
@@ -152,6 +153,107 @@ static int PtWeb_TakeRelogin()
 	}
 	memset( pw, 0, sizeof(pw) );
 	return HoCommandLineFlag;
+}
+
+// login.md: the page's own login form. While it is on (PtWeb_LoginForm(1)) the game draws no
+// ID and password boxes and reads no key or click for them; the page hands over both texts at
+// once (PtWeb_LoginGo) and Main() logs in on its next frame. Why: the game has a single hidden
+// text box for the two fields, so a click it missed put the ID in the password.
+static int PtWeb_FormOn = 0;
+static int PtWeb_FormGo = 0;
+static int PtWeb_FormTries = 0;		// logins started from the form
+static int PtWeb_FormError = 0;		// the last refusal (ERROR_*), until the next login
+static char PtWeb_FormId[32], PtWeb_FormPw[32];
+
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_LoginForm( int on )
+{
+	PtWeb_FormOn = on ? 1 : 0;
+}
+
+// Takes Module.ptLoginSend = { id, pw } and empties it. 1: accepted.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_LoginGo()
+{
+	char id[64], pw[64];
+	id[0] = pw[0] = 0;
+	int ok = EM_ASM_INT( {
+		var o = Module['ptLoginSend'];
+		Module['ptLoginSend'] = null;
+		if ( !o || !/^[!-~]{1,30}$/.test( o.id ) || !/^[!-~]{1,30}$/.test( o.pw ) ) return 0;
+		stringToUTF8( o.id, $0, 64 ); stringToUTF8( o.pw, $1, 64 );
+		return 1;
+	}, id, pw );
+	if ( ok ) {
+		lstrcpyn( PtWeb_FormId, id, sizeof(PtWeb_FormId) );
+		lstrcpyn( PtWeb_FormPw, pw, sizeof(PtWeb_FormPw) );
+		PtWeb_FormGo = 1;
+	}
+	memset( pw, 0, sizeof(pw) );
+	return ok;
+}
+
+int HoOpening::PtWeb_FormMain()
+{
+	if ( ConnectError!=ERROR_NONE ) PtWeb_FormError = ConnectError;
+	if ( !PtWeb_FormOn ) return FALSE;
+	if ( CurrentWorkState==STATE_LOGIN_INPUT ) hFocusWnd = NULL;	// no typing into the hidden box
+	if ( !PtWeb_FormGo || hHoLoginThread || StartQuitFlag || NextWorkState!=STATE_LOGIN_INPUT ) return FALSE;
+
+	// a login still waiting for an answer, or a refused one, is dropped for the new one
+	PtWeb_FormGo = 0;
+	PtWeb_FormTries++;
+	PtWeb_FormError = 0;
+	DisconnectServerFull();
+	ServerLoginError = NULL;
+	GameErrorValue = -1;
+	ConnectError = ERROR_NONE;
+	ConnectErrorCount = 0;
+	ServerWaitTimeCount = 0;
+	ConnectServerSucessFlag = FALSE;
+	HoCommandLineFlag = FALSE;
+	memset( &HoCommandInfo, 0, sizeof(HoCommandInfo) );
+	PtWeb_AutoServer = 0;
+	CurrentWorkState = STATE_LOGIN_INPUT;
+	LogoBlendValue = LoginBlendValue = 255;
+	memset( UserAccount, 0, sizeof(UserAccount) );
+	memset( UserPassword, 0, sizeof(UserPassword) );
+	lstrcpy( UserAccount, PtWeb_FormId );
+	lstrcpy( UserPassword, PtWeb_FormPw );
+	memset( PtWeb_FormPw, 0, sizeof(PtWeb_FormPw) );
+	return LoginDataServer();
+}
+
+// To Module.ptLogin, at once. screen: 0 opening film, 1 login, 2 server list, 3 leaving,
+// 4 character screens, 5 typing a new character's name, 6 none of them (the world).
+extern HoOpening *lpOpening;
+extern HoLogin *lpLogin;
+extern int WorkMode;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_LoginState()
+{
+	int screen = 6, busy = 0;
+	const char *name = 0;
+	if ( lpOpening && WorkMode==OPENING_MODE ) {
+		HoOpening *o = lpOpening;
+		busy = PtWeb_FormGo || o->StartConnectServerFlag || hHoLoginThread || ( HoCommandLineFlag && o->ConnectError==ERROR_NONE ) ? 1 : 0;
+		screen = o->StartQuitFlag || o->NextWorkState==STATE_END ? 3 : o->NextWorkState==STATE_SERVER_SELECT ? 2 : o->NextWorkState==STATE_LOGIN_INPUT ? 1 : 0;
+	}
+	else if ( lpLogin && WorkMode==LOGIN_MODE ) {
+		name = lpLogin->PtWeb_NewName();
+		screen = name ? 5 : 4;
+	}
+	EM_ASM( { var o = {}; o.screen = $0; o.busy = $1; o.error = $2; o.tries = $3; o.typing = $4; o.name = UTF8ToString( $5 ); Module['ptLogin'] = o; },
+		screen, busy, PtWeb_FormError, PtWeb_FormTries, screen==5 && hFocusWnd==hTextWnd ? 1 : 0,
+		name ? name : "" );
+}
+
+// The new character's name, whole, from the page's box (phones). The game filters it as typed.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_LoginName()
+{
+	char name[32];
+	name[0] = 0;
+	if ( WorkMode!=LOGIN_MODE || !lpLogin || !lpLogin->PtWeb_NewName() || hFocusWnd!=hTextWnd ) return;
+	EM_ASM( { stringToUTF8( String( Module['ptLoginName'] || '' ).replace( /[^A-Za-z0-9]/g, '' ).slice( 0, 15 ), $0, 32 ); }, name );
+	SetWindowText( hTextWnd, name );
+	SendMessage( hTextWnd, EM_SETSEL, lstrlen(name), lstrlen(name) );
 }
 #endif
 
@@ -707,8 +809,12 @@ int HoOpening::Draw()
 		lpD3DDevice->EndScene();
 	}
 	
-	if( NextWorkState == STATE_LOGIN_INPUT || CurrentWorkState == STATE_LOGIN_INPUT || 
+	if( ( NextWorkState == STATE_LOGIN_INPUT || CurrentWorkState == STATE_LOGIN_INPUT || 
    	   (NextWorkState == STATE_SERVER_SELECT && CurrentWorkState != STATE_SERVER_SELECT))
+#ifdef PT_WEB
+		&& !PtWeb_FormOn		// login.md: the page's form stands there
+#endif
+		)
 	{
    		lpD3DDevice->BeginScene();
 		dsDrawTexImage( GameLogo[3], startLogoX+startLogoAddX,	  startLogoY+256, 256, 256, LogoBlendValue);
@@ -896,6 +1002,10 @@ int HoOpening::Draw()
 	}
 	lpDDSBack->ReleaseDC( opHdc );
 
+#ifdef PT_WEB
+	if( PtWeb_FormOn && NextWorkState == STATE_LOGIN_INPUT )
+		return TRUE;			// login.md: the form shows the wait and the refusals too
+#endif
 	if(CurrentWorkState == STATE_LOGIN_INPUT && NextWorkState == STATE_LOGIN_INPUT
 		&&ScreenBlendValue <= 100)
 	{
@@ -1575,6 +1685,9 @@ int HoOpening::Main()
 	
 
 	MainFade();
+#ifdef PT_WEB
+	PtWeb_FormMain();
+#endif
 	
 	//지형
  	if(CurrentWorkState == STATE_OPENING && NextWorkState == STATE_OPENING )
@@ -1623,6 +1736,9 @@ int HoOpening::Main()
 	//int startAccountAddY = 290;
 
 	//로긴 입력을 할 경우.
+#ifdef PT_WEB
+	if( !PtWeb_FormOn )			// login.md
+#endif
 	if( CurrentWorkState == STATE_LOGIN_INPUT
 		&& NextWorkState == STATE_LOGIN_INPUT
 		&& (LoginBlendValue >= 255)
@@ -1684,7 +1800,7 @@ int HoOpening::Main()
 	
 #ifdef PT_WEB
 	// sair.md: logged in again by itself - the same server as before, without a click
-	if( HoCommandLineFlag && PtWeb_AutoServer>=0
+	if( PtWeb_AutoServer>=0
 		&& CurrentWorkState == STATE_SERVER_SELECT && NextWorkState == STATE_SERVER_SELECT
 		&& ConnectError == ERROR_NONE && !StartConnectServerFlag && UserServerListInfoCount>0 )
 	{

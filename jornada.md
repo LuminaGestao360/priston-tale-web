@@ -16,14 +16,25 @@ Exemplo pronto em `[project]/dist/server/Jornada.txt` (capítulos 1 a 8, níveis
 capitulo 1 | O Despertar | Níveis 1 a 40 | história curta (até uns 200 caracteres)
 mapa fore-1,o_fore-1 | Jardim da Liberdade | 20 150 500 | 0 1 2
 premio concluir TITULO | Título: Desperto da Maré
-premio concluir BI179 | 2 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
+premio concluir BI179*2 | 2 Poções de EXP (1 hora cada)
+premio concluir LEMBRANCAS*100 | 100 Lembranças
 premio ouro BI180 | Poção de EXP 100% (1 hora)
 ```
 
 - `mapa`: nomes do arquivo do mapa (sem pasta e sem extensão; vários separados por vírgula, como a versão antiga `o_...`), nome na janela, monstros para Bronze/Prata/Ouro, chefes para Bronze/Prata/Ouro. O primeiro nome é a chave do progresso: não troque depois de no ar.
-- `premio concluir|ouro CODIGO | TEXTO`: CODIGO = item de `GameServer\OpenItem`, ou `TITULO` (sem item). Texto `-` = item contado na linha de cima (não aparece de novo na janela).
+- `premio concluir|ouro CODIGO[*QUANTOS] | TEXTO`: CODIGO = item de `GameServer\OpenItem` (até 20 por linha), `TITULO` (sem item) ou `LEMBRANCAS` (vão direto para a conta). Texto `-` = não aparece na janela. Os 7 dias do Passe de quem domina um capítulo estão no código e aparecem sozinhos na janela.
 - Regras dos limites (capítulos 1 a 8, níveis 1 a 145): 1º mapa 20 / 150 + chefe / 500 + 2 chefes; resto do cap. 1 50 / 250 + chefe / 800 + 2 chefes; cap. 2 150 / 600 + chefe / 1800 + 3 chefes; mapas sem chefe ~30% mais monstros.
+- Capítulos 3 a 8: 300 / 1000 + chefe / 3000 + 3 chefes; o último mapa de cada um pede 1 / 3 / 6 chefes. Os prêmios crescem um pouco a cada capítulo.
+
+## O que conta como chefe
+
+`Jornada_IsBoss` (`Jornada.cpp`; também usado em `Daily.cpp`, `Contratos.cpp` e `Ordem.cpp`): monstro com `*두목` no `.inf` **ou** chefe da lista do mapa (`.spm`). Só a classe não basta: Kelvezu, Mokova, Tulla, Draxos, Greedy, Yagditha, Midranda, Flame Maiden, Aragonian, Deius, Samsara e os chefes do Novo Jogo+ não têm `*두목`, e sem a lista os capítulos 5 a 8 não fechavam. Convidados de festa mais fracos que todos os monstros do mapa (Spooky, nível 8) não contam.
+
+O chefe conta para **todos no mapa que tiraram pelo menos 2% da vida dele e para os grupos deles** (`Jornada_OnDeath` guarda quem bateu; `rsOpenBossMonster` cria a lista em todo chefe de mapa).
+
+As horas dos chefes no `.spm` são horas de **relógio** do servidor (`GetLocalTime`, Brasília), num minuto sorteado por dia (1 a 45), e não horas do jogo.
+
+Se mudar mapa, nível ou chefe, mude também a tabela `MAPS` de `jornada-historia.js` no site.
 
 ## Progresso e janela
 
@@ -33,7 +44,7 @@ premio ouro BI180 | Poção de EXP 100% (1 hora)
 
 Código: `SrcServer/Jornada.cpp` (`Jornada_OnKill`, chamado onde o abate é creditado em `OnSever.cpp`, ao lado do `Daily_OnKill`).
 
-Limites desta versão: conta só quem recebe o crédito do abate (como as diárias); invocações não contam.
+Limites desta versão: os monstros contam só para quem recebe o crédito do abate (os chefes, para todos que participaram); invocações não contam.
 
 ## Atualizar a VPS
 

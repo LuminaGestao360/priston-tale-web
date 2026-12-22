@@ -8,6 +8,7 @@
 #include "field.h"
 #include "playsub.h"
 #include "AutoHunt.h"
+#include "Wardrobe.h"
 
 #ifdef PT_WEB
 #include <emscripten.h>
@@ -330,6 +331,7 @@ void AutoHunt_Frame()
 {
 	GoTo_Frame();
 	Titles_Frame();
+	Wardrobe_Frame();
 	PtAura_Frame();
 	if ( !AutoHunt.On || !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
 
@@ -638,13 +640,27 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_CmdChar( int ch )
 static int PtExpressWait = 0;
 static DWORD PtExpressTime = 0;
 
-extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_ExpressTake( int code )
+// Room in the bag for this item? Like cINVENTORY::CheckInvenEmpty, but without loading its picture: this runs inside
+// a call from the page, where opening a file (it may wait for a download) kills the game. The picture is loaded when
+// the item arrives, inside the game's own loop. -2: this game does not know the item (older than the server).
+static int ExpressRoom( DWORD dwCode )
 {
 	sITEM it;
-	if ( !lpCurPlayer || GameMode!=2 || !code ) return 0;
 	memset( &it , 0 , sizeof(sITEM) );
-	it.CODE = (DWORD)code;
-	if ( !cInvenTory.CheckInvenEmpty( &it ) ) return -1;		// no room in the bag
+	int i;
+	for ( i=0; i<MAX_ITEM; i++ ) if ( sItem[i].CODE==dwCode ) break;
+	if ( i==MAX_ITEM ) return -2;
+	it.CODE = dwCode; it.w = sItem[i].w; it.h = sItem[i].h;
+	memcpy( &cTrade.CheckItem , &cInvenTory.InvenItem , sizeof(cTrade.CheckItem) );
+	return cTrade.TradeCheckEmptyArea( &it ) ? 1 : -1;
+}
+
+// 1 asked, 0 failed, -1 no room in the bag, -2 item unknown to this game (it stays in the Distributor)
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_ExpressTake( int code )
+{
+	if ( !lpCurPlayer || GameMode!=2 || !code ) return 0;
+	int room = ExpressRoom( (DWORD)code );
+	if ( room!=1 ) return room;
 	if ( !SendItemExpress( (DWORD)code ) ) return 0;
 	PtExpressWait++; PtExpressTime = dwPlayTime;
 	return 1;

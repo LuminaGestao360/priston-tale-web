@@ -18,24 +18,81 @@ mes BI180
 mes BI189
 mes BI111
 //
-// Niveis 10 a 29 (fechar 2 de 4 missoes, metas menores): premio de quem esta comecando
-dia10 PL102
-dia10 PL102
-dia10 PL102
-dia10 PM102
-dia10 PM102
-dia10 PM102
+// Niveis 10 a 29 (fechar 2 de 4 missoes, metas menores): premio de quem esta comecando.
+// 3 pocoes Mystic de vida, 3 de mana e 1 Teleport Core para voltar a cidade
+dia10 PL104
+dia10 PL104
+dia10 PL104
+dia10 PM104
+dia10 PM104
+dia10 PM104
+dia10 BI108
+// Bau da semana: 1 h de EXP, 1 h de Third Eye e 1 Teleport Core
 semana10 BI179
+semana10 BI178
 semana10 BI108
-// Niveis 30 a 59 (3 de 4): 1 h de EXP e pocoes
+// Niveis 30 a 59 (3 de 4): 1 h de EXP, 2 pocoes Mystic de cada e 1 Teleport Core
 dia30 BI179
-dia30 PL103
-dia30 PL103
-dia30 PM103
-dia30 PM103
+dia30 PL104
+dia30 PL104
+dia30 PM104
+dia30 PM104
+dia30 BI108
+// Bau da semana: 1 h de EXP, 1 h de Third Eye, 3 h de Mana Recharging e 1 Teleport Core
 semana30 BI179
 semana30 BI178
+semana30 BI121
 semana30 BI108
 // Bau do mes ate o nivel 59: 1 h de EXP 100% e Phoenix 3 h
 mes10 BI180
 mes10 BI134
+//
+// Mapa do dia: mapa NIVEL-NIVEL | arquivo do mapa | Nome [ | arquivo | Nome ]   (dois mapas = um de cada reino, vale qualquer um)
+// Cada nivel sorteia pelo dia um dos mapas da sua faixa. O primeiro nivel nunca pode ser menor que o de entrada no mapa.
+mapa 10-15 | fore-1 | Jardim da Liberdade | forever-fall-01 | Estrada do Vento
+mapa 10-20 | fore-2 | Floresta de Bambu | forever-fall-02 | Vale da Tranquilidade
+mapa 14-24 | fore-3 | Floresta Acácia | forever-fall-03 | Terra do Crepúsculo
+mapa 18-29 | ruin-4 | Refúgio dos Anciões | forever-fall-04 | Floresta dos Espíritos
+mapa 21-33 | ruin-3 | Castelo dos Perdidos
+mapa 25-38 | ruin-2 | Vila Ruinen
+mapa 30-44 | ruin-1 | Terra Amaldiçoada
+mapa 34-48 | De-1 | Terra Esquecida
+mapa 40-58 | De-2 | Oásis
+mapa 40-56 | dun-1 | Prisão Antiga 1
+mapa 50-64 | dun-2 | Prisão Antiga 2
+mapa 55-66 | De-3 | Campo de Batalha dos Anciões
+mapa 55-74 | De-4 | Terra Proibida
+mapa 55-66 | Tcave | Caverna dos Cogumelos | Mcave | Caverna das Abelhas
+mapa 60-78 | dun-3 | Prisão Antiga 3
+mapa 65-78 | Dcave | Santuário Sombrio
+mapa 70-84 | dun-4 | Templo Maldito 1
+mapa 72-88 | Greedy | Lago da Ganância
+mapa 78-98 | dun-5 | Templo Maldito 2
+mapa 80-98 | Dun-6a | Templo Maldito 3
+mapa 82-102 | iron-1 | Trilhos do Caos
+mapa 87-106 | iron-2 | Coração de Perum
+mapa 92-108 | ice1 | Vale de Gallubia
+mapa 96-114 | ice_2 | Santuário Congelado
+mapa 101-116 | lostisland | Ilha Perdida
+mapa 104-118 | lost_temple | Templo Perdido
+mapa 110-124 | dun-9 | Torre Sem Fim 3
+mapa 112-126 | mine-1 | Mina de Gelo
+mapa 114-128 | Slab | Laboratório Secreto
+mapa 115-128 | AncientW | Arma Ancestral
+mapa 119-134 | SeaA | Mar do Abismo
+mapa 126-144 | HeartOfFire | Coração de Fogo
+mapa 129-144 | CrystalNest | Ninho de Cristal
+mapa 134-146 | LandofNurwn | Terra de Nurwn
+mapa 139-148 | Oblivion | Praia do Esquecimento
+// Nivel 145 em diante: Novo Jogo+, os mapas dificeis (novojogo.md)
+mapa 145-156 | o_fore-1 | Jardim da Liberdade | o_forever-fall-01 | Estrada do Vento
+mapa 149-162 | o_fore-2 | Floresta de Bambu | o_forever-fall-02 | Vale da Tranquilidade
+mapa 154-167 | o_fore-3 | Floresta Acácia | o_forever-fall-03 | Terra do Crepúsculo
+mapa 159-172 | o_ruin-4 | Refúgio dos Anciões | o_forever-fall-04 | Floresta dos Espíritos
+mapa 163-176 | o_ruin-3 | Castelo dos Perdidos
+mapa 168-181 | o_ruin-2 | Vila Ruinen
+mapa 173-186 | o_ruin-1 | Terra Amaldiçoada
+mapa 177-192 | o_De-1 | Terra Esquecida
+mapa 181-200 | o_De-2 | Oásis
+mapa 185-200 | o_De-3 | Campo de Batalha dos Anciões
+mapa 189-200 | o_De-4 | Terra Proibida

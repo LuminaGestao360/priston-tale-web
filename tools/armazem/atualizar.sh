@@ -37,7 +37,7 @@ python3 "$T/npc_casamento.py" preparar $DIR || falhou "FALHOU AO BAIXAR O NPC"
 echo "2/4 Parando o servidor e copiando contas e personagens para $BK..."
 mkdir -p "$BK"
 parar
-if ! { cp -f server.exe SDL2.dll "$BK"/ && { [ ! -f Loja.txt ] || cp -f Loja.txt "$BK"/; } && tar czf "$BK/contas.tgz" "$DS"; }; then
+if ! { cp -f server.exe SDL2.dll "$BK"/ && { [ ! -f Loja.txt ] || cp -f Loja.txt "$BK"/; } && { [ ! -f Vip.txt ] || cp -f Vip.txt "$BK"/; } && tar czf "$BK/contas.tgz" "$DS"; }; then
   echo "NAO CONSEGUI FAZER A COPIA (disco cheio?). Nada mudou, religando."; rm -rf "$T"; ligar; exit 1
 fi
 
@@ -50,8 +50,16 @@ cp -f "$T/server.exe" server.exe; cp -f "$T/SDL2.dll" SDL2.dll
 [ -f Casamento.txt ] || cp -f "$T/Casamento.txt" Casamento.txt
 # o server.exe novo ja traz os visuais do Passe do Viajante; o Vip.txt so entra se ainda nao existir
 [ -f Vip.txt ] || cp -f "$T/Vip.txt" Vip.txt
+# visuais so do Passe (Vampiro, Romantico, Black Tie): entram no Vip.txt que ja existe (sem apagar o que voce pos)
+# e saem da Loja (um jogador nao compra o que o Passe mostra); precos ja mudados na VPS ficam.
+PASSE="CA510 CA512 CA610 CA612 CA518 CA520 CA618 CA620 CA507 CA508 CA607 CA608"
+[ -n "$(tail -c1 Vip.txt)" ] && printf '\r\n' >> Vip.txt
+for c in $PASSE; do grep -qiE "^traje[[:space:]]+$c([[:space:]]|$)" Vip.txt || printf 'traje %s\r\n' "$c" >> Vip.txt; done
 # a Loja so e trocada se ainda nao vende as abas do armazem (precos ja mudados na VPS ficam)
 grep -qs 'ABA2' Loja.txt || cp -f "$T/Loja.txt" Loja.txt
+for c in CA507 CA508 CA607 CA608 CA509 CA510 CA511 CA512 CA609 CA610 CA611 CA612 CA517 CA518 CA519 CA520 CA617 CA618 CA619 CA620; do
+  sed -i "/^Trajes|$c|/d" Loja.txt
+done
 
 echo "4/4 Ligando o servidor (ate 2 minutos)..."
 if ligar; then rm -rf "$T"; echo "PRONTO! Servidor no ar com o Armazem de 3 abas, o Passe e o Casamento."; exit 0; fi
@@ -61,6 +69,7 @@ parar
 python3 "$T/npc_casamento.py" desligar $DIR
 cp -f "$BK"/server.exe "$BK"/SDL2.dll "$DIR"/
 if [ -f "$BK/Loja.txt" ]; then cp -f "$BK/Loja.txt" Loja.txt; else rm -f Loja.txt; fi
+[ -f "$BK/Vip.txt" ] && cp -f "$BK/Vip.txt" Vip.txt
 rm -rf "$T"
 if ligar; then echo "ANTERIOR DE VOLTA, o jogo esta no ar como antes. Mande um print para o Claude."
 else echo "NAO VOLTOU. Mande um print para o Claude."; fi

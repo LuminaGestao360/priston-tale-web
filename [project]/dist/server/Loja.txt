@@ -3,11 +3,11 @@
 # Nome: o que aparece na janela. Sem | e sem ; no nome. Vale na hora, sem reiniciar o servidor.
 # Nada que de dano ou defesa de armadura: so visual, conforto, tempo e materiais.
 
-Kits|KIT01|340|Kit Novato (1 hora cada)|antes:430 limite:1 kit:BI179,BI178,BI177,BI108
+Kits|KIT01|320|Kit Novato (1 hora cada)|antes:400 limite:1 kit:BI179,BI178,BI177,BI108
 Kits|KIT02|560|Kit Caçador (1 hora cada)|antes:700 limite:1 kit:BI180,BI178,BI181,BI182
 Kits|KIT03|960|Kit Caçador Longo (3 horas cada)|antes:1200 limite:1 kit:BI134,BI119,BI121
-Kits|KIT04|320|5 Cores de Teletransporte|antes:400 limite:3 kit:BI108*5
-Kits|KIT05|470|Kit Aventureiro (EXP, Fênix e Cores)|antes:590 limite:2 kit:BI179*2,BI177,BI108*3
+Kits|KIT04|200|5 Núcleos de Teleporte|antes:250 limite:3 kit:BI108*5
+Kits|KIT05|400|Kit Aventureiro (EXP, Fênix e Núcleos)|antes:500 limite:2 kit:BI179*2,BI177,BI108*3
 
 Premium|BI179|100|Poção de EXP +30% (1 hora)
 Premium|BI113|400|Poção de EXP +30% (1 dia)
@@ -17,6 +17,7 @@ Premium|BI125|3000|Poção de EXP +50% (7 dias)
 Premium|BI180|300|Poção de EXP +100% (1 hora)
 Premium|BI143|1000|Poção de EXP +100% (1 dia)
 Premium|BI144|5000|Poção de EXP +100% (7 dias)
+Premium|BI150|16000|Poção de EXP +100% (30 dias)
 Premium|BI178|100|Terceiro Olho (1 hora)
 Premium|BI112|400|Terceiro Olho (1 dia)
 Premium|BI114|2000|Terceiro Olho (7 dias)
@@ -158,22 +159,6 @@ Trajes|CA135|400|Apus (armadura masculina)
 Trajes|CA137|400|Apus (armadura feminina)
 Trajes|CA235|400|Apus (robe masculino)
 Trajes|CA237|400|Apus (robe feminino)
-Trajes|CA509|500|Vampiro (armadura masculina)
-Trajes|CA511|500|Vampiro (armadura feminina)
-Trajes|CA609|500|Vampiro (robe masculino)
-Trajes|CA611|500|Vampiro (robe feminino)
-Trajes|CA510|1300|Vampiro (armadura masculina)
-Trajes|CA512|1300|Vampiro (armadura feminina)
-Trajes|CA610|1300|Vampiro (robe masculino)
-Trajes|CA612|1300|Vampiro (robe feminino)
-Trajes|CA517|400|Romântico (armadura masculina)
-Trajes|CA519|400|Romântico (armadura feminina)
-Trajes|CA617|400|Romântico (robe masculino)
-Trajes|CA619|400|Romântico (robe feminino)
-Trajes|CA518|1000|Romântico (armadura masculina)
-Trajes|CA520|1000|Romântico (armadura feminina)
-Trajes|CA618|1000|Romântico (robe masculino)
-Trajes|CA620|1000|Romântico (robe feminino)
 Trajes|CA193|400|Caribenho (armadura masculina)
 Trajes|CA195|400|Caribenho (armadura feminina)
 Trajes|CA293|400|Caribenho (robe masculino)
@@ -186,10 +171,6 @@ Trajes|CA131|100|Baile de Gala (armadura masculina)
 Trajes|CA133|100|Baile de Gala (armadura feminina)
 Trajes|CA232|100|Baile de Gala (robe masculino)
 Trajes|CA234|100|Baile de Gala (robe feminino)
-Trajes|CA507|100|Black Tie (armadura masculina)
-Trajes|CA508|100|Black Tie (armadura feminina)
-Trajes|CA607|100|Black Tie (robe masculino)
-Trajes|CA608|100|Black Tie (robe feminino)
 Trajes|CA521|3500|Mecânico (armadura masculina)
 Trajes|CA523|3500|Mecânico (armadura feminina)
 Trajes|CA621|3500|Mecânico (robe masculino)
@@ -208,20 +189,20 @@ Trajes|CA647|3000|Hopy (robe masculino)
 Trajes|CA648|3000|Hopy (robe feminino)
 Trajes|DA131|400|Traje de Festa (armadura masculina)
 Trajes|DA132|1000|Traje de Festa (armadura masculina)
-Trajes|DA133|400|Traje de Festa II (armadura feminina)
-Trajes|DA134|1000|Traje de Festa II (armadura feminina)
+Trajes|DA133|400|Traje de Festa (armadura feminina)
+Trajes|DA134|1000|Traje de Festa (armadura feminina)
 Trajes|DA139|500|Traje de Festa Prateado (armadura masculina)
 Trajes|DA140|1300|Traje de Festa Prateado (armadura masculina)
-Trajes|DA141|500|Traje de Festa Prateado II (armadura feminina)
-Trajes|DA142|1300|Traje de Festa Prateado II (armadura feminina)
+Trajes|DA141|500|Traje de Festa Prateado (armadura feminina)
+Trajes|DA142|1300|Traje de Festa Prateado (armadura feminina)
 Trajes|DA231|400|Traje de Festa (robe masculino)
 Trajes|DA232|1000|Traje de Festa (robe masculino)
-Trajes|DA233|400|Traje de Festa II (robe feminino)
-Trajes|DA234|1000|Traje de Festa II (robe feminino)
+Trajes|DA233|400|Traje de Festa (robe feminino)
+Trajes|DA234|1000|Traje de Festa (robe feminino)
 Trajes|DA239|500|Traje de Festa Prateado (robe masculino)
 Trajes|DA240|1300|Traje de Festa Prateado (robe masculino)
-Trajes|DA241|500|Traje de Festa Prateado II (robe feminino)
-Trajes|DA242|1300|Traje de Festa Prateado II (robe feminino)
+Trajes|DA241|500|Traje de Festa Prateado (robe feminino)
+Trajes|DA242|1300|Traje de Festa Prateado (robe feminino)
 
 Cabelos|BI116|170|Tintura de Cabelo A
 Cabelos|BI117|170|Tintura de Cabelo B
@@ -250,17 +231,17 @@ Forcas|FO110|120|Força Mirage
 Forcas|FO111|140|Força Inferna
 Forcas|FO112|160|Força Enigma
 Forcas|FO113|180|Força Bellum
-Forcas|FO121|200|Força Lucidy Mágica
-Forcas|FO122|230|Força Sereneo Mágica
-Forcas|FO123|260|Força Fadeo Mágica
-Forcas|FO124|300|Força Sparky Mágica
-Forcas|FO125|340|Força Raident Mágica
-Forcas|FO126|380|Força Transparo Mágica
-Forcas|FO127|420|Força Murky Mágica
-Forcas|FO128|460|Força Devine Mágica
-Forcas|FO129|500|Força Celesto Mágica
-Forcas|FO130|550|Força Mirage Mágica
-Forcas|FO131|600|Força Inferna Mágica
+Forcas|FO121|15|Força Lucidy Mágica
+Forcas|FO122|20|Força Sereneo Mágica
+Forcas|FO123|25|Força Fadeo Mágica
+Forcas|FO124|30|Força Sparky Mágica
+Forcas|FO125|40|Força Raident Mágica
+Forcas|FO126|50|Força Transparo Mágica
+Forcas|FO127|60|Força Murky Mágica
+Forcas|FO128|80|Força Devine Mágica
+Forcas|FO129|100|Força Celesto Mágica
+Forcas|FO130|120|Força Mirage Mágica
+Forcas|FO131|140|Força Inferna Mágica
 
 Acessorios|DB134|100|Botas da Velocidade (1 hora)
 Acessorios|DB131|1200|Botas da Velocidade (7 dias)
@@ -275,7 +256,13 @@ Aging|BI160|700|Minério de Cobre Antigo
 Aging|BI185|830|Minério de Cobre Superior
 Aging|BI189|100|Pedra de Reset de Mix
 Aging|BI190|300|Pedra de Redistribuição
+Aging|BI145|100|Pedra da Força
+Aging|BI146|100|Pedra do Espírito
+Aging|BI147|100|Pedra do Talento
+Aging|BI148|100|Pedra da Agilidade
+Aging|BI149|100|Pedra da Saúde
 
+Servicos|BI184|300|Pedra da Gravidade
 Servicos|BI108|50|Núcleo de Teleporte
 Servicos|BI104|25|Pergaminho do Renascimento
 Servicos|BI107|25|Pergaminho de Desvio
@@ -301,11 +288,11 @@ Outros|GP120|100|Cristal Extremo
 Outros|GP121|150|Cristal Marvel
 
 # Aba Lembrancas: pagas com Lembrancas (moeda gratis, ganha cacando: 1 por minuto de caca, ate 480 por dia).
-Lembrancas|BI108|60|Teleport Core
-Lembrancas|BI179|300|EXP extra por 1 hora
-
-# Aba Passe: Passe do Viajante (so conforto; nada de poder). VIP7/VIP30 = Passe com esses dias; ABA2/ABA3 = so uma aba do armazem por 30 dias.
-Passe|VIP7|300|Passe do Viajante (7 dias)
-Passe|VIP30|900|Passe do Viajante (30 dias)
-Passe|ABA2|400|Armazem aba 2 (30 dias)
-Passe|ABA3|400|Armazem aba 3 (30 dias)
+Lembrancas|BI108|60|Núcleo de Teleporte
+Lembrancas|BI179|300|Poção de EXP +30% (1 hora)
+
+# Aba Passe: Passe do Viajante (so conforto; nada de poder). VIP7/VIP30 = Passe com esses dias; ABA2/ABA3 = so uma aba do armazem por 30 dias.
+Passe|VIP7|300|Passe do Viajante (7 dias)
+Passe|VIP30|900|Passe do Viajante (30 dias)
+Passe|ABA2|400|Armazém aba 2 (30 dias)
+Passe|ABA3|400|Armazém aba 3 (30 dias)

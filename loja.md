@@ -16,7 +16,7 @@ Trajes|DA132|1200|Traje de Festa (30 dias) modelo 1
 Conforto|BI113|400|Poção EXP +30% (1 dia)
 ```
 
-`aba|CÓDIGO|preço em gemas|nome`. CÓDIGO = item de `GameServer\OpenItem`. O nome é o que a janela mostra. A ordem das linhas é a da janela. Na compra o servidor confere o número e o código do item; se o arquivo mudou com a janela aberta, ele recusa e pede para abrir a Loja de novo. Mudanças valem na hora, sem reiniciar. Codificação UTF-8. Não use `|` nem `;` no nome.
+`aba|CÓDIGO|preço em gemas|nome`. CÓDIGO = item de `GameServer\OpenItem`. O nome é o que a janela mostra. A ordem das linhas é a da janela. Não edite o arquivo: ele sai de `scripts/loja/gerar.py` do projeto do site. Prazo e corte no fim do nome (`(7 dias)`, `(robe feminino)`) viram opções de um cartão só. Na compra o servidor confere o número e o código do item; se o arquivo mudou com a janela aberta, ele recusa e pede para abrir a Loja de novo. Mudanças valem na hora, sem reiniciar. Codificação UTF-8. Não use `|` nem `;` no nome.
 
 Regra do dono: só visual e conforto (nada que aumente dano ou defesa). Por isso os trajes são os de festa (defesa 30) e os do espaço de traje (códigos CA), que ficaram **só visuais**: os atributos deles foram desligados em `GameServer/OpenItem/CA*.txt`. Cada visual tem quatro cortes (armadura ou robe, masculino ou feminino). Os outros trajes DA têm defesa de armadura. Na VPS: `tools/trajes/atualizar.sh`. Montaria só pela Loja, com uma exceção pedida pelo dono: o Cavalo também vem da quest dele (`montarias.md`).
 
@@ -37,7 +37,7 @@ Código: `SrcServer/Loja.cpp` (`Loja_ChatCommand`, chamado em `RecvCommand` de `
 curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/loja/atualizar.sh -o /root/loja.sh && bash /root/loja.sh
 ```
 
-Baixa o server.exe da release `server64-latest` e o `Loja.txt`, faz backup em `/opt/priston/backup-loja-<data>` e, se a porta 10017 não abrir em 2 minutos, volta tudo sozinho. Só o catálogo: `bash /root/loja.sh catalogo`.
+Baixa o server.exe da release `server64-latest` e o `Loja.txt`, faz backup em `/opt/priston/backup-loja-<data>` e, se a porta 10017 não abrir em 2 minutos, volta tudo sozinho. Só o catálogo, na hora e sem reiniciar: `bash /root/loja.sh catalogo` (se a VPS ainda não tem os trajes e o server.exe do `tools/noite/atualizar.sh`, ele roda esse pacote antes).
 
 ## Ainda não tem
 

@@ -1,0 +1,7 @@
+# Passe do Viajante: visuais (armadura ou robe) que aparecem no Guarda-roupa SO com o Passe ativo.
+# Uma linha por corte: "traje CODIGO" (item de GameServer\OpenItem, ate 16 linhas). Vale na proxima vez que o jogador abrir a Loja.
+# Escolha visuais que NAO estejam a venda na Loja (senao o jogador compra e tambem ganha). Exemplo (tire o # para ligar):
+#traje CA553
+#traje CA554
+#traje CA653
+#traje CA654

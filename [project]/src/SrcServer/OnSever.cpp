@@ -1137,6 +1137,7 @@ void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
 void Masmorras_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Masmorras.cpp
+int Masmorras_ExpPercent( rsPLAYINFO *p );
 void Masmorras_Tick();
 int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Oferenda.cpp
 void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Oferenda.cpp
@@ -9532,7 +9533,8 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	{	// weekly fixed events (FixedEvents.cpp): extra EXP in percent
 		int evPct = FixedEvents_ExpPercent();
 		evPct += Torneio_ExpPercent( lprsPlayInfo );		// the month's champion (Torneio.cpp)
-		evPct += Mare_Percent( lpChar , 0 );		// the month's champion (Torneio.cpp)
+		evPct += Mare_Percent( lpChar , 0 );		// A Mare do Esquecimento (Mare.cpp)
+		evPct += Masmorras_ExpPercent( lprsPlayInfo );	// yesterday's dungeon champions (Masmorras.cpp)
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
 			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*evPct/100);

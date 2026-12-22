@@ -33,11 +33,13 @@ Uma hora do jogo dura 48 segundos.
   1 hora ou se ninguém ficar 3 minutos no mapa.
 - Solo e equipe têm placares e recordes separados. Em grupo, os outros recebem um convite e podem entrar até cair o
   primeiro monstro.
-- Pontos: número da masmorra x 10, e metade a mais abaixo do tempo rápido. O Mural mostra pontos da semana, quem venceu
-  mais vezes, menor tempo da semana e o recorde de sempre.
-- Os 3 primeiros desafios do dia dão 10 Lembranças e deixam o chefe soltar itens; depois só contam para o Mural. Os 3
-  primeiros da semana em pontos ganham Lembranças (linha `premio`), ao abrir a janela na semana seguinte.
-- Dados em `DataServer\Masmorras\`: `semana-<n>.txt`, `recordes.txt` e um arquivo por personagem.
+- Pontos: número da masmorra x 10, e metade a mais abaixo do tempo rápido. O Mural mostra os pontos do dia, quem venceu
+  mais vezes, o menor tempo do dia e o recorde de sempre.
+- O ranking fecha todo dia à meia-noite de Brasília. Os 3 primeiros em pontos, no solo e na equipe, ganham Lembranças
+  (linha `premio`) ao abrir a janela e EXP a mais (linha `bonus`, não soma solo com equipe) até a meia-noite seguinte.
+  O mais rápido de cada masmorra ganha o título da linha `titulo` pelo mesmo tempo.
+- Os 3 primeiros desafios do dia dão 10 Lembranças e deixam o chefe soltar itens; depois só contam para o Mural.
+- Dados em `DataServer\Masmorras\`: `dia-<n>.txt`, `recordes.txt` e um arquivo por personagem.
 - As janelas mandam os comandos por `PtWeb_CmdChar` (AutoHunt.cpp), direto ao servidor. Digitar na caixa do chat perdia
   um comando sim, outro não.
 

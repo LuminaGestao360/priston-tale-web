@@ -7464,6 +7464,8 @@ int ReformSkillInfo()
 // answers (smTRANSCODE_RECORDRESULT).
 int SaveGameAgain = 0;
 
+int TableSaveBags( sITEM **ppBag , sITEM **ppBag2 );		// sinTableSave.h
+
 int	SaveGameData()
 {
 	if ( rsRecorder.dwRecordTime ) SaveGameAgain = TRUE;
@@ -7475,12 +7477,19 @@ int	SaveGameData()
 		//물약갯수 비교
 		//if ( ComparePotion()>0 ) return FALSE;		//물약 오류
 
+		// items on the aging or mix table are saved as if in the bag; not while the server is using them
+		sITEM *lpBag , *lpBag2;
+		if ( !TableSaveBags( &lpBag , &lpBag2 ) ) {
+			rsRecorder.dwNextRecordTime = dwPlayTime+500;		// try again soon
+			return FALSE;
+		}
+
 		if ( !WarningHack && CheckCharForm()!=FALSE && SaveCheckSkill()==TRUE ) {
 
 			CodeXorCharInfo();
 			ReformCharForm();
 
-			rsRecorder.MakeRecordData( &lpCurPlayer->smCharInfo , cInvenTory.InvenItem ,cInvenTory.InvenItemTemp , &MouseItem  ) ;
+			rsRecorder.MakeRecordData( &lpCurPlayer->smCharInfo , lpBag , lpBag2 , &MouseItem  ) ;
 			rsRecorder.SendRecordDataToServer( smWsockDataServer ) ;
 			rsRecorder.dwRecordTime = dwPlayTime;					//게임 저장 시간 확인
 

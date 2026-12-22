@@ -19,7 +19,7 @@ export T=/root/conjuntos-baixados; mkdir -p $T
 BK=$DIR/backup-conjuntos-$(date +%Y%m%d-%H%M%S)
 parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
 
-L="StageSkip.txt MonsterLimit.txt MonsterLoad.txt"
+L="StageSkip.txt MonsterLimit.txt MonsterLoad.txt Masmorras.txt"
 echo "1/4 Baixando (de 110 a 180 MB, 1 a 4 minutos)..."
 curl -fsSL -o $T/lista.txt $R/tools/conjuntos/arquivos.txt && curl -fsSL -o $T/t.exe $U/server.exe && curl -fsSL -o $T/t.dll $U/SDL2.dll \
   || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }

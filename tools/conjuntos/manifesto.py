@@ -8,6 +8,9 @@ base, site = sys.argv[1:3]
 S = '[project]/dist/server/'
 out = subprocess.run(['git', '-C', R, '-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=A', base, 'HEAD', '--', 'data', ':(literal)' + S + 'GameServer/OpenItem'],
                      capture_output=True, text=True, check=True).stdout.splitlines()
+# os arquivos das masmorras tem lista propria
+fora = {'data/' + l.strip() for l in open(os.path.join(R, 'tools/masmorras/arquivos-modelos.txt'))}
+out = [f for f in out if f not in fora]
 lines = []
 for f in out:
     b = open(os.path.join(R, f), 'rb').read()

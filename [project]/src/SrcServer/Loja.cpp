@@ -50,6 +50,9 @@ extern rsPLAYINFO *FindUserFromID( char *szID );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int Oferenda_GetLemb( const char *szID );		// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
+int Vip_ProductDays( const char *szCode , int *which );		// Vip.cpp
+int Vip_Buy( rsPLAYINFO *lpTo , const char *szCode );
+void Vip_SendData( rsPLAYINFO *p );
 
 // Items whose tab is "lembrancas" are paid with Lembrancas (free currency from hunting), not gems.
 static int LojaIsLemb( sLOJA_ITEM *it ) { return lstrcmpi( it->szTab , "lembrancas" )==0; }
@@ -175,7 +178,7 @@ static int LojaLoad( sLOJA_ITEM *list )
 		it->Price = atoi( f[2] );
 		if ( k>3 ) lstrcpyn( it->szName , f[3] , sizeof(it->szName) );
 		if ( k>4 ) LojaExtras( it , f[4] );
-		it->dwCode = LojaItemCode( it->KitN ? it->Kit[0] : it->szCode );
+		it->dwCode = Vip_ProductDays( it->szCode , NULL ) ? 1 : LojaItemCode( it->KitN ? it->Kit[0] : it->szCode );		// 1: a Passe product (Vip.cpp), not an item
 		if ( !it->szTab[0] || it->Price<=0 || !it->dwCode ) continue;
 		{	// every kit member must be a known item
 			int bad = 0;
@@ -298,7 +301,11 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	}
 	// the item first: if the mailbox is full the gems stay where they are
 	wsprintf( doc , szGift && szGift[0] ? "Presente da Loja de %s" : "Compra na Loja (%s)" , szGift && szGift[0] ? lpPlayInfo->smCharInfo.szName : it->szCode );		// plain letters: the game's font shows no UTF-8
-	if ( it->KitN ) {
+	int vipProduct = Vip_ProductDays( it->szCode , NULL );
+	if ( vipProduct ) {		// the Passe: no item, the server keeps the expiry date (Vip.cpp)
+		if ( lemb ) { LojaError( lpPlayInfo , "o Passe so se compra com gemas." ); return; }
+		if ( !Vip_Buy( lpTo , it->szCode ) ) { LojaError( lpPlayInfo , "nao consegui ativar o Passe." ); return; }
+	} else if ( it->KitN ) {
 		int total = 0;
 		for ( int k=0; k<it->KitN; k++ ) total += it->KitQty[k];
 		for ( int k=0; k<it->KitN; k++ )
@@ -320,7 +327,8 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	LojaLog( msg );
 	wsprintf( msg , "#PTDAILY|L|OK|%d|%d" , id , gems );
 	SendQuickMessage2( lpPlayInfo , msg );
-	SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! Retire o item no Distribuidor de Itens da cidade." );
+	if ( vipProduct ) SendQuickMessage2( lpPlayInfo , "> Loja: Passe ativado! Digite /vip para ver os dias." );
+	else SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! Retire o item no Distribuidor de Itens da cidade." );
 }
 
 // /dargemas <conta> <quantidade> (GM): adds gems (a negative number takes them away). The account
@@ -354,7 +362,7 @@ int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
 	char msg[160];
 	if ( !lpPlayInfo || !lpPlayInfo->szID[0] ) return FALSE;
-	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) { LojaSendData( lpPlayInfo ); return FALSE; }
+	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) { LojaSendData( lpPlayInfo ); Vip_SendData( lpPlayInfo ); return FALSE; }
 	if ( !strncmp( szChatCommand , "/loja_presente " , 15 ) ) {
 		int id = 0; char code[16] = { 0 }, who[40] = { 0 };
 		sscanf( szChatCommand+15 , "%d %15s %31s" , &id , code , who );

@@ -21,7 +21,7 @@ baixar() { xargs -a "$1" -P 8 -I{} curl -fsSL --retry 3 --create-dirs -o "$3/{}"
 
 echo "1/4 Baixando (uns 100 MB)..."
 curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll || falhou "programa"
-grep -aq 'PTDAILY|D|J|' "$T/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
+grep -aq 'PTDAILY|D|J|' "$T/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
 curl -fsSL -o "$T/s.txt" $M/tools/masmorras/arquivos-servidor.txt && curl -fsSL -o "$T/m.txt" $M/tools/masmorras/arquivos-modelos.txt || falhou "listas"
 baixar "$T/s.txt" "$R" "$T/srv" || falhou "monstros"
 baixar "$T/m.txt" "$M/data" "$T/mod" || falhou "modelos"

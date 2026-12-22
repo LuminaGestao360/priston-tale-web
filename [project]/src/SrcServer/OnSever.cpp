@@ -19630,7 +19630,7 @@ static int GmSetEffect( rsPLAYINFO *lpPlayInfo , int Num )
 	return TRUE;
 }
 
-int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
+static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
 	int len,cnt;
 	char *lpBuff,*lpBuff2, *lpBuff3;
@@ -22096,6 +22096,32 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 #endif
 
 	return TRUE;
+}
+
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: an account of *GM_ACCOUNT
+
+// An account of *GM_ACCOUNT needs no GM password for the commands of the site's GM panel (gm.js) below. The level
+// goes up only for that one command: a lasting level 3 or 4 stops the character from being saved (record.cpp).
+// /load, /insert and /shutdown stay behind the password.
+int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
+{
+	static const char *szFree[] = { "/dargemas", "/darvip", "/near", "/call", "/where", "/kick", "/kill", "/AgingSetting", "/set_absorb", 0 };
+	int AdminMode = lpPlayInfo->AdminMode;
+
+	if ( AdminMode>0 && AdminMode<4 && Aura_IsGm( lpPlayInfo ) ) {
+		int ok = lstrcmpi( szChatCommand , "/open_warehouse" )==0;		// one's own; another account's needs the password
+		for ( int cnt=0; !ok && szFree[cnt]; cnt++ ) {
+			int len = lstrlen( szFree[cnt] );
+			ok = !strncmp( szChatCommand , szFree[cnt] , len ) && ( szChatCommand[len]==' ' || !szChatCommand[len] );
+		}
+		if ( ok ) {
+			lpPlayInfo->AdminMode = 4;
+			int val = RecvCommandLine( lpPlayInfo , szChatCommand );
+			lpPlayInfo->AdminMode = AdminMode;
+			return val;
+		}
+	}
+	return RecvCommandLine( lpPlayInfo , szChatCommand );
 }
 
 #else

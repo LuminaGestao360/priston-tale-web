@@ -15,11 +15,13 @@
 //   dwTemp[1]  server only: bit 0 this server has tabs, bits 1-3 tab 1-3 takes deposits
 //   dwTemp[2]  server only: when tab 2 closes for deposits (Vip_AbaVence, -1 = never)
 //   dwTemp[3]  server only: the same for tab 3
+//   dwTemp[4]  server only: the server's clock, to count the days left
 // They are 0 in the files.
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
 #include <stddef.h>
+#include <time.h>
 #include "..\\smwsock.h"
 #include "..\\smlib3d\\smd3d.h"
 #include "..\\character.h"
@@ -238,7 +240,7 @@ void Armazem_FillOpen( rsPLAYINFO *p , int tab , TRANS_WAREHOUSE *t )
 	t->dwTemp[1] = 1|grant;
 	t->dwTemp[2] = (DWORD)Vip_AbaVence( p , 2 );
 	t->dwTemp[3] = (DWORD)Vip_AbaVence( p , 3 );
-	t->dwTemp[4] = 0;
+	t->dwTemp[4] = (DWORD)time( NULL );
 	p->WareTabNow = tab;
 	p->WareTabGrant = ( grant>>tab )&1;
 	p->dwWareTabTime = dwPlayServTime;

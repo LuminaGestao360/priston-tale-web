@@ -3319,8 +3319,9 @@ int cWAREHOUSE::CloseWareHouse()
 
 int SendOpenWareHouseTab(int Tab);		// netplay.cpp
 
-int cWAREHOUSE::SetTab(int nTab, int Flags, int End2, int End3)
+int cWAREHOUSE::SetTab(int nTab, int Flags, int End2, int End3, int Now)
 {
+	TabNow = Now;
 	Tab = nTab;
 	TabFlags = Flags;
 	TabEnd[2] = End2;
@@ -3402,8 +3403,8 @@ void cWAREHOUSE::DrawTabText(HDC hdc)
 	}
 	else if(Tab<=1 || TabEnd[Tab]==-1) lstrcpy(szLine,"Liberada");
 	else{
-		int days = (int)(((DWORD)TabEnd[Tab]-(DWORD)sinItemTime+86399)/86400);
-		if((DWORD)TabEnd[Tab]<=(DWORD)sinItemTime) days = 0;
+		int days = (int)(((DWORD)TabEnd[Tab]-(DWORD)TabNow+86399)/86400);
+		if((DWORD)TabEnd[Tab]<=(DWORD)TabNow) days = 0;
 		wsprintf(szLine, days>1 ? "%d dias" : "Ultimo dia", days);
 	}
 	dsTextLineOut(hdc,CheckEditSize(left,right,szLine)-dx,y+14,szLine,lstrlen(szLine));

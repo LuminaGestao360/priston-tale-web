@@ -3233,7 +3233,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			if ( !cWareHouse.OpenFlag && !cTrade.OpenFlag && !cMyShop.OpenFlag ) {
 				if ( LoadWareHouse( (TRANS_WAREHOUSE *)pData->Buff , &sWareHouse )==TRUE ) {
 					cWareHouse.SetTab( WAREHOUSE_TAB( (TRANS_WAREHOUSE *)pData->Buff ) , (int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[1] ,
-						(int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[2] , (int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[3] );
+						(int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[2] , (int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[3] , (int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[4] );
 					cWareHouse.LoadWareHouseItemIamge();
 					cWareHouse.BackUpInvenItem();
 					ResetInvenItemCode();		//이벤토리 아이템 코드 초기화

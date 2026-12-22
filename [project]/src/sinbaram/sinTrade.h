@@ -442,11 +442,12 @@ public:
 	////////////////// the three tabs (armazem.md)
 	int Tab;				// 1 to 3
 	int TabFlags;			// from the server: bit 0 it has tabs, bits 1-3 tab 1-3 takes deposits
+	int TabNow;				// the server's clock when it opened
 	int TabEnd[4];			// when tab 2, 3 stops taking deposits (UNIX seconds, -1 never, 0 not released)
 	DWORD dwTabWait;		// another tab was asked for: the window stays where it is until it arrives
 	DWORD TabItem[100][3];	// what the tab held when it opened: that may go back even when it only gives out
 
-	int SetTab(int nTab, int Flags, int End2, int End3);	// a tab arrived from the server
+	int SetTab(int nTab, int Flags, int End2, int End3, int Now);	// a tab arrived from the server
 	int ChangeTab(int nTab);			// closes this one (saving it) and asks for the other
 	int TabCanPut(sITEM *pItem);		// may this item go into the open tab?
 	int TabAt(int x, int y);			// the tab button under the cursor

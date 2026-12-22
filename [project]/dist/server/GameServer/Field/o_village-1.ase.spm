@@ -1,11 +1,10 @@
-//몬스터 출현 비율
+//village-1 - Novo Jogo+ (novojogo.md): a vila entre a Terra Esquecida e o Campo de Batalha dos Ancioes
 
-*최대동시출현수		30
-*출현간격		5	19
-*출현수			2	
+*최대동시출현수		12
 
-//		몬스터 이름          출현빈도
-*출연자		"바곤"			20
-*출연자		"구울"			30
-*출연자		"미니그 실버"		30
-*출연자		"메핏"			20
+*출현간격		5	8
+
+*출현수			1
+
+*출연자		"Furia de Ghoul"		50
+*출연자		"Furia de Bagon"		50

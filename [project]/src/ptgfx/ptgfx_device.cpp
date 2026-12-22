@@ -188,7 +188,8 @@ static const char *s_FS =
 	"}\n"
 	// Weather fog between the camera and a pixel at r (relative to the camera, dist away):
 	// returns the fog colour times its optical depth, and the optical depth. Three parts:
-	// an even haze (uWxFog.a per unit); banks of fog rolling over the land (noise drifting
+	// an even haze (uWxFog.a per unit, from 400 units on: the air round the player stays
+	// clear, only the distance goes grey); banks of fog rolling over the land (noise drifting
 	// with the wind, a soft top that stands taller where they are thick; sampled at 4
 	// points along the ray, the ground under each taken between the ground under the
 	// camera and under the pixel); and ground fog, a layer up to uWxGround.y deep lying
@@ -215,7 +216,7 @@ static const char *s_FS =
 	"	return mix( gE, sh/max( sw, 1e-6 ), clamp( sw*20.0, 0.0, 1.0 ) );\n"
 	"}\n"
 	"vec4 wxFog( vec3 r, float dist ) {\n"
-	"	float tau = dist*uWxFog.a;\n"
+	"	float tau = max( dist - 400.0, 0.0 )*uWxFog.a;\n"
 	"	vec3 col = uWxFog.rgb*tau;\n"
 	"	float inGrid = 1.0 - smoothstep( 1400.0, 1850.0, length( r.xz - uWxHt.yz ) );\n"
 	"	float gE = wxGroundY( r.xz ), gS = wxSurfY( r.xz, r.y, gE );\n"
@@ -405,7 +406,7 @@ static const char *s_FS =
 	// weather: the world under the sky's colour, fogged with distance; glows (added
 	// colour) only fade into the fog
 	"	if ( uWxMode!=0 ) {\n"
-	"		float f = 1.0 - exp( -vEyeW*uWxFog.a );\n"
+	"		float f = 1.0 - exp( -max( vEyeW - 400.0, 0.0 )*uWxFog.a );\n"
 	"		vec3 fc = uWxFog.rgb;\n"
 	"		if ( uWxVol!=0 ) {\n"
 	"			vec4 g = wxFog( vWxRel, max( length( vWxRel ), 1.0 ) );\n"

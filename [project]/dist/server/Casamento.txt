@@ -1,0 +1,9 @@
+// Casamento (Casamento.cpp, casamento.md). O servidor rele a cada 5 minutos, sem reiniciar.
+// ligado 0 = ninguem casa (quem ja casou continua casado e pode se divorciar)
+ligado 1
+// nivel minimo dos dois
+nivel 40
+// Lembrancas que cada um paga na cerimonia (0 = de graca)
+oferenda 480
+// dias que quem pediu o divorcio espera para casar de novo
+espera 7

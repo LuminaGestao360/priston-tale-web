@@ -14,6 +14,8 @@
 10 marcial WV104+10 da104+10
 // Nivel 10 (todas as classes): luva, bota e bracelete tambem +10, e uma Pocao de EXP (1 hora).
 10 todas DG104+10 DB104+10 OA204+10 BI179
+// Nivel 11: Cristal Mistico (GP109) para todas (nivel proprio para quem ja recebeu o kit de nivel 10).
+11 todas GP109
 // Nivel 15: botas, luvas e amuleto para todas; escudo para quem usa; esfera para quem conjura.
 15 todas db104 DG104 OA107
 15 lutador DS104

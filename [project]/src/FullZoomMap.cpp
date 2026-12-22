@@ -10,6 +10,7 @@
 #include "playmain.h"
 #include "field.h"
 #include "FullZoomMap.h"
+#include "AutoHunt.h"
 #include "sinbaram\\sinlinkheader.h"
 
 //######################################################################################
@@ -1469,6 +1470,31 @@ void DrawFullZoomMapCharPos(void)
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################
+#ifdef PT_WEB
+// The bosses' crosses (MapMarks, AutoHunt.cpp) on the big map: every one whose map is the picture shown.
+static void DrawFullZoomMapMarks(void)
+{
+	if( s_iFzmActiveName < 0 || s_FzmInfo[ s_iFzmActiveName ].iZoomMapIsCharPos <= 0 )
+		return;
+	SFullZoomMapImage *lpImage = &s_FzmImage[ s_FzmInfo[ s_iFzmActiveName ].eNameType-1 ];
+	lpD3DDevice->BeginScene();
+	for( int i=0; i < MAPMARK_MAX; i++ )
+	{
+		sMAPMARK *m = &MapMarks[i];
+		if( !m->kind || m->field < 0 || m->field >= FIELD_MAX ) continue;
+		sFIELD *f = &sField[ m->field ];
+		int info = f->OriginField>=0 ? f->OriginField : f->FieldCode;
+		// the pictures of the maps past the table are of another place (the same rule as the player's arrow)
+		if( info < 0 || info >= int(sizeof(s_MapStageInfoBuff)/sizeof(s_MapStageInfoBuff[0])) ||
+			s_iFzmActiveName != FzmFieldCode( f->FieldCode ) || s_MapStageInfoBuff[ info ].fRatio <= 0 ) continue;
+		RECT *r = &s_MapStageInfoBuff[ info ].rcStageMapRect;
+		DrawMapMark( 30 + lpImage->iMapOffset_x + int( float((m->x - f->OffsetX)*fONE - r->left) / s_MapStageInfoBuff[ info ].fRatio),
+					 15 + lpImage->iMapOffset_y + int( float(r->bottom - (m->z - f->OffsetZ)*fONE) / s_MapStageInfoBuff[ info ].fRatio), m->kind, 6 );
+	}
+	lpD3DDevice->EndScene();
+}
+#endif
+
 void DrawFullZoomMap(void)
 {
 	SFullZoomMapInfo  *lpZoomMapInfo;
@@ -1480,6 +1506,9 @@ void DrawFullZoomMap(void)
 
 	//
 	DrawFullZoomMapCharPos();
+#ifdef PT_WEB
+	DrawFullZoomMapMarks();
+#endif
 
 	//
 	DrawFzmBackToSurface( 0, 0, s_lpDDS_FullMapImage, 0, 0, 800, 600, DDBLT_WAIT | DDBLT_KEYSRC );

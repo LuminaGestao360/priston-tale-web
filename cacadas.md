@@ -16,3 +16,12 @@ Arquivos: `[project]/src/SrcServer/Cacadas.cpp` (regras e linhas `#PTDAILY|H|...
 Os chefes têm arquivos próprios, com nome fixo, porque na VPS o tradutor de nomes troca o nome dos monstros originais e o servidor procura o chefe pelo nome.
 
 Ensaio, para o GM: `/cacada_ensaio` abre uma caçada agora e `/cacada_parar` fecha. Na VPS: `tools/noite/atualizar.sh`.
+
+## Chefes dos mapas no minimapa
+
+Os chefes que nascem nas horas do `.spm` de cada mapa (os dos selos da Jornada) têm lugar e hora anunciados (`[project]/src/SrcServer/Chefes.cpp`):
+
+- **Lugar**: o servidor escolhe antes o próximo ponto de nascimento. Babel, Death Knight, Kelvezu, Mokova e Fury têm lugar fixo.
+- **Hora**: todos os chefes vêm no mesmo minuto da hora, sorteado por dia. O minuto de hoje e o de amanhã vão para a página, que mostra o relógio.
+- **Espera**: o chefe fica até 60 minutos no mapa mesmo sem ninguém perto. Antes sumia. Enquanto está vivo, não nasce outro igual.
+- **Marca**: X dourado, vai nascer ali; X vermelho, está lá. No minimapa (na borda, quando está longe) e no mapa grande (`DrawMapMark` em playsub.cpp, `DrawFullZoomMapMarks` em FullZoomMap.cpp). A página põe as marcas com `PtWeb_MapMark`. As Grandes Caçadas usam as mesmas.

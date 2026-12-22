@@ -72,6 +72,7 @@ extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYI
 int rsSetNoticeMessage( char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int rsRecordCharDamage( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Damage );		// Svr_Damge.cpp
+void Chefes_Send( rsPLAYINFO *p );		// Chefes.cpp: the bosses of the map
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 
 static char *Trim( char *s )
@@ -489,6 +490,7 @@ static void SendData( rsPLAYINFO *p )
 {
 	char msg[260], file[128]; int minutes, slot, hour, index, day, state, last = 0, x1, x2;
 	Load();
+	Chefes_Send( p );
 	if ( !Cfg.huntCount ) return;
 	state = HuntState( &minutes , &slot , &hour , &index , &day );
 	if ( state==2 ) AccRead( p , file , &last , &x1 , &x2 );

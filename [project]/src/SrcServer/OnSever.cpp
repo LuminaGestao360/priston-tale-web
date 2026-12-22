@@ -3131,7 +3131,10 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	}
 
 	//rnd = (rand()%lpMonInfo->FallItemPerMax);
-	rnd = (rand()<<7)|((GetCurrentTime()>>2)&0x7F);
+	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
+	(void)szDropScale;
+	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
+	rnd = ((rand()&0x7FFF)<<15)|((rand()^(GetCurrentTime()>>2))&0x7FFF);
 	rnd = rnd%lpMonInfo->FallItemPerMax;
 
 	if ( !rsServerConfig.AreaServer.IP_Count ) {		//1개짜리 서버인경우 아이템 수치 조정 (1%)

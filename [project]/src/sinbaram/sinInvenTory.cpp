@@ -5310,18 +5310,23 @@ static void SetEffect_Resolve()
 // The costumes' bonuses (sinCostumeBonus.h): the costume slot's item, by its code.
 #include "sinCostumeBonus.h"
 
-const sCOSTUMEBONUS *sinCostumeBonus_Of( DWORD dwCode )
+int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
 {
 	const char *szCode = 0;
 	for ( int i = 0; i < MAX_ITEM; i++ )
 		if ( sItem[i].CODE==dwCode ) { szCode = sItem[i].LastCategory; break; }
 	if ( !szCode || (szCode[0]!='C' && szCode[0]!='c') || lstrlen(szCode)!=5 ) return 0;
-	for ( int b = 0; b < COSTUME_BONUS_COUNT; b++ )
-		for ( const char *p = sinCostumeBonusCodes[b]; ; p += 6 ) {		// "CA569 CA570 ..."
-			if ( _strnicmp(p, szCode, 5)==0 ) return &sinCostumeBonus[b];
-			if ( !p[5] ) break;
-		}
-	return 0;
+	int k = 0, t = COSTUME_TIERS-1;
+	while ( k < COSTUME_BONUS_COUNT && !sinCostume_InList(sinCostumeBonusCodes[k], szCode) ) k++;
+	if ( k==COSTUME_BONUS_COUNT ) return 0;
+	while ( t && !sinCostume_InList(sinCostumeDropCodes[t], szCode) && !sinCostume_InList(sinCostumeShopCodes[t], szCode) ) t--;
+
+	*b = sinCostumeBonus[k];
+	int v = (COSTUME_BONUS_BASE + Level)*(2+t)/2;
+	b->LevLife *= v; b->LevMana *= v; b->LevDefense *= v; b->LevRating *= v;
+	float *f[5] = { &b->Absorb, &b->Speed, &b->RegenLife, &b->RegenMana, &b->RegenStamina };
+	for ( int i = 0; i < 5; i++ ) if ( *f[i] ) *f[i] += (float)t;
+	return t+1;
 }
 
 int sinCostumeBonus_Here()
@@ -5656,18 +5661,17 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	// the costume's light bonus (sinCostumeBonus.h); InvenCheckItem has it only when it is worn and usable
 	int nCostume = InvenCheckItem[INVENTORY_POS_SLOT_COSTUME+1];
-	const sCOSTUMEBONUS *lpBonus = nCostume && InvenItem[nCostume-1].Flag && sinCostumeBonus_Here() ? sinCostumeBonus_Of( InvenItem[nCostume-1].sItemInfo.CODE ) : 0;
-	if ( lpBonus ) {
-		int v = COSTUME_BONUS_BASE + sinChar->Level;
-		sinfIncreLife    += (float)(lpBonus->LevLife*v);
-		sinfIncreMana    += (float)(lpBonus->LevMana*v);
-		sinDefense       += lpBonus->LevDefense*v;
-		sinAttack_Rating += lpBonus->LevRating*v;
-		sinAbsorption    += lpBonus->Absorb;
-		sinMoveSpeed     += lpBonus->Speed;
-		sinfRegenLife    += lpBonus->RegenLife;
-		sinfRegenMana    += lpBonus->RegenMana;
-		sinfRegenStamina += lpBonus->RegenStamina;
+	sCOSTUMEBONUS Bonus;
+	if ( nCostume && InvenItem[nCostume-1].Flag && sinCostumeBonus_Here() && sinCostumeBonus_Of( InvenItem[nCostume-1].sItemInfo.CODE , sinChar->Level , &Bonus ) ) {
+		sinfIncreLife    += (float)Bonus.LevLife;
+		sinfIncreMana    += (float)Bonus.LevMana;
+		sinDefense       += Bonus.LevDefense;
+		sinAttack_Rating += Bonus.LevRating;
+		sinAbsorption    += Bonus.Absorb;
+		sinMoveSpeed     += Bonus.Speed;
+		sinfRegenLife    += Bonus.RegenLife;
+		sinfRegenMana    += Bonus.RegenMana;
+		sinfRegenStamina += Bonus.RegenStamina;
 	}
 
 	// the helper NPCs' beginner blessing and the Santa Hat's (HaPremiumItem.cpp; the server

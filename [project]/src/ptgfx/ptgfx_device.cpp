@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <vector>
 #include "ptgfx_internal.h"
 #ifdef PT_WEB
 #include <emscripten.h>
@@ -434,6 +435,7 @@ public:
 	{
 		PtSurface *rt = g_PtGL.pRenderTarget;
 		if ( !rt ) return D3D_OK;
+		PtGfx_Flush();
 		GLbitfield mask = 0;
 		if ( flags & D3DCLEAR_TARGET ) {
 			mask |= GL_COLOR_BUFFER_BIT;
@@ -507,6 +509,78 @@ static void FillDeviceDesc( D3DDEVICEDESC *d )
 }
 
 //////////////////////////////////////////////////////////////////////////////
+// Batching (batching.md)
+//////////////////////////////////////////////////////////////////////////////
+#define PT_BATCH_LOOKBACK	64				// how many batches back a draw may join
+#define PT_BATCH_MAX_BYTES	(8<<20)			// vertices kept before they are sent anyway
+
+// Everything a draw needs from the GL state, in GL terms. Compared byte by byte: always
+// cleared with memset first, plain numbers only.
+struct PtDrawState {
+	GLuint	Tex[PT_MAX_STAGES];
+	WORD	Mag[PT_MAX_STAGES], Min[PT_MAX_STAGES], WrapS[PT_MAX_STAGES], WrapT[PT_MAX_STAGES];
+	BYTE	COp[PT_MAX_STAGES], CA1[PT_MAX_STAGES], CA2[PT_MAX_STAGES], AOp[PT_MAX_STAGES], AA1[PT_MAX_STAGES], AA2[PT_MAX_STAGES];
+	BYTE	TCI[PT_MAX_STAGES], HasTex[PT_MAX_STAGES], Keyed[PT_MAX_STAGES], TexAlpha[PT_MAX_STAGES], Sharp[PT_MAX_STAGES];
+	WORD	ZFunc, CullFace;				// 0: depth test / culling off
+	WORD	BlendS, BlendD;
+	BYTE	ZWrite, bBlend, bScissor, Specular;
+	BYTE	ColorKey, AlphaFunc, AlphaRef, FogMode;
+	BYTE	WxMode, SRecv, WxVol, WxSnow;	// weather, shadow receiver, fog banks, lying snow
+	int		Scissor[4];						// game pixels
+	DWORD	TFactor, FogColor;
+	float	FogRange[2];
+	float	UVBox[4];
+	DWORD	Mode, FVF, Stride;				// GL_TRIANGLES, GL_LINES or GL_POINTS; vertex layout
+};
+struct PtBatch {
+	PtDrawState	S;
+	BOOL	bSolid;							// nothing see-through, depth tested and written: order does not matter
+	BOOL	bGlow;							// only adds light, writes no depth: order among glows does not matter
+	float	X0, Y0, X1, Y1;					// screen rectangle
+	int		First, Last;					// its pieces (m_Pieces)
+	DWORD	Bytes;
+};
+struct PtDrawPiece { DWORD Ofs, Bytes; int Next; };		// vertices in m_Stage
+struct PtBatchVAO { DWORD FVF; GLuint VAO; };
+
+// where each part of a vertex of a flexible vertex format lies
+struct PtVertexLayout {
+	int		PosSize, DiffuseOfs, SpecularOfs, TexOfs, nTex, Stride;
+	BOOL Set( DWORD fvf )
+	{
+		if ( (fvf & D3DFVF_POSITION_MASK)==D3DFVF_XYZRHW ) PosSize = 4;
+		else if ( (fvf & D3DFVF_POSITION_MASK)==D3DFVF_XYZ ) PosSize = 3;
+		else return FALSE;					// untransformed formats are not used by the game
+		int offset = PosSize*4;
+		if ( fvf & D3DFVF_NORMAL ) offset += 12;
+		if ( fvf & D3DFVF_RESERVED1 ) offset += 4;
+		DiffuseOfs = SpecularOfs = -1;
+		if ( fvf & D3DFVF_DIFFUSE ) { DiffuseOfs = offset; offset += 4; }
+		if ( fvf & D3DFVF_SPECULAR ) { SpecularOfs = offset; offset += 4; }
+		nTex = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+		if ( nTex>PT_MAX_STAGES ) nTex = PT_MAX_STAGES;
+		TexOfs = offset;
+		Stride = offset + nTex*8;
+		return TRUE;
+	}
+	// the attribute pointers of the bound vertex array, from the bound buffer
+	void Attribs() const
+	{
+		glEnableVertexAttribArray( 0 );
+		glVertexAttribPointer( 0, PosSize, GL_FLOAT, GL_FALSE, Stride, (void *)0 );
+		if ( PosSize==3 ) glVertexAttrib4f( 0, 0, 0, 0, 1 );
+		if ( DiffuseOfs>=0 ) { glEnableVertexAttribArray( 1 ); glVertexAttribPointer( 1, 4, GL_UNSIGNED_BYTE, GL_TRUE, Stride, (void *)(size_t)DiffuseOfs ); }
+		else { glDisableVertexAttribArray( 1 ); glVertexAttrib4f( 1, 1, 1, 1, 1 ); }
+		if ( SpecularOfs>=0 ) { glEnableVertexAttribArray( 2 ); glVertexAttribPointer( 2, 4, GL_UNSIGNED_BYTE, GL_TRUE, Stride, (void *)(size_t)SpecularOfs ); }
+		else { glDisableVertexAttribArray( 2 ); glVertexAttrib4f( 2, 0, 0, 0, 1 ); }
+		for ( int t=0; t<PT_MAX_STAGES; t++ ) {
+			if ( t<nTex ) { glEnableVertexAttribArray( 3+t ); glVertexAttribPointer( 3+t, 2, GL_FLOAT, GL_FALSE, Stride, (void *)(size_t)(TexOfs + t*8) ); }
+			else { glDisableVertexAttribArray( 3+t ); glVertexAttrib4f( 3+t, 0, 0, 0, 1 ); }
+		}
+	}
+};
+
+//////////////////////////////////////////////////////////////////////////////
 // IDirect3DDevice3
 //////////////////////////////////////////////////////////////////////////////
 class PtDevice : public PtStub_IDirect3DDevice3 {
@@ -558,10 +632,24 @@ public:
 	GLuint		m_VAO, m_VBO;
 	DWORD		m_RingCap, m_RingOfs, m_Layout;
 
+	// batching.md: draws are kept (state + vertices) and sent together by Flush(): one buffer
+	// upload for all of them, and draws with the same state in one GL call.
+	BOOL		m_bBatch;					// FALSE: each draw goes out at once, as before (?nobatch; Windows)
+	BOOL		m_bFlushing;
+	GLuint		m_BatchVBO;
+	PtDrawState	m_Cur;						// the state of the next draw (ResolveState)
+	BOOL		m_bCurSolid;				// its picture has no see-through pixels (SolidState)
+	std::vector<PtBatch>	m_Batches;
+	std::vector<PtDrawPiece>	m_Pieces;
+	std::vector<BYTE>	m_Stage, m_Upload;	// vertices: as they came, and in drawing order
+	std::vector<PtBatchVAO>	m_BatchVAOs;	// one vertex array per vertex layout
+
 	PtDevice()
 	{
 		memset( m_UC, 0, sizeof(m_UC) );
 		m_VAO = m_VBO = 0; m_RingCap = m_RingOfs = 0; m_Layout = 0xFFFFFFFF;
+		m_bBatch = m_bFlushing = m_bCurSolid = FALSE; m_BatchVBO = 0;
+		memset( &m_Cur, 0, sizeof(m_Cur) );
 		ZeroMemory( m_RS, sizeof(m_RS) );
 		ZeroMemory( m_TSS, sizeof(m_TSS) );
 		ZeroMemory( m_pTex, sizeof(m_pTex) );
@@ -716,14 +804,24 @@ public:
 		glBufferData( GL_ARRAY_BUFFER, m_RingCap, NULL, GL_STREAM_DRAW );
 		m_RingOfs = 0;
 		m_Layout = 0xFFFFFFFF;
+#ifdef PT_WEB
+		// batching.md; ?nobatch in the page address = one GL draw per game draw, to compare
+		m_bBatch = !EM_ASM_INT({ return /[?&]nobatch/.test(location.search) ? 1 : 0; });
+		if ( m_bBatch ) glGenBuffers( 1, &m_BatchVBO );
+		PtGL_Log( "draws: %s", m_bBatch ? "batched" : "one by one" );
+#endif
 		return TRUE;
 	}
 
 	// shadow receiving for this draw: on while the map is drawn and the shadow map is ready
-	void ApplyShadow( BOOL bScreenVerts )
+	BOOL ReceivesShadow( BOOL bScreenVerts ) const
+	{
+		const PtShadowState &S = g_PtShadow;
+		return S.Role==PTSHADOW_RECEIVER && S.bMapReady && S.bCamera && bScreenVerts;
+	}
+	void ApplyShadow( BOOL on )
 	{
 		PtShadowState &S = g_PtShadow;
-		BOOL on = S.Role==PTSHADOW_RECEIVER && S.bMapReady && S.bCamera && bScreenVerts;
 		U1i( UC_SRecv, u_SRecv, on ? 1 : 0 );
 		if ( !on ) return;
 		UMat3( UC_SRot, u_SRot, S.Rot );
@@ -750,10 +848,19 @@ public:
 
 	// weather fog banks and ground fog for this draw (ptgfx_weather.cpp): the world's
 	// screen vertices while they are on, with the camera the vertices were made with
-	void ApplyFogVolume( BOOL bScreenVerts )
+	BOOL InFogVolume( BOOL bScreenVerts ) const
 	{
 		const PtWeatherState &W = g_PtWeather;
-		BOOL on = W.bWorld && W.bVolume && W.bCam && bScreenVerts;
+		return W.bWorld && W.bVolume && W.bCam && bScreenVerts;
+	}
+	// lying snow: the map's own draws, not glows (added colour)
+	BOOL TakesSnow() const
+	{
+		return g_PtWeather.bMap && !( m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] && m_RS[D3DRENDERSTATE_DESTBLEND]==D3DBLEND_ONE );
+	}
+	void ApplyFogVolume( BOOL on, BOOL bSnow )
+	{
+		const PtWeatherState &W = g_PtWeather;
 		U1i( UC_WxVol, u_WxVol, on ? 1 : 0 );
 		if ( !on ) return;
 		UMat3( UC_WxRot, u_WxRot, W.Rot );
@@ -766,9 +873,7 @@ public:
 		U4f( UC_WxHt, u_WxHt, W.Ht[0], W.Ht[1], W.Ht[2], W.Ht[3] );
 		U4f( UC_WxStill, u_WxStill, W.Still[0], W.Still[1], W.Still[2], W.Still[3] );
 		U2f( UC_WxStillUV, u_WxStillUV, W.StillUV[0], W.StillUV[1] );
-		// lying snow: the map's own draws, not glows (added colour)
-		BOOL glow = m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] && m_RS[D3DRENDERSTATE_DESTBLEND]==D3DBLEND_ONE;
-		U4f( UC_WxSnow, u_WxSnow, W.bMap && !glow ? W.Lying : 0.0f, 0.0f, 0.0f, 0.0f );
+		U4f( UC_WxSnow, u_WxSnow, bSnow ? W.Lying : 0.0f, 0.0f, 0.0f, 0.0f );
 		U2f( UC_WxSnowUV, u_WxSnowUV, W.SnowUV[0], W.SnowUV[1] );
 	}
 
@@ -799,26 +904,21 @@ public:
 		return GL_REPEAT;
 	}
 
-	void ApplyState()
+	// The game's render state in GL terms (textures are uploaded here if they need it). The
+	// parts that are each draw's own (SRecv and after, UVBox, vertex layout) stay as they are.
+	void ResolveState( PtDrawState &D )
 	{
 		PtSurface *rt = g_PtGL.pRenderTarget;
-		if ( !rt ) return;
-
-		glUseProgram( m_Prog );
-		U2f( UC_Screen, u_Screen, (float)rt->Width(), (float)rt->Height() );
 		// widescreen.md: vertices stay in game pixels; the target may be bigger on the GPU
 		BOOL bScaled = rt->IsScaled();
-		U2f( UC_HalfPix, u_HalfPix, 0.5f/rt->ScaleX(), 0.5f/rt->ScaleY() );
-		U2f( UC_ScaleXY, u_ScaleXY, rt->ScaleX(), rt->ScaleY() );
 
 		// depth
+		D.ZFunc = 0;
 		if ( m_RS[D3DRENDERSTATE_ZENABLE] ) {
-			glEnable( GL_DEPTH_TEST );
 			DWORD f = m_RS[D3DRENDERSTATE_ZFUNC];
-			glDepthFunc( (f>=1 && f<=8) ? GL_NEVER + (f-1) : GL_LEQUAL );
+			D.ZFunc = (WORD)( (f>=1 && f<=8) ? GL_NEVER + (f-1) : GL_LEQUAL );
 		}
-		else glDisable( GL_DEPTH_TEST );
-		glDepthMask( m_RS[D3DRENDERSTATE_ZWRITEENABLE] ? GL_TRUE : GL_FALSE );
+		D.ZWrite = m_RS[D3DRENDERSTATE_ZWRITEENABLE] ? 1 : 0;
 
 		// culling: our render targets keep D3D's top-down screen orientation, so
 		// a triangle D3D calls clockwise is counter-clockwise for OpenGL.
@@ -826,83 +926,63 @@ public:
 			extern int g_PtGfxCullInvert;		// a mirrored model (PtGfx_SetCullInvert): the other side
 			DWORD cull = m_RS[D3DRENDERSTATE_CULLMODE];
 			if ( g_PtGfxCullInvert ) cull = cull==D3DCULL_CW ? D3DCULL_CCW : cull==D3DCULL_CCW ? D3DCULL_CW : cull;
-			switch ( cull ) {
-			case D3DCULL_CW:	glEnable( GL_CULL_FACE ); glFrontFace( GL_CCW ); glCullFace( GL_FRONT ); break;
-			case D3DCULL_CCW:	glEnable( GL_CULL_FACE ); glFrontFace( GL_CCW ); glCullFace( GL_BACK ); break;
-			default:			glDisable( GL_CULL_FACE ); break;
-			}
+			D.CullFace = (WORD)( cull==D3DCULL_CW ? GL_FRONT : cull==D3DCULL_CCW ? GL_BACK : 0 );
 		}
 
 		// blending
-		if ( m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] ) {
-			glEnable( GL_BLEND );
-			glBlendFunc( BlendFactor( m_RS[D3DRENDERSTATE_SRCBLEND], TRUE ), BlendFactor( m_RS[D3DRENDERSTATE_DESTBLEND], FALSE ) );
-		}
-		else glDisable( GL_BLEND );
-		glColorMask( 1, 1, 1, 0 );			// keep render target alpha at 1 (no destination alpha)
+		D.bBlend = m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] ? 1 : 0;
+		D.BlendS = D.bBlend ? (WORD)BlendFactor( m_RS[D3DRENDERSTATE_SRCBLEND], TRUE ) : 0;
+		D.BlendD = D.bBlend ? (WORD)BlendFactor( m_RS[D3DRENDERSTATE_DESTBLEND], FALSE ) : 0;
 
 		// viewport clip
-		if ( m_pViewport && m_pViewport->m_VP.dwWidth ) {
-			glEnable( GL_SCISSOR_TEST );
-			PtGfx_Scissor( m_pViewport->m_VP.dwX, m_pViewport->m_VP.dwY, m_pViewport->m_VP.dwWidth, m_pViewport->m_VP.dwHeight );
-		}
-		else glDisable( GL_SCISSOR_TEST );
+		D.bScissor = m_pViewport && m_pViewport->m_VP.dwWidth ? 1 : 0;
+		D.Scissor[0] = D.bScissor ? m_pViewport->m_VP.dwX : 0;     D.Scissor[1] = D.bScissor ? m_pViewport->m_VP.dwY : 0;
+		D.Scissor[2] = D.bScissor ? m_pViewport->m_VP.dwWidth : 0; D.Scissor[3] = D.bScissor ? m_pViewport->m_VP.dwHeight : 0;
 
 		// texture stages
-		GLint cop[8], ca1[8], ca2[8], aop[8], aa1[8], aa2[8], tci[8], hasTex[8], keyed[8], texAlpha[8], sharp[8];
 		// fpsfix.md: only the stages the shader runs (it stops at the first disabled one); the
 		// rest get fixed values and keep whatever texture they had, so nothing is sent for them
 		int nStages = 0;
 		while ( nStages<PT_MAX_STAGES && m_TSS[nStages][D3DTSS_COLOROP]>D3DTOP_DISABLE ) nStages++;
-		for ( int s=nStages; s<PT_MAX_STAGES; s++ ) {
-			cop[s] = D3DTOP_DISABLE; ca1[s] = ca2[s] = aop[s] = aa1[s] = aa2[s] = tci[s] = 0;
-			hasTex[s] = keyed[s] = texAlpha[s] = sharp[s] = 0;
+		for ( int s=0; s<PT_MAX_STAGES; s++ ) {
+			D.COp[s] = D3DTOP_DISABLE; D.CA1[s] = D.CA2[s] = D.AOp[s] = D.AA1[s] = D.AA2[s] = D.TCI[s] = 0;
+			D.HasTex[s] = D.Keyed[s] = D.TexAlpha[s] = D.Sharp[s] = 0;
+			D.Tex[s] = 0;
+			D.Mag[s] = D.Min[s] = D.WrapS[s] = D.WrapT[s] = 0;
 		}
 		for ( int s=0; s<nStages; s++ ) {
-			cop[s] = m_TSS[s][D3DTSS_COLOROP];   ca1[s] = m_TSS[s][D3DTSS_COLORARG1]; ca2[s] = m_TSS[s][D3DTSS_COLORARG2];
-			aop[s] = m_TSS[s][D3DTSS_ALPHAOP];   aa1[s] = m_TSS[s][D3DTSS_ALPHAARG1]; aa2[s] = m_TSS[s][D3DTSS_ALPHAARG2];
-			tci[s] = m_TSS[s][D3DTSS_TEXCOORDINDEX] & 0xFFFF;
+			D.COp[s] = (BYTE)m_TSS[s][D3DTSS_COLOROP];   D.CA1[s] = (BYTE)m_TSS[s][D3DTSS_COLORARG1]; D.CA2[s] = (BYTE)m_TSS[s][D3DTSS_COLORARG2];
+			D.AOp[s] = (BYTE)m_TSS[s][D3DTSS_ALPHAOP];   D.AA1[s] = (BYTE)m_TSS[s][D3DTSS_ALPHAARG1]; D.AA2[s] = (BYTE)m_TSS[s][D3DTSS_ALPHAARG2];
+			D.TCI[s] = (BYTE)m_TSS[s][D3DTSS_TEXCOORDINDEX];
 			PtSurface *t = m_pTex[s];
-			hasTex[s] = t!=0;
-			keyed[s] = t && t->m_bHasSrcKey;
-			texAlpha[s] = t && ( t->m_Format.mask[3] || t->m_bHasSrcKey );
-			sharp[s] = 0;
+			D.HasTex[s] = t!=0;
+			D.Keyed[s] = t && t->m_bHasSrcKey;
+			D.TexAlpha[s] = t && ( t->m_Format.mask[3] || t->m_bHasSrcKey );
 			if ( !t ) continue;						// not sampled (uHasTex 0)
-			GLuint glt = t->GetGLTexture();			// (may upload, which binds on the active unit)
-			glActiveTexture( GL_TEXTURE0 + s );
-			glBindTexture( GL_TEXTURE_2D, glt );
+			D.Tex[s] = t->GetGLTexture();			// (may upload, which binds on the active unit)
 			BOOL bLinear = m_TSS[s][D3DTSS_MAGFILTER]==D3DTFG_LINEAR;
 			// widescreen.md: drawn bigger than the game size - point filtering becomes
 			// sharp-bilinear (needs GL_LINEAR), and 1:1 flat 2D with linear filtering too
-			if ( bScaled ) { sharp[s] = bLinear ? 2 : 1; bLinear = TRUE; }
+			if ( bScaled ) { D.Sharp[s] = bLinear ? 2 : 1; bLinear = TRUE; }
 			BOOL bMinLinear = m_TSS[s][D3DTSS_MINFILTER]==D3DTFN_LINEAR;
 			BOOL bMips = t->m_pAttached && m_TSS[s][D3DTSS_MIPFILTER]!=D3DTFP_NONE;
-			GLenum minf = bMips ? ( bMinLinear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST ) : ( bMinLinear ? GL_LINEAR : GL_NEAREST );
-			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, bLinear ? GL_LINEAR : GL_NEAREST );
-			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minf );
-			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, WrapMode( m_TSS[s][D3DTSS_ADDRESSU] ) );
-			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, WrapMode( m_TSS[s][D3DTSS_ADDRESSV] ) );
+			D.Mag[s] = bLinear ? GL_LINEAR : GL_NEAREST;
+			D.Min[s] = bMips ? ( bMinLinear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST ) : ( bMinLinear ? GL_LINEAR : GL_NEAREST );
+			D.WrapS[s] = (WORD)WrapMode( m_TSS[s][D3DTSS_ADDRESSU] );
+			D.WrapT[s] = (WORD)WrapMode( m_TSS[s][D3DTSS_ADDRESSV] );
 		}
-		glActiveTexture( GL_TEXTURE0 );
-		U1iv8( UC_COp, u_COp, cop ); U1iv8( UC_CA1, u_CA1, ca1 ); U1iv8( UC_CA2, u_CA2, ca2 );
-		U1iv8( UC_AOp, u_AOp, aop ); U1iv8( UC_AA1, u_AA1, aa1 ); U1iv8( UC_AA2, u_AA2, aa2 );
-		U1iv8( UC_TCI, u_TCI, tci ); U1iv8( UC_HasTex, u_HasTex, hasTex ); U1iv8( UC_Keyed, u_Keyed, keyed ); U1iv8( UC_TexAlpha, u_TexAlpha, texAlpha );
-		U1iv8( UC_Sharp, u_Sharp, sharp );
 
-		DWORD tf = m_RS[D3DRENDERSTATE_TEXTUREFACTOR];
-		U4f( UC_TFactor, u_TFactor, ((tf>>16)&0xFF)/255.0f, ((tf>>8)&0xFF)/255.0f, (tf&0xFF)/255.0f, (tf>>24)/255.0f );
-		U1i( UC_Specular, u_Specular, m_RS[D3DRENDERSTATE_SPECULARENABLE] ? 1 : 0 );
-		U1i( UC_ColorKey, u_ColorKey, m_RS[D3DRENDERSTATE_COLORKEYENABLE] ? 1 : 0 );
-		U1i( UC_AlphaFunc, u_AlphaFunc, m_RS[D3DRENDERSTATE_ALPHATESTENABLE] ? (int)m_RS[D3DRENDERSTATE_ALPHAFUNC] : D3DCMP_ALWAYS );
-		U1f( UC_AlphaRef, u_AlphaRef, (float)(m_RS[D3DRENDERSTATE_ALPHAREF] & 0xFF) );
+		D.TFactor = m_RS[D3DRENDERSTATE_TEXTUREFACTOR];
+		D.Specular = m_RS[D3DRENDERSTATE_SPECULARENABLE] ? 1 : 0;
+		D.ColorKey = m_RS[D3DRENDERSTATE_COLORKEYENABLE] ? 1 : 0;
+		D.AlphaFunc = (BYTE)( m_RS[D3DRENDERSTATE_ALPHATESTENABLE] ? m_RS[D3DRENDERSTATE_ALPHAFUNC] : D3DCMP_ALWAYS );
+		D.AlphaRef = (BYTE)m_RS[D3DRENDERSTATE_ALPHAREF];
 
-		int fogMode = 0;
+		D.FogMode = 0; D.FogColor = 0; D.FogRange[0] = D.FogRange[1] = 0;
 		if ( m_RS[D3DRENDERSTATE_FOGENABLE] )
-			fogMode = m_RS[D3DRENDERSTATE_FOGTABLEMODE]!=D3DFOG_NONE ? 2 : 1;
-		U1i( UC_FogMode, u_FogMode, fogMode );
-		if ( fogMode ) {
-			DWORD fc = m_RS[D3DRENDERSTATE_FOGCOLOR];
-			U4f( UC_FogColor, u_FogColor, ((fc>>16)&0xFF)/255.0f, ((fc>>8)&0xFF)/255.0f, (fc&0xFF)/255.0f, 1.0f );
+			D.FogMode = m_RS[D3DRENDERSTATE_FOGTABLEMODE]!=D3DFOG_NONE ? 2 : 1;
+		if ( D.FogMode ) {
+			D.FogColor = m_RS[D3DRENDERSTATE_FOGCOLOR];
 			float fs = *(float *)&m_RS[D3DRENDERSTATE_FOGTABLESTART], fe = *(float *)&m_RS[D3DRENDERSTATE_FOGTABLEEND];
 			// Eternal Priston: the original fog starts early and hides the scenery well before the far plane (4000).
 			// Push it out 30% (never past the far plane) so the edge of the world is not a grey wall.
@@ -910,19 +990,230 @@ public:
 			// outdoors (ice fields, lost island, iron: some skies' fog is full at 1500 units) it only
 			// softens the far edge; dungeons keep theirs
 			if ( g_PtWeather.bOpenAir && fe>fs ) { if ( fs<1600.0f ) fs = 1600.0f; if ( fe<3900.0f ) fe = 3900.0f; }
-			U2f( UC_FogRange, u_FogRange, fs, fe );
+			D.FogRange[0] = fs; D.FogRange[1] = fe;
 		}
 
 		const PtWeatherState &W = g_PtWeather;
-		int wx = 0;
-		if ( W.bWorld && ( W.bLook || W.bVolume ) ) wx = ( m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] && m_RS[D3DRENDERSTATE_DESTBLEND]==D3DBLEND_ONE ) ? 2 : 1;
-		U1i( UC_WxMode, u_WxMode, wx );
-		if ( wx ) {
+		D.WxMode = 0;
+		if ( W.bWorld && ( W.bLook || W.bVolume ) ) D.WxMode = ( m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] && m_RS[D3DRENDERSTATE_DESTBLEND]==D3DBLEND_ONE ) ? 2 : 1;
+
+		m_bStateDirty = FALSE;
+	}
+
+	void U1bv8( int slot, GLint loc, const BYTE *v )
+	{
+		GLint i[8];
+		for ( int s=0; s<8; s++ ) i[s] = v[s];
+		U1iv8( slot, loc, i );
+	}
+
+	// sends it (all but the parts that are each draw's own)
+	void SendState( const PtDrawState &D )
+	{
+		PtSurface *rt = g_PtGL.pRenderTarget;
+		glUseProgram( m_Prog );
+		U2f( UC_Screen, u_Screen, (float)rt->Width(), (float)rt->Height() );
+		U2f( UC_HalfPix, u_HalfPix, 0.5f/rt->ScaleX(), 0.5f/rt->ScaleY() );
+		U2f( UC_ScaleXY, u_ScaleXY, rt->ScaleX(), rt->ScaleY() );
+
+		if ( D.ZFunc ) { glEnable( GL_DEPTH_TEST ); glDepthFunc( D.ZFunc ); }
+		else glDisable( GL_DEPTH_TEST );
+		glDepthMask( D.ZWrite ? GL_TRUE : GL_FALSE );
+		if ( D.CullFace ) { glEnable( GL_CULL_FACE ); glFrontFace( GL_CCW ); glCullFace( D.CullFace ); }
+		else glDisable( GL_CULL_FACE );
+		if ( D.bBlend ) { glEnable( GL_BLEND ); glBlendFunc( D.BlendS, D.BlendD ); }
+		else glDisable( GL_BLEND );
+		glColorMask( 1, 1, 1, 0 );			// keep render target alpha at 1 (no destination alpha)
+		if ( D.bScissor ) { glEnable( GL_SCISSOR_TEST ); PtGfx_Scissor( D.Scissor[0], D.Scissor[1], D.Scissor[2], D.Scissor[3] ); }
+		else glDisable( GL_SCISSOR_TEST );
+
+		for ( int s=0; s<PT_MAX_STAGES; s++ ) {
+			if ( !D.Tex[s] ) continue;
+			glActiveTexture( GL_TEXTURE0 + s );
+			glBindTexture( GL_TEXTURE_2D, D.Tex[s] );
+			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, D.Mag[s] );
+			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, D.Min[s] );
+			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, D.WrapS[s] );
+			glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, D.WrapT[s] );
+		}
+		glActiveTexture( GL_TEXTURE0 );
+		U1bv8( UC_COp, u_COp, D.COp ); U1bv8( UC_CA1, u_CA1, D.CA1 ); U1bv8( UC_CA2, u_CA2, D.CA2 );
+		U1bv8( UC_AOp, u_AOp, D.AOp ); U1bv8( UC_AA1, u_AA1, D.AA1 ); U1bv8( UC_AA2, u_AA2, D.AA2 );
+		U1bv8( UC_TCI, u_TCI, D.TCI ); U1bv8( UC_HasTex, u_HasTex, D.HasTex ); U1bv8( UC_Keyed, u_Keyed, D.Keyed ); U1bv8( UC_TexAlpha, u_TexAlpha, D.TexAlpha );
+		U1bv8( UC_Sharp, u_Sharp, D.Sharp );
+
+		DWORD tf = D.TFactor, fc = D.FogColor;
+		U4f( UC_TFactor, u_TFactor, ((tf>>16)&0xFF)/255.0f, ((tf>>8)&0xFF)/255.0f, (tf&0xFF)/255.0f, (tf>>24)/255.0f );
+		U1i( UC_Specular, u_Specular, D.Specular );
+		U1i( UC_ColorKey, u_ColorKey, D.ColorKey );
+		U1i( UC_AlphaFunc, u_AlphaFunc, D.AlphaFunc );
+		U1f( UC_AlphaRef, u_AlphaRef, (float)D.AlphaRef );
+		U1i( UC_FogMode, u_FogMode, D.FogMode );
+		if ( D.FogMode ) {
+			U4f( UC_FogColor, u_FogColor, ((fc>>16)&0xFF)/255.0f, ((fc>>8)&0xFF)/255.0f, (fc&0xFF)/255.0f, 1.0f );
+			U2f( UC_FogRange, u_FogRange, D.FogRange[0], D.FogRange[1] );
+		}
+		U1i( UC_WxMode, u_WxMode, D.WxMode );
+		if ( D.WxMode ) {
+			const PtWeatherState &W = g_PtWeather;
 			U3f( UC_WxTint, u_WxTint, W.Tint[0], W.Tint[1], W.Tint[2] );
 			U4f( UC_WxFog, u_WxFog, W.Fog[0], W.Fog[1], W.Fog[2], W.Density );
 		}
+	}
 
-		m_bStateDirty = FALSE;
+	void ApplyState()
+	{
+		if ( !g_PtGL.pRenderTarget ) return;
+		ResolveState( m_Cur );
+		SendState( m_Cur );
+	}
+
+	// ---- batching.md ----
+	// Whether every pixel this state draws ends up with alpha 1 when the vertices have alpha
+	// 1: its textures have no alpha and its alpha operations then give 1. Where such pixels
+	// also test and write depth, drawing them in another order gives the same picture.
+	static BOOL SolidState( const PtDrawState &D )
+	{
+		if ( !D.ZWrite || ( D.ZFunc!=GL_LEQUAL && D.ZFunc!=GL_LESS ) ) return FALSE;
+		if ( !D.bBlend ) return TRUE;
+		if ( D.BlendS!=GL_SRC_ALPHA || D.BlendD!=GL_ONE_MINUS_SRC_ALPHA ) return FALSE;
+		for ( int s=0; s<PT_MAX_STAGES && D.COp[s]>D3DTOP_DISABLE; s++ ) {
+			if ( D.TexAlpha[s] ) return FALSE;
+			switch ( D.AOp[s] ) {
+			case 0: case D3DTOP_DISABLE: case PT_ALPHAOP_TEXORDIFFUSE: continue;
+			case D3DTOP_SELECTARG1: case D3DTOP_SELECTARG2: case D3DTOP_MODULATE: break;
+			default: return FALSE;
+			}
+			const BYTE a[2] = { D.AA1[s], D.AA2[s] };
+			for ( int k=0; k<2; k++ ) if ( a[k]!=D3DTA_DIFFUSE && a[k]!=D3DTA_CURRENT && a[k]!=D3DTA_TEXTURE ) return FALSE;
+		}
+		return TRUE;
+	}
+
+	// keeps a draw for Flush: joined to a batch of the same state when no draw between them
+	// could tell the difference, else in a new one
+	void Queue( GLenum mode, DWORD fvf, const PtVertexLayout &L, const BYTE *v, DWORD count )
+	{
+		// strips and fans become triangle lists, which can be put together
+		DWORD n = count;
+		if ( mode==GL_TRIANGLE_STRIP || mode==GL_TRIANGLE_FAN ) n = count>2 ? ( count-2 )*3 : 0;
+		else if ( mode==GL_LINE_STRIP ) n = count>1 ? ( count-1 )*2 : 0;
+		else if ( mode==GL_TRIANGLES ) n = count - count%3;
+		else if ( mode==GL_LINES ) n = count & ~1u;
+		if ( !n ) return;
+		const DWORD stride = L.Stride, bytes = n*stride;
+		if ( m_Stage.size() + bytes>PT_BATCH_MAX_BYTES ) Flush();
+
+		size_t ofs = m_Stage.size();
+		m_Stage.resize( ofs + bytes );
+		BYTE *d = &m_Stage[ofs];
+		if ( n==count || mode==GL_TRIANGLES || mode==GL_LINES || mode==GL_POINTS ) memcpy( d, v, bytes );
+		else if ( mode==GL_LINE_STRIP )
+			for ( DWORD i=0; i+1<count; i++, d += 2*stride ) memcpy( d, v + i*stride, 2*stride );
+		else for ( DWORD i=0; i+2<count; i++ ) {
+			DWORD a = mode==GL_TRIANGLE_FAN ? 0 : i + ( i&1 ), b = mode==GL_TRIANGLE_FAN ? i+1 : i + 1 - ( i&1 );
+			memcpy( d, v + a*stride, stride ); d += stride;
+			memcpy( d, v + b*stride, stride ); d += stride;
+			memcpy( d, v + (i+2)*stride, stride ); d += stride;
+		}
+
+		// screen rectangle (with room for lines and rounding), and whether it is solid
+		float x0 = 1e30f, y0 = 1e30f, x1 = -1e30f, y1 = -1e30f;
+		BOOL bSolid = m_bCurSolid && L.PosSize==4 && mode!=GL_LINES && mode!=GL_LINE_STRIP;
+		for ( DWORD i=0; i<count; i++ ) {
+			const float *p = (const float *)( v + i*stride );
+			if ( !( p[0]>=x0 ) ) x0 = p[0];
+			if ( !( p[0]<=x1 ) ) x1 = p[0];
+			if ( !( p[1]>=y0 ) ) y0 = p[1];
+			if ( !( p[1]<=y1 ) ) y1 = p[1];
+			if ( bSolid && m_Cur.bBlend && L.DiffuseOfs>=0 && v[i*stride + L.DiffuseOfs + 3]!=0xFF ) bSolid = FALSE;
+		}
+		x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
+		BOOL bGlow = !m_Cur.ZWrite && m_Cur.bBlend && m_Cur.BlendD==GL_ONE &&
+			( m_Cur.BlendS==GL_ONE || m_Cur.BlendS==GL_SRC_ALPHA || m_Cur.BlendS==GL_SRC_COLOR );
+
+		int nPiece = (int)m_Pieces.size();
+		PtDrawPiece pc = { (DWORD)ofs, bytes, -1 };
+		m_Pieces.push_back( pc );
+
+		int last = (int)m_Batches.size() - 1, stop = last - PT_BATCH_LOOKBACK;
+		for ( int i=last; i>=0 && i>stop; i-- ) {
+			PtBatch &B = m_Batches[i];
+			if ( !memcmp( &B.S, &m_Cur, sizeof(m_Cur) ) ) {
+				m_Pieces[B.Last].Next = nPiece;
+				B.Last = nPiece;
+				B.Bytes += bytes;
+				B.bSolid = B.bSolid && bSolid;
+				if ( x0<B.X0 ) B.X0 = x0;
+				if ( y0<B.Y0 ) B.Y0 = y0;
+				if ( x1>B.X1 ) B.X1 = x1;
+				if ( y1>B.Y1 ) B.Y1 = y1;
+				return;
+			}
+			// would drawing this one before B change the picture?
+			if ( ( bSolid && B.bSolid ) || ( bGlow && B.bGlow ) ) continue;
+			if ( x1<B.X0 || x0>B.X1 || y1<B.Y0 || y0>B.Y1 ) continue;		// (NaN: not apart)
+			break;
+		}
+		PtBatch B;
+		B.S = m_Cur;
+		B.bSolid = bSolid; B.bGlow = bGlow;
+		B.X0 = x0; B.Y0 = y0; B.X1 = x1; B.Y1 = y1;
+		B.First = B.Last = nPiece;
+		B.Bytes = bytes;
+		m_Batches.push_back( B );
+	}
+
+	// Sends the kept draws. Everything that draws by itself, changes the render target or what
+	// the kept draws read (their textures, the shadow map, the weather) calls PtGfx_Flush first.
+	void Flush()
+	{
+		if ( m_Batches.empty() || m_bFlushing || !g_PtGL.pRenderTarget ) return;
+		m_bFlushing = TRUE;
+
+		// all vertices in drawing order, each batch starting on a whole vertex of its size
+		size_t nBatches = m_Batches.size(), total = 0;
+		m_Upload.resize( m_Stage.size() + nBatches*sizeof(float)*32 );
+		for ( size_t i=0; i<nBatches; i++ ) {
+			PtBatch &B = m_Batches[i];
+			total = ( total + B.S.Stride - 1 )/B.S.Stride*B.S.Stride;
+			size_t start = total;
+			for ( int k=B.First; k>=0; k=m_Pieces[k].Next ) {
+				memcpy( &m_Upload[total], &m_Stage[m_Pieces[k].Ofs], m_Pieces[k].Bytes );
+				total += m_Pieces[k].Bytes;
+			}
+			B.First = (int)( start/B.S.Stride );		// from here on: its first vertex
+		}
+		// new storage each time: the GPU may still be reading the last one
+		glBindBuffer( GL_ARRAY_BUFFER, m_BatchVBO );
+		glBufferData( GL_ARRAY_BUFFER, total, &m_Upload[0], GL_STREAM_DRAW );
+
+		for ( size_t i=0; i<nBatches; i++ ) {
+			const PtBatch &B = m_Batches[i];
+			const PtDrawState &S = B.S;
+			SendState( S );
+			ApplyShadow( S.SRecv );
+			ApplyFogVolume( S.WxVol, S.WxSnow );
+			U4f( UC_UVBox, u_UVBox, S.UVBox[0], S.UVBox[1], S.UVBox[2], S.UVBox[3] );
+			BindLayout( S.FVF );
+			glDrawArrays( S.Mode, B.First, B.Bytes/S.Stride );
+		}
+		m_Batches.clear(); m_Pieces.clear(); m_Stage.clear();
+		m_bStateDirty = TRUE;
+		m_bFlushing = FALSE;
+	}
+
+	void BindLayout( DWORD fvf )
+	{
+		for ( size_t i=0; i<m_BatchVAOs.size(); i++ )
+			if ( m_BatchVAOs[i].FVF==fvf ) { glBindVertexArray( m_BatchVAOs[i].VAO ); return; }
+		PtBatchVAO v = { fvf, 0 };
+		glGenVertexArrays( 1, &v.VAO );
+		glBindVertexArray( v.VAO );
+		PtVertexLayout L;
+		L.Set( fvf );
+		L.Attribs();
+		m_BatchVAOs.push_back( v );
 	}
 
 	// IUnknown
@@ -983,6 +1274,7 @@ public:
 	{
 		PtSurface *s = (PtSurface *)lpSurf;
 		if ( !s || !s->MakeRenderTarget() ) return DDERR_INVALIDPARAMS;
+		PtGfx_Flush();									// (into the target they were drawn for)
 		g_PtGL.pRenderTarget = s;
 		PtGfx_BindRenderTarget( s );
 		g_PtStats.RTSwitches++;
@@ -1127,27 +1419,19 @@ public:
 		}
 
 		// vertex layout from the flexible vertex format
-		int posSize = 0, offset = 0;
-		if ( (fvf & D3DFVF_POSITION_MASK)==D3DFVF_XYZRHW ) posSize = 4;
-		else if ( (fvf & D3DFVF_POSITION_MASK)==D3DFVF_XYZ ) posSize = 3;
-		else return D3D_OK;					// untransformed formats are not used by the game
-		offset = posSize*4;
-		if ( fvf & D3DFVF_NORMAL ) offset += 12;
-		if ( fvf & D3DFVF_RESERVED1 ) offset += 4;
-		int diffuseOfs = -1, specularOfs = -1;
-		if ( fvf & D3DFVF_DIFFUSE ) { diffuseOfs = offset; offset += 4; }
-		if ( fvf & D3DFVF_SPECULAR ) { specularOfs = offset; offset += 4; }
-		int nTex = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-		if ( nTex>PT_MAX_STAGES ) nTex = PT_MAX_STAGES;
-		int texOfs = offset;
-		int stride = offset + nTex*8;
+		PtVertexLayout L;
+		if ( !L.Set( fvf ) ) return D3D_OK;
+		const int posSize = L.PosSize, texOfs = L.TexOfs, nTex = L.nTex, stride = L.Stride;
 
 		// a bound texture whose pixels changed since (Lock/Unlock) needs its upload (ApplyState):
 		// the game setting the same texture again no longer marks the state dirty (fpsfix.md)
 		if ( !m_bStateDirty )
 			for ( int s=0; s<PT_MAX_STAGES; s++ )
 				if ( m_pTex[s] && m_pTex[s]->NeedsUpload() ) { m_bStateDirty = TRUE; break; }
-		if ( m_bStateDirty ) ApplyState();
+		if ( m_bBatch ) {
+			if ( m_bStateDirty ) { ResolveState( m_Cur ); m_bCurSolid = SolidState( m_Cur ); }
+		}
+		else if ( m_bStateDirty ) ApplyState();
 
 		// shadows: keep caster triangles (characters while casting, the map while it
 		// receives - for the next frame). Solid models write depth (the engine leaves
@@ -1166,8 +1450,47 @@ public:
 			}
 			else g_PtShadow.DbgSkipped++;
 		}
-		ApplyShadow( posSize==4 );
-		ApplyFogVolume( posSize==4 );
+		// widescreen.md round 5: one flat 2D quad (z 0, rhw 1: a window piece, an icon) - its
+		// texture range, so the scaled (sharp-bilinear) sampling stays inside its own part of the
+		// texture. Anything else: no box (the shader then only keeps inside the whole texture).
+		float box[4] = { 0, 0, 0, 0 };
+		{
+			int tci0 = m_TSS[0][D3DTSS_TEXCOORDINDEX] & 0xFFFF;
+			if ( posSize==4 && count<=6 && tci0<nTex && m_pTex[0] ) {
+				float u0 = 1e9f, v0 = 1e9f, u1 = -1e9f, v1 = -1e9f;
+				BOOL bFlat = TRUE;
+				for ( DWORD k=0; k<count; k++ ) {
+					const float *p = (const float *)( (const BYTE *)lpVerts + k*stride );
+					if ( p[2]!=0.0f || p[3]!=1.0f ) { bFlat = FALSE; break; }
+					const float *uv = (const float *)( (const BYTE *)lpVerts + k*stride + texOfs + tci0*8 );
+					if ( uv[0]<u0 ) u0 = uv[0];
+					if ( uv[0]>u1 ) u1 = uv[0];
+					if ( uv[1]<v0 ) v0 = uv[1];
+					if ( uv[1]>v1 ) v1 = uv[1];
+				}
+				if ( bFlat && u1>u0 && v1>v0 ) { box[0] = u0; box[1] = v0; box[2] = u1; box[3] = v1; }
+			}
+		}
+
+		if ( m_bBatch ) {
+			PtDrawState &D = m_Cur;
+			D.SRecv = ReceivesShadow( posSize==4 ) ? 1 : 0;
+			D.WxVol = InFogVolume( posSize==4 ) ? 1 : 0;
+			D.WxSnow = D.WxVol && TakesSnow() ? 1 : 0;
+			// (only the sharp sampling of stage 0 looks at the box)
+			for ( int k=0; k<4; k++ ) D.UVBox[k] = D.Sharp[0] ? box[k] : 0.0f;
+			D.Mode = mode==GL_POINTS ? GL_POINTS : mode==GL_LINES || mode==GL_LINE_STRIP ? GL_LINES : GL_TRIANGLES;
+			D.FVF = fvf & 0xFFFF; D.Stride = stride;
+			Queue( mode, fvf, L, (const BYTE *)lpVerts, count );
+			g_PtStats.Draws++;
+			g_PtStats.Verts += count;
+			if ( g_PtTrace ) { Flush(); TraceDraw( mode, fvf, (BYTE *)lpVerts, count, stride, L.DiffuseOfs, nTex ); }
+			g_PtGL.pRenderTarget->m_bGPUNewer = TRUE;
+			return D3D_OK;
+		}
+
+		ApplyShadow( ReceivesShadow( posSize==4 ) );
+		ApplyFogVolume( InFogVolume( posSize==4 ), TakesSnow() );
 
 		// fpsfix.md: vertices go into the ring after the last draw's (start on a whole vertex, so
 		// the draw can begin there); a full ring starts over in fresh storage (the GPU may still
@@ -1193,50 +1516,24 @@ public:
 		DWORD layout = ( fvf & 0xFFFF ) | ( (DWORD)stride<<16 );
 		if ( layout!=m_Layout ) {
 			m_Layout = layout;
-			glEnableVertexAttribArray( 0 );
-			glVertexAttribPointer( 0, posSize, GL_FLOAT, GL_FALSE, stride, (void *)0 );
-			if ( posSize==3 ) glVertexAttrib4f( 0, 0, 0, 0, 1 );
-			if ( diffuseOfs>=0 ) { glEnableVertexAttribArray( 1 ); glVertexAttribPointer( 1, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, (void *)(size_t)diffuseOfs ); }
-			else { glDisableVertexAttribArray( 1 ); glVertexAttrib4f( 1, 1, 1, 1, 1 ); }
-			if ( specularOfs>=0 ) { glEnableVertexAttribArray( 2 ); glVertexAttribPointer( 2, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, (void *)(size_t)specularOfs ); }
-			else { glDisableVertexAttribArray( 2 ); glVertexAttrib4f( 2, 0, 0, 0, 1 ); }
-			for ( int t=0; t<PT_MAX_STAGES; t++ ) {
-				if ( t<nTex ) { glEnableVertexAttribArray( 3+t ); glVertexAttribPointer( 3+t, 2, GL_FLOAT, GL_FALSE, stride, (void *)(size_t)(texOfs + t*8) ); }
-				else { glDisableVertexAttribArray( 3+t ); glVertexAttrib4f( 3+t, 0, 0, 0, 1 ); }
-			}
+			L.Attribs();
 		}
-
-		// widescreen.md round 5: one flat 2D quad (z 0, rhw 1: a window piece, an icon) - its
-		// texture range, so the scaled (sharp-bilinear) sampling stays inside its own part of the
-		// texture. Anything else: no box (the shader then only keeps inside the whole texture).
-		{
-			float box[4] = { 0, 0, 0, 0 };
-			int tci0 = m_TSS[0][D3DTSS_TEXCOORDINDEX] & 0xFFFF;
-			if ( posSize==4 && count<=6 && tci0<nTex && m_pTex[0] ) {
-				float u0 = 1e9f, v0 = 1e9f, u1 = -1e9f, v1 = -1e9f;
-				BOOL bFlat = TRUE;
-				for ( DWORD k=0; k<count; k++ ) {
-					const float *p = (const float *)( (const BYTE *)lpVerts + k*stride );
-					if ( p[2]!=0.0f || p[3]!=1.0f ) { bFlat = FALSE; break; }
-					const float *uv = (const float *)( (const BYTE *)lpVerts + k*stride + texOfs + tci0*8 );
-					if ( uv[0]<u0 ) u0 = uv[0];
-					if ( uv[0]>u1 ) u1 = uv[0];
-					if ( uv[1]<v0 ) v0 = uv[1];
-					if ( uv[1]>v1 ) v1 = uv[1];
-				}
-				if ( bFlat && u1>u0 && v1>v0 ) { box[0] = u0; box[1] = v0; box[2] = u1; box[3] = v1; }
-			}
-			U4f( UC_UVBox, u_UVBox, box[0], box[1], box[2], box[3] );
-		}
+		U4f( UC_UVBox, u_UVBox, box[0], box[1], box[2], box[3] );
 
 		glDrawArrays( mode, ofs/stride, count );
 		g_PtStats.Draws++;
 		g_PtStats.Verts += count;
-		if ( g_PtTrace ) TraceDraw( mode, fvf, (BYTE *)lpVerts, count, stride, diffuseOfs, nTex );
+		if ( g_PtTrace ) TraceDraw( mode, fvf, (BYTE *)lpVerts, count, stride, L.DiffuseOfs, nTex );
 		g_PtGL.pRenderTarget->m_bGPUNewer = TRUE;
 		return D3D_OK;
 	}
 };
+
+// batching.md: sends the draws kept so far (ptgfx_internal.h)
+void PtGfx_Flush()
+{
+	if ( g_PtGL.pDevice ) g_PtGL.pDevice->Flush();
+}
 
 // Clips to the game's current viewport, as its own draws are (weather draws).
 void PtGfx_ScissorToViewport()
@@ -1298,6 +1595,7 @@ public:
 		if ( !g_PtGL.bContext ) { PtGL_Log( "CreateDevice before SetCooperativeLevel (no OpenGL context)" ); return DDERR_GENERIC; }
 		PtSurface *pTarget = (PtSurface *)lpTarget;
 		if ( pTarget && pTarget->MakeRenderTarget() ) {
+			PtGfx_Flush();
 			g_PtGL.pRenderTarget = pTarget;
 			if ( !g_PtGL.pBack ) g_PtGL.pBack = pTarget;
 			PtGfx_BindRenderTarget( pTarget );

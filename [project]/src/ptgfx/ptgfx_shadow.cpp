@@ -199,6 +199,7 @@ static float FarHalfSize()
 void PtGfx_ShadowLight( const float dir[3], float strength, float soft )
 {
 	PtShadowState &S = g_PtShadow;
+	PtGfx_Flush();
 	S.Strength = strength<0 ? 0 : strength>1 ? 1 : strength;
 	S.Soft = soft<1 ? 1 : soft;
 	if ( !memcmp( S.LightDir, dir, sizeof(S.LightDir) ) ) return;
@@ -395,6 +396,7 @@ static void BeginFrame( const double cam[3], const double centre[3] )
 void PtGfx_ShadowFrame( BOOL bOn, double camX, double camY, double camZ, double centreX, double centreY, double centreZ )
 {
 	PtShadowState &S = g_PtShadow;
+	PtGfx_Flush();
 	if ( !( bOn && S.bAllowed && S.Prog ) ) {
 		// nothing to carry over into a later frame
 		S.bFrame = FALSE;
@@ -429,6 +431,10 @@ void PtGfx_ShadowCamera( const float m[9], float w, float h, float cx, float cy 
 	r[0] =  (m[4]*m[8]-m[5]*m[7])*id; r[1] = -(m[1]*m[8]-m[2]*m[7])*id; r[2] =  (m[1]*m[5]-m[2]*m[4])*id;
 	r[3] = -(m[3]*m[8]-m[5]*m[6])*id; r[4] =  (m[0]*m[8]-m[2]*m[6])*id; r[5] = -(m[0]*m[5]-m[2]*m[3])*id;
 	r[6] =  (m[3]*m[7]-m[4]*m[6])*id; r[7] = -(m[0]*m[7]-m[1]*m[6])*id; r[8] =  (m[0]*m[4]-m[1]*m[3])*id;
+	// kept draws were made with the camera before (it is set again, the same, all the time)
+	const float proj[4] = { w, h, cx, cy };
+	if ( memcmp( W.Rot, r, sizeof(r) ) || memcmp( W.Proj, proj, sizeof(proj) ) ||
+		( S.bFrame && ( memcmp( S.Rot, r, sizeof(r) ) || memcmp( S.Proj, proj, sizeof(proj) ) ) ) ) PtGfx_Flush();
 	memcpy( W.Rot, r, sizeof(r) );
 	W.Proj[0] = w; W.Proj[1] = h; W.Proj[2] = cx; W.Proj[3] = cy;
 	W.bCam = TRUE;
@@ -542,6 +548,7 @@ void PtGfx_ShadowAllow( BOOL bOn )
 	PtShadowState &S = g_PtShadow;
 	bOn = bOn ? TRUE : FALSE;
 	if ( bOn==S.bAllowed ) return;
+	PtGfx_Flush();
 	S.bAllowed = bOn;
 	if ( S.Prog && !Storage( bOn ) ) {
 		PtGL_Log( "shadows: not enough memory, shadows off" );
@@ -574,6 +581,7 @@ void PtGfx_ShadowSetMesh( int slot, const void *key, int keyN, const double orig
 	M.pBatches = NULL;
 	M.nBatches = 0;
 	if ( !verts || !nVerts || !nBatches ) return;
+	PtGfx_Flush();
 	if ( !M.VBO ) glGenBuffers( 1, &M.VBO );
 	glBindBuffer( GL_ARRAY_BUFFER, M.VBO );
 	glBufferData( GL_ARRAY_BUFFER, sizeof(float)*5*nVerts, verts, GL_STATIC_DRAW );
@@ -597,6 +605,7 @@ static void BuildMap()
 {
 	PtShadowState &S = g_PtShadow;
 	const PtShadowList &prev = S.World[S.WorldCur^1];
+	PtGfx_Flush();
 	S.bMapReady = FALSE;
 	BOOL bMesh = FALSE;
 	for ( int m=0; m<PTSHADOW_MESH_SLOTS; m++ ) if ( S.Mesh[m].nBatches ) bMesh = TRUE;
@@ -688,6 +697,7 @@ BOOL PtGfx_ShadowTestBegin( float camX, float camY, float camZ )
 {
 	PtShadowState &S = g_PtShadow;
 	if ( !S.Prog || !S.bAllowed || !S.bTestAllowed ) return FALSE;
+	PtGfx_Flush();
 	const PtShadowList &last = S.World[S.WorldCur];
 	float fwd[3] = { 0, 0, 1 };
 	if ( last.nBatches ) memcpy( fwd, &last.pBatches[0].Rot[6], sizeof(fwd) );	// camera forward (third column)

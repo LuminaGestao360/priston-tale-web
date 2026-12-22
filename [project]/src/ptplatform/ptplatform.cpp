@@ -57,7 +57,8 @@ EM_JS( void, PtPerf_Push, ( const double *p, int n ), {
 //   the game (auto hunt, chat, connection) runs evenly; PlayD3D draws nothing while hidden.
 // - frame rate limit (page settings, Module.ptFpsCap: 30, 60 or 0 = every refresh): refreshes
 //   that come sooner are skipped, so a 144 Hz laptop does not draw 144 frames a second. Behind
-//   another window (visible, not focused) 30 at most.
+//   another window (visible, not focused) 30 at most. (Not on a phone: there is no other
+//   window, and the game's frame inside the site's page may never get the focus.)
 // - no refresh within 100 ms (the browser stopped drawing the page): the timer wins
 EM_ASYNC_JS( void, PtWeb_WaitFrame, ( void ), {
 	await new Promise( function ( resolve ) {
@@ -82,7 +83,7 @@ EM_ASYNC_JS( void, PtWeb_WaitFrame, ( void ), {
 		}
 		var cap = Module['ptFpsCap'];
 		cap = typeof cap == 'number' ? cap : 60;
-		if ( !document.hasFocus() && ( !cap || cap>30 ) ) cap = 30;
+		if ( ( !cap || cap>30 ) && !window.ptMobile && !document.hasFocus() ) cap = 30;
 		var min = cap>0 ? 1000/cap - 2 : 0;
 		var last = Module['ptLastWake'] || 0;
 		function raf() {

@@ -260,6 +260,7 @@ static std::vector<PtDeadGL> s_Dead;
 
 static void DeleteGL( const PtDeadGL &d )
 {
+	PtGfx_Flush();							// (a kept draw may still use it)
 	if ( d.tex ) glDeleteTextures( 1, &d.tex );
 	if ( d.fbo ) glDeleteFramebuffers( 1, &d.fbo );
 	if ( d.rb ) glDeleteRenderbuffers( 1, &d.rb );
@@ -389,6 +390,7 @@ BOOL PtSurface::EnsureCPU()
 	if ( !m_pPixels ) return FALSE;
 	if ( m_pPacked ) { UnpackCPU(); return TRUE; }
 	m_bKeepCPU = TRUE;
+	PtGfx_Flush();
 	GLuint tex = m_pMipRoot ? m_pMipRoot->m_GLTex : m_GLTex;
 	int level = m_pMipRoot ? m_MipLevel : 0;
 	m_pMipRoot = 0; m_MipLevel = 0;
@@ -435,6 +437,7 @@ static inline DWORD Cut( DWORD c, int n )
 GLuint PtSurface::GetGLTexture()
 {
 	if ( m_GLTex && !NeedsUpload() ) return m_GLTex;
+	if ( m_GLTex ) PtGfx_Flush();						// kept draws use its old pixels
 	PTPERF_TIME( PTP_UPLOAD );
 	// image quality changed: the pixels come back from the GPU. From Standard to Max a texture
 	// already on the GPU stays at 16-bit colour until the game loads it again.
@@ -444,6 +447,9 @@ GLuint PtSurface::GetGLTexture()
 		s->m_bKeepCPU = bKeep;				// not a use by the game: free it again below
 		if ( !(s->m_pAttached && (s->m_pAttached->m_Desc.ddsCaps.dwCaps & DDSCAPS_MIPMAP)) ) break;
 	}
+	// changed pixels go into a new texture: writing over one the GPU is still reading stops
+	// the game until the GPU is done (batching.md). (EnsureCPU above may have read the old one.)
+	if ( m_GLTex && !m_FBO ) { glDeleteTextures( 1, &m_GLTex ); m_GLTex = 0; }
 	if ( !m_GLTex ) glGenTextures( 1, &m_GLTex );
 	glBindTexture( GL_TEXTURE_2D, m_GLTex );
 	g_PtStats.Uploads++;
@@ -543,6 +549,7 @@ BOOL PtSurface::MakeRenderTarget()
 {
 	if ( m_FBO ) return TRUE;
 	if ( !g_PtGL.bContext ) return FALSE;
+	PtGfx_Flush();
 	if ( !EnsureCPU() ) return FALSE;
 	m_bKeepCPU = TRUE;
 	if ( m_bCompact && m_GLTex ) { glDeleteTextures( 1, &m_GLTex ); m_GLTex = 0; m_bCompact = FALSE; }
@@ -577,6 +584,7 @@ BOOL PtSurface::MakeRenderTarget()
 void PtSurface::ReadBackFromGPU()
 {
 	if ( !m_FBO || !m_bGPUNewer ) return;
+	PtGfx_Flush();
 	int w = Width(), h = Height();
 	int pw = PhysW(), ph = PhysH();			// widescreen.md: the GPU copy may be bigger
 	DWORD *rgba = (DWORD *)malloc( (size_t)pw*ph*4 );
@@ -845,11 +853,50 @@ static HBITMAP CreateDIB32( HDC *phDC, DWORD **ppBits, int w, int h, HGDIOBJ *ph
 
 static inline DWORD BGRAtoRGBA( DWORD c ) { return (c & 0xFF00FF00) | ((c>>16)&0xFF) | ((c&0xFF)<<16); }
 
+// Textures for the text overlay's pieces (batching.md). A piece never goes into a texture the
+// GPU may still be reading: Safari (Metal) then stops the game until the GPU has finished
+// everything sent so far, once per text on the screen. So each piece takes a texture that has
+// rested for a few frames, and a new one is made only when none has.
+#define PT_TEXTPOOL_REST	4			// frames a texture rests after its last use
+#define PT_TEXTPOOL_KEEP	600			// frames an unused texture is kept
+struct PtTextTex { GLuint tex; int w, h, LastUse; };
+static std::vector<PtTextTex> s_TextPool;
+static int s_PresentCount = 0;			// frames shown
+
+static int TextPoolSize( int n ) { int s = 32; while ( s<n ) s *= 2; return s; }
+
+static const PtTextTex &TakeTextTexture( int w, int h )
+{
+	w = TextPoolSize( w ); h = TextPoolSize( h );
+	for ( PtTextTex &t : s_TextPool )
+		if ( t.w==w && t.h==h && s_PresentCount-t.LastUse>=PT_TEXTPOOL_REST ) {
+			t.LastUse = s_PresentCount;
+			glBindTexture( GL_TEXTURE_2D, t.tex );
+			return t;
+		}
+	PtTextTex n = { 0, w, h, s_PresentCount };
+	glGenTextures( 1, &n.tex );
+	glBindTexture( GL_TEXTURE_2D, n.tex );
+	glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0 );
+	s_TextPool.push_back( n );
+	return s_TextPool.back();
+}
+
+static void TrimTextPool()
+{
+	for ( size_t i=0; i<s_TextPool.size(); ) {
+		if ( s_PresentCount-s_TextPool[i].LastUse<PT_TEXTPOOL_KEEP ) { i++; continue; }
+		glDeleteTextures( 1, &s_TextPool[i].tex );
+		s_TextPool[i] = s_TextPool.back();
+		s_TextPool.pop_back();
+	}
+}
+
 // Text overlay layer -> back buffer: converts the changed rectangle r of bits (stride
 // pixels per row; key colour = empty, alpha byte = our antialiased text), clears it for the
-// next GetDC, uploads it into tex and draws it blended. bPhys: bits/r are in the back
+// next GetDC, uploads it into a texture of the pool and draws it blended. bPhys: bits/r are in the back
 // buffer's GPU-size pixels (the hi-res text layer, widescreen.md), else game-size pixels.
-static BOOL DrawOverlayLayer( DWORD *bits, int stride, GLuint tex, const RECT &r, BOOL bPhys, PtSurface *pTarget )
+static BOOL DrawOverlayLayer( DWORD *bits, int stride, const RECT &r, BOOL bPhys, PtSurface *pTarget )
 {
 	int w = r.right-r.left, h = r.bottom-r.top;
 	if ( w<=0 || h<=0 ) return FALSE;
@@ -865,14 +912,14 @@ static BOOL DrawOverlayLayer( DWORD *bits, int stride, GLuint tex, const RECT &r
 			row[x] = PT_OVERLAY_KEY;				// clear for the next GetDC
 		}
 	}
-	glBindTexture( GL_TEXTURE_2D, tex );
+	const PtTextTex &t = TakeTextTexture( w, h );
 	glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
-	glTexSubImage2D( GL_TEXTURE_2D, 0, r.left, r.top, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba );
+	glTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba );
 	free( rgba );
 
 	PtGfx_BindRenderTarget( pTarget );
-	if ( bPhys ) PtGfx_Draw2DQuad( tex, pTarget->PhysW(), pTarget->PhysH(), r, r, FALSE, FALSE, TRUE, TRUE );
-	else PtGfx_Draw2DQuad( tex, g_PtGL.OverlayW, g_PtGL.OverlayH, r, r, FALSE, FALSE, TRUE );
+	RECT src = { 0, 0, w, h };
+	PtGfx_Draw2DQuad( t.tex, t.w, t.h, src, r, FALSE, FALSE, TRUE, bPhys );
 	return TRUE;
 }
 
@@ -888,9 +935,6 @@ STDMETHODIMP_(HRESULT) PtSurface::GetDC( HDC FAR *lphDC )
 			if ( !g_PtGL.hOverlayDIB ) return DDERR_OUTOFMEMORY;
 			g_PtGL.OverlayW = Width(); g_PtGL.OverlayH = Height();
 			for ( int i=0; i<Width()*Height(); i++ ) g_PtGL.pOverlayBits[i] = PT_OVERLAY_KEY;
-			if ( !g_PtGL.OverlayTex ) glGenTextures( 1, &g_PtGL.OverlayTex );
-			glBindTexture( GL_TEXTURE_2D, g_PtGL.OverlayTex );
-			glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, Width(), Height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, 0 );
 		}
 		// widescreen.md: scaled back buffer - text goes to a GPU-size layer (ptgfx_text.cpp)
 		if ( IsScaled() && PhysW()>Width() ) {
@@ -900,9 +944,6 @@ STDMETHODIMP_(HRESULT) PtSurface::GetDC( HDC FAR *lphDC )
 				g_PtGL.pHiText = (DWORD *)malloc( (size_t)g_PtGL.HiW*g_PtGL.HiH*4 );
 				if ( g_PtGL.pHiText ) {
 					for ( size_t i=0; i<(size_t)g_PtGL.HiW*g_PtGL.HiH; i++ ) g_PtGL.pHiText[i] = PT_OVERLAY_KEY;
-					if ( !g_PtGL.HiTex ) glGenTextures( 1, &g_PtGL.HiTex );
-					glBindTexture( GL_TEXTURE_2D, g_PtGL.HiTex );
-					glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, g_PtGL.HiW, g_PtGL.HiH, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0 );
 				}
 				SetRect( &g_PtGL.HiDirty, 0, 0, 0, 0 );
 			}
@@ -936,7 +977,7 @@ STDMETHODIMP_(HRESULT) PtSurface::ReleaseDC( HDC hDC )
 		// the game-size overlay: GDI drawing, and text when not scaled
 		if ( res & DCB_SET ) {
 			ClampRect( r, g_PtGL.OverlayW, g_PtGL.OverlayH );
-			if ( DrawOverlayLayer( g_PtGL.pOverlayBits, g_PtGL.OverlayW, g_PtGL.OverlayTex, r, FALSE, this ) ) {
+			if ( DrawOverlayLayer( g_PtGL.pOverlayBits, g_PtGL.OverlayW, r, FALSE, this ) ) {
 				bDrew = TRUE;
 				if ( g_PtTrace ) { fprintf( g_PtTrace, "TEXT overlay %d,%d-%d,%d\n", r.left, r.top, r.right, r.bottom ); PtGfx_TracePixels( "text" ); }
 			}
@@ -946,7 +987,7 @@ STDMETHODIMP_(HRESULT) PtSurface::ReleaseDC( HDC hDC )
 			RECT hr = g_PtGL.HiDirty;
 			SetRect( &g_PtGL.HiDirty, 0, 0, 0, 0 );
 			ClampRect( hr, g_PtGL.HiW, g_PtGL.HiH );
-			if ( DrawOverlayLayer( g_PtGL.pHiText, g_PtGL.HiW, g_PtGL.HiTex, hr, TRUE, this ) ) bDrew = TRUE;
+			if ( DrawOverlayLayer( g_PtGL.pHiText, g_PtGL.HiW, hr, TRUE, this ) ) bDrew = TRUE;
 		}
 		if ( bDrew ) {
 			g_PtStats.Overlays++;
@@ -1076,6 +1117,7 @@ BOOL PtGfx_InitGL( HWND hWnd )
 void PtGfx_BindRenderTarget( PtSurface *pSurface )
 {
 	if ( !pSurface || !pSurface->m_FBO ) return;
+	PtGfx_Flush();
 #ifdef PT_WEB
 	// fpsfix.md: texture units the device left alone may still hold this target's own texture;
 	// WebGL refuses every draw while a bound texture is also being drawn into (a feedback loop)
@@ -1153,6 +1195,7 @@ BOOL PtGfx_ResizeBackBuffer( int gw, int gh, int pw, int ph )
 	if ( !b || !g_PtGL.bContext || gw<1 || gh<1 ) return FALSE;
 	ClampRenderSize( gw, gh, &pw, &ph );
 	if ( b->Width()==gw && b->Height()==gh && b->PhysW()==pw && b->PhysH()==ph ) return TRUE;
+	PtGfx_Flush();
 
 	if ( b->Width()!=gw || b->Height()!=gh ) {
 		BYTE *p = (BYTE *)calloc( ( gw*b->m_Format.BytesPerPixel() + 3 ) & ~3, gh );
@@ -1191,6 +1234,7 @@ static BOOL s_2DSmooth = FALSE;		// PtGfx_DrawImageFit: mipmapped bilinear inste
 // Draws src (in texture pixels, top-down) to dst (render target pixels, top-down).
 void PtGfx_Draw2DQuad( GLuint tex, int texW, int texH, const RECT &src, const RECT &dst, BOOL bKeyed, BOOL bOpaque, BOOL bBlend, BOOL bPhysDst )
 {
+	PtGfx_Flush();
 	PtSurface *rt = g_PtGL.pRenderTarget;
 	PtSurface *b = g_PtGL.pBound;
 	// dst units: the bound target's game size (widescreen.md - the viewport may be bigger)
@@ -1491,6 +1535,7 @@ void PtGfx_Present( const RECT *lpSrc )
 {
 	PtSurface *pBack = g_PtGL.pBack;
 	if ( !pBack || !g_PtGL.bContext ) return;
+	PtGfx_Flush();
 	PTPERF_TIME( PTP_PRESENT );
 #ifdef PT_WEB
 	// fpsfix.md: this frame's DirectDraw counters and the sizes, for the overlay
@@ -1541,6 +1586,8 @@ void PtGfx_Present( const RECT *lpSrc )
 		0, client.bottom, client.right, 0, GL_COLOR_BUFFER_BIT, GL_LINEAR );
 	PtGL_SwapBuffers();
 	FlushDeadGL();
+	s_PresentCount++;
+	TrimTextPool();
 	PtGfx_BindRenderTarget( g_PtGL.pRenderTarget );
 	PtGfx_InvalidateDeviceState();
 }

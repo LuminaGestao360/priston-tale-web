@@ -386,8 +386,7 @@ Build `e262b5594d1e`. User's reports, in the world:
 
 ### Still to do for 120+
 
-- **Batching:** 5,600 draws a frame is still a lot of calls even without the extra state.
-  Neighbouring draws with the same state can become one draw.
+- **Batching:** done for the web version, see `batching.md`.
 - **Drawing between game ticks** (interpolation), so frames above the game's 70 ticks a second
   show new pictures.
 

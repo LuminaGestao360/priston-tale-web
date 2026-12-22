@@ -175,7 +175,6 @@ struct PtGLState {
 	HBITMAP		hOverlayDIB;
 	HGDIOBJ		hOverlayOld;
 	DWORD		*pOverlayBits;		// BGRA top-down, back buffer size
-	GLuint		OverlayTex;
 	int			OverlayW, OverlayH;
 
 	// Hi-res text layer (widescreen.md): when the back buffer is scaled up, text the game
@@ -186,7 +185,6 @@ struct PtGLState {
 	DWORD		*pHiText;
 	int			HiW, HiH;
 	float		HiSX, HiSY;
-	GLuint		HiTex;
 	RECT		HiDirty;			// changed since the last ReleaseDC (empty = nothing)
 };
 extern PtGLState g_PtGL;
@@ -215,6 +213,11 @@ void	PtText_Install();					// ptgfx_text.cpp: own text rasterizer in place of GD
 // stores antialiased coverage in the alpha byte; GDI leaves it 0.
 #define PT_OVERLAY_KEY	0x00FF00FF
 void	PtGfx_Present( const RECT *lpSrc );
+// batching.md: the device keeps the game's draws and sends them together. Call this before any
+// GL work of your own on the render target, and before changing something the kept draws read
+// (a texture's pixels, the render target, shadow and weather settings), or they come out late
+// or wrong. Costs nothing when none are kept.
+void	PtGfx_Flush();
 void	PtGfx_InvalidateDeviceState();		// device must re-apply its GL state
 void	PtGfx_ScissorToViewport();			// clip to the game's current viewport
 

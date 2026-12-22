@@ -20,6 +20,10 @@ parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/n
 # "catalogo": so a lista da Loja, na hora e sem reiniciar. Os itens dela precisam do pacote da noite (trajes e
 # server.exe novos); se ele ainda nao entrou nesta VPS, roda ele, que ja traz a lista.
 if [ "$1" = catalogo ]; then
+  # dois pacotes ao mesmo tempo parariam o servidor um do outro no meio da troca
+  if pgrep -f '^bash /root/(noite|conjuntos|trajes|telas|npc-teste|masmorras)\.sh' >/dev/null; then
+    echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode este comando de novo."; exit 1
+  fi
   if [ -z "$(find . -maxdepth 4 -ipath '*/gameserver/openitem/ca549.txt' | head -1)" ] || ! grep -aq '/cacada_ensaio' server.exe; then
     echo "Falta o pacote da noite nesta VPS. Instalando ele primeiro (alguns minutos, o jogo reinicia)..."
     curl -fsSL -o /root/noite.sh https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/noite/atualizar.sh || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }

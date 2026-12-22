@@ -199,9 +199,10 @@ static SOCKET s_Listen = INVALID_SOCKET;
 static BOOL s_Prepared;
 static char s_TcpBuf[WSB_BUF];
 
-static void ConnClose( int i )
+static void ConnClose( int i, const char *who )
 {
 	WsbConn *c = &s_Conn[i];
+	if ( c->tcp != INVALID_SOCKET ) WsbLog( "player connection closed by %s after %u s", who, (unsigned)( GetTickCount() - c->tStart ) / 1000 );
 	if ( c->tcp != INVALID_SOCKET ) { shutdown( c->tcp, SD_BOTH ); closesocket( c->tcp ); }
 	shutdown( c->ws, SD_BOTH );
 	closesocket( c->ws );
@@ -353,9 +354,10 @@ static DWORD WINAPI BridgeThread( LPVOID param )
 		for ( int i = s_ConnCount - 1; i >= 0; i-- ) {
 			WsbConn *c = &s_Conn[i];
 			bool keep = true;
+			const char *who = "the browser or the network";
 			if ( sel > 0 && c->tcp != INVALID_SOCKET && FD_ISSET( c->tcp, &rd ) ) {
 				int r = recv( c->tcp, s_TcpBuf, WSB_BUF, 0 );
-				if ( r <= 0 ) { SendClose( c->ws, 1000 ); keep = false; }
+				if ( r <= 0 ) { SendClose( c->ws, 1000 ); keep = false; who = "the game server"; }
 				else if ( !SendFrame( c->ws, 0x2, s_TcpBuf, r ) ) keep = false;
 			}
 			if ( keep && sel > 0 && FD_ISSET( c->ws, &rd ) ) {
@@ -372,7 +374,7 @@ static DWORD WINAPI BridgeThread( LPVOID param )
 				}
 			}
 			if ( keep && c->tcp == INVALID_SOCKET && GetTickCount() - c->tStart > 10000 ) keep = false;	// no handshake in 10 s
-			if ( !keep ) ConnClose( i );
+			if ( !keep ) ConnClose( i, who );
 		}
 	}
 	return 0;

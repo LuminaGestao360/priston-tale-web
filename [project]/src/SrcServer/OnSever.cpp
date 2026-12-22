@@ -1068,6 +1068,13 @@ int	rsRegist_ItemSecCode( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND_EX *lpTransCo
 
 //기타 임시 기록 파일로 남김
 int Record_TempLogFile( char *szMessage );
+// a kick that left no trace: LogFile\(Temp)M-D.log
+static void rsLogKick( rsPLAYINFO *lpPlayInfo , const char *szWhy , int a , int b )
+{
+	char szBuff[200];
+	wsprintf( szBuff , "ID( %s ) Name( %s ) Kick: %s ( %d , %d )\r\n" , lpPlayInfo->szID , lpPlayInfo->szName , szWhy , a , b );
+	Record_TempLogFile( szBuff );
+}
 //빌링 접속 종료 기록 파일로 남김
 int Record_BillingLogFile( rsPLAYINFO *lpPlayInfo , DWORD wParam , DWORD lParam , DWORD sParam , DWORD eParam );
 //캐릭터 사망 기록 파일로 남김
@@ -22591,6 +22598,7 @@ pRetry:
 		if ( lpPlayInfo->dwRecvTimePlayBuff ) {
 			if ( (dwTime-lpPlayInfo->dwRecvTimePlayBuff)>4*60*1000 ) {
 				//60초동안 데이타 수신 없었음
+				rsLogKick( lpPlayInfo , "nothing from the game for 4 min" , (dwTime-lpPlayInfo->dwRecvTimePlayBuff)/1000 , 0 );
 				DisconnectUser( lpsmSock );
 			}
 		}
@@ -22599,6 +22607,7 @@ pRetry:
 
 		//생명력 오류
 		if ( lpTransPlayPos->Hp[0]<0 || lpTransPlayPos->Hp[0]>(lpTransPlayPos->Hp[1]<<1) ) {
+			rsLogKick( lpPlayInfo , "life over twice the maximum" , lpTransPlayPos->Hp[0] , lpTransPlayPos->Hp[1] );
 			DisconnectUser( lpsmSock );
 		}
 
@@ -23058,6 +23067,7 @@ pRetry:
 		if ( lpPlayInfo->dwRecvTimePlayBuff ) {
 			if ( (dwTime-lpPlayInfo->dwRecvTimePlayBuff)>4*60*1000 ) {
 				//60초동안 데이타 수신 없었음
+				rsLogKick( lpPlayInfo , "nothing from the game for 4 min" , (dwTime-lpPlayInfo->dwRecvTimePlayBuff)/1000 , 0 );
 				DisconnectUser( lpsmSock );
 			}
 		}
@@ -23082,6 +23092,7 @@ pRetry:
 
 		//생명력 오류
 		if ( lpTransPlayData->Hp[0]<0 || lpTransPlayData->Hp[0]>(lpTransPlayData->Hp[1]<<1) ) {
+			rsLogKick( lpPlayInfo , "life over twice the maximum" , lpTransPlayData->Hp[0] , lpTransPlayData->Hp[1] );
 			DisconnectUser( lpsmSock );
 		}
 		if ( lpPlayInfo->UpdateInfo_WarnigCounter>50 ) {

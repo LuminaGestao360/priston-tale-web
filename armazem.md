@@ -28,3 +28,7 @@ O servidor recusa (e desconecta) quando a aba vem com item que não é do jogado
 - Pedir a aba: `smTRANSCODE_OPEN_WAREHOUSE`, `WParam` = 1, 2 ou 3 (0 = aba 1, jogo antigo).
 - `TRANS_WAREHOUSE.dwTemp`: `[0]` aba; `[1]` bit 0 = o servidor tem abas, bits 1 a 3 = a aba aceita depósito; `[2]` e `[3]` = vencimento das abas 2 e 3 (segundos UNIX, -1 = para sempre, 0 = nunca teve); `[4]` = hora do servidor. No arquivo tudo fica zero.
 - Jogo novo com servidor antigo: só aparece a aba 1. Jogo antigo com servidor novo: usa só a aba 1.
+
+## Na VPS
+
+`tools/armazem/atualizar.sh` põe tudo num reinício só: `server.exe`, a aba Passe da Loja (`Loja.txt`, só se a da VPS ainda não vende as abas), `Vip.txt` e o Casamento. Copia contas, personagens e armazéns antes e volta sozinho se o servidor não abrir.

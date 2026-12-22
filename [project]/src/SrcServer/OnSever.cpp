@@ -22401,7 +22401,11 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	if ( !lpPlayInfo || !lpPlayInfo->lpsmSock ) goto quit;
 
 	if ( lpPlayInfo && !lpPlayInfo->SystemLine && (dwTime-lpPlayInfo->dwPacketAttackTime)>5000 ) {
-		if ( lpPlayInfo->dwPacketAttackCount>251 ) { // 장별 - 패킷 120 -> 251
+		// exp-conferencia.md: 251 (50 a second) threw out a player on auto hunt (266 in the log of 2026-12-22).
+		// A server that was busy for a while also gets everything sent meanwhile at once. Only a flood gets here now.
+		static const char *volatile szPacketLimit = "PACOTES-3000";		// lets the update script check that this server.exe has it
+		(void)szPacketLimit;
+		if ( lpPlayInfo->dwPacketAttackCount>3000 ) { // 장별 - 패킷 120 -> 251
 			//5초 동안 60개 이상의 과도한 패킷 들어옴 ( 패킷을 이용한 서버 공격 )
 			//로그에 기록
 			smTransCommand.WParam = 5100;

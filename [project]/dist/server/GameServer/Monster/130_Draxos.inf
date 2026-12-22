@@ -94,17 +94,23 @@
 
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터  		6
-*아이템  	4555  os109 os110 os109 os110
-*아이템     	 1000  da225 da125 dg123 db123 ds123 om124 oa223 wa123 wh124 wc123 wm124 wp124 ws125 ws226 wt124 wd124 wv124 wn124 os113 oa123 or123
-*아이템     	 600  da227 da127 dg124 db124 ds124 om125 oa224 wa124 wa125 wh125 wh126 wc124 wm125 wm126 wp125 ws126 ws227 ws228 wt125 wd125 wv125 wn125 os114 oa124 or124 se101 os114
-*아이템     	 400  da228 da128 dg125 db125 ds125 oa225 wa127 wh128 wc126 wm128 wp127 ws128 ws230 wt127 wd126 wv126 wn126 oa124 or124 os115
-*아이템     	 150  da228 da128 dg125 db125 ds125 oa225 wa127 wh128 wc126 wm128 wp127 ws128 ws230 wt127 wd126 wv126 wn126 oa124 or124 os115 db150	
-*아이템     	  30  gp141 gp141 os109 os110 fo109 fo110 os109 os110 os111 os112 os111 os112 os113 os116
-*아이템     	 100  se105
 
 *추가아이템	20	pr108
 
 
 *연결파일	"name\130_Draxos.zhoon"
 
-
+*아이템 	2158035	없음
+*아이템 	6671280	os109 os110
+*아이템 	71687	os113
+*아이템 	137522	oa123 or123
+*아이템 	64372	os114
+*아이템 	32186	se101
+*아이템 	39501	os115
+*아이템 	17556	gp141 os111 os112
+*아이템 	8778	fo109 fo110 os116
+*아이템 	146300	se105
+//TAXAS-DE-DROP
+*아이템 	242250	da125 da127 da225 da227 db123 db124 db150 dg123 dg124 ds123 ds124 oa124 oa223 oa224 om124 om125 or124 wa123 wa124 wa125 wc123 wc124 wd124 wd125 wh124
+*아이템 	174420	wh125 wh126 wm124 wm125 wm126 wn124 wn125 wp124 wp125 ws125 ws126 ws226 ws227 ws228 wt124 wt125 wv124 wv125
+*아이템 	236113	da128 da228 db125 dg125 ds125 oa225 wa127 wc126 wd126 wh128 wm128 wn126 wp127 ws128 ws230 wt127 wv126

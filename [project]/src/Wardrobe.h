@@ -16,6 +16,7 @@ extern DWORD WardrobeLook;					// the look chosen (an armour or robe code), 0: n
 
 DWORD Wardrobe_Show( DWORD dwArmor );		// what the body shows for this worn armour
 void  Wardrobe_ArmorWorn( DWORD dwCode );	// the armour slot changed (playsub.cpp): unlocks it
+void  Wardrobe_Frame();						// once per frame: does what the page asked for
 int   Wardrobe_ChatCommand( char *szMessage );	// /visual: TRUE when it was ours
 void  Wardrobe_Record( sGAME_SAVE_INFO *lpSave );		// into the save (RecordGameData)
 void  Wardrobe_Restore( sGAME_SAVE_INFO *lpSave );	// from the save, at login

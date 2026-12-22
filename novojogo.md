@@ -19,6 +19,6 @@ so os NPCs de vila (os de Bellatra e de quest ficam na Navisko normal).
 - `tools/novojogo/gerar.py` escreve os 104 monstros `NJ_<nivel>_<nome>.inf`, os `o_*.ase.spm` e o fim do
   `MonsterLoad.txt`. Depois dele rode sempre
   `python3 tools/conjuntos/aplicar_drops.py '[project]/dist/server/GameServer/Monster'`.
-- Forca: 4/5 dos monstros das masmorras. Chefe em cada mapa a cada 8 horas do jogo (uns 6 minutos).
+- Forca: 4/5 dos monstros das masmorras. Chefe em cada mapa a cada 8 horas de relogio.
 - `StageSkip.txt` deixa de fora so os mapas antigos que nao sao usados. `MonsterLimit.txt` = 550.
 - Vai para a VPS junto com os conjuntos: `tools/conjuntos/atualizar.sh`.

@@ -374,7 +374,8 @@ struct	TRANS_MYSHOP_ITEM {
 TRANS_TRADEITEMS	TransTradeItems_MyShop;			//개인상점 압축 구조
 
 /////////////////// 창고 ///////////////////////////
-DWORD	dwLastWareHouseChkSum = 0;
+DWORD	dwLastWareHouseChkSum[4] = { 0 };		// per tab, 1 to 3 (0: the server's own use)
+#define WAREHOUSE_TAB( p )	( ((p)->dwTemp[1]&1) && (p)->dwTemp[0]>=1 && (p)->dwTemp[0]<=3 ? (int)(p)->dwTemp[0] : 1 )
 
 ////////////// 에이징 아이템 서버송수신 /////////////
 int		TransAgingItemFlag;
@@ -3238,6 +3239,8 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//창고 가져오기
 			if ( !cWareHouse.OpenFlag && !cTrade.OpenFlag && !cMyShop.OpenFlag ) {
 				if ( LoadWareHouse( (TRANS_WAREHOUSE *)pData->Buff , &sWareHouse )==TRUE ) {
+					cWareHouse.SetTab( WAREHOUSE_TAB( (TRANS_WAREHOUSE *)pData->Buff ) , (int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[1] ,
+						(int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[2] , (int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[3] , (int)((TRANS_WAREHOUSE *)pData->Buff)->dwTemp[4] );
 					cWareHouse.LoadWareHouseItemIamge();
 					cWareHouse.BackUpInvenItem();
 					ResetInvenItemCode();		//이벤토리 아이템 코드 초기화
@@ -6398,7 +6401,7 @@ int NetWorkPlay()
 		TransThrowItem.code = 0;			//아이템 버리기 초기화
 
 		RecordFailCount = 0;			//저장 실패 카운터
-		dwLastWareHouseChkSum = 0;		//창고 체크섬 코드
+		ZeroMemory( dwLastWareHouseChkSum , sizeof(dwLastWareHouseChkSum) );		//창고 체크섬 코드
 
 		TransAgingItemFlag = 0;			//에이징 완료 아이템 전송 플랙
 
@@ -9430,13 +9433,13 @@ int	SaveWareHouse( sWAREHOUSE *lpWareHouse , TRANS_WAREHOUSE *lpTransWareHouse )
 		TransWareHouse.UserMoney = lpCurPlayer->smCharInfo.Money ^ (dwChkSum^smTRANSCODE_WAREHOUSE);
 	}
 
-	TransWareHouse.dwTemp[0] = 0;
+	TransWareHouse.dwTemp[0] = ( !flag && (cWareHouse.TabFlags&1) ) ? cWareHouse.Tab : 0;		// which tab (armazem.md)
 	TransWareHouse.dwTemp[1] = 0;
 	TransWareHouse.dwTemp[2] = 0;
 	TransWareHouse.dwTemp[3] = 0;
 	TransWareHouse.dwTemp[4] = 0;
 
-	dwLastWareHouseChkSum = dwChkSum;				//최종 저장 창고 코드
+	dwLastWareHouseChkSum[ flag ? 0 : cWareHouse.Tab>1 && cWareHouse.Tab<=3 ? cWareHouse.Tab : 1 ] = dwChkSum;				//최종 저장 창고 코드
 
 	if ( flag ) {
 		memcpy( lpTransWareHouse , &TransWareHouse , sizeof(TRANS_WAREHOUSE) );
@@ -9458,6 +9461,18 @@ int	SaveWareHouse( sWAREHOUSE *lpWareHouse , TRANS_WAREHOUSE *lpTransWareHouse )
 int	SaveWareHouse( sWAREHOUSE *lpWareHouse  )
 {
 	return SaveWareHouse( lpWareHouse , 0 );
+}
+
+int	SendOpenWareHouseTab( int Tab )
+{
+	smTRANS_COMMAND	smTransCommand;
+
+	if ( !smWsockDataServer ) return FALSE;
+	ZeroMemory( &smTransCommand , sizeof(smTransCommand) );
+	smTransCommand.code = smTRANSCODE_OPEN_WAREHOUSE;
+	smTransCommand.size = sizeof(smTRANS_COMMAND);
+	smTransCommand.WParam = Tab;
+	return smWsockDataServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 }
 
 //창고 가져오기
@@ -9489,7 +9504,8 @@ int	LoadWareHouse( TRANS_WAREHOUSE *lpTransWareHouse , sWAREHOUSE *lpWareHouse ,
 	}
 	if ( dwChkSum==lpTransWareHouse->dwChkSum ) {
 
-		if ( !flag && dwLastWareHouseChkSum && dwLastWareHouseChkSum!=lpTransWareHouse->dwChkSum && !smConfig.DebugMode ) {
+		DWORD dwLast = dwLastWareHouseChkSum[ WAREHOUSE_TAB( lpTransWareHouse ) ];
+		if ( !flag && dwLast && dwLast!=lpTransWareHouse->dwChkSum && !smConfig.DebugMode ) {
 			//마지막 저장한 창고 데이타와 신규 로드 데이타의 코드가 틀림
 			return FALSE;
 		}

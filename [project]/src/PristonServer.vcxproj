@@ -233,6 +233,7 @@
     <ClCompile Include="SrcServer\FixedEvents.cpp" />
     <ClCompile Include="SrcServer\MapDrops.cpp" />
     <ClCompile Include="SrcServer\Loja.cpp" />
+    <ClCompile Include="SrcServer\Armazem.cpp" />
     <ClCompile Include="SrcServer\Oferenda.cpp" />
     <ClCompile Include="SrcServer\Aura.cpp" />
     <ClCompile Include="SrcServer\Vip.cpp" />

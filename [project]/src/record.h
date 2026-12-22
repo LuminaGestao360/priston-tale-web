@@ -292,9 +292,21 @@ int rsSaveThrowData( rsPLAYINFO *lpPlayInfo );
 
 
 //창고 데이타 저장
-int rsSaveWareHouseData( char *szID , TRANS_WAREHOUSE *lpTransWareHouse );
+int rsSaveWareHouseData( char *szID , TRANS_WAREHOUSE *lpTransWareHouse , int Tab=1 );
+int rsWareHouseFile( char *szID , int Tab , char *szFileName );		// tab 1 to 3
+// Armazem.cpp
+int Armazem_WriteFile( const char *szFile , const void *a , int alen , const void *b , int blen );
+int Armazem_FindInfo( rsPLAYINFO *p , DWORD dwCode , DWORD dwHead , DWORD dwChkSum , int Take );
+int Armazem_CheckTabs( rsPLAYINFO *p , int Ware1 , int Mode );
+void Armazem_FillOpen( rsPLAYINFO *p , int tab , TRANS_WAREHOUSE *t );
+int Armazem_GetPending( rsPLAYINFO *p , int tab , TRANS_WAREHOUSE *t );
+int Armazem_Open( rsPLAYINFO *p , int tab );
+int Armazem_Receive( rsPLAYINFO *p , TRANS_WAREHOUSE *t );
+int Armazem_Commit( rsPLAYINFO *p );
+void Armazem_Reset( rsPLAYINFO *p );
+int Armazem_Recover();
 //창고 데이타 송출
-int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo );//char *szID , smWINSOCK *lpsmSock );
+int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo , int Tab=1 );//char *szID , smWINSOCK *lpsmSock );
 //해당 ID에 해당 캐릭터이 존재하는지 확인
 int rsCheckAccountChar( char *szID , char *szName );
 //창고 열기 (관리용)

@@ -91,24 +91,33 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 //*아이템모두
 *아이템카운터  		1
-*아이템  	 20000	없음
-*아이템		10000	돈	32500	37500
-*아이템   	 2000  pl104 pm104 ps104
-*아이템		  500	sp265 fo112 fo113 fo131
-*아이템	1500	os109 os110 os109 os110 os109 os110
-*아이템	1000 	os111 os112 os111 os112 os111 os112
-*아이템	500		os113 os114 os113 os114 gp135 gp136 gp137
-*아이템	200		os115 os116 os117 os115 os116 os117
-*아이템     	  1500	da221 da121 dg119 db119 ds119 om120 oa219 wa119 wh120 wc119 wm120 wp120 ws121 ws222 wt120 wd120 wv120 wn120 os110 oa120 or120
-*아이템      	   500  da223 da123 dg121 db121 ds121 om122 oa221 wa121 wh122 wc121 wm122 wp122 ws123 ws224 wt122 wd122 wv122 wn122 os111 oa121 or121 ec107
-*아이템      	   400  da224 da124 dg122 db122 ds122 om123 oa222 wa122 wh123 wc122 wm123 wp123 ws124 ws225 wt123 wd123 wv123 wn123 os111 oa122 or122 os128 os129 se101
-*아이템        	   300  da225 da125 dg123 db123 ds123 om124 oa223 wa123 wh124 wc123 wm124 wp124 ws125 ws226 wt124 wd124 wv124 wn124 os112 oa123 or123 se101 se101
-*아이템        	    100  da227 da127 dg124 db124 ds124 om125 oa224 wa124 wa125 wh125 wh126 wc124 wm125 wm126 wp125 ws126 ws227 ws228 wt125 wd125 wv125 wn125 os113 os113 os114 or123 gp141 gp141 os114
-*아이템        	    30  da228 da128 dg125 db125 ds125 oa225 wa127 wh128 wc126 wm128 wp127 ws128 ws230 wt127 wd126 wv126 wn126 oa124 or124 os115
-*아이템             50  se105
-*아이템		    50	pr503 pr506 pr509 pr512 pr515
 
 *추가아이템	500	fo112 fo113 fo131
 
 *연결파일	"name\113_ITechnician.zhoon"
 
+*아이템 	5414923	없음
+*아이템 	2580000	돈 32500 37500
+*아이템 	515484	pl104 pm104 ps104
+*아이템 	129000	sp265 fo112 fo113 fo131
+*아이템 	193500	os109
+*아이템 	211818	os110
+*아이템 	138288	os111
+*아이템 	131838	os112
+*아이템 	76368	os113 os114
+*아이템 	421314	gp135 gp136 gp137 da221 da121 dg119 db119 ds119 om120 oa219 wa119 wh120 wc119 wm120 wp120 ws121 ws222 wt120 wd120 wv120 wn120 oa120 or120
+*아이템 	17286	os115
+*아이템 	34056	os116 os117
+*아이템 	17028	oa121 or121 ec107
+*아이템 	20640	oa122 or122 os128 os129 or123
+*아이템 	10836	se101
+*아이템 	3354	oa123
+*아이템 	1548	gp141
+*아이템 	12900	se105
+*아이템 	12900	pr503 pr506 pr509 pr512 pr515
+//TAXAS-DE-DROP
+*아이템 	10675	da123 da124 da125 da127 da223 da224 da225 da227 db121 db122 db123 db124 dg121 dg122 dg123 dg124 ds121 ds122 ds123 ds124 oa124 oa221 oa222 oa223 oa224
+*아이템 	10675	om122 om123 om124 om125 or124 wa121 wa122 wa123 wa124 wa125 wc121 wc122 wc123 wc124 wd122 wd123 wd124 wd125 wh122 wh123 wh124 wh125 wh126 wm122 wm123
+*아이템 	10675	wm124 wm125 wm126 wn122 wn123 wn124 wn125 wp122 wp123 wp124 wp125 ws123 ws124 ws125 ws126 ws224 ws225 ws226 ws227 ws228 wt122 wt123 wt124 wt125 wv122
+*아이템 	1281	wv123 wv124 wv125
+*아이템 	23613	da128 da228 db125 dg125 ds125 oa225 wa127 wc126 wd126 wh128 wm128 wn126 wp127 ws128 ws230 wt127 wv126

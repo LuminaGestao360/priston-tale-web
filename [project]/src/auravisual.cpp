@@ -3,7 +3,7 @@
 //
 // The server decides (SrcServer\Aura.cpp, auras.md). The game asks "/auras_mapa" when the map
 // changes and every 20 seconds, as for the titles (AutoHunt.cpp); the answer is "#PTAURA|-|"
-// and a line "#PTAURA|name|aura|wings" per wearer (0: none of that one). The wings (SrcServer\Asas.cpp,
+// and a line "#PTAURA|name|aura|wings|wings level|aura level" per wearer (0: none of that one). The wings (SrcServer\Asas.cpp,
 // asas.md) sit on the back: smCHAR::Draw tells where it is in this picture (PtAura_Body). The first questions may go unanswered: just after
 // entering, the server does not have the character's name yet. So it asks again soon.
 
@@ -41,6 +41,7 @@ struct WEARER {
 	char	Name[32];
 	int		Kind;
 	int		Wing;
+	int		WingLevel, AuraLevel;	// strengthened, 0..PTWING_LEVELS
 	int		Round;					// the answer it last came in
 	float	Fade;					// 0..1, comes and goes softly
 	float	Fold;					// 0..1, wings swept back
@@ -54,23 +55,40 @@ static int		Round = 0;
 static DWORD	dwAsked = 0;
 static int		Known = FALSE, Tries = 0;		// Known: the server has answered since he entered
 
-void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings"
+// The player's own wings, for their bonus (sinInvenTory.cpp). An answer without his line takes them off, a
+// moment later: his line comes right after the first one.
+static int		MyWing = 0, MyWingLevel = 0;
+static DWORD	dwMyWait = 0;
+
+int PtAura_MyWings( int *lpLevel )
+{
+	*lpLevel = MyWing ? MyWingLevel : 0;
+	return MyWing;
+}
+
+static int Level( const char *p ) { int n = p ? atoi( p+1 ) : 0; return n<0 ? 0 : n>PTWING_LEVELS ? PTWING_LEVELS : n; }
+
+void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level"
 {
 	const char *p = szLine+8, *bar = strchr( p , '|' );
 	char name[32];
 	if ( !bar || bar==p || bar-p>=(int)sizeof(name) ) return;
 	memcpy( name , p , bar-p ); name[bar-p] = 0;
-	if ( name[0]=='-' && !name[1] ) { Known = TRUE; Round++; return; }
+	if ( name[0]=='-' && !name[1] ) { Known = TRUE; Round++; dwMyWait = GetCurrentTime() | 1; return; }
 	int kind = atoi( bar+1 ), wing = 0;
 	const char *bar2 = strchr( bar+1 , '|' );
-	if ( bar2 ) wing = atoi( bar2+1 );				// a server from before the wings does not send it
+	if ( bar2 ) wing = atoi( bar2+1 );				// a server from before the wings does not send it, nor the levels
+	const char *bar3 = bar2 ? strchr( bar2+1 , '|' ) : NULL, *bar4 = bar3 ? strchr( bar3+1 , '|' ) : NULL;
+	int wingLevel = Level( bar3 ), auraLevel = Level( bar4 );
 	if ( kind<0 || kind>AURA_KINDS ) kind = 0;
 	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
+	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; dwMyWait = 0; }
 	if ( !kind && !wing ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {
 			if ( Wearer[i].Kind!=kind ) { Wearer[i].Kind = kind; Wearer[i].Fade = 0; }
 			if ( Wearer[i].Wing!=wing ) { Wearer[i].Wing = wing; Wearer[i].Fold = 1; }		// the new ones open; the aura stays lit
+			Wearer[i].WingLevel = wingLevel; Wearer[i].AuraLevel = auraLevel;
 			Wearer[i].Round = Round;
 			return;
 		}
@@ -80,6 +98,7 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings"
 	lstrcpy( w->Name , name );
 	w->Kind = kind;
 	w->Wing = wing;
+	w->WingLevel = wingLevel; w->AuraLevel = auraLevel;
 	w->Round = Round;
 }
 
@@ -96,20 +115,49 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_WingPreview( int wing )
 	WingPreview = wing>=1 && wing<=PTWING_KINDS ? wing : 0;
 }
 
+// How strengthened the ones being tried on are shown (0..PTWING_LEVELS)
+static int		PreviewLevel = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_LookLevel( int level )
+{
+	PreviewLevel = level<0 ? 0 : level>PTWING_LEVELS ? PTWING_LEVELS : level;
+}
+
 // ---- where the backs are ----
 struct BODY {
 	smCHAR	*c;
 	float	Back[3], Side[3], Spine[3], Behind[3];
+	float	Light[3];				// falling on the character, as smRender lights its body
 };
 static BODY		Body[AURA_MAX];
 static int		nBody = 0;
 
-static int WearsWings( smCHAR *c )
+// The wings on c (0 none); *fold: as he last held them
+static int WearsWings( smCHAR *c, float *fold )
 {
-	if ( c==lpCurPlayer && WingPreview ) return TRUE;
+	int wing = c==lpCurPlayer ? WingPreview : 0;
+	*fold = 0;
 	for ( int i=0; i<nWearer; i++ )
-		if ( Wearer[i].Wing && !lstrcmpi( Wearer[i].Name , c->smCharInfo.szName ) ) return TRUE;
-	return FALSE;
+		if ( ( wing || Wearer[i].Wing ) && !lstrcmpi( Wearer[i].Name , c->smCharInfo.szName ) ) { *fold = Wearer[i].Fold; return wing ? wing : Wearer[i].Wing; }
+	return wing;
+}
+
+// The light on a character: the engine's own for a body facing it half way, darker by night, and the lamps and fires near him
+static void BodyLight( smCHAR *c, float *out )
+{
+	float l[3] = { 208.0f+smRender.Color_R, 208.0f+smRender.Color_G, 208.0f+smRender.Color_B };
+	for ( int i=0; i<smRender.nRendLight; i++ ) {
+		const smRENDLIGHT &q = smRender.smRendLight[i];
+		float dx = (float)( q.x-c->pX )/fONE, dy = (float)( q.y-c->pY )/fONE-32, dz = (float)( q.z-c->pZ )/fONE, r = (float)q.Range/fONE;
+		float p = r>0 ? 1 - ( dx*dx + dy*dy + dz*dz )/( r*r ) : 0;
+		if ( p<=0 ) continue;
+		l[0] += q.r*p; l[1] += q.g*p; l[2] += q.b*p;
+	}
+	for ( int i=0; i<3; i++ ) out[i] = l[i]<20 ? 20/255.0f : l[i]>255 ? 1 : l[i]/255;
+}
+
+static float AuraTime()			// seconds, small enough for a float
+{
+	return (float)( GetCurrentTime() % 3600000 )/1000.0f;
 }
 
 static int BonePos( smPAT3D *skel, const char *name, float *out )		// relative to the feet, x y z of the world
@@ -119,6 +167,8 @@ static int BonePos( smPAT3D *skel, const char *name, float *out )		// relative t
 	out[0] = (float)o->mWorld._41/fONE; out[1] = (float)o->mWorld._43/fONE; out[2] = (float)o->mWorld._42/fONE;
 	return TRUE;
 }
+
+static float Phase( const char *name ) { return (float)( ( name[0]*7 + name[1]*13 )%50 ); }		// two of the same do not move as one
 
 static float Unit( float *v )
 {
@@ -130,7 +180,10 @@ static float Unit( float *v )
 // From smCHAR::Draw, right after the body: its bones are posed for this picture (also in the saddle)
 void PtAura_Body( smCHAR *c, smPAT3D *skel )
 {
-	if ( PtAura_Setting<=0 || ( !nWearer && !WingPreview ) || !skel || nBody>=AURA_MAX || !WearsWings( c ) ) return;
+	if ( PtAura_Setting<=0 || ( !nWearer && !WingPreview ) || !skel || nBody>=AURA_MAX ) return;
+	float fold;
+	int wing = WearsWings( c, &fold );
+	if ( !wing ) return;
 	float hip[3], neck[3], l[3], r[3];
 	if ( !BonePos( skel, "Bip01 Pelvis", hip ) || !BonePos( skel, "Bip01 Neck", neck ) ||
 		!BonePos( skel, "Bip01 L UpperArm", l ) || !BonePos( skel, "Bip01 R UpperArm", r ) ) return;
@@ -147,15 +200,32 @@ void PtAura_Body( smCHAR *c, smPAT3D *skel )
 	b->Behind[2] = b->Side[1]*b->Spine[0] - b->Side[0]*b->Spine[1];
 	for ( int i=0; i<3; i++ ) b->Back[i] = hip[i] + ( neck[i]-hip[i] )*0.78f;
 	b->c = c;
+	BodyLight( c, b->Light );
 	nBody++;
+
+	// their shadow, with the body's
+	float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE;
+	if ( dx*dx + dz*dz>500*500 ) return;
+	PtAura a; PtWeatherScene s;
+	memset( &a, 0, sizeof(a) ); memset( &s, 0, sizeof(s) );
+	smRender_GetWeatherCamera( &s );
+	s.Time = AuraTime();
+	a.Wing = wing; a.Fold = fold; a.Scale = a.Wide = a.Alpha = 1;
+	a.Pos[0] = (double)c->pX/fONE; a.Pos[1] = (double)c->pY/fONE; a.Pos[2] = (double)c->pZ/fONE;
+	a.Phase = Phase( c->smCharInfo.szName );
+	memcpy( a.Back, b->Back, sizeof(a.Back) ); memcpy( a.Side, b->Side, sizeof(a.Side) );
+	memcpy( a.Spine, b->Spine, sizeof(a.Spine) ); memcpy( a.Behind, b->Behind, sizeof(a.Behind) );
+	PtGfx_WingShadow( &s, &a );
 }
 
 void PtAura_Frame()
 {
 	static int lastField = -2;
-	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; return; }
+	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; MyWing = 0; dwMyWait = 0; return; }
 	DWORD now = GetCurrentTime();
-	if ( PtAura_Setting<=0 ) return;
+	if ( dwMyWait && now-dwMyWait>2000 ) { MyWing = 0; dwMyWait = 0; }
+	// with the drawing switched off he still asks: his wings' bonus goes on
+	if ( PtAura_Setting<=0 ) nWearer = 0;
 	DWORD wait = !Known && Tries<AURA_TRIES ? AURA_WAIT_MS : AURA_ASK_MS;
 	if ( lpCurPlayer->OnStageField==lastField && now-dwAsked<wait ) return;
 	if ( !Known ) Tries++;
@@ -182,11 +252,6 @@ static void LookGround( float *out, smSTAGE3D *g0, smSTAGE3D *g1, int x, int y, 
 			}
 			out[iz*G + ix] = best;
 		}
-}
-
-static float AuraTime()			// seconds, small enough for a float
-{
-	return (float)( GetCurrentTime() % 3600000 )/1000.0f;
 }
 
 void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
@@ -231,6 +296,8 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		static WEARER self;
 		self.Kind = Preview ? Preview : mine ? mine->Kind : 0;
 		self.Wing = WingPreview ? WingPreview : mine ? mine->Wing : 0;
+		self.WingLevel = WingPreview ? PreviewLevel : mine ? mine->WingLevel : 0;
+		self.AuraLevel = Preview ? PreviewLevel : mine ? mine->AuraLevel : 0;
 		self.Fade = 1;
 		if ( n<AURA_DRAWN ) n++;
 		for ( int i=n-1; i>0; i-- ) seen[i] = seen[i-1];
@@ -251,6 +318,7 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 				memcpy( a->Side, Body[k].Side, sizeof(a->Side) );
 				memcpy( a->Spine, Body[k].Spine, sizeof(a->Spine) );
 				memcpy( a->Behind, Body[k].Behind, sizeof(a->Behind) );
+				memcpy( a->Light, Body[k].Light, sizeof(a->Light) );
 				a->Wing = w->Wing;
 				break;
 			}
@@ -266,7 +334,8 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		a->Height = ( h<44 ? 44 : h>70 ? 70 : h ) + (float)lift/fONE;
 		a->Alpha = w->Fade*( seen[i].d>AURA_FAR*0.75f ? ( AURA_FAR-seen[i].d )/( AURA_FAR*0.25f ) : 1 );
 		a->bLight = PtAura_Setting==1 || i>=AURA_FULL;
-		a->Phase = (float)( ( w->Name[0]*7 + w->Name[1]*13 )%50 );		// two of the same do not move as one
+		a->Phase = Phase( c->smCharInfo.szName );
+		a->WingLevel = w->WingLevel; a->AuraLevel = w->AuraLevel;
 		if ( a->Kind && ( !w->HaveGround || abs( c->pX-w->GroundX )>3*fONE || abs( c->pZ-w->GroundZ )>3*fONE || abs( c->pY-w->GroundY )>2*fONE ) ) {
 			LookGround( w->Heights, ground0, ground1, c->pX, c->pY, c->pZ, PTAURA_GROUND*a->Wide );
 			w->HaveGround = TRUE; w->GroundX = c->pX; w->GroundY = c->pY; w->GroundZ = c->pZ;
@@ -311,6 +380,7 @@ void PtAura_DrawTest( smSTAGE3D *ground )
 
 #else
 int PtAura_Setting = 0;
+int PtAura_MyWings( int *lpLevel ) { *lpLevel = 0; return 0; }
 void PtAura_Line( const char * ) {}
 void PtAura_Frame() {}
 void PtAura_Draw( smSTAGE3D *, smSTAGE3D * ) {}

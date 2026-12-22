@@ -125,6 +125,18 @@ static void LojaLog( const char *szWhat )
 	fclose( fp );
 }
 
+int Loja_GetGems( const char *szID ) { return LojaGetGems( szID ); }
+
+// Gems spent outside the catalogue (Asas.cpp), with a line in the record. The caller has checked the balance.
+int Loja_SpendGems( rsPLAYINFO *p , int price , const char *szWhat )
+{
+	char msg[256]; int gems = LojaGetGems( p->szID )-price;
+	if ( gems<0 || !LojaSetGems( p->szID , gems ) ) return FALSE;
+	wsprintf( msg , "COMPRA conta=%s personagem=%s item=%s preco=%d saldo=%d" , p->szID , p->smCharInfo.szName , szWhat , price , gems );
+	LojaLog( msg );
+	return TRUE;
+}
+
 static DWORD LojaItemCode( const char *szCode )
 {
 	for ( int cnt=0; cnt<MAX_ITEM; cnt++ )

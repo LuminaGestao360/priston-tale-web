@@ -608,6 +608,39 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_DailyRequest()
 	return SendChatMessageToServer( szBuff );
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Item Distributor window (site distribuidor.js). The server lists what waits (Boas.cpp /distribuidor_dados);
+// the page takes one item at a time with PtWeb_ExpressTake(code), which checks the bag's room first like the
+// game's own box did. The server answers each take (netplay.cpp smTRANSCODE_ITEM_EXPRESS) with the next
+// waiting item: PtWeb_ExpressReply keeps that answer from opening the old box, and when nobody asked
+// (the player clicked the Distributor NPC) it opens the page's window instead.
+#ifdef PT_WEB
+static int PtExpressWait = 0;
+static DWORD PtExpressTime = 0;
+
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_ExpressTake( int code )
+{
+	sITEM it;
+	if ( !lpCurPlayer || GameMode!=2 || !code ) return 0;
+	memset( &it , 0 , sizeof(sITEM) );
+	it.CODE = (DWORD)code;
+	if ( !cInvenTory.CheckInvenEmpty( &it ) ) return -1;		// no room in the bag
+	if ( !SendItemExpress( (DWORD)code ) ) return 0;
+	PtExpressWait++; PtExpressTime = dwPlayTime;
+	return 1;
+}
+
+int PtWeb_ExpressReply( DWORD dwItemCode )
+{
+	if ( PtExpressWait>0 && dwPlayTime-PtExpressTime>8000 ) PtExpressWait = 0;
+	if ( PtExpressWait>0 ) { PtExpressWait--; return TRUE; }
+	if ( !dwItemCode || dwItemCode==(sinGG1|sin01) || dwItemCode==(sinGG1|sin02) ) return FALSE;		// nothing waiting, or money/exp: the old box
+	EM_ASM({ if ( Module.ptOpenDistribuidor ) Module.ptOpenDistribuidor(); });
+	return TRUE;
+}
+#endif
+
 // Daily.cpp's #PTDAILY| line, from netplay.cpp, to the page (Module.ptDaily) instead of the chat
 void PtWeb_DailyToPage( const char *szData )
 {

@@ -179,6 +179,8 @@
     <ClCompile Include="ptgfx\ptgfx_shadow.cpp" />
     <ClCompile Include="ptgfx\ptgfx_weather.cpp" />
     <ClCompile Include="weather.cpp" />
+    <ClCompile Include="ptgfx\ptgfx_aura.cpp" />
+    <ClCompile Include="auravisual.cpp" />
     <ClCompile Include="ptsound\ptsound.cpp" />
     <ClCompile Include="ptplatform\ptplatform.cpp" />
     <ClCompile Include="Particle.cpp" />

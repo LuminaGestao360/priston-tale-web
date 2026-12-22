@@ -35,6 +35,7 @@
 
 #include "srcserver\onserver.h"
 #ifdef PT_GFX_GL
+#include "auravisual.h"
 #include "weather.h"			// rain, storms, fog, snow
 #endif
 
@@ -4126,6 +4127,7 @@ int DrawPat2D( int x, int y, int z, int ax, int ay, int az )
 	DrawLightImage();
 
 #ifdef PT_GFX_GL
+	PtAura_Draw( smGameStage[0], smGameStage[1] );				// auras round the players (auravisual.cpp)
 	PtWeather_Draw( FALSE, smGameStage[0], smGameStage[1] );	// rain and snow in the world (weather.cpp)
 #else
 	DrawWeather( ax );

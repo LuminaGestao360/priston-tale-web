@@ -19,7 +19,17 @@ Premium|BI113|40|Poção de EXP +30% (1 dia)
 
 `aba|CÓDIGO|preço em gemas|nome`. CÓDIGO = item de `GameServer\OpenItem`. O nome é o que a janela mostra. A ordem das linhas é a da janela. Não edite o arquivo: ele sai de `scripts/loja/gerar.py` do projeto do site. Prazo e corte no fim do nome (`(7 dias)`, `(robe feminino)`) viram opções de um cartão só. Na compra o servidor confere o número e o código do item; se o arquivo mudou com a janela aberta, ele recusa e pede para abrir a Loja de novo. Mudanças valem na hora, sem reiniciar. Codificação UTF-8. Não use `|` nem `;` no nome.
 
-Regra do dono: só visual e conforto (nada que aumente dano ou defesa). Por isso os trajes são os de festa (defesa 30) e os do espaço de traje (códigos CA), que ficaram **só visuais**: os atributos deles foram desligados em `GameServer/OpenItem/CA*.txt`. Cada visual tem quatro cortes (armadura ou robe, masculino ou feminino). Os outros trajes DA têm defesa de armadura. Na VPS: `tools/trajes/atualizar.sh`. Montaria só pela Loja, com uma exceção pedida pelo dono: o Cavalo também vem da quest dele (`montarias.md`).
+Regra do dono: visual e conforto, nada que aumente o dano. **Exceção pedida pelo dono em 22/12/2026:** cada traje do espaço de traje (códigos CA) dá um bônus leve, que não vale no Torneio dos Campeões (mapa 83) e vale em todo o resto, Bless Castle incluído. São cinco tipos, com 20 + nível do personagem onde diz "por nível":
+
+| Bônus | O que dá |
+|---|---|
+| Vigor | Vida por nível, regeneração de vida +1 |
+| Guarda | Defesa por nível, absorção +2 |
+| Mira | Precisão por nível, absorção +1 |
+| Viagem | Velocidade +1, regeneração +1 de vida, mana e vigor |
+| Magia | Mana por nível, regeneração de mana +2 |
+
+Os números e a lista de trajes de cada tipo ficam em `sinbaram/sinCostumeBonus.h` (o cliente soma em `SetItemToChar`); depois de mudar, rode `scripts/loja/gerar.py` do site, que lê as mesmas tabelas. O bônus vai pelo código do item, então vale para trajes já comprados, e conta mesmo com o traje escondido (tecla T). Os `GameServer/OpenItem/CA*.txt` continuam sem atributos. Os visuais do Passe não são itens e não dão bônus. Os trajes DA à venda são só os de festa (defesa 30). Cada visual tem quatro cortes (armadura ou robe, masculino ou feminino). Os outros trajes DA têm defesa de armadura. Na VPS: `tools/trajes/atualizar.sh`. Montaria só pela Loja, com uma exceção pedida pelo dono: o Cavalo também vem da quest dele (`montarias.md`).
 
 ## Onde fica salvo
 

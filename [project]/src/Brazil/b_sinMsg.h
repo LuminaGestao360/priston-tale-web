@@ -503,9 +503,12 @@ char *AddPercentDamage3= "P. de ATQ ad.%: \r";
 
 char *sinLuckyBox = "Saco da Sorte";
 char *SodMessage_Etc[]= {
-			"A tarifa do torneio de Bellatra ir\341 para",  // A tarifa do torneio de Bellatra irá para
-			"Somente os L\355deres de Clan recebem",  // Somente os Líderes de Clan recebem
-			"Agora, a taxa \351 %d%s.",  // Agora, a taxa é %d%s.
+			"A taxa paga no torneio vai para o cl\343 dono",  // A taxa paga no torneio vai para o clã dono
+			"da arena, e s\363 o l\355der pode retirar.",  // da arena, e só o líder pode retirar.
+			"A taxa agora \351 de %d%s.",  // A taxa agora é de %d%s.
+			"(ainda sem dono)",
+			"O cl\343 com mais pontos no fim da semana fica com a arena.",  // O clã com mais pontos no fim da semana fica com a arena.
+			"Nenhum cl\343 pontuou nesta semana ainda.",  // Nenhum clã pontuou nesta semana ainda.
 			};
 
 char *SodMessage_Clan[] = {
@@ -572,7 +575,7 @@ char *SiegeMessage_TowerLighting[] = {
 char *SiegeMessage_MerMoney   = "Custo por Mercen\341rio: ";  // Custo por Mercenário: 
 char *SiegeMessage_TowerMoney = "Custo por Torre: ";
 
-char *sinClanMaster7 = "L\355der do Clan";  // Líder do Clan
+char *sinClanMaster7 = "L\355der do Cl\343";  // Líder do Clã
 char *sinPrize7 = "Recompensa:  ";
 
 char *sinLevelQuestMonster[]={"Bargon","Muffin","Abelha Selvagem","Typhoon","Ratoo","Grotesco","Punhos de A\347o"};  // Punhos de Aço

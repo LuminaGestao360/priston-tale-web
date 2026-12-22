@@ -441,3 +441,27 @@ portrait's shift. By those numbers the clip box is inside the frame. It needs a 
 
 `ptgfx\ptgfx_device.cpp`, `ptgfx\ptgfx_surface.cpp`, `ptgfx\ptgfx_internal.h` (`u2D_Box`).
 Deployed live with the clan fixes as build `9039c7c45f2e` (root and fpsfix). **Not checked in game.**
+
+## Round 6 (2026-12-22): old windows whose buttons did nothing (Secretary Karina)
+
+**Reported.** Karina's Bellatra window opened and could not be closed: OK and Ranking were drawn,
+but clicks on them did nothing (mouse and touch).
+
+**Cause.** `dsMenuCursorPos` (`Drawsub.cpp`) moves the cursor into the 800x600 layout of the docked
+HUD whenever the game is wider than 800. That is right for the HUD, but some old windows are drawn
+from the top-left corner of the screen and reach below y 400 (or past x 600), where the cursor
+is translated. Karina's buttons are at y 393 to 416: only their top 7 pixels answered.
+
+**Fix.** `sinTopWindowAt( x , y )` (`sinbaram\sinMain.cpp`) says whether the cursor is over an open
+window of that kind; `dsMenuCursorPos` then leaves it alone. **A new window drawn from the top-left
+that reaches below y 400 or past x 600 must be added there.** It covers Karina's window, the message
+boxes (event warp questions), the help and quest pages with their scroll bar, and the skill
+master's change-job button.
+
+**Karina's window** (`sinbaram\sinSOD2.cpp`):
+- the click itself looks up the button under the cursor (`CheckButton`), so a quick tap works;
+- while it is open the click goes to nothing else, and Esc or space closes it (`CloseKey`, called
+  before `cMessageBox.KeyDown`, which uses up Esc);
+- Ranking opens with a "no clan yet" line when no clan has scored (it did nothing before);
+- the text is in the language tables (`SodMessage_Etc`), in Portuguese too, and wraps at spaces.
+  The server's "(no owner yet)" is replaced in the client, so the server needs no update.

@@ -32,6 +32,8 @@ char	*szRecordUserDataDir = "userdata";
 char	*szRecordUserBackupDataDir = "userdata_backup";
 char	*szRecordUserInfoDir = "userinfo";
 char	*szRecordWareHouseDir = "warehouse";
+char	*szRecordWareHouseDir2 = "warehouse2";			// tabs 2 and 3 (Armazem.cpp)
+char	*szRecordWareHouseDir3 = "warehouse3";
 char	*szRecordDeleteDir = "deleted";
 char	*szPostBoxDir = "PostBox";
 
@@ -414,7 +416,7 @@ static BOOL WebCheckCharFile( char *szName , char *szFile )
 }
 #endif
 
-static int GetWareHouseFile( char *szName , char *szFileName )
+static int GetWareHouseFile( char *szName , char *szFileName , char *szDir=szRecordWareHouseDir )
 {
 	//wsprintf( szFileName , "%s\\%s.war" , szRecordWareHouseDir , szName );
 
@@ -424,7 +426,7 @@ static int GetWareHouseFile( char *szName , char *szFileName )
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
 		((szID[0]=='l' || szID[0]=='L') && (szID[1]=='p' || szID[1]=='P') && (szID[2]=='t' || szID[2]=='T')) ) 
 		) {
- 		wsprintf( szFileName , "DataServer\\%s\\%d\\\243\243%s.dat" , szRecordWareHouseDir , GetUserCode(szID) , szID );
+ 		wsprintf( szFileName , "DataServer\\%s\\%d\\\243\243%s.dat" , szDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
@@ -432,13 +434,19 @@ static int GetWareHouseFile( char *szName , char *szFileName )
 		((szID[0]=='p' || szID[0]=='P') && (szID[1]=='r' || szID[1]=='R') && (szID[2]=='n' || szID[2]=='N')) ||
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='n' || szID[2]=='N')) 
 		) {
- 		wsprintf( szFileName , "DataServer\\%s\\%d\\\243\243%s.dat" , szRecordWareHouseDir , GetUserCode(szID) , szID );
+ 		wsprintf( szFileName , "DataServer\\%s\\%d\\\243\243%s.dat" , szDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
-	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.war" , szRecordWareHouseDir , GetUserCode(szName) , szName );
+	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.war" , szDir , GetUserCode(szName) , szName );
 
 	return TRUE;
+}
+
+// The file of a warehouse tab: 1 = the warehouse every account always had
+int rsWareHouseFile( char *szID , int Tab , char *szFileName )
+{
+	return GetWareHouseFile( szID , szFileName , Tab==2 ? szRecordWareHouseDir2 : Tab==3 ? szRecordWareHouseDir3 : szRecordWareHouseDir );
 }
 
 static int GetUserDataFile_BackupDay( char *szName , char *szFileName , int Day )
@@ -493,6 +501,10 @@ int CreateDataServerDirectory()
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
 	wsprintf( szBuff , "DataServer\\%s" , szRecordUserDataDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
+	wsprintf( szBuff , "DataServer\\%s" , szRecordWareHouseDir2 );
+	CreateDirectory( szBuff , NULL );
+	wsprintf( szBuff , "DataServer\\%s" , szRecordWareHouseDir3 );
+	CreateDirectory( szBuff , NULL );
 	wsprintf( szBuff , "DataServer\\%s" , szRecordWareHouseDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
 	wsprintf( szBuff , "DataServer\\%s" , szRecordUserBackupDataDir );
@@ -510,6 +522,10 @@ int CreateDataServerDirectory()
 		CreateDirectory( szBuff , NULL );			//디렉토리 생성
 	}
 	for( cnt=0;cnt<256;cnt++ ) {
+		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordWareHouseDir2 , cnt );
+		CreateDirectory( szBuff , NULL );
+		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordWareHouseDir3 , cnt );
+		CreateDirectory( szBuff , NULL );
 		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordWareHouseDir , cnt );
 		CreateDirectory( szBuff , NULL );			//디렉토리 생성
 	}
@@ -3163,6 +3179,7 @@ int rsRecordMemoryBuff_CheckInvenItem( rsPLAYINFO *lpPlayInfo , int Mode )
 //#endif
 
 	lpTransRecordData = (TRANS_RECORD_DATA *)lpPlayInfo->lpRecordDataBuff;
+	int WareOpen = lpPlayInfo->OpenWarehouseInfoFlag;
 
 	lpRecItem = (BYTE *)&lpTransRecordData->Data;
 	BuffSize = 0;
@@ -3221,6 +3238,7 @@ int rsRecordMemoryBuff_CheckInvenItem( rsPLAYINFO *lpPlayInfo , int Mode )
 							}
 					}
 				}
+				flag += Armazem_FindInfo( lpPlayInfo , sRecordItem.sItemInfo.CODE , sRecordItem.sItemInfo.ItemHeader.Head , sRecordItem.sItemInfo.ItemHeader.dwChkSum , TRUE );		// tabs 2 and 3
 			}
 
 			if ( flag==0 ) {
@@ -3378,6 +3396,8 @@ skip_Warehouse:
 						flag++;
 					}
 				}
+				flag += Armazem_FindInfo( lpPlayInfo , WareHouseCheck.WareHouseItem[cnt].sItemInfo.CODE ,
+					WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.Head , WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.dwChkSum , TRUE );
 
 				if ( !flag ) {
 					WareHouseCheck.WareHouseItem[cnt].Flag = 0;
@@ -3498,7 +3518,7 @@ skip_Warehouse:
 
 	}
 
-
+	Armazem_CheckTabs( lpPlayInfo , WareOpen , Mode );		// the same check for tabs 2 and 3
 
 	return TRUE;
 }
@@ -3879,26 +3899,17 @@ int rsRECORD_DBASE::SaveThrowData( char *szName , sTHROW_ITEM_INFO *lpThrowItemL
 */
 
 //창고 데이타 저장
-int rsSaveWareHouseData( char *szID , TRANS_WAREHOUSE *lpTransWareHouse )
+int rsSaveWareHouseData( char *szID , TRANS_WAREHOUSE *lpTransWareHouse , int Tab )
 {
-	char szFileName[128];
-	FILE	*fp;
+	char szFileName[160];
 
-	GetWareHouseFile( szID , szFileName );
-
-	//CreateDirectory( szRecordWareHouseDir , NULL );			//디렉토리 생성
-
-	fp = fopen( szFileName , "wb" );
-	if ( !fp ) return FALSE;
-	fwrite( lpTransWareHouse , lpTransWareHouse->size , 1 , fp );
-	fclose(fp);
-
-	return TRUE;
+	rsWareHouseFile( szID , Tab , szFileName );
+	return Armazem_WriteFile( szFileName , lpTransWareHouse , lpTransWareHouse->size , 0 , 0 );
 }
 
 //창고 데이타 송출
 //int rsLoadWareHouseData( char *szID , smWINSOCK *lpsmSock )
-int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo )
+int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo , int Tab )
 {
 	char szFileName[128];
 	TRANS_WAREHOUSE TransWareHouse;
@@ -3915,8 +3926,26 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo )
 	int cnt,cnt2;
 
 
+	if ( Tab>1 ) {									// tabs 2 and 3: Armazem.cpp
+		if ( Armazem_Open( lpPlayInfo , Tab )<0 ) {
+			// a copied item: the client closes, as in tab 1 below
+			smTransCommand.code = smTRANSCODE_CLOSECLIENT;
+			smTransCommand.size = sizeof(smTRANS_COMMAND);
+			smTransCommand.WParam = 0;
+			smTransCommand.LParam = 0;
+			smTransCommand.SParam = 0;
+			smTransCommand.EParam = 0;
+			if ( lpPlayInfo->lpsmSock )
+				lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+		}
+		return 0;
+	}
+
+	ZeroMemory( &TransWareHouse , sizeof(TransWareHouse) );
 	GetWareHouseFile( lpPlayInfo->szID , szFileName );
 
+	if ( Armazem_GetPending( lpPlayInfo , 1 , &TransWareHouse ) ) hFind = INVALID_HANDLE_VALUE;		// closed a moment ago, waits for the character
+	else {
  	hFind = FindFirstFile( szFileName , &ffd );
 	FindClose( hFind );
 	if ( hFind!=INVALID_HANDLE_VALUE ) {
@@ -3941,6 +3970,7 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo )
 		TransWareHouse.dwTemp[3] = 0;
 		TransWareHouse.dwTemp[4] = 0;
 
+	}
 	}
 /*
 	//창고 아이템 인증 변환 ( 구버전 창고 )
@@ -4030,7 +4060,19 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo )
 							}
 					}
 
-					if ( cnt2>=INVEN_ITEM_INFO_MAX ) {
+					if ( cnt2>=INVEN_ITEM_INFO_MAX && Armazem_FindInfo( lpPlayInfo , WareHouseCheck.WareHouseItem[cnt].sItemInfo.CODE ,
+						WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.Head , WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.dwChkSum , FALSE ) ) {
+						// the same item is in tab 2 or 3
+						smTransCommand.WParam = 8070;
+						smTransCommand.WxParam = 2;
+						smTransCommand.LxParam = PT_STR32( "*WAREHOUSE TAB" );
+						smTransCommand.LParam = WareHouseCheck.WareHouseItem[cnt].sItemInfo.CODE;
+						smTransCommand.SParam = WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.Head;
+						smTransCommand.EParam = WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.dwChkSum;
+						RecordHackLogFile( lpPlayInfo , &smTransCommand );
+						CopiedItemFlag++;
+					}
+					else if ( cnt2>=INVEN_ITEM_INFO_MAX ) {
 						lpPlayInfo->WareHouseItemInfo[cnt].dwCode = WareHouseCheck.WareHouseItem[cnt].sItemInfo.CODE;
 						lpPlayInfo->WareHouseItemInfo[cnt].dwKey = WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.Head;
 						lpPlayInfo->WareHouseItemInfo[cnt].dwSum = WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.dwChkSum;
@@ -4046,6 +4088,7 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo )
 	}
 
 	if ( !CopiedItemFlag ) {
+		Armazem_FillOpen( lpPlayInfo , 1 , &TransWareHouse );
 		if ( lpPlayInfo->lpsmSock )
 			lpPlayInfo->lpsmSock->Send2( (char *)&TransWareHouse , TransWareHouse.size , TRUE );
 	}
@@ -4124,6 +4167,8 @@ int rsLoadWareHouseData_Admin( rsPLAYINFO *lpPlayInfo , char *szID , int Day )
 	if ( TransWareHouse.size>=smSOCKBUFF_SIZE ) TransWareHouse.size = smSOCKBUFF_SIZE;
 
 	lpPlayInfo->OpenWarehouseInfoFlag = 0;
+	lpPlayInfo->WareTabNow = -1;									// only to look at: what this window sends back is not saved
+	ZeroMemory( TransWareHouse.dwTemp , sizeof(TransWareHouse.dwTemp) );
 
 	if ( lpPlayInfo->lpsmSock )
 		lpPlayInfo->lpsmSock->Send2( (char *)&TransWareHouse , TransWareHouse.size , TRUE );

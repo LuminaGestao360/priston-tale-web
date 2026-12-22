@@ -206,6 +206,7 @@ int SendJoinPartyUser( DWORD dwObjectCode );
 struct sWAREHOUSE;
 int	SaveWareHouse( sWAREHOUSE *lpWareHouse , TRANS_WAREHOUSE *lpTransWareHouse );
 int	SaveWareHouse( sWAREHOUSE *lpWareHouse  );
+int	SendOpenWareHouseTab( int Tab );		// asks the server for warehouse tab 1 to 3
 //창고 가져오기
 int	LoadWareHouse( TRANS_WAREHOUSE *lpTransWareHouse , sWAREHOUSE *lpWareHouse , int flag );
 int	LoadWareHouse( TRANS_WAREHOUSE *lpTransWareHouse , sWAREHOUSE *lpWareHouse );

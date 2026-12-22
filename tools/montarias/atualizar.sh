@@ -84,6 +84,8 @@ rm -rf "$T"
 echo "4/4 Ligando o servidor (ate 2 minutos)..."
 if religar; then
   echo "PRONTO! Servidor no ar. Montarias e quest do Cavalo ligadas."
+  [ ! -f Auras.txt ] || grep -qiE '^[[:space:]]*\*GM_ACCOUNT[[:space:]]+[^[:space:]]' server.ini 2>/dev/null \
+    || echo "ATENCAO: falta no server.ini a linha *GM_ACCOUNT <sua conta>. Sem ela a aura de GM nao liga (gm-account.md)."
   echo "Copia de seguranca: $BK. Para voltar: bash /root/montarias.sh voltar"
   exit 0
 fi

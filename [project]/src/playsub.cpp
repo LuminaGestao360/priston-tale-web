@@ -1943,7 +1943,7 @@ INT64 ExpLevelTable[] = {
 //INT64 LevelTableSum = 23422506775620;
 //INT64 LevelTableSum = 1025409293731028;	// levels 1..120
 //INT64 LevelTableSum = 506871725618431790;	// levels 1..200 (LevelTable.h)
-INT64 LevelTableSum = 540325443303370118;	// levels 1..200 + the level-201 ceiling row (LevelTable.h, 2026-12-15)
+INT64 LevelTableSum = 527922377931626757;	// levels 1..200 + the level-201 ceiling row (LevelTable.h, 2026-12-15)
 
 
 //경험치 데이타를 반전

@@ -35,7 +35,6 @@ Contas feitas com as fórmulas do jogo e o melhor conjunto de cada nível (arque
   morte não mudou.
 - `rsExpCap` (servidor) segura a EXP de uma morte em 2 bilhões. Sem isso, um chefe 200 no domingo de EXP com poção de 100%
   passava do limite do número e virava EXP negativa. O texto `EXP-TETO-2B` no server.exe diz aos atualizadores que ele tem isso.
-- Os níveis 100 a 116 não mudaram e continuam duros (50 a 100 golpes por monstro).
 
 ## Do 117 ao 138
 
@@ -46,3 +45,22 @@ Contas feitas com as fórmulas do jogo e o melhor conjunto de cada nível (arque
 - Fora da conta: Kelvezu, Mokova, Gorgon Titan, Ouroboros e as versões de castelo, evento e SOD.
 - Os números antigos estão em `tools/curva/antes.txt`. Para devolver uma faixa: `python3 tools/curva/curva.py --voltar 117 138`,
   depois refaça as somas de `arquivos.txt`. Rodar `curva.py` sem opção põe a curva de novo.
+
+## Do 80 ao 119
+
+`tools/curva/faixa80.py` (números antigos dos monstros em `antes80.txt`, tabela antiga em `tabela-antes80.txt`).
+
+O que estava errado: do 100 ao 116 cada monstro pedia de 50 a 100 golpes (de 117 em diante são 10), a EXP pedida saltava do 88 para
+o 89 e o 119 pedia quase o triplo do 120. Pela conta desta página, eram perto de 2.000 horas do 100 ao 119.
+
+- **Tabela** (`LevelTable.h`, `LevelTableSum` em `playsub.cpp`): do 89 ao 119 cada nível pede 17,6% a mais que o anterior, até 84
+  bilhões no 119. Do 120 em diante cada nível pede o mesmo de antes. Fica no **jogo e no servidor**: os dois têm de ir ao ar juntos.
+  Personagem já criado não perde nível; do 100 ao 169 pode ganhar alguns (até 8).
+- **Monstros** (96, nos 17 mapas da lista `MAPAS`): vida, ataque e defesa só diminuem, e emendam com o 117. A EXP segue o nível do
+  mapa, não o número no nome. Os que `curva.py` escreve não são tocados.
+- **Resultado estimado**, sozinho, sem bônus: 4 a 11 mil monstros por nível, 10 a 17 golpes, 4 a 11 horas por nível, perto de 140
+  horas do 100 ao 119. É conta, não medida em jogo. Abaixo do 100 não há conta de golpes, só de monstros.
+- Os chefes e a chance de drop não mudaram.
+- O texto `CURVA-80-119` no server.exe diz ao atualizador dos conjuntos que ele tem a tabela nova.
+
+Para mudar o ritmo, o número é o `abates()`.

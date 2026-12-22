@@ -67,12 +67,12 @@ def chefe(lv, masmorra):
 
 
 def escreve(path, valores):
-    """None em pocoes = o arquivo nao tinha a linha."""
+    """None = o arquivo nao tinha a linha."""
     b = open(path, 'rb').read()
     for k, v in zip(CAMPOS, valores):
         linha = rb'(?m)^(\*' + k.encode('cp949') + rb'[ \t]+)[^\r\n/]*?([ \t]*(?://[^\r\n]*)?\r?)$'
         n = len(re.findall(linha, b))
-        if n == 0 and k == '물약보유수':
+        if n == 0 and (v is None or k == '물약보유수'):
             if v not in (0, None):
                 raise SystemExit('%s: sem linha de pocoes' % path)
             continue

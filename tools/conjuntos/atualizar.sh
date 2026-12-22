@@ -23,7 +23,7 @@ L="StageSkip.txt MonsterLimit.txt MonsterLoad.txt Masmorras.txt"
 echo "1/4 Baixando (de 110 a 180 MB, 1 a 4 minutos)..."
 curl -fsSL -o $T/lista.txt $R/tools/conjuntos/arquivos.txt && curl -fsSL -o $T/t.exe $U/server.exe && curl -fsSL -o $T/t.dll $U/SDL2.dll \
   || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
-grep -aq 'DROP-ESCALA-10M' $T/t.exe && grep -aq 'EXP-TETO-2B' $T/t.exe || { echo "O programa novo ainda nao ficou pronto, nada mudou. Rode de novo em 10 minutos."; exit 1; }
+grep -aq 'DROP-ESCALA-10M' $T/t.exe && grep -aq 'EXP-TETO-2B' $T/t.exe && grep -aq 'CURVA-80-119' $T/t.exe || { echo "O programa novo ainda nao ficou pronto, nada mudou. Rode de novo em 10 minutos."; exit 1; }
 for f in $L; do curl -fsSL -o $T/$f $R/%5Bproject%5D/dist/server/$f || { echo "FALHOU O DOWNLOAD de $f, nada mudou"; exit 1; }; done
 baixar() {
   mkdir -p "$T/$(dirname "$1")"

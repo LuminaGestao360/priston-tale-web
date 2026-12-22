@@ -33,6 +33,17 @@ ROWS = ['a', 'b', 'c', 'd', 'ma', 'mb', 'mc', 'md', 'e', 'me', 'f']
 MESH = dict(a='tmba', b='tmbb', c='tmbc', d='tfbd', ma='mmba', mb='mfbb', mc='mfbc', md='mmbd', e='tfbe', me='mmbe', f='tfbf')
 SKEL = dict(tmbb='m1', tfbd='m2', mmbd='m3', mfbc='m5')
 
+def sign(inx, name):
+    """The game refuses an .inx whose key is not of its own name (ModelKeyWordDecode, fileread.cpp)."""
+    n = name.upper().encode()
+    code = (sum(c * i * i for i, c in enumerate(n)) << 24 | len(n) << 16 | sum(c * (i + 1) for i, c in enumerate(n))) & 0xffffffff
+    link = re.search(rb'char\\tmABCD\\\w*bip\.in', bytes(inx[192:]), re.I).start() + 192
+    kind, key = struct.unpack_from('<II', inx, link - 8)
+    kind = kind & 0x00ff00ff | (code & 0x00ff0000) << 8 | (code & 0xff) << 8
+    key = key & 0x00ff00ff | code & 0xff00ff00
+    struct.pack_into('<II', inx, link - 8, kind, key)
+
+
 def index(d): return {x.lower(): d + '/' + x for x in os.listdir(d)}
 ours, pack = index(CHAR), index(PACK); icons, picons = index(ICON), index(PICON)
 written = set()
@@ -40,6 +51,7 @@ written = set()
 had = {'gr_soldier_a.tga', 'gr_soldier_b.tga'}
 def put(path, data):
     open(path, 'wb').write(data); written.add(os.path.relpath(path, ROOT))
+SIN49 = 0x4100   # sin49 em sinItem.h: os numeros nao sao 1 para 1 (sin24 = 0x1800, mas sin31 = 0x2F00)
 def code(i, j): return 'CA%d' % ((549 if j < 2 else 649) + 2 * i + j % 2)
 
 def tga(im, path):
@@ -99,8 +111,9 @@ for num in ('038', '039', '055'):
                 if b.lower() not in had and b.lower() not in {x.split('/')[-1].lower() for x in written}: tga(imload(Tex([PACK]).find(b)), '%s/%s' % (CHAR, b))
         inx = bytearray(open(pack['c%s%s.inx' % (k, '038' if num == '055' else num)], 'rb').read())
         inx[0:64] = ('char\\tmABCD\\C%s%s%s.ASE' % (MESH[k][:3], MESH[k][3].upper(), num[1:])).encode().ljust(64, b'\0')
-        old = ours.get('c%s%s.inx' % (k, num))
-        put(old or '%s/C%s%s.inx' % (CHAR, k, num), bytes(inx))
+        old = ours.get('c%s%s.inx' % (k, num)) or '%s/C%s%s.inx' % (CHAR, k, num)
+        sign(inx, 'char\\tmABCD\\' + os.path.basename(old))
+        put(old, bytes(inx))
 
 # 2. icones
 def plain(path):
@@ -120,7 +133,7 @@ for i, (_, num, ic) in enumerate(LOOKS):
 items, fit = [], []
 for j in range(4):
     for i, (n, _, _) in enumerate(LOOKS):
-        c = code(i, j); fam = 'sinCA5' if j < 2 else 'sinCA6'; hx = '0x%02X00' % (int(c[2:]) % 100)
+        c = code(i, j); fam = 'sinCA5' if j < 2 else 'sinCA6'; hx = '0x%04X' % (SIN49 + (int(c[2:]) % 100 - 49) * 0x100)
         full = '%s (%s)' % (n, KIND[j]); assert len(full) < 31, full
         items.append('\t\t{%s|%s ,"%s"\t,"%s",  ITEMSIZE*3, ITEMSIZE*4,"Defense",ITEM_CLASS_COSTUME,"%s" ,INVENTORY_POS_COSTUME,SIN_SOUND_ARMOR},' % (fam, hx, full, c, c.lower()))
         fit.append('\t{ %s|%s , %d , %d },\t// %s' % (fam, hx, j % 2 + 1, j // 2, c))
@@ -145,6 +158,11 @@ def row(m):
     return '{ ' + ', '.join(v) + ' }'
 s = re.sub(r'\{ "[^{}]*\}', row, s); assert r == 11
 open(p, 'w', encoding='latin-1', newline='').write(s)
+
+# nenhum numero de item pode se repetir em toda a tabela de trajes (o jogo entregaria o item errado)
+nums = [m for f in ('sinItem_Costume.h', 'sinItem_CostumeNew.h')
+        for m in re.findall(r'^\s*\{\s*(sinCA\d\s*\|\s*\w+)', open(SRC + '/sinbaram/' + f, encoding='latin-1').read(), re.M)]
+assert len(nums) == len(set(nums)), 'numero de item repetido'
 
 # 4. lista para a VPS (formato do b2sum)
 for num in ('013', '014', '015', '017', '023', '028', '029'):

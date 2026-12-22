@@ -1,0 +1,33 @@
+particlesystem "MontariaMontar" 1.00 {
+  position = XYZ(0,0,0)
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 2
+    loops = 1
+    gravity = XYZ(0,0,0)
+    emitrate = 20
+    emitradius = XYZ(0,4,0)
+    lifetime = 0.6
+    texture = "effect\\particle\\water2.tga"
+    initial size = random(8,10)
+    initial color = rgba(255,215,140,220)
+    initial velocity = XYZ(0,2,0)
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = random(60,70)
+  }
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 18
+    loops = 1
+    gravity = XYZ(0,-70,0)
+    emitrate = 60
+    emitradius = XYZ(random(-6,6),random(0,3),random(-6,6))
+    lifetime = random(0.5,0.9)
+    texture = "effect\\particle\\star06Y_04.bmp"
+    initial size = random(4,7)
+    initial color = rgba(255,230,170,255)
+    initial velocity = XYZ(random(-40,40),random(25,70),random(-40,40))
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 1
+  }
+}

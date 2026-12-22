@@ -1,0 +1,33 @@
+particlesystem "MontariaHopy" 1.00 {
+  position = XYZ(0,0,0)
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 4
+    gravity = XYZ(0,0,0)
+    emitrate = 3
+    emitradius = XYZ(0,4,0)
+    lifetime = 0.8
+    texture = "effect\\particle\\water2.tga"
+    initial size = random(6,8)
+    initial color = rgba(150,110,255,160)
+    initial velocity = XYZ(0,3,0)
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = random(34,40)
+  }
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 12
+    gravity = XYZ(0,0,0)
+    emitrate = 12
+    emitradius = XYZ(random(-12,12),random(0,20),random(-12,12))
+    lifetime = random(0.4,0.9)
+    texture = "effect\\particle\\shock.tga"
+    initial size = random(5,9)
+    initial color = rgba(190,150,255,255)
+    initial velocity = XYZ(random(-8,8),random(10,24),random(-8,8))
+    initial partAngleZ = random(0,360)
+    fade so final partAngleZ = random(-180,180)
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 1
+  }
+}

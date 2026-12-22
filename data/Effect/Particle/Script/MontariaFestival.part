@@ -1,0 +1,45 @@
+particlesystem "MontariaFestival" 1.00 {
+  position = XYZ(0,0,0)
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 10
+    gravity = XYZ(0,-30,0)
+    emitrate = 8
+    emitradius = XYZ(random(-14,14),random(4,40),random(-14,14))
+    lifetime = random(0.5,1)
+    texture = "effect\\particle\\star05B_01.bmp"
+    initial size = random(8,12)
+    initial color = rgba(255,255,255,255)
+    initial velocity = XYZ(random(-18,18),random(12,34),random(-18,18))
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 1
+  }
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 10
+    gravity = XYZ(0,-30,0)
+    emitrate = 8
+    emitradius = XYZ(random(-14,14),random(4,40),random(-14,14))
+    lifetime = random(0.5,1)
+    texture = "effect\\particle\\star05G_01.bmp"
+    initial size = random(8,12)
+    initial color = rgba(255,255,255,255)
+    initial velocity = XYZ(random(-18,18),random(12,34),random(-18,18))
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 1
+  }
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 10
+    gravity = XYZ(0,-30,0)
+    emitrate = 8
+    emitradius = XYZ(random(-14,14),random(4,40),random(-14,14))
+    lifetime = random(0.5,1)
+    texture = "effect\\particle\\star05Y_01.bmp"
+    initial size = random(8,12)
+    initial color = rgba(255,255,255,255)
+    initial velocity = XYZ(random(-18,18),random(12,34),random(-18,18))
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 1
+  }
+}

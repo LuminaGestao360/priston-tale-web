@@ -1,0 +1,33 @@
+particlesystem "MontariaGelo" 1.00 {
+  position = XYZ(0,0,0)
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 14
+    gravity = XYZ(0,0,0)
+    emitrate = 12
+    emitradius = XYZ(random(-6,6),random(0,3),random(-6,6))
+    lifetime = random(0.6,1)
+    texture = "effect\\particle\\ice_001.bmp"
+    initial size = random(8,12)
+    initial color = rgba(130,170,230,150)
+    initial velocity = XYZ(random(-8,8),random(2,10),random(-8,8))
+    initial partAngleZ = random(0,360)
+    fade so final partAngleZ = random(-90,90)
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = random(20,26)
+  }
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 21
+    gravity = XYZ(0,-18,0)
+    emitrate = 16
+    emitradius = XYZ(random(-16,16),random(5,45),random(-16,16))
+    lifetime = random(0.6,1.2)
+    texture = "effect\\particle\\snow.bmp"
+    initial size = random(2,4)
+    initial color = rgba(230,245,255,255)
+    initial velocity = XYZ(random(-14,14),random(5,22),random(-14,14))
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 1
+  }
+}

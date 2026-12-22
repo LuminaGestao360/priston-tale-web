@@ -1,12 +1,14 @@
 // Masmorras.cpp - the "Masmorras" window (site masmorras.js): dungeons without a gate, entered from the page; the
-// Desafio (a timed run, alone or in a party) and the Mural das Masmorras (weekly boards and all-time records). See masmorras.md.
+// Desafio (a timed run, alone or in a party) and the Mural das Masmorras (boards of the day and all-time records). See masmorras.md.
 // Config dist/server/Masmorras.txt (UTF-8, re-read every 5 minutes), fields separated by "|":
 //   masmorra ID | FIELD | MINLEVEL | LEVELS | X | Z | NAME | BOSS | BOSS HOURS (game hours) | TEXT
 //   desafio ID | KILLS (a party needs twice as many) | FAST TIME IN MINUTES (under it: +50% points) | BOSS (*Name of its .inf)
 //   drops ID | TEXT
 //   memoria ID | TEXT            shown once the character has finished the Desafio there
-//   premio 300 200 100           Lembrancas of the week's first three in points (solo and party)
-// Files in DataServer\Masmorras: semana-<n>.txt (the week's entries), recordes.txt, <hash>\<name>.txt per character.
+//   premio 30 20 10              Lembrancas of the day's first three in points (solo and party)
+//   bonus 10 7 5                 and their extra EXP in percent, during the whole next day
+//   titulo ID | TEXT             title of yesterday's fastest there (no accents: the game draws it)
+// Files in DataServer\Masmorras: dia-<n>.txt (the day's entries; the day turns at midnight in Brasilia), recordes.txt, <hash>\<name>.txt per character.
 // Page protocol ("/masmorras_dados", "/masmorra_entrar ID", "/masmorra_desafio ID", "/masmorra_desistir", "/masmorra_mural ID MODE"):
 //   #PTDAILY|D|S|level|gameHour                                        start of the list
 //   #PTDAILY|D|I|id|minLevel|levels|bossHours|name|boss
@@ -17,8 +19,11 @@
 //   #PTDAILY|D|G|id                                                    on the way (the page closes the window)
 //   #PTDAILY|D|C|state|id|mode|kills|goal|elapsed ms|points|record     state 0 over, 1 waiting for the first kill, 2 killing, 3 boss, 4 finished
 //   #PTDAILY|D|V|id|name                                               a party member opened a Desafio
+//   #PTDAILY|D|Z|exp1|exp2|exp3|lemb1|lemb2|lemb3                      what the day's first three get
+//   #PTDAILY|D|X|mode|position|class|name                              yesterday's first three (they carry the bonus today)
+//   #PTDAILY|D|Y|exp|title                                             the bonus this character has today
 //   Mural (id 0 = points of all dungeons; mode 0 solo, 1 party):
-//   #PTDAILY|D|B|id|mode|minutes to the end of the week                start
+//   #PTDAILY|D|B|id|mode|minutes to the end of the day                 start
 //   #PTDAILY|D|R|column|position|value|class|name                      column 0 = most times (or points), 1 = best time in ms
 //   #PTDAILY|D|O|value|class|date|name                                 all-time record
 //   #PTDAILY|D|F                                                       end
@@ -45,9 +50,9 @@ void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 
 #define MS_MAX 16
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
-	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; };
+	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; char title[48]; };
 static sMS Ms[MS_MAX]; static int MsCount = 0;
-static int Prize[3];
+static int Prize[3], Bonus[3];
 static DWORD dwLoaded = 0; static int Loaded = 0;
 
 static char *Trim( char *s )
@@ -71,10 +76,11 @@ static void CheckLoad()
 	Loaded = 1; dwLoaded = GetTickCount();
 	fp = fopen( "Masmorras.txt" , "r" );
 	if ( !fp ) return;
-	MsCount = 0; ZeroMemory( Ms , sizeof(Ms) ); ZeroMemory( Prize , sizeof(Prize) );
+	MsCount = 0; ZeroMemory( Ms , sizeof(Ms) ); ZeroMemory( Prize , sizeof(Prize) ); ZeroMemory( Bonus , sizeof(Bonus) );
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		char *f[10]; int n = 0;
 		if ( !strncmp( line , "premio " , 7 ) ) { sscanf( line+7 , "%d %d %d" , &Prize[0] , &Prize[1] , &Prize[2] ); continue; }
+		if ( !strncmp( line , "bonus " , 6 ) ) { sscanf( line+6 , "%d %d %d" , &Bonus[0] , &Bonus[1] , &Bonus[2] ); continue; }
 		char *body = strchr( line , ' ' );
 		if ( !body || !strchr( line , '|' ) || line[0]=='/' ) continue;
 		*body++ = 0;
@@ -96,29 +102,30 @@ static void CheckLoad()
 		if ( !m || n<2 ) continue;
 		if ( !lstrcmp( line , "desafio" ) && n>=4 ) { m->goal = atoi( f[1] ); m->fast = atoi( f[2] ); lstrcpyn( m->runBoss , f[3] , sizeof(m->runBoss) ); }
 		if ( !lstrcmp( line , "drops" ) ) lstrcpyn( m->drops , f[1] , sizeof(m->drops) );
+		if ( !lstrcmp( line , "titulo" ) ) lstrcpyn( m->title , f[1] , sizeof(m->title) );
 		if ( !lstrcmp( line , "memoria" ) ) lstrcpyn( m->memory , f[1] , sizeof(m->memory) );
 	}
 	fclose( fp );
 }
 
-// ---- the week's entries and the records ----
+// ---- the day's entries and the records ----
 #define KIND_CHAR 0			// one character (times finished, best time)
 #define KIND_TEAM 1			// one party, by its members' names (best time)
 #define EN_MAX 4000
 #define ROWS 8
-struct sEN { int d, mode, kind, runs, best, cls; char name[128]; };		// d 0: runs = points of the week
-static sEN En[EN_MAX]; static int EnCount = 0; static int Week = -1;
+struct sEN { int d, mode, kind, runs, best, cls; char name[128]; };		// d 0: runs = points of the day
+static sEN En[EN_MAX]; static int EnCount = 0; static int Today = -1;
 static sEN Rec[MS_MAX*2]; static char RecDate[MS_MAX*2][12]; static int RecCount = 0;
-static char Last[2][3][32]; static int LastWeek = -1;		// last week's first three in points
+static char Last[2][3][32]; static int LastCls[2][3];		// yesterday's first three in points: today's champions
+static char Fastest[MS_MAX+1][2][128];					// yesterday's best time in each dungeon (a party: all its names)
 
 static int Seconds() { return (int)( time( NULL )-10800 ); }		// Brasilia
 static int Day() { return Seconds()/86400; }
-static int ThisWeek() { return ( Day()+3 )/7; }						// from Monday
 
-static int LoadWeek( int week , sEN *out , int max )
+static int LoadDay( int day , sEN *out , int max )
 {
 	char file[80], line[260]; int n = 0;
-	wsprintf( file , "DataServer\\Masmorras\\semana-%d.txt" , week );
+	wsprintf( file , "DataServer\\Masmorras\\dia-%d.txt" , day );
 	FILE *fp = fopen( file , "r" );
 	if ( !fp ) return 0;
 	while ( n<max && fgets( line , sizeof(line) , fp ) ) {
@@ -131,10 +138,10 @@ static int LoadWeek( int week , sEN *out , int max )
 	return n;
 }
 
-static void SaveWeek()
+static void SaveDay()
 {
 	char file[80];
-	wsprintf( file , "DataServer\\Masmorras\\semana-%d.txt" , Week );
+	wsprintf( file , "DataServer\\Masmorras\\dia-%d.txt" , Today );
 	FILE *fp = fopen( file , "w" );
 	if ( !fp ) return;
 	for ( int i=0; i<EnCount; i++ )
@@ -160,21 +167,26 @@ static int Top( int d , int mode , int col , int *out , int max )
 	return n;
 }
 
-static void CheckWeek()
+static void CheckDay()
 {
-	int w = ThisWeek();
-	if ( w==Week ) return;
+	int day = Day(), turned = Today>=0;
+	if ( day==Today ) return;
 	CreateDirectory( "DataServer\\Masmorras" , NULL );
-	// the week that ended: its first three in points get their prize when they next open the window
-	ZeroMemory( Last , sizeof(Last) );
-	LastWeek = w-1;
-	EnCount = LoadWeek( LastWeek , En , EN_MAX );
+	ZeroMemory( Last , sizeof(Last) ); ZeroMemory( Fastest , sizeof(Fastest) );
+	EnCount = LoadDay( day-1 , En , EN_MAX );
 	for ( int mode=0; mode<2; mode++ ) {
 		int row[3], n = Top( 0 , mode , 0 , row , 3 );
-		for ( int i=0; i<n; i++ ) lstrcpyn( Last[mode][i] , En[row[i]].name , 32 );
+		for ( int i=0; i<n; i++ ) { lstrcpyn( Last[mode][i] , En[row[i]].name , 32 ); LastCls[mode][i] = En[row[i]].cls; }
+		for ( int d=1; d<=MS_MAX; d++ ) if ( Top( d , mode , 1 , row , 1 ) ) lstrcpyn( Fastest[d][mode] , En[row[0]].name , sizeof(Fastest[d][mode]) );
 	}
-	EnCount = LoadWeek( w , En , EN_MAX );
-	Week = w;
+	EnCount = LoadDay( day , En , EN_MAX );
+	Today = day;
+	if ( turned && ( Last[0][0][0] || Last[1][0][0] ) ) {
+		char t[200];
+		wsprintf( t , "Campeoes das Masmorras: %s (Solo), %s (Equipe). Bonus de EXP ate a meia-noite!" ,
+			Last[0][0][0] ? Last[0][0] : "ninguem" , Last[1][0][0] ? Last[1][0] : "ninguem" );
+		rsSetNoticeMessage( t );
+	}
 	if ( !RecCount ) {
 		char line[260]; FILE *fp = fopen( "DataServer\\Masmorras\\recordes.txt" , "r" );
 		if ( fp ) {
@@ -219,7 +231,7 @@ static int NewRecord( int d , int mode , int ms , int cls , const char *name )
 	return TRUE;
 }
 
-// ---- the character: boss prizes used today, last week paid, times finished ----
+// ---- the character: boss prizes used today, last day paid, times finished ----
 #define BOSS_PRIZES 3			// Desafios a day whose boss drops items (and that give Lembrancas)
 #define RUN_LEMB 10
 struct sMC { int day, used, paid; int done[MS_MAX+1]; };
@@ -274,24 +286,55 @@ static void Notice( rsPLAYINFO *p , const char *text )
 
 static int PartySize( rsPLAYINFO *p );
 
-static void PayWeek( rsPLAYINFO *p , sMC *c )
+// yesterday's place in points (0 to 2, the best of solo and party), or -1
+static int ChampionPlace( rsPLAYINFO *p )
 {
-	char t[160]; int sum = 0;
-	if ( c->paid>=LastWeek ) return;
+	for ( int i=0; i<3; i++ ) for ( int mode=0; mode<2; mode++ )
+		if ( Last[mode][i][0] && !lstrcmpi( Last[mode][i] , p->smCharInfo.szName ) ) return i;
+	return -1;
+}
+
+int Masmorras_ExpPercent( rsPLAYINFO *p )		// OnSever.cpp, beside Torneio_ExpPercent
+{
+	if ( !p || !p->smCharInfo.szName[0] ) return 0;
+	CheckLoad(); CheckDay();
+	int i = ChampionPlace( p );
+	return i<0 ? 0 : Bonus[i];
+}
+
+// the title of yesterday's fastest, from the deepest dungeon (Titulo.cpp)
+void Masmorras_Title( rsPLAYINFO *p , char *out , int size )
+{
+	out[0] = 0;
+	if ( !p || !p->smCharInfo.szName[0] ) return;
+	CheckLoad(); CheckDay();
+	for ( int d=MS_MAX; d>0; d-- ) for ( int mode=0; mode<2; mode++ ) {
+		sMS *m = Find( d ); char names[128];
+		if ( !m || !m->title[0] ) continue;
+		lstrcpyn( names , Fastest[d][mode] , sizeof(names) );
+		for ( char *q=strtok( names , "," ); q; q=strtok( NULL , "," ) )
+			if ( !lstrcmpi( Trim( q ) , p->smCharInfo.szName ) ) { lstrcpyn( out , m->title , size ); return; }
+	}
+}
+
+static void PayDay( rsPLAYINFO *p , sMC *c )
+{
+	char t[200]; int sum = 0;
+	if ( c->paid>=Today-1 ) return;
 	for ( int mode=0; mode<2; mode++ )
 		for ( int i=0; i<3; i++ ) if ( Last[mode][i][0] && !lstrcmpi( Last[mode][i] , p->smCharInfo.szName ) ) sum += Prize[i];
-	c->paid = LastWeek;
+	c->paid = Today-1;
 	CharSave( p->smCharInfo.szName , c );
 	if ( !sum ) return;
 	Oferenda_AddLemb( p->szID , sum );
-	wsprintf( t , "Você ficou entre os três primeiros da semana passada: +%d Lembranças." , sum );
+	wsprintf( t , "Você foi campeão das Masmorras ontem: +%d Lembranças e +%d%% de EXP até a meia-noite." , sum , Masmorras_ExpPercent( p ) );
 	Notice( p , t );
 }
 
 static void SendList( rsPLAYINFO *p )
 {
 	char msg[260]; sMC c;
-	CheckWeek();
+	CheckDay();
 	CharLoad( p->smCharInfo.szName , &c );
 	wsprintf( msg , "#PTDAILY|D|S|%d|%d" , p->smCharInfo.Level , (int)dwGameHour );
 	SendQuickMessage2( p , msg );
@@ -307,17 +350,27 @@ static void SendList( rsPLAYINFO *p )
 		if ( m->drops[0] ) { wsprintf( msg , "#PTDAILY|D|L|%d|%s" , m->id , m->drops ); SendQuickMessage2( p , msg ); }
 		if ( done && m->memory[0] ) { wsprintf( msg , "#PTDAILY|D|H|%d|%s" , m->id , m->memory ); SendQuickMessage2( p , msg ); }
 	}
+	wsprintf( msg , "#PTDAILY|D|Z|%d|%d|%d|%d|%d|%d" , Bonus[0] , Bonus[1] , Bonus[2] , Prize[0] , Prize[1] , Prize[2] );
+	SendQuickMessage2( p , msg );
+	for ( int mode=0; mode<2; mode++ ) for ( int i=0; i<3; i++ ) if ( Last[mode][i][0] ) {
+		wsprintf( msg , "#PTDAILY|D|X|%d|%d|%d|%s" , mode , i+1 , LastCls[mode][i] , Last[mode][i] );
+		SendQuickMessage2( p , msg );
+	}
+	char title[48];
+	Masmorras_Title( p , title , sizeof(title) );
+	wsprintf( msg , "#PTDAILY|D|Y|%d|%s" , Masmorras_ExpPercent( p ) , title );
+	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|D|E|%d|%d" , BOSS_PRIZES-c.used , PartySize( p ) );
 	SendQuickMessage2( p , msg );
-	PayWeek( p , &c );
+	PayDay( p , &c );
 }
 
 static void SendMural( rsPLAYINFO *p , int d , int mode )
 {
 	char msg[260]; int row[ROWS];
 	if ( mode!=1 ) mode = 0;
-	CheckWeek();
-	int left = ( ( Week+1 )*7-3 )*1440 - Seconds()/60;
+	CheckDay();
+	int left = ( Today+1 )*1440 - Seconds()/60;
 	wsprintf( msg , "#PTDAILY|D|B|%d|%d|%d" , d , mode , left );
 	SendQuickMessage2( p , msg );
 	for ( int col=0; col<( d ? 2 : 1 ); col++ ) {
@@ -493,7 +546,7 @@ static void Finish( sRUN *r )
 	sMS *m = Find( r->id ); char team[128] = "", t[260], plain[64], plainTeam[128]; sEN *e;
 	int ms = (int)( GetTickCount()-r->start ), cls = 0, record;
 	if ( !m ) { r->on = 0; return; }
-	CheckWeek();
+	CheckDay();
 	int points = m->id*10;
 	if ( m->fast && ms<=m->fast*60000 ) points += points/2;
 	for ( int k=0; k<r->n; k++ ) {			// always in the same order, so a party is one line whoever opened it
@@ -524,7 +577,7 @@ static void Finish( sRUN *r )
 		e = Entry( r->id , 1 , KIND_TEAM , team );
 		if ( e ) { e->runs++; if ( !e->best || ms<e->best ) e->best = ms; }
 	}
-	SaveWeek();
+	SaveDay();
 	record = NewRecord( r->id , r->mode , ms , cls , team );
 	RunState( r , 4 , points , record , ms );
 	if ( record ) {
@@ -560,6 +613,7 @@ void Masmorras_Tick()
 	static DWORD last = 0; DWORD now = GetTickCount();
 	if ( now-last<3000 ) return;
 	last = now;
+	CheckLoad(); CheckDay();				// at midnight: yesterday's champions
 	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
 		if ( !r->on ) continue;
 		rsPLAYINFO *in = NULL;

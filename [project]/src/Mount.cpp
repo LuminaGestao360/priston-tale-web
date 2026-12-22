@@ -82,7 +82,7 @@ static MOUNT_INFO MountList[] = {
 		MP_FRIENDS, "MontariaMtt", "Companheiro: com algu\xE9m do grupo por perto, vida e mana voltam 2 vezes mais r\xE1pido." },
 	{ "porco", MNT( "piggy\\piggy" ), RDR( "horse" ),	17,58, 0,16, 0,41, 134,150,	256, 4,5, "Bip01 18_Baked", 2048, 50,	100, sinSP1|sin94,
 		MP_CARGO, "MontariaPorco", "Carregador: corre mesmo com peso acima do limite." },
-	{ "coelho", MNT( "rabbie\\rabbie" ), RDR( "horse" ),	16,105, 107,122, 40,129, 134,150,	256, 0,3, "Bip01 07", 2048, 0,	110, sinSP1|sin95,
+	{ "coelho", MNT( "rabbie\\rabbie" ), RDR( "horse" ),	16,105, 107,122, 40,129, 134,150,	256, 8,3, "Bip01 07", 2048, 0,	110, sinSP1|sin95,
 		MP_HOP, "MontariaCoelho", "Salto: um impulso de velocidade a cada 3 segundos de corrida." },
 	{ "rena", MNT( "snowdeer\\snowdeer" ), RDR( "horse" ),	0,132, 134,150, 0,132, 134,150,	256, 0,0, 0, 0, 60,	120, sinSP1|sin96,
 		MP_BREATH, "MontariaRena", "F\xF4lego do inverno: correndo, a sua vida volta 3 vezes mais r\xE1pido." },

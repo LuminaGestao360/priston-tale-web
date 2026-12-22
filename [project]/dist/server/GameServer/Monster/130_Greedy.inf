@@ -98,19 +98,26 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 //*아이템모두
 *아이템카운터  		6
-*아이템  	4825	os110 os111 fo111 fo112 fo113
-*아이템   	3000	 gp135 gp136 gp137
 
-*아이템    	 300	se101 se105
-*아이템     	 150	da227 da127 dg124 db124 ds124 om125 oa224 wa124 wa125 wh125 wh126 wc124 wm125 wm126 wp125 ws126 ws227 ws228 wt125 wd125 wv125 wn125 os113 oa123 or123 se101
-*아이템     	 100	da228 da128 dg125 db125 ds125 oa225 wa127 wh128 wc126 wm128 wp127 ws128 ws230 wt127 wd126 wv126 wn126 oa124 or124 os114 oa124 or124 se101
-*아이템     	 150	da227 da127 dg124 db124 ds124 om125 oa224 wa124 wa125 wh125 wh126 wc124 wm125 wm126 wp125 ws126 ws227 ws228 wt125 wd125 wv125 wn125 os113 oa123 or123 se101
-*아이템     	 100	da228 da128 dg125 db125 ds125 oa225 wa127 wh128 wc126 wm128 wp127 ws128 ws230 wt127 wd126 wv126 wn126 oa124 or124 os114 oa124 or124 se101
-*아이템     	  80	da229 da129 dg126 db126 ds126 oa226 wa128 wh129 wc127 wm129 wp128 ws129 ws231 wt128 wd127 wv127 wn127 oa125 or125 dg130 gp141 gp141
-*아이템     	  50	gp141 gp141 os110 os111 os111 os112 os113 os114 os115 os116 os117
 
 
 *추가아이템	20	pr108
 
 *연결파일	"name\130_Greedy.zhoon"
 
+*아이템 	5002	없음
+*아이템 	1106598	os110
+*아이템 	1111166	os111
+*아이템 	3306090	fo111 fo112 fo113
+*아이템 	3426000	gp135 gp136 gp137
+*아이템 	191856	se101
+*아이템 	171300	se105
+*아이템 	31976	os113 gp141
+*아이템 	5020	oa123 or123
+*아이템 	13704	os114
+*아이템 	18272	os112 os115 os116 os117
+//TAXAS-DE-DROP
+*아이템 	368400	da127 da227 db124 dg124 ds124 oa124 oa125 oa224 om125 or124 or125 wa124 wa125 wc124 wd125 wh125 wh126 wm125 wm126 wn125 wp125 ws126 ws227 ws228 wt125
+*아이템 	14736	wv125
+*아이템 	164200	da128 da129 da228 da229 db125 db126 dg125 dg126 dg130 ds125 ds126 oa225 oa226 wa127 wa128 wc126 wc127 wd126 wd127 wh128 wh129 wm128 wm129 wn126 wn127
+*아이템 	65680	wp127 wp128 ws128 ws129 ws230 ws231 wt127 wt128 wv126 wv127

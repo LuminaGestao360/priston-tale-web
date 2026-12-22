@@ -4,6 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/fimdejogo/atualizar.sh -o /root/fimdejogo.sh && bash /root/fimdejogo.sh
 DIR=/opt/priston
 cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
+grep -aq 'DROP-ESCALA-10M' server.exe || { echo "Rode antes o tools/noite/atualizar.sh (programa novo). Nada mudou."; exit 1; }
 R=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/%5Bproject%5D/dist/server/GameServer/Monster
 M=$(ls -d "$DIR"/[Gg]ame[Ss]erver/[Mm]onster | head -1)
 [ -d "$M" ] || { echo "ERRO: nao achei a pasta de monstros"; exit 1; }

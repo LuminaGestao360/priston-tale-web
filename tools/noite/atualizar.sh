@@ -37,7 +37,7 @@ MON=$(ls -d "$G"/[Mm]onster | head -1); FLD=$(ls -d "$G"/[Ff]ield | head -1)
 echo "1/4 Baixando (ate 120 MB na primeira vez)..."
 mkdir -p "$T/novo/$MON" "$T/novo/$FLD"
 curl -fsSL --retry 3 -o "$T/novo/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/novo/SDL2.dll" $U/SDL2.dll || falhou "programa"
-grep -aq '/cacada_ensaio' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
+grep -aq '/cacada_ensaio' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
 for f in $TXT; do curl -fsSL --retry 3 -o "$T/novo/$f" "$R/$f" || falhou "$f"; done
 grep -q '^cacada ' "$T/novo/Cacadas.txt" && grep -q '^capitulo 8 ' "$T/novo/Jornada.txt" && grep -q '^dia10 ' "$T/novo/Daily.txt" && grep -q '^mapa ' "$T/novo/Daily.txt" || falhou "listas do jogo"
 curl -fsSL --retry 3 -o "$T/s1.txt" $M/tools/masmorras/arquivos-servidor.txt && curl -fsSL --retry 3 -o "$T/s2.txt" $M/tools/cacadas/arquivos-servidor.txt \

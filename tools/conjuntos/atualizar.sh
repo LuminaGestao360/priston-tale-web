@@ -1,6 +1,6 @@
 #!/bin/bash
 # Liga na VPS os conjuntos do nivel 150 a 200 e os mapas dificeis do Novo Jogo+: imagens e modelos,
-# itens, monstros, onde nascem, listas de mapas e server.exe novo (com o Aging e o Mix dos conjuntos).
+# itens, monstros (com as taxas de drop do nivel 100 ao 200, drops.md), onde nascem, listas de mapas e server.exe novo (com o Aging e o Mix dos conjuntos).
 #
 # Na VPS, como root:
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/conjuntos/atualizar.sh -o /root/conjuntos.sh && bash /root/conjuntos.sh
@@ -23,10 +23,11 @@ L="StageSkip.txt MonsterLimit.txt MonsterLoad.txt Masmorras.txt"
 echo "1/4 Baixando (de 110 a 180 MB, 1 a 4 minutos)..."
 curl -fsSL -o $T/lista.txt $R/tools/conjuntos/arquivos.txt && curl -fsSL -o $T/t.exe $U/server.exe && curl -fsSL -o $T/t.dll $U/SDL2.dll \
   || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
+grep -aq 'DROP-ESCALA-10M' $T/t.exe || { echo "O programa novo ainda nao ficou pronto, nada mudou. Rode de novo em 10 minutos."; exit 1; }
 for f in $L; do curl -fsSL -o $T/$f $R/%5Bproject%5D/dist/server/$f || { echo "FALHOU O DOWNLOAD de $f, nada mudou"; exit 1; }; done
 baixar() {
   mkdir -p "$T/$(dirname "$1")"
-  u=${1//\[/%5B}; u=${u//\]/%5D}
+  u=${1//\[/%5B}; u=${u//\]/%5D}; u=${u// /%20}
   curl -fsSL --retry 3 -o "$T/$1" "$R/$u"
 }
 export -f baixar
@@ -43,14 +44,15 @@ echo "2/4 Parando o servidor (backup em $BK)..."
 cd "$DIR"; mkdir -p "$BK/Monster" "$BK/Field"
 cp -f server.exe SDL2.dll "$BK"/
 S="$T/[project]/dist/server/GameServer"
-for f in "$S"/Monster/*.inf; do b=$(basename "$f"); [ -f "$M/$b" ] && cp -f "$M/$b" "$BK/Monster/"; done
+# no Linux 130_draxos.inf e 130_Draxos.inf sao dois arquivos: usa o nome que ja existe no servidor
+for f in "$S"/Monster/*.inf; do b=$(basename "$f"); v=$(find "$M" -maxdepth 1 -iname "${b//[\[\]]/?}" -printf '%f\n' | head -1); [ -n "$v" ] && [ "$v" != "$b" ] && mv -f "$f" "$S/Monster/$v"; [ -n "$v" ] && cp -f "$M/$v" "$BK/Monster/"; done
 for f in "$S"/Field/*; do b=$(basename "$f"); [ -f "$F/$b" ] && cp -f "$F/$b" "$BK/Field/"; done
 for f in $L; do [ -f "$f" ] && cp -f "$f" "$BK/"; done
 parar
 
 echo "3/4 Trocando os arquivos..."
 cp -rf $T/data/. "$D"/
-cp -f "$S"/OpenItem/*.txt "$O"/; cp -f "$S"/OpenItem/name/* "$N"/; cp -f "$S"/Monster/*.inf "$M"/
+cp -f "$S"/OpenItem/*.txt "$O"/; cp -f "$S"/OpenItem/name/* "$N"/; cp -f "$S"/Monster/*.* "$M"/
 cp -f "$S"/Field/* "$F"/; for f in $L; do cp -f $T/$f "$DIR"/$f; done
 chmod -R a+rX "$D/image/Sinimage/Items" "$D/char/tmABCD" "$D/image/Sinimage/help" "$D/image/Sinimage/shopall" "$D/Field/old"
 cp -f $T/t.exe server.exe; cp -f $T/t.dll SDL2.dll
@@ -60,14 +62,14 @@ systemctl restart priston
 for i in $(seq 1 40); do
   if ss -ltn | grep -q ':10017'; then
     rm -rf $T
-    echo "PRONTO! Servidor no ar em $((i*3))s. Conjuntos do nivel 150 a 200 e mapas do Novo Jogo+ ligados."
+    echo "PRONTO! Servidor no ar em $((i*3))s. Conjuntos do nivel 150 a 200 e mapas do Novo Jogo+ ligados, taxas de drop novas."
     exit 0
   fi
   sleep 3
 done
 echo "NAO ABRIU, voltando o anterior..."
 parar
-cp -f "$BK"/server.exe "$BK"/SDL2.dll "$DIR"/; rm -f "$M"/NJ_*.inf; cp -f "$BK"/Monster/*.inf "$M"/ 2>/dev/null
+cp -f "$BK"/server.exe "$BK"/SDL2.dll "$DIR"/; rm -f "$M"/NJ_*.inf; cp -f "$BK"/Monster/*.* "$M"/ 2>/dev/null
 cp -f "$BK"/Field/* "$F"/ 2>/dev/null
 for f in $L; do rm -f "$DIR/$f"; [ -f "$BK/$f" ] && cp -f "$BK/$f" "$DIR/$f"; done
 for f in "$S"/OpenItem/*.txt; do rm -f "$O/$(basename "$f")"; done

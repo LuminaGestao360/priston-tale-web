@@ -118,6 +118,9 @@ public:
 	BOOL					FaceSelectFirstFlag;
 	int						DrawTitle(int state);
 
+	// login.md: the new character's name while the player is on the face and name screen, else NULL
+	const char *PtWeb_NewName() const { return SelectCurrentState==FACE_SELECT_STATE && SelectNextState==FACE_SELECT_STATE ? UserCharacterNewName : NULL; }
+
 	int						ErrorDelayCount;
 	BOOL					StartErrorDelayFlag;
 

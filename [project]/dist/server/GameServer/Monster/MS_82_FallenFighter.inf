@@ -1,0 +1,47 @@
+//Fallen Fighter - level 82. Masmorras (masmorras.md, tools/masmorras/faixas.py).
+*모델크기		0.5
+*속성			적
+*모양파일		"char\monster\d_fi\dfi.ini"
+*이름		"Fallen Fighter"
+*Name		"Fallen Fighter"
+*레벨		82
+*활동시간		제한없음
+*조직			1 1
+*지능			9
+*품성			Evil
+*시야			380
+*생명력		2800
+*기술공격률		30
+*기술공격력		120 155
+*공격력		100 130
+*흡수율		14
+*블럭율			10
+*스턴율			15
+*방어력		540
+*공격속도		8
+*명중력		1250
+*특수공격률		30
+*크기			중형
+*공격범위		60
+*생체			95
+*번개			90
+*얼음			90
+*불			50
+*독			90
+*매직			5
+*몬스터종족		뮤턴트
+*이동속도		2
+*이동타입		0
+*효과음			D_Fi
+*경험치		44000
+*물약보유수		1
+*물약보유률		50
+*아이템카운터		1
+*아이템		3500	pm103 pm104
+*아이템		1000	wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 da113 da213 om112 db111 ds111 dg111 oa211 or112 oa112
+*아이템		800	wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 da114 da214 om113 db112 ds112 dg112 oa212 ec102 or113 oa113
+*아이템		350	wa113 wc113 wh114 wm114 wp114 ws115 ws215 wt114 wd114 wv114 wn114 da115 da215 om114 db113 ds113 dg113 oa213 ec102 or113 oa113 os106 os106 os107 ec105
+*아이템		150	wa114 wc114 wh115 wm115 wp115 ws116 ws216 wt115 wd115 wv115 wn115 da116 da216 om115 db114 ds114 dg114 oa214 ec102 or114 oa114 os107 os107 os107 gp109 gp112 ec106
+*아이템		10	wa115 wc115 wh116 wm116 wp116 ws117 ws217 wt116 wd116 wv116 wn116 da117 da217 om116 db115 ds115 dg115 oa215 ec102 or115 oa115 os107 os108 os108 gp109 gp110 os127
+*아이템		40	wr102 dr102 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104
+*추가아이템	20	pr104

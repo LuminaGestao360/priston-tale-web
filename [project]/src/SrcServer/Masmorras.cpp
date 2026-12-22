@@ -3,9 +3,10 @@
 // Config dist/server/Masmorras.txt (UTF-8, re-read every 5 minutes), fields separated by "|":
 //   masmorra ID | FIELD | MINLEVEL | LEVELS | X | Z | NAME | BOSS | BOSS HOURS (game hours) | TEXT
 //   desafio ID | KILLS (a party needs twice as many) | FAST TIME IN MINUTES (under it: +50% points) | BOSS (*Name of its .inf)
+//   faixa ID | BAND 1 to 4 | HIGHEST LEVEL (0 none) | POINTS     without it: band 4, no highest level, ID*10 points
 //   drops ID | TEXT
 //   memoria ID | TEXT            shown once the character has finished the Desafio there
-//   premio 30 20 10              Lembrancas of the day's first three in points (solo and party)
+//   premio 30 20 10              Lembrancas of the day's first three in points of each band (solo and party)
 //   bonus 10 7 5                 and their extra EXP in percent, during the whole next day
 //   titulo ID | TEXT             title of yesterday's fastest there (no accents: the game draws it)
 // Files in DataServer\Masmorras: dia-<n>.txt (the day's entries; the day turns at midnight in Brasilia), recordes.txt, <hash>\<name>.txt per character.
@@ -13,6 +14,7 @@
 //   #PTDAILY|D|S|level|gameHour                                        start of the list
 //   #PTDAILY|D|I|id|minLevel|levels|bossHours|name|boss
 //   #PTDAILY|D|T|id|text      D|L|id|drops      D|H|id|memory
+//   #PTDAILY|D|J|id|band|highest level
 //   #PTDAILY|D|P|id|times finished|kills|fast minutes
 //   #PTDAILY|D|E|boss prizes left today|party size                     end of the list
 //   #PTDAILY|D|M|text                                                  notice
@@ -20,9 +22,10 @@
 //   #PTDAILY|D|C|state|id|mode|kills|goal|elapsed ms|points|record     state 0 over, 1 waiting for the first kill, 2 killing, 3 boss, 4 finished
 //   #PTDAILY|D|V|id|name                                               a party member opened a Desafio
 //   #PTDAILY|D|Z|exp1|exp2|exp3|lemb1|lemb2|lemb3                      what the day's first three get
-//   #PTDAILY|D|X|mode|position|class|name                              yesterday's first three (they carry the bonus today)
+//   #PTDAILY|D|X|mode|position|class|name                              yesterday's first three of band 4 (they carry the bonus today)
+//   #PTDAILY|D|U|band|mode|position|class|name                         the same, bands 1 to 3
 //   #PTDAILY|D|Y|exp|title                                             the bonus this character has today
-//   Mural (id 0 = points of all dungeons; mode 0 solo, 1 party):
+//   Mural (id 0 = points of all dungeons of band 4, 101 to 103 = of bands 1 to 3; mode 0 solo, 1 party):
 //   #PTDAILY|D|B|id|mode|minutes to the end of the day                 start
 //   #PTDAILY|D|R|column|position|value|class|name                      column 0 = most times (or points), 1 = best time in ms
 //   #PTDAILY|D|O|value|class|date|name                                 all-time record
@@ -50,7 +53,9 @@ void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 
 #define MS_MAX 16
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
-	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; char title[48]; };
+	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; char title[48];
+	int band, maxLevel, points; };		// over maxLevel: training only (no board, no prizes)
+#define BANDS 4
 static sMS Ms[MS_MAX]; static int MsCount = 0;
 static int Prize[3], Bonus[3];
 static DWORD dwLoaded = 0; static int Loaded = 0;
@@ -91,7 +96,7 @@ static void CheckLoad()
 		if ( !lstrcmp( line , "masmorra" ) ) {
 			if ( n<10 || MsCount>=MS_MAX ) continue;
 			m = &Ms[MsCount++];
-			m->id = atoi( f[0] ); m->field = atoi( f[1] ); m->minLevel = atoi( f[2] );
+			m->id = atoi( f[0] ); m->band = BANDS; m->points = m->id*10; m->field = atoi( f[1] ); m->minLevel = atoi( f[2] );
 			lstrcpyn( m->levels , f[3] , sizeof(m->levels) );
 			m->x = atoi( f[4] ); m->z = atoi( f[5] );
 			lstrcpyn( m->name , f[6] , sizeof(m->name) ); lstrcpyn( m->boss , f[7] , sizeof(m->boss) );
@@ -101,6 +106,10 @@ static void CheckLoad()
 		m = Find( atoi( f[0] ) );
 		if ( !m || n<2 ) continue;
 		if ( !lstrcmp( line , "desafio" ) && n>=4 ) { m->goal = atoi( f[1] ); m->fast = atoi( f[2] ); lstrcpyn( m->runBoss , f[3] , sizeof(m->runBoss) ); }
+		if ( !lstrcmp( line , "faixa" ) && n>=4 ) {
+			m->band = atoi( f[1] ); m->maxLevel = atoi( f[2] ); m->points = atoi( f[3] );
+			if ( m->band<1 || m->band>BANDS ) m->band = BANDS;
+		}
 		if ( !lstrcmp( line , "drops" ) ) lstrcpyn( m->drops , f[1] , sizeof(m->drops) );
 		if ( !lstrcmp( line , "titulo" ) ) lstrcpyn( m->title , f[1] , sizeof(m->title) );
 		if ( !lstrcmp( line , "memoria" ) ) lstrcpyn( m->memory , f[1] , sizeof(m->memory) );
@@ -113,12 +122,13 @@ static void CheckLoad()
 #define KIND_TEAM 1			// one party, by its members' names (best time)
 #define EN_MAX 4000
 #define ROWS 8
-struct sEN { int d, mode, kind, runs, best, cls; char name[128]; };		// d 0: runs = points of the day
+struct sEN { int d, mode, kind, runs, best, cls; char name[128]; };		// d 0 and 101 to 103 (BandKey): runs = points of the day
 static sEN En[EN_MAX]; static int EnCount = 0; static int Today = -1;
 static sEN Rec[MS_MAX*2]; static char RecDate[MS_MAX*2][12]; static int RecCount = 0;
-static char Last[2][3][32]; static int LastCls[2][3];		// yesterday's first three in points: today's champions
+static char Last[BANDS+1][2][3][32]; static int LastCls[BANDS+1][2][3];		// yesterday's first three in points: today's champions
 static char Fastest[MS_MAX+1][2][128];					// yesterday's best time in each dungeon (a party: all its names)
 
+static int BandKey( int band ) { return band==BANDS ? 0 : 100+band; }
 static int Seconds() { return (int)( time( NULL )-10800 ); }		// Brasilia
 static int Day() { return Seconds()/86400; }
 
@@ -175,17 +185,25 @@ static void CheckDay()
 	ZeroMemory( Last , sizeof(Last) ); ZeroMemory( Fastest , sizeof(Fastest) );
 	EnCount = LoadDay( day-1 , En , EN_MAX );
 	for ( int mode=0; mode<2; mode++ ) {
-		int row[3], n = Top( 0 , mode , 0 , row , 3 );
-		for ( int i=0; i<n; i++ ) { lstrcpyn( Last[mode][i] , En[row[i]].name , 32 ); LastCls[mode][i] = En[row[i]].cls; }
+		int row[3];
+		for ( int b=1; b<=BANDS; b++ ) {
+			int n = Top( BandKey( b ) , mode , 0 , row , 3 );
+			for ( int i=0; i<n; i++ ) { lstrcpyn( Last[b][mode][i] , En[row[i]].name , 32 ); LastCls[b][mode][i] = En[row[i]].cls; }
+		}
 		for ( int d=1; d<=MS_MAX; d++ ) if ( Top( d , mode , 1 , row , 1 ) ) lstrcpyn( Fastest[d][mode] , En[row[0]].name , sizeof(Fastest[d][mode]) );
 	}
 	EnCount = LoadDay( day , En , EN_MAX );
 	Today = day;
-	if ( turned && ( Last[0][0][0] || Last[1][0][0] ) ) {
-		char t[200];
-		wsprintf( t , "Campeoes das Masmorras: %s (Solo), %s (Equipe). Bonus de EXP ate a meia-noite!" ,
-			Last[0][0][0] ? Last[0][0] : "ninguem" , Last[1][0][0] ? Last[1][0] : "ninguem" );
-		rsSetNoticeMessage( t );
+	if ( turned ) {
+		static const char *band[BANDS+1] = { "" , "20-59" , "60-99" , "100-139" , "140-200" };
+		char t[200] = "Campeoes das Masmorras: "; int any = 0;
+		for ( int b=1; b<=BANDS; b++ ) {
+			char one[96]; const char *a = Last[b][0][0], *c = Last[b][1][0];
+			if ( !a[0] && !c[0] ) continue;
+			wsprintf( one , "%s%s%s%s (%s)" , any++ ? ", " : "" , a , a[0] && c[0] && lstrcmpi( a , c ) ? " e " : "" , a[0] && !lstrcmpi( a , c ) ? "" : c , band[b] );
+			if ( lstrlen( t )+lstrlen( one )<180 ) lstrcat( t , one );
+		}
+		if ( any ) rsSetNoticeMessage( t );
 	}
 	if ( !RecCount ) {
 		char line[260]; FILE *fp = fopen( "DataServer\\Masmorras\\recordes.txt" , "r" );
@@ -277,6 +295,9 @@ static void CharSave( const char *name , sMC *c )
 	fclose( fp );
 }
 
+// Lembrancas belong to the account, so their limits do too (else a new character would earn them again)
+static void AccountName( rsPLAYINFO *p , char *out ) { out[0] = '@'; lstrcpyn( out+1 , p->szID , 32 ); }
+
 static void Notice( rsPLAYINFO *p , const char *text )
 {
 	char msg[260];
@@ -286,11 +307,11 @@ static void Notice( rsPLAYINFO *p , const char *text )
 
 static int PartySize( rsPLAYINFO *p );
 
-// yesterday's place in points (0 to 2, the best of solo and party), or -1
+// yesterday's place in points (0 to 2, the best of every band, solo and party), or -1
 static int ChampionPlace( rsPLAYINFO *p )
 {
-	for ( int i=0; i<3; i++ ) for ( int mode=0; mode<2; mode++ )
-		if ( Last[mode][i][0] && !lstrcmpi( Last[mode][i] , p->smCharInfo.szName ) ) return i;
+	for ( int i=0; i<3; i++ ) for ( int b=1; b<=BANDS; b++ ) for ( int mode=0; mode<2; mode++ )
+		if ( Last[b][mode][i][0] && !lstrcmpi( Last[b][mode][i] , p->smCharInfo.szName ) ) return i;
 	return -1;
 }
 
@@ -308,24 +329,28 @@ void Masmorras_Title( rsPLAYINFO *p , char *out , int size )
 	out[0] = 0;
 	if ( !p || !p->smCharInfo.szName[0] ) return;
 	CheckLoad(); CheckDay();
-	for ( int d=MS_MAX; d>0; d-- ) for ( int mode=0; mode<2; mode++ ) {
-		sMS *m = Find( d ); char names[128];
-		if ( !m || !m->title[0] ) continue;
-		lstrcpyn( names , Fastest[d][mode] , sizeof(names) );
+	int deep = -1;
+	for ( int i=0; i<MsCount; i++ ) for ( int mode=0; mode<2; mode++ ) {
+		sMS *m = &Ms[i]; char names[128];
+		if ( !m->title[0] || m->id<1 || m->id>MS_MAX || m->minLevel<=deep ) continue;
+		lstrcpyn( names , Fastest[m->id][mode] , sizeof(names) );
 		for ( char *q=strtok( names , "," ); q; q=strtok( NULL , "," ) )
-			if ( !lstrcmpi( Trim( q ) , p->smCharInfo.szName ) ) { lstrcpyn( out , m->title , size ); return; }
+			if ( !lstrcmpi( Trim( q ) , p->smCharInfo.szName ) ) { lstrcpyn( out , m->title , size ); deep = m->minLevel; break; }
 	}
 }
 
 static void PayDay( rsPLAYINFO *p , sMC *c )
 {
-	char t[200]; int sum = 0;
+	char t[200], id[40]; int sum = 0; sMC acc;
 	if ( c->paid>=Today-1 ) return;
-	for ( int mode=0; mode<2; mode++ )
-		for ( int i=0; i<3; i++ ) if ( Last[mode][i][0] && !lstrcmpi( Last[mode][i] , p->smCharInfo.szName ) ) sum += Prize[i];
+	for ( int b=1; b<=BANDS; b++ ) for ( int mode=0; mode<2; mode++ )
+		for ( int i=0; i<3; i++ ) if ( Last[b][mode][i][0] && !lstrcmpi( Last[b][mode][i] , p->smCharInfo.szName ) ) sum += Prize[i];
 	c->paid = Today-1;
 	CharSave( p->smCharInfo.szName , c );
 	if ( !sum ) return;
+	AccountName( p , id ); CharLoad( id , &acc );
+	if ( acc.paid>=Today-1 ) return;
+	acc.paid = Today-1; CharSave( id , &acc );
 	Oferenda_AddLemb( p->szID , sum );
 	wsprintf( t , "Você foi campeão das Masmorras ontem: +%d Lembranças e +%d%% de EXP até a meia-noite." , sum , Masmorras_ExpPercent( p ) );
 	Notice( p , t );
@@ -345,6 +370,8 @@ static void SendList( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|D|T|%d|%s" , m->id , m->text );
 		SendQuickMessage2( p , msg );
+		wsprintf( msg , "#PTDAILY|D|J|%d|%d|%d" , m->id , m->band , m->maxLevel );
+		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|D|P|%d|%d|%d|%d" , m->id , done , m->goal , m->fast );
 		SendQuickMessage2( p , msg );
 		if ( m->drops[0] ) { wsprintf( msg , "#PTDAILY|D|L|%d|%s" , m->id , m->drops ); SendQuickMessage2( p , msg ); }
@@ -352,8 +379,9 @@ static void SendList( rsPLAYINFO *p )
 	}
 	wsprintf( msg , "#PTDAILY|D|Z|%d|%d|%d|%d|%d|%d" , Bonus[0] , Bonus[1] , Bonus[2] , Prize[0] , Prize[1] , Prize[2] );
 	SendQuickMessage2( p , msg );
-	for ( int mode=0; mode<2; mode++ ) for ( int i=0; i<3; i++ ) if ( Last[mode][i][0] ) {
-		wsprintf( msg , "#PTDAILY|D|X|%d|%d|%d|%s" , mode , i+1 , LastCls[mode][i] , Last[mode][i] );
+	for ( int b=1; b<=BANDS; b++ ) for ( int mode=0; mode<2; mode++ ) for ( int i=0; i<3; i++ ) if ( Last[b][mode][i][0] ) {
+		if ( b==BANDS ) wsprintf( msg , "#PTDAILY|D|X|%d|%d|%d|%s" , mode , i+1 , LastCls[b][mode][i] , Last[b][mode][i] );
+		else wsprintf( msg , "#PTDAILY|D|U|%d|%d|%d|%d|%s" , b , mode , i+1 , LastCls[b][mode][i] , Last[b][mode][i] );
 		SendQuickMessage2( p , msg );
 	}
 	char title[48];
@@ -373,7 +401,7 @@ static void SendMural( rsPLAYINFO *p , int d , int mode )
 	int left = ( Today+1 )*1440 - Seconds()/60;
 	wsprintf( msg , "#PTDAILY|D|B|%d|%d|%d" , d , mode , left );
 	SendQuickMessage2( p , msg );
-	for ( int col=0; col<( d ? 2 : 1 ); col++ ) {
+	for ( int col=0; col<( d>0 && d<=MS_MAX ? 2 : 1 ); col++ ) {
 		int n = Top( d , mode , col , row , ROWS );
 		for ( int i=0; i<n; i++ ) {
 			sEN *e = &En[row[i]];
@@ -439,6 +467,7 @@ static int PartySize( rsPLAYINFO *p )
 struct sRUN {
 	int on, id, mode, phase;		// phase 1 waiting for the first kill, 2 killing, 3 boss
 	int kills, goal, n, prize;
+	int over;						// somebody came above the dungeon's highest level: training only
 	DWORD start, opened, seen, sent;
 	smCHAR *boss; DWORD bossSerial;
 	char name[PARTY_PLAYER_MAX][32];
@@ -492,6 +521,19 @@ static void Plain( const char *in , char *out , int max )
 	out[n] = 0;
 }
 
+// the level counts on the way in, so growing during the Desafio does not spoil it
+static void Overlevel( sRUN *r , sMS *m , rsPLAYINFO *p )
+{
+	char t[200];
+	if ( r->over || !m->maxLevel || p->smCharInfo.Level<=m->maxLevel ) return;
+	r->over = 1;
+	wsprintf( t , "%s passou do nível %d: este desafio vale como treino, sem prêmios nem Mural." , p->smCharInfo.szName , m->maxLevel );
+	for ( int k=0; k<r->n; k++ ) {
+		rsPLAYINFO *q = FindUserFromName( r->name[k] );
+		if ( q ) Notice( q , t );
+	}
+}
+
 static void Challenge( rsPLAYINFO *p , int id )
 {
 	sMS *m = Find( id ); sRUN *r; sMC c;
@@ -511,6 +553,7 @@ static void Challenge( rsPLAYINFO *p , int id )
 		if ( Runs[i].phase!=1 ) { Notice( p , "O desafio do seu grupo já começou. Entre no próximo." ); return; }
 		if ( Runs[i].n>=PARTY_PLAYER_MAX || !Enter( p , id ) ) return;
 		lstrcpyn( Runs[i].name[Runs[i].n++] , p->smCharInfo.szName , 32 );
+		Overlevel( &Runs[i] , m , p );
 		RunState( &Runs[i] , 1 , 0 , 0 , 0 );
 		return;
 	}
@@ -523,6 +566,7 @@ static void Challenge( rsPLAYINFO *p , int id )
 	r->goal = m->goal*( team ? 2 : 1 ); r->prize = c.used<BOSS_PRIZES;
 	r->opened = r->seen = GetTickCount();
 	lstrcpyn( r->name[r->n++] , p->smCharInfo.szName , 32 );
+	Overlevel( r , m , p );
 	RunState( r , 1 , 0 , 0 , 0 );
 	if ( team ) for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *q = &rsPlayInfo[i]; char msg[120];
@@ -538,16 +582,16 @@ static void CallBoss( sRUN *r , rsPLAYINFO *p )
 	if ( !m ) return;
 	r->boss = OpenMonsterFromName( m->runBoss , p->Position.x , p->Position.y , p->Position.z , NULL );
 	r->bossSerial = r->boss ? r->boss->dwObjectSerial : 0;
-	if ( r->boss && !r->prize ) r->boss->smMonsterInfo.FallItemCount = 0;		// past the day's prizes: only the board
+	if ( r->boss && ( !r->prize || r->over ) ) r->boss->smMonsterInfo.FallItemCount = 0;		// past the day's prizes, or training
 }
 
 static void Finish( sRUN *r )
 {
 	sMS *m = Find( r->id ); char team[128] = "", t[260], plain[64], plainTeam[128]; sEN *e;
-	int ms = (int)( GetTickCount()-r->start ), cls = 0, record;
+	int ms = (int)( GetTickCount()-r->start ), cls = 0, record = FALSE;
 	if ( !m ) { r->on = 0; return; }
 	CheckDay();
-	int points = m->id*10;
+	int points = r->over ? 0 : m->points;
 	if ( m->fast && ms<=m->fast*60000 ) points += points/2;
 	for ( int k=0; k<r->n; k++ ) {			// always in the same order, so a party is one line whoever opened it
 		int best = -1;
@@ -560,25 +604,29 @@ static void Finish( sRUN *r )
 		if ( lstrlen( team )+lstrlen( r->name[k] )+3<(int)sizeof(team) ) { if ( team[0] ) lstrcat( team , ", " ); lstrcat( team , r->name[k] ); }
 	}
 	for ( int k=0; k<r->n; k++ ) {
-		rsPLAYINFO *p = FindUserFromName( r->name[k] ); sMC c;
+		rsPLAYINFO *p = FindUserFromName( r->name[k] ); sMC c, acc; char id[40];
 		if ( !p || !Inside( p , r->id ) ) continue;			// only who is there at the end
 		cls = p->smCharInfo.JOB_CODE;
-		e = Entry( r->id , r->mode , KIND_CHAR , r->name[k] );
+		e = r->over ? NULL : Entry( r->id , r->mode , KIND_CHAR , r->name[k] );
 		if ( e ) { e->runs++; e->cls = cls; if ( !e->best || ms<e->best ) e->best = ms; }
-		e = Entry( 0 , r->mode , KIND_CHAR , r->name[k] );
+		e = r->over ? NULL : Entry( BandKey( m->band ) , r->mode , KIND_CHAR , r->name[k] );
 		if ( e ) { e->runs += points; e->cls = cls; }
 		CharLoad( r->name[k] , &c );
 		if ( m->id>0 && m->id<=MS_MAX ) c.done[m->id]++;
-		if ( c.used<BOSS_PRIZES ) { c.used++; Oferenda_AddLemb( p->szID , RUN_LEMB ); }
+		if ( !r->over && c.used<BOSS_PRIZES ) {
+			c.used++;
+			AccountName( p , id ); CharLoad( id , &acc );
+			if ( acc.used<BOSS_PRIZES ) { acc.used++; CharSave( id , &acc ); Oferenda_AddLemb( p->szID , RUN_LEMB ); }
+		}
 		CharSave( r->name[k] , &c );
 	}
-	if ( r->mode==1 ) {
+	if ( r->mode==1 && !r->over ) {
 		cls = 0;
 		e = Entry( r->id , 1 , KIND_TEAM , team );
 		if ( e ) { e->runs++; if ( !e->best || ms<e->best ) e->best = ms; }
 	}
 	SaveDay();
-	record = NewRecord( r->id , r->mode , ms , cls , team );
+	if ( !r->over ) record = NewRecord( r->id , r->mode , ms , cls , team );
 	RunState( r , 4 , points , record , ms );
 	if ( record ) {
 		Plain( m->name , plain , sizeof(plain) ); Plain( team , plainTeam , sizeof(plainTeam) );

@@ -4,6 +4,8 @@
 # Na VPS, como root:
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/loja/atualizar.sh -o /root/loja.sh && bash /root/loja.sh
 #
+# So a lista de itens, sem reiniciar:  bash /root/loja.sh catalogo
+#
 # Faz backup de tudo que muda em /opt/priston/backup-loja-<data>. Se o servidor nao abrir a
 # porta 10017 em 2 minutos, volta sozinho os arquivos antigos.
 
@@ -14,6 +16,21 @@ R=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/%5Bpro
 BK=$DIR/backup-loja-$(date +%Y%m%d-%H%M%S)
 
 parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
+
+# "catalogo": so a lista da Loja, na hora e sem reiniciar. Os itens dela precisam do pacote da noite (trajes e
+# server.exe novos); se ele ainda nao entrou nesta VPS, roda ele, que ja traz a lista.
+if [ "$1" = catalogo ]; then
+  if [ -z "$(find . -maxdepth 4 -ipath '*/gameserver/openitem/ca549.txt' | head -1)" ] || ! grep -aq '/cacada_ensaio' server.exe; then
+    echo "Falta o pacote da noite nesta VPS. Instalando ele primeiro (alguns minutos, o jogo reinicia)..."
+    curl -fsSL -o /root/noite.sh https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/noite/atualizar.sh || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
+    bash /root/noite.sh; exit $?
+  fi
+  curl -fsSL -o /tmp/Loja.txt "$R/Loja.txt" && grep -q "^Montarias|" /tmp/Loja.txt || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
+  mkdir -p "$BK"; [ -f Loja.txt ] && cp -f Loja.txt "$BK"/
+  cp -f /tmp/Loja.txt Loja.txt
+  echo "PRONTO! Loja com $(grep -c '^[A-Z].*|' Loja.txt) itens, sem reiniciar. Copia da antiga em $BK."
+  exit 0
+fi
 
 echo "1/4 Baixando..."
 curl -fsSL -o /tmp/t.exe $U/server.exe && curl -fsSL -o /tmp/t.dll $U/SDL2.dll && curl -fsSL -o /tmp/Loja.txt "$R/Loja.txt" \

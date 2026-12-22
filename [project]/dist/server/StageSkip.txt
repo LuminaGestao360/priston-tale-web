@@ -1,4 +1,4 @@
-\old\forest\o_village
+\old\forest\o_village-2
 \old\ricarten\
 \old\dungeon\
 \old\room\

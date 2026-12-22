@@ -324,11 +324,13 @@ static smCHAR *NearestMonster( int onlyHittingMe )
 static void GoTo_Frame();
 
 static void Titles_Frame();
+void PtAura_Frame();		// auravisual.cpp
 
 void AutoHunt_Frame()
 {
 	GoTo_Frame();
 	Titles_Frame();
+	PtAura_Frame();
 	if ( !AutoHunt.On || !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
 
 	int state = lpCurPlayer->MotionInfo->State;

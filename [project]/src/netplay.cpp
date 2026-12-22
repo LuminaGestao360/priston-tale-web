@@ -2236,6 +2236,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				PtWeb_TitleLine( lpTransChatMessage->szMessage );
 				break;
 			}
+			// who wears an aura on the map (SrcServer\Aura.cpp): drawn round them (auravisual.cpp)
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTAURA|" , 8 ) ) {
+				extern void PtAura_Line( const char *szLine );
+				lpTransChatMessage->szMessage[255] = 0;
+				PtAura_Line( lpTransChatMessage->szMessage );
+				break;
+			}
 #endif
 
 			lpChar = FindAutoPlayer( lpTransChatMessage->dwObjectSerial );

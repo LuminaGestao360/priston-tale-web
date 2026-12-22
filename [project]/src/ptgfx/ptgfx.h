@@ -145,6 +145,22 @@ void PtGfx_WeatherMap( BOOL bOn );
 #define PTSNOW_TILE		3600.0f		// the lying snow's drifts: world units across one tile of their noise
 #define PTSNOW_TILE_TEXT	"3600.0"	// the same, for the shader's text
 
+// Auras round the players (ptgfx_aura.cpp), after the world. Which of them, and where: auravisual.cpp.
+#define PTAURA_GRID		5			// points a side of the ground under one
+#define PTAURA_GROUND	34.0f		// half its size, world units
+struct PtAura {
+	int		Kind;					// 1..7, as SrcServer\Aura.cpp
+	int		Class;					// 1..11 (JOB_CODE), for the star's colour
+	double	Pos[3];					// the feet, world units
+	float	Heights[PTAURA_GRID*PTAURA_GRID];	// the ground round them, relative to Pos[1]
+	float	Height;					// up to the head
+	float	Scale, Wide;			// Wide: round a mount
+	float	Alpha;
+	float	Phase;					// seconds added to the time
+	BOOL	bLight;					// fewer pieces
+};
+void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n );		// scene: the camera and Time only
+
 // widescreen.md: change the screen's back buffer while the game runs - the game size
 // (gw x gh: what the game draws in and gets mouse coordinates in) and the GPU size it is
 // drawn at (pw x ph; 0 or equal = not scaled). The caller updates the game's own size

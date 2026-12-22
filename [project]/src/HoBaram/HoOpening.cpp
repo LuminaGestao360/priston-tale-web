@@ -1,6 +1,7 @@
 #include "..\\sinbaram\\SinLinkHeader.h"
 #ifdef PT_GFX_GL
 #include "..\\ptgfx\\ptgfx.h"			// shadow test view (?shadowtest)
+#include "..\\auravisual.h"
 #include "..\\weather.h"				// the weather picked in the settings, behind the login
 #endif
 #ifdef PT_WEB
@@ -650,6 +651,7 @@ int HoOpening::Draw()
 		PtGfx_ShadowTestEnd();
 		PtGfx_WeatherWorld( FALSE );
 		smRender.OpenCameraPosi( x, y, z, &s_AutoCamera.m_eCameraRotMat );		// the camera the scene was drawn with
+		PtAura_DrawTest( Stage );		// only with ?auratest
 		PtWeather_Draw( TRUE, Stage, NULL );
 #endif
 	}

@@ -11,6 +11,7 @@
 #include "ptgfx\\ptgfx.h"			// real-time shadows (PtGfx_Shadow*)
 #include <dsound.h>
 #include "ptsound\\ptsound.h"		// master music / sound effect volumes
+#include "auravisual.h"
 #include "weather.h"				// rain, storms, fog, snow
 #endif
 
@@ -117,6 +118,7 @@ static void PtWeb_PollOptions()
 	s_WebViewCells = EM_ASM_INT({ var o = Module['ptOpts']; return o && o.view ? (o.view|0) : 0; });
 	if ( s_WebViewCells>110 ) s_WebViewCells = 110;		// the map table is 256 cells across
 	PtWeather_Setting = EM_ASM_INT({ var o = Module['ptOpts']; return o && o.weather ? (o.weather|0) : 0; });
+	PtAura_Setting = EM_ASM_INT({ var o = Module['ptOpts']; return o && typeof o.auras=='number' ? (o.auras|0) : 2; });
 	PtWeather_NoFlakes = EM_ASM_INT({ var o = Module['ptOpts']; return o && o.flakes===false ? 1 : 0; });
 	PtSound_SetMasterVolume( (float)music, (float)effects );
 	PtLang_Set( EM_ASM_INT({ var o = Module['ptOpts']; return o && o.lang ? (o.lang|0) : 0; }) );

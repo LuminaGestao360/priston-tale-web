@@ -1,0 +1,12 @@
+// auravisual.h - the auras seen in the game (auravisual.cpp). The server decides who wears one
+// (SrcServer\Aura.cpp); here they are only asked for and drawn.
+#pragma once
+
+extern int PtAura_Setting;			// the page's Auras setting: 0 off, 1 light, 2 full
+
+class smSTAGE3D;
+
+void PtAura_Line( const char *szLine );		// "#PTAURA|name|number" from the server (netplay.cpp)
+void PtAura_Frame();						// once a frame in the game: asks the server now and then
+void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 );		// after the world
+void PtAura_DrawTest( smSTAGE3D *ground );	// login screen, only with ?auratest: all seven in a row

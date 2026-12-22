@@ -44,7 +44,7 @@ NOVOS = [
     ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (600, -17200, 206), 0),
     ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (330, -17380, 206), 0),
     ("village-2.ase.spc", "porco.npc", "Porco", r"char\npc\porco\porco.INI", (560, -17370, 206), 0),
-    ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1750, 69800, 498), 0),
+    ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
 MAPAS = ("village-2.ase.spc", "pilai.ase.spc", "forever-fall-01.ase.spc")
 

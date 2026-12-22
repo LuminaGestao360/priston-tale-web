@@ -11,7 +11,7 @@ Quem fica onde, quando o dono pede para mudar um NPC de lugar. As posições fic
 | Tratador de Montarias (Ricarten) | Praça ao lado do armazém: x 470, z -17110, altura 206 | Conta como ganhar o Cavalo pela missão e abre a Loja em Montarias |
 | Cavalo, 2 galinhas e porco (Ricarten) | Soltos na mesma praça | Enfeite: andam em volta e respondem ao clique |
 | Stella (Jardim da Liberdade) | Onde sempre esteve: x 1681, z -13908 | Não fazia nada; agora dá 5 missões (contratos 301 a 305, níveis 1 a 15) |
-| Flautista Noa (Estrada do Vento, 1º mapa de Pillai) | Na chegada: x 1750, z 69800, altura 498 | O mapa não tinha NPC; dá 5 missões (contratos 311 a 315) |
+| Flautista Noa (Estrada do Vento, 1º mapa de Pillai) | Na chegada: x 1800, z 69780, altura 498 | O mapa não tinha NPC; dá 5 missões (contratos 311 a 315) |
 | Lojas [TESTE] | Fora das duas cidades | Os itens estão na Loja |
 
 O casamento funciona em qualquer ponto de Ricarten ou Pillai: o servidor pede os dois na mesma cidade e perto um do outro, não perto do Sacerdote.

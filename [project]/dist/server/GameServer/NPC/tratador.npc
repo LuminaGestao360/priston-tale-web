@@ -9,3 +9,5 @@
 
 // npc-cidades.md: 30 = o servidor manda a pagina abrir a Loja em Montarias (Svr_Damge.cpp).
 *텔레포트	30
+
+*이동범위	16

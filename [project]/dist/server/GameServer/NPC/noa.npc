@@ -9,3 +9,5 @@
 
 // Contratos.txt, npc 32: o servidor manda a pagina abrir a janela de contratos (Svr_Damge.cpp).
 *텔레포트	32
+
+*이동범위	16

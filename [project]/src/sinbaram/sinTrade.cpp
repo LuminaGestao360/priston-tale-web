@@ -9031,3 +9031,7 @@ int ManufactureItemResultInfo( SManufacture_ResultItemInfo_Server *pResultItemIn
 	}
 	return TRUE;
 }
+
+#ifdef PT_WEB
+#include "sinMixBook.h"		// the recipes, for the page
+#endif

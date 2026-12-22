@@ -103,6 +103,7 @@ struct PtWeatherScene {
 };
 // tint: colour the world is multiplied by; fog: colour and density (per world unit)
 void PtGfx_WeatherLook( const float tint[3], const float fog[3], float density );
+void PtGfx_WeatherOpenAir( BOOL bOn );		// outdoors: the skies' own dark fog (HoSky.cpp) only near the edge of the view
 void PtGfx_WeatherWorld( BOOL bOn );
 void PtGfx_WeatherDraw( const PtWeatherScene *s );
 // The sun or the moon in the sky: a disc with a glow, drawn right after the sky (the

@@ -22,6 +22,7 @@ o servidor usa o 83 sozinho). Só o Torneio usa esse mapa: não tem portão nem 
 - Um só presente na classe: campeão direto. Nenhum: o 1º em Honra.
 - Servidor reiniciado no meio: a Final volta em 3 minutos com as classes que faltam. Servidor fora do ar a noite toda: no dia
   seguinte o ranking decide.
+- O mapa não tem portão: 1 minuto depois do fim, quem ainda estiver na Arena volta sozinho à cidade.
 - A temporada de Honra vai do dia seguinte a uma Final até a próxima.
 
 Campeão por 30 dias: +15% EXP, +5% ouro, Gemas e a Caixa dos Campeões (`Torneio.txt`).

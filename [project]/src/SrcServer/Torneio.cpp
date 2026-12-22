@@ -436,7 +436,7 @@ static void TorEnter( rsPLAYINFO *p )
 	}
 	why = TorCantMove( p );
 	if ( why ) { SendQuickMessage2( p , (char *)why ); return; }
-	int i = rand()%7;
+	int i = rand()%DUEL_SPOTS;		// (at the two corners the rocks hide the character)
 	TorWarp( p , TorArena() , Spots[i][0]+rand()%200-100 , Spots[i][1]+rand()%200-100 );
 }
 
@@ -778,6 +778,26 @@ static void FinalMissed()
 }
 
 // every server timer (OnSever.cpp, beside Mare_Tick)
+// Who went in or out hears it at once (the bar on the screen), and nobody is left behind: the map has no gate,
+// so a minute after the event is over the ones still there go home.
+static void TorDoorTick( int ev )
+{
+	static struct { char in; DWORD id, since; } Seen[CONNECTMAX];
+	DWORD now = GetTickCount();
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i];
+		int on = p->lpsmSock && p->TransInfoFlag && p->smCharInfo.szName[0];
+		int in = on && TorInArena( p );
+		if ( in!=Seen[i].in || ( in && Seen[i].id!=p->dwObjectSerial ) ) {
+			Seen[i].in = (char)in; Seen[i].id = p->dwObjectSerial; Seen[i].since = now;
+			if ( on ) TorSendEvent( p );
+		}
+		if ( !in ) continue;
+		if ( ev!=TOR_EV_NONE ) Seen[i].since = now;
+		else if ( now-Seen[i].since>=60000 ) { Seen[i].since = now-50000; TorLeave( p ); }		// (again in 10 s if he could not go)
+	}
+}
+
 void Torneio_Tick()
 {
 	static DWORD last = 0; static int lastEv = TOR_EV_NONE;
@@ -794,6 +814,7 @@ void Torneio_Tick()
 	if ( Fin.on ) FinalTick( &c );
 
 	ev = TorEvent( &c , &minutes );
+	TorDoorTick( ev );
 	if ( ev==lastEv ) return;
 	msg[0] = 0;
 	if ( ev==TOR_EV_SOON ) wsprintf( msg , "Torneio dos Campeoes: a Arena abre em %d min! Nivel %d ou mais: entre pelo aviso no topo da tela." , minutes , TOR_MIN_LEVEL );

@@ -3882,6 +3882,12 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				SaveGameData();
 			}
 
+#ifdef PT_WEB
+			{	// the Item Distributor window of the page (AutoHunt.cpp): no box here, the page lists the items
+				extern int PtWeb_ExpressReply( DWORD dwItemCode );
+				if ( PtWeb_ExpressReply( lpTransPostItem->dwItemCode ) ) break;
+			}
+#endif
 			if ( lpCurPlayer->smCharInfo.Weight[0]>lpCurPlayer->smCharInfo.Weight[1] ) {
 				cMessageBox.ShowMessage(MESSAGE_OVER_WEIGHT);    //무게초과 메세지
 				break;

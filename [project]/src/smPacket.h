@@ -1316,6 +1316,8 @@ public:
 	int				spMoney_InOut_Total;		//돈 출금 토탈
 
 	int				spEXP_Out;					//경험치 출력
+	INT64			spEXP_Sent;					// every EXP this server gave since the login, 64 bits (exp-conferencia.md)
+	int				spEXP_AheadCount;			// reports in a row in which the client counted more EXP than was sent
 	int				spMoney_In;					//돈 입금
 	int				spMoney_Out;				//돈 출금
 

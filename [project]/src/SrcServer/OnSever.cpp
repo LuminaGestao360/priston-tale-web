@@ -3137,7 +3137,8 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 	//rnd = (rand()%lpMonInfo->FallItemPerMax);
 	static const char *volatile szExpCap = "EXP-TETO-2B";		// same check, for the EXP of the level 140-200 curve (tools/curva)
-	(void)szExpCap;
+	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
+	(void)szExpCap; (void)szExpCount;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
@@ -9715,7 +9716,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		smTransCommand.LParam = lpChar->dwObjectSerial;					//몬스터 고유번호
 		smTransCommand.SParam = (smTransCommand.WParam*3 + smTransCommand.LParam*13)*2002;	//조작 방지 프로텍터 코드
 
-		lprsPlayInfo->spEXP_Out += smTransCommand.WParam;		//나간 경험치 기록
+		rsCountExpOut( lprsPlayInfo , smTransCommand.WParam );		//나간 경험치 기록
 		smTransCommand.EParam = smTransCommand.SParam^lprsPlayInfo->spEXP_Out;
 
 		lprsPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
@@ -12002,6 +12003,8 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].spMoney_InOut_Total=0;			//돈 출금 토탈
 
 	rsPlayInfo[cnt].spEXP_Out=0;					//경험치 출력
+	rsPlayInfo[cnt].spEXP_Sent=0;
+	rsPlayInfo[cnt].spEXP_AheadCount=0;
 	rsPlayInfo[cnt].spMoney_In=0;					//돈 입금
 	rsPlayInfo[cnt].spMoney_Out=0;					//돈 출금
 	rsPlayInfo[cnt].dwLastExpMoneyCheckTime = dwPlayServTime;	//경험치 돈 클라이언트라 비교시간
@@ -13491,6 +13494,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				lpItem->CODE = sinGG1|sin02;			//경험치
 				lpItem->Money = spJobCode;				//금액
 				ReformItem( lpItem );					//아이템 인증
+				lpPlayInfo->spEXP_Sent += spJobCode;
 				lpPlayInfo->dwGameServerExp[ rsServerConfig.ServerCode ] += spJobCode;	//서버측 경험치 추가
 
 				//아이템 로그 증정 아이템
@@ -17041,11 +17045,14 @@ int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTo
 
 	Exp = TransTotalExpMoney->sServerExp.Total1^TransTotalExpMoney->sServerExp.Total2;
 
-	if ( Exp>lpPlayInfo->spEXP_Out ) ErrorFlag ++;
-	if ( TransTotalExpMoney->sServerExp.InputExp>lpPlayInfo->spEXP_Out ) ErrorFlag++;
-	if ( abs(lpPlayInfo->spEXP_Out-TransTotalExpMoney->sServerExp.InputExp)>(lpPlayInfo->smCharInfo.Level*TOTAL_CHECK_EXP_MAX) ) ErrorFlag++;
+	// exp-conferencia.md: only a client that counted MORE than was sent is wrong. Counting less is
+	// a kill whose message is still on its way. The totals wrap around at 32 bits, so the
+	// difference is taken in 32 bits too, and it has to be wrong twice in a row (30 s apart).
+	if ( (int)( (DWORD)Exp-(DWORD)lpPlayInfo->spEXP_Out )>0 ) ErrorFlag ++;
+	if ( (int)( (DWORD)TransTotalExpMoney->sServerExp.InputExp-(DWORD)lpPlayInfo->spEXP_Out )>0 ) ErrorFlag++;
+	lpPlayInfo->spEXP_AheadCount = ErrorFlag ? lpPlayInfo->spEXP_AheadCount+1 : 0;
 
-	if ( ErrorFlag ) {
+	if ( lpPlayInfo->spEXP_AheadCount>=2 ) {
 		//군서버로 경유 데이타 전송
 		smTransCommand.size = sizeof(smTRANS_COMMAND);
 		smTransCommand.code = smTRANSCODE_SET_BLACKLIST;

@@ -2782,7 +2782,13 @@ cnt++;
 	sField[cnt].BackMusicCode	= BGM_CODE_FOREST;
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_EXTEND;
 	sField[cnt].SetCenterPos( 44958 , -23980 );
-	sField[cnt].AddStartPoint( 44958 , -23980 );
+	sField[cnt].AddStartPoint( 44976 , -24000 );		// flat ground spread over the map (Torneio.cpp Spots)
+	sField[cnt].AddStartPoint( 44928 , -20400 );
+	sField[cnt].AddStartPoint( 44928 , -27696 );
+	sField[cnt].AddStartPoint( 42816 , -24000 );
+	sField[cnt].AddStartPoint( 46992 , -24000 );
+	sField[cnt].AddStartPoint( 41520 , -21696 );
+	sField[cnt].AddStartPoint( 48384 , -21696 );
 	cnt++;
 
 #ifdef PT_WEB

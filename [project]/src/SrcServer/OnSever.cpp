@@ -1124,6 +1124,8 @@ int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cp
 int Torneio_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Torneio.cpp
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );		// Torneio.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );
+int Torneio_PkMode( rsPLAYINFO *p );
+void Torneio_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
@@ -10539,14 +10541,15 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 	}
 	else
 	{
-		if ( lpPlayInfo->Position.Area==rsServerConfig.Enable_PKField && rsServerConfig.Enable_PKField>=0 && StageArea[rsServerConfig.Enable_PKField].dwActiveMode ) {
+		// The arena of the Torneio dos Campeoes (Torneio.cpp): who this player may fight there now.
+		if ( rsServerConfig.Enable_PKField>=0 && lpPlayInfo->Position.Area==rsServerConfig.Enable_PKField ) {
 			lpTransCommand = (smTRANS_COMMAND *)lpTransBuff;
 			lpTransCommand->code = smTRANSCODE_PLAY_COMMAND;
 			lpTransCommand->size = sizeof(smTRANS_COMMAND);
 			lpTransCommand->WParam = lpPlayInfo->dwObjectSerial;
 			lpTransCommand->LParam = smCOMMAND_PLAY_PK_FIELD;
 			lpTransCommand->SParam = rsServerConfig.Enable_PKField;
-			lpTransCommand->EParam = 0;
+			lpTransCommand->EParam = Torneio_PkMode( lpPlayInfo );		// 0 = everybody, -1 = nobody, else the only opponent (a duel)
 			lpTransBuff +=sizeof( smTRANS_COMMAND );
 		}
 	}
@@ -26165,6 +26168,7 @@ pRetry:
 
 			// 장별 - PK 로그
 			lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
+			if ( !lpPlayInfo2 ) break;		// the killer left already
 			Torneio_OnPK( lpPlayInfo , lpPlayInfo2 );		// Torneio dos Campeoes (Torneio.cpp)
 			HANDLE hFile;
 					char szFileName[255];
@@ -27974,6 +27978,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			dwPlayServTime = GetCurrentTime();
 			FixedEvents_Tick();
 			Mare_Tick();
+			Torneio_Tick();
 			Masmorras_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {

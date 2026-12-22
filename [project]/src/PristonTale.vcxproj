@@ -207,6 +207,7 @@
     <ClCompile Include="SrcServer\Cacadas.cpp" />
     <ClCompile Include="SrcServer\Titulo.cpp" />
     <ClCompile Include="SrcServer\Mural.cpp" />
+    <ClCompile Include="SrcServer\Casamento.cpp" />
     <ClCompile Include="SrcServer\Ordem.cpp" />
     <ClCompile Include="SrcServer\Contratos.cpp" />
     <ClCompile Include="SrcServer\Masmorras.cpp" />

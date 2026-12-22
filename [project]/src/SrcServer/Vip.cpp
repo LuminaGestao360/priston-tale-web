@@ -11,8 +11,8 @@
 // Products sold by the Loja (Loja.txt, tab "Passe"): VIP7 / VIP30 (the Passe, days in the code),
 // ABA2 / ABA3 (one tab, 30 days). Free days (Daily month chest, Jornada gold) never put the
 // Passe more than VIP_FREE_AHEAD_DAYS ahead of today.
-// Costumes (a later step): Vip_Active() is the question the Guarda-roupa asks; a costume is never an item given
-// for good, so it only shows while the Passe is active.
+// Costumes: Vip.txt lists the looks ("traje CODE"); VipSendLooks sends them only while the Passe is active, and the game's
+// Guarda-roupa shows them only while the page lists them. A costume is never an item given for good.
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -228,7 +228,34 @@ static void VipSendStatus( rsPLAYINFO *p , int chat )
 	}
 }
 
-void Vip_SendData( rsPLAYINFO *p ) { if ( p && p->szID[0] ) VipSendStatus( p , 0 ); }
+// Vip.txt beside server.exe: lines "traje CODE" (an armour or robe code of GameServer\OpenItem, e.g. CA553). While the
+// account's Passe is active (or it is a GM account) these are sent to the page as #PTDAILY|V|T|n;n;..., the
+// numbers the client knows the looks by; the page tells the game, whose Guarda-roupa lists them. With no Passe the
+// line is empty, so the looks vanish at once (nothing is kept for good).
+static void VipSendLooks( rsPLAYINFO *p )
+{
+	FILE *fp = fopen( "Vip.txt" , "r" ); char line[96], msg[256]; int n = 0;
+	char list[200]; list[0] = 0;
+	if ( fp ) {
+		if ( Vip_Active( p ) ) {
+			while ( n<16 && fgets( line , sizeof(line) , fp ) ) {
+				char k[16], c[16]; DWORD code = 0;
+				if ( line[0]=='#' || line[0]=='/' ) continue;
+				if ( sscanf( line , "%15s %15s" , k , c )!=2 || lstrcmpi( k , "traje" ) ) continue;
+				for ( int i=0; i<MAX_ITEM; i++ ) if ( lstrcmpi( sItem[i].LastCategory , c )==0 ) { code = sItem[i].CODE; break; }
+				if ( !code ) continue;
+				wsprintf( msg , "%s%u" , n ? ";" : "" , (unsigned)code );
+				if ( lstrlen( list )+lstrlen( msg )>=190 ) break;
+				lstrcat( list , msg ); n++;
+			}
+		}
+		fclose( fp );
+	}
+	wsprintf( msg , "#PTDAILY|V|T|%s" , list );
+	SendQuickMessage2( p , msg );
+}
+
+void Vip_SendData( rsPLAYINFO *p ) { if ( p && p->szID[0] ) { VipSendStatus( p , 0 ); VipSendLooks( p ); } }
 
 static void VipGm( rsPLAYINFO *p , char *szArgs )
 {

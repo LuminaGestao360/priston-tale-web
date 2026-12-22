@@ -84,7 +84,7 @@ static void AuConfig( sAU_CFG *c )
 	read = 1; dwRead = GetTickCount();
 	ZeroMemory( &Cfg , sizeof(Cfg) );
 	Cfg.on = 1; Cfg.cap = 25; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000; Cfg.gmDamage = 1000;
-	Cfg.exp[2] = 5; Cfg.exp[3] = 5; Cfg.gold[3] = 3; Cfg.exp[4] = 5;
+	Cfg.exp[2] = 5; Cfg.exp[3] = 5; Cfg.gold[3] = 3; Cfg.exp[4] = 5; Cfg.exp[5] = 3; Cfg.exp[0] = 2;
 	fp = fopen( "Auras.txt" , "r" );
 	if ( fp ) {
 		while ( fgets( line , sizeof(line) , fp ) ) {
@@ -386,6 +386,14 @@ int Aura_Of( rsPLAYINFO *p )
 	return Have[slot];
 }
 
+// bit n: aura n earned now (Asas.cpp: the wings that come with the same feats)
+int Aura_Mask( rsPLAYINFO *p )
+{
+	int slot = p ? AuSlot( p ) : -1;
+	if ( slot<0 || Said[slot][0]==0 || lstrcmpi( Said[slot] , p->smCharInfo.szName ) ) return 0;
+	return Mask[slot];
+}
+
 static void AuRefresh( const sAU_CFG *c )
 {
 	for ( int i=0; i<CONNECTMAX; i++ ) {
@@ -410,7 +418,10 @@ static void AuRefresh( const sAU_CFG *c )
 }
 
 // ---- chat -------------------------------------------------------------------------------------
-static void AuSendMap( rsPLAYINFO *p )
+int Asa_Of( rsPLAYINFO *p );		// Asas.cpp
+
+// The wearers on p's map. Also sent right after he picks wings (Asas.cpp)
+void Aura_SendMap( rsPLAYINFO *p )
 {
 	char msg[100]; int sent = 0;
 	SendQuickMessage2( p , "#PTAURA|-|" );
@@ -418,8 +429,9 @@ static void AuSendMap( rsPLAYINFO *p )
 		rsPLAYINFO *o = i<0 ? p : &rsPlayInfo[i];
 		if ( i>=0 && o==p ) continue;
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
-		if ( Aura_Of( o )<=0 ) continue;
-		wsprintf( msg , "#PTAURA|%s|%d" , o->smCharInfo.szName , Aura_Of( o ) );
+		int aura = Aura_Of( o ), wing = Asa_Of( o );
+		if ( aura<=0 && !wing ) continue;
+		wsprintf( msg , "#PTAURA|%s|%d|%d" , o->smCharInfo.szName , aura , wing );		// an older game reads only the aura
 		SendQuickMessage2( p , msg );
 		sent++;
 	}
@@ -428,7 +440,7 @@ static void AuSendMap( rsPLAYINFO *p )
 int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	if ( !p || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
-	if ( lstrcmpi( szChatCommand , "/auras_mapa" )==0 ) { AuSendMap( p ); return TRUE; }
+	if ( lstrcmpi( szChatCommand , "/auras_mapa" )==0 ) { Aura_SendMap( p ); return TRUE; }
 	if ( lstrcmpi( szChatCommand , "/aura" )==0 ) {
 		char msg[220]; int a = Aura_Of( p ), pct = Aura_ExpExtra( p , Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) );
 		if ( a==7 ) {

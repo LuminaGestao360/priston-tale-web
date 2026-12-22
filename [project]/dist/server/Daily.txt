@@ -17,3 +17,25 @@ mes BI134
 mes BI180
 mes BI189
 mes BI111
+//
+// Niveis 10 a 29 (fechar 2 de 4 missoes, metas menores): premio de quem esta comecando
+dia10 PL102
+dia10 PL102
+dia10 PL102
+dia10 PM102
+dia10 PM102
+dia10 PM102
+semana10 BI179
+semana10 BI108
+// Niveis 30 a 59 (3 de 4): 1 h de EXP e pocoes
+dia30 BI179
+dia30 PL103
+dia30 PL103
+dia30 PM103
+dia30 PM103
+semana30 BI179
+semana30 BI178
+semana30 BI108
+// Bau do mes ate o nivel 59: 1 h de EXP 100% e Phoenix 3 h
+mes10 BI180
+mes10 BI134

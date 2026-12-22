@@ -1,0 +1,45 @@
+//Olhar da Nevasca - level 100. Grandes Cacadas (cacadas.md, tools/cacadas/chefes.py).
+*두목
+*모델크기		1.4
+*속성			적
+*모양파일		"char\monster\coldeye\Redeye.ini"
+*화면보정		4	0
+*이름		"Olhar da Nevasca"
+*Name		"Olhar da Nevasca"
+*레벨		100
+*활동시간		제한없음
+*조직			1 1
+*지능			8
+*품성			Neutral
+*시야			420
+*생명력		31000
+*기술공격률		30
+*기술공격범위		150
+*기술공격력		240 310
+*공격력		200 260
+*흡수율		26
+*블럭율			20
+*스턴율			25
+*방어력		880
+*공격속도		8
+*명중력		1550
+*특수공격률		30
+*크기			중대형
+*공격범위		220
+*생체			80
+*번개			80
+*얼음			100
+*불			60
+*독			80
+*매직			80
+*몬스터종족		메카닉
+*이동력			4
+*이동타입		0
+*효과음			coldeye
+*경험치		260000
+*아이템카운터		4
+*아이템		1500	돈	26000	37142
+*아이템		2600	da116 da216 wa115 wc115 wh116 wm116 wp116 ws117 ws217 wt116 wd116 wv116 wn116 om116 db115 ds115 dg115 oa215 or116 oa116
+*아이템		1400	da117 da217 wa116 wc116 wh117 wm117 wp117 ws118 ws218 wt117 wd117 wv117 wn117 om117 db116 ds116 dg116 oa216 or117 oa117
+*아이템		400	da118 da218 wa117 wc117 wh118 wm118 wp118 ws119 ws219 wt118 wd118 wv118 wn118 om118 db117 ds117 dg117 oa217 or118 oa118
+*아이템		900	os108 os109

@@ -303,3 +303,9 @@ Outros|GP121|150|Cristal Marvel
 # Aba Lembrancas: pagas com Lembrancas (moeda gratis, ganha cacando: 1 por minuto de caca, ate 480 por dia).
 Lembrancas|BI108|60|Teleport Core
 Lembrancas|BI179|300|EXP extra por 1 hora
+
+# Aba Passe: Passe do Viajante (so conforto; nada de poder). VIP7/VIP30 = Passe com esses dias; ABA2/ABA3 = so uma aba do armazem por 30 dias.
+Passe|VIP7|300|Passe do Viajante (7 dias)
+Passe|VIP30|900|Passe do Viajante (30 dias)
+Passe|ABA2|400|Armazem aba 2 (30 dias)
+Passe|ABA3|400|Armazem aba 3 (30 dias)

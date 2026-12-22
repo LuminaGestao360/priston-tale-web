@@ -217,6 +217,13 @@ void PtGfx_WeatherLook( const float tint[3], const float fog[3], float density )
 	PtGfx_InvalidateDeviceState();
 }
 
+void PtGfx_WeatherOpenAir( BOOL bOn )
+{
+	if ( g_PtWeather.bOpenAir==bOn ) return;
+	g_PtWeather.bOpenAir = bOn;
+	PtGfx_InvalidateDeviceState();
+}
+
 void PtGfx_WeatherWorld( BOOL bOn )
 {
 	PtWeatherState &W = g_PtWeather;

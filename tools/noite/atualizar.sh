@@ -1,0 +1,96 @@
+#!/bin/bash
+# Um comando so para por na VPS tudo o que entrou na main: server.exe, Masmorras (niveis 20 a 200), Grandes Cacadas,
+# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, montarias e, no fim, os conjuntos 150 a 200 (tools/conjuntos/atualizar.sh, com os .inx corrigidos), os trajes (tools/trajes/atualizar.sh)
+# e as telas de carregamento em portugues (tools/telas-pt/atualizar.sh). Rodar ANTES do Publish no Lovable.
+#
+# Na VPS, como root:
+#   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/noite/atualizar.sh -o /root/noite.sh && bash /root/noite.sh
+#
+# Pode rodar quantas vezes quiser, tendo rodado antes ou nao os scripts de cada parte. So baixa os modelos que faltam.
+# Contas, personagens e tudo que muda ficam em /opt/priston/backup-noite-<data>. Se a porta 10017 nao abrir em
+# 2 minutos, volta tudo sozinho.
+
+DIR=/opt/priston
+cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
+U=https://github.com/LuminaGestao360/priston-tale-web/releases/download/server64-latest
+M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
+R=$M/%5Bproject%5D/dist/server
+T=$(mktemp -d /tmp/noite.XXXXXX)
+BK=$DIR/backup-noite-$(date +%Y%m%d-%H%M%S)
+TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt"
+
+parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
+falhou() { echo "FALHOU O DOWNLOAD ($1), nada mudou. Rode de novo."; rm -rf "$T"; exit 1; }
+# baixa a lista $1 (um caminho por linha) de $2 para a pasta $3, 8 por vez
+baixar() { [ -s "$1" ] || return 0; xargs -a "$1" -P 8 -I{} curl -fsSL --retry 3 --create-dirs -o "$3/{}" "$2/{}"; }
+religar() {
+  systemctl restart priston
+  for i in $(seq 1 40); do ss -ltn | grep -q ':10017' && return 0; sleep 3; done
+  return 1
+}
+
+G=$(ls -d [Gg]ame[Ss]erver 2>/dev/null | head -1); DS=$(ls -d [Dd]ata[Ss]erver 2>/dev/null | head -1)
+[ -n "$G" ] && [ -n "$DS" ] || { echo "ERRO: nao achei as pastas do servidor, nada mudou"; exit 1; }
+MON=$(ls -d "$G"/[Mm]onster | head -1); FLD=$(ls -d "$G"/[Ff]ield | head -1)
+[ -d "$MON" ] && [ -d "$FLD" ] || { echo "ERRO: nao achei as pastas de monstros e mapas, nada mudou"; exit 1; }
+
+echo "1/4 Baixando (ate 120 MB na primeira vez)..."
+mkdir -p "$T/novo/$MON" "$T/novo/$FLD"
+curl -fsSL --retry 3 -o "$T/novo/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/novo/SDL2.dll" $U/SDL2.dll || falhou "programa"
+grep -aq '/cacada_ensaio' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
+for f in $TXT; do curl -fsSL --retry 3 -o "$T/novo/$f" "$R/$f" || falhou "$f"; done
+grep -q '^cacada ' "$T/novo/Cacadas.txt" && grep -q '^capitulo 8 ' "$T/novo/Jornada.txt" && grep -q '^dia10 ' "$T/novo/Daily.txt" || falhou "listas do jogo"
+curl -fsSL --retry 3 -o "$T/s1.txt" $M/tools/masmorras/arquivos-servidor.txt && curl -fsSL --retry 3 -o "$T/s2.txt" $M/tools/cacadas/arquivos-servidor.txt \
+  && curl -fsSL --retry 3 -o "$T/m1.txt" $M/tools/masmorras/arquivos-modelos.txt && curl -fsSL --retry 3 -o "$T/lista.txt" $M/data_manifest.txt || falhou "listas"
+cat "$T/s1.txt" "$T/s2.txt" | grep '^GameServer/' | sort -u > "$T/s.txt"
+baixar "$T/s.txt" "$R" "$T/srv" || falhou "monstros"
+cp -f "$T"/srv/GameServer/Monster/* "$T/novo/$MON"/ && cp -f "$T"/srv/GameServer/Field/* "$T/novo/$FLD"/ || falhou "monstros"
+# modelos: o servidor le de $DIR/char, a pagina de $DIR/data/char. So o que falta em um dos dois
+while read -r f; do [ -s "$f" ] && { [ ! -d data/char/monster ] || [ -s "data/$f" ]; } || echo "$f"; done < "$T/m1.txt" > "$T/m.txt"
+baixar "$T/m.txt" "$M/data" "$T/mod" || falhou "modelos"
+if [ -d "$T/mod" ]; then
+  cp -rf "$T/mod/." "$T/novo"/
+  [ -d data/char/monster ] && mkdir -p "$T/novo/data" && cp -rf "$T/mod/." "$T/novo/data"/
+fi
+# efeitos e icones das montarias
+if [ -d data/Effect ]; then
+  grep -E '^(Effect/Particle/Script/Montaria|image/Sinimage/Items/Event/itSP1[89])' "$T/lista.txt" | cut -f1 > "$T/mt.txt"
+  baixar "$T/mt.txt" "$M/data" "$T/novo/data" || falhou "montarias"
+fi
+[ -d "$T/novo/data" ] && chmod -R a+rX "$T/novo/data"
+
+echo "2/4 Parando o servidor e copiando contas e personagens para $BK..."
+mkdir -p "$BK/arquivos"; : > "$BK/novos.txt"
+parar
+copiar() {
+  tar czf "$BK/contas.tgz" "$DS" || return 1
+  while read -r f; do
+    if [ -f "$f" ]; then cp -f --parents "$f" "$BK/arquivos"/ || return 1; else echo "$f" >> "$BK/novos.txt"; fi
+  done < <(cd "$T/novo" && find . -type f | sed 's#^\./##')
+}
+if ! copiar; then
+  echo "NAO CONSEGUI FAZER A COPIA (disco cheio?). Nada mudou, religando o servidor."
+  rm -rf "$T" "$BK"; religar; exit 1
+fi
+
+echo "3/4 Trocando os arquivos..."
+cp -rf "$T/novo/." "$DIR"/
+
+echo "4/4 Ligando o servidor (ate 2 minutos)..."
+if ! religar; then
+  echo "NAO ABRIU, voltando o anterior..."
+  parar
+  while read -r f; do rm -f "$DIR/$f"; done < "$BK/novos.txt"
+  cp -rf "$BK/arquivos/." "$DIR"/
+  rm -rf "$T"
+  religar && echo "ANTERIOR DE VOLTA, o jogo esta no ar como antes. Mande um print para o Claude." || echo "NAO VOLTOU. Mande um print para o Claude."
+  exit 1
+fi
+rm -rf "$T"
+echo "Servidor no ar com Masmorras, Cacadas, Missoes e Jornada. Agora os conjuntos e os trajes..."
+
+curl -fsSL -o /root/conjuntos.sh $M/tools/conjuntos/atualizar.sh && bash /root/conjuntos.sh || echo "Os conjuntos nao entraram, o resto entrou. Mande um print para o Claude."
+curl -fsSL -o /root/trajes.sh $M/tools/trajes/atualizar.sh && bash /root/trajes.sh || echo "Os trajes nao entraram, o resto entrou. Mande um print para o Claude."
+curl -fsSL -o /root/telas.sh $M/tools/telas-pt/atualizar.sh && bash /root/telas.sh || echo "As telas de carregamento nao entraram, o resto entrou. Mande um print para o Claude."
+if ss -ltn | grep -q ':10017'; then echo "TUDO PRONTO! Servidor no ar. Agora aperte Publish no Lovable."
+else echo "O servidor nao esta no ar. Mande um print para o Claude."; fi

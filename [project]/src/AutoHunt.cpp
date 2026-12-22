@@ -343,6 +343,10 @@ void AutoHunt_Frame()
 		return;
 	}
 
+	// the hunt plays for the player: without this, 3 minutes with the mouse still and no blow did
+	// any damage (dm_SendTransDamage, Damage.cpp)
+	dwLastMouseMoveTime = dwPlayTime;
+
 	WatchFight();
 
 	// potions first: a life potion when low, then mana
@@ -741,6 +745,9 @@ static int  GoTarget = -1;			// sField index to reach, -1 = not walking
 static int  GoHunt = FALSE;			// start the auto hunt on arrival
 static int  GoNextX, GoNextZ;		// the gate walked to now (world units)
 static int  GoHaveNext = FALSE;
+static int  GoPoint = FALSE;		// on the target map, walk on to GoPointX,GoPointZ (PtWeb_GoToPoint)
+static int  GoPointX, GoPointZ;
+#define GO_POINT_NEAR	220			// map units: close enough to see and fight
 static DWORD dwGoRoute = 0;			// next route search
 static DWORD dwGoCheck = 0;			// progress check
 static int  GoBestDist = 0;
@@ -813,6 +820,20 @@ static int GpCanStep1( int x, int y, int z, int angle, int dist, POINT3D *lpEnd 
 	return FALSE;
 }
 
+// Spots where the character really got jammed on this walk (map units): the search goes round them.
+// Why: the walk test and the real movement disagree at some posts and fences.
+#define GP_BAD_MAX	16
+#define GP_BAD_NEAR	22
+static int GpBadX[GP_BAD_MAX], GpBadZ[GP_BAD_MAX];
+static int GpBadN = 0;
+
+static int GpBadSpot( int x, int z )
+{
+	for ( int i=0; i<GpBadN; i++ )
+		if ( abs( GpBadX[i]-x )<GP_BAD_NEAR && abs( GpBadZ[i]-z )<GP_BAD_NEAR ) return TRUE;
+	return FALSE;
+}
+
 static int GpCanStep( int x, int y, int z, int angle, int dist, int *lpY )
 {
 	if ( !lpCurPlayer || !lpCurPlayer->Pattern ) return FALSE;
@@ -823,6 +844,7 @@ static int GpCanStep( int x, int y, int z, int angle, int dist, int *lpY )
 		if ( !GpCanStep1( x, y, z, angle, d, &End ) ) return FALSE;
 		if ( y-End.y > 32*fONE ) return FALSE;		// a drop, not a walk
 		x = End.x; y = End.y; z = End.z;
+		if ( GpBadN && GpBadSpot( x>>FLOATNS, z>>FLOATNS ) ) return FALSE;
 		dist -= d;
 	}
 	if ( abs( y-y0 ) > 48*fONE ) return FALSE;
@@ -982,6 +1004,17 @@ static int GpStep()
 	}
 }
 
+// Jammed: around the same place for GO_JAM_MS, whatever the path says (measuring along the path alone
+// let the walk look for a new way and take the same one for ever).
+#define GO_JAM_MS	4000
+#define GO_JAM_NEAR	110
+#define GO_JAM_MAX	10
+static int   GoJamX, GoJamZ;
+static DWORD dwGoJam = 0;			// 0 = no place measured yet
+static int   GoJams = 0;
+
+static void GoJamReset() { dwGoJam = 0; GoJams = 0; GpBadN = 0; }
+
 static void GpReset()
 {
 	GpActive = FALSE; GpPathN = 0; GpPathI = 0; GpPathFailed = FALSE;
@@ -1041,6 +1074,7 @@ static void GoStop( const char *szState )
 	GpReset();
 	GoReport( szState );
 	GoTarget = -1;
+	GoPoint = FALSE;
 }
 
 static void FieldReport( int idx )
@@ -1068,7 +1102,13 @@ static void GoTo_Frame()
 
 	int state = lpCurPlayer->MotionInfo->State;
 	if ( state==CHRMOTION_STATE_DEAD ) { GoStop( "dead" ); return; }		// (Life[0] is kept scrambled: not a test)
-	if ( idx==GoTarget ) {
+	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
+	int onPoint = GoPoint && idx==GoTarget;		// on the map: the walk goes on, to the point
+	if ( onPoint ) {
+		int ddx = GoPointX-px, ddz = GoPointZ-pz;
+		if ( abs( ddx )<GO_POINT_NEAR && abs( ddz )<GO_POINT_NEAR ) onPoint = FALSE;
+	}
+	if ( idx==GoTarget && !onPoint ) {
 		int hunt = GoHunt;
 		GoStop( "arrived" );
 		if ( hunt && sField[idx].State!=FIELD_STATE_VILLAGE ) AutoHunt_Set( TRUE );
@@ -1076,16 +1116,18 @@ static void GoTo_Frame()
 	}
 	if ( lpCurPlayer->PlayStunCount || state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL ) return;
 
-	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
 	if ( dwGoRoute<dwPlayTime ) {
 		dwGoRoute = dwPlayTime + 1000;
 		int x, z;
-		int r = GoRoute( idx, GoTarget, &x, &z );
+		int r = 1;
+		if ( onPoint ) { x = GoPointX; z = GoPointZ; }
+		else r = GoRoute( idx, GoTarget, &x, &z );
 		if ( r<0 ) { GoStop( "noroute" ); return; }
 		if ( !GoHaveNext || x!=GoNextX || z!=GoNextZ ) {
 			GoLegX = px; GoLegZ = pz;
 			GoNextX = x; GoNextZ = z; GoHaveNext = TRUE; GoBestDist = 0x7FFFFFFF; GoStuck = 0; dwGoCheck = dwPlayTime + 4000;
 			GpReset();
+			GoJamReset();
 			GpBegin( GoNextX, GoNextZ );
 		}
 	}
@@ -1115,11 +1157,31 @@ static void GoTo_Frame()
 	}
 
 	// at the gate: keep going the same way, past it, until the next map takes over
-	if ( wx==GoNextX && wz==GoNextZ ) {
+	if ( wx==GoNextX && wz==GoNextZ && !onPoint ) {
 		int lx = GoNextX-GoLegX, lz = GoNextZ-GoLegZ;
 		int ll = (int)sqrt( (double)lx*lx + (double)lz*lz );
 		int ax = GoNextX-px, az = GoNextZ-pz;
 		if ( ll>0 && ax*ax+az*az < 160*160 ) { wx = GoNextX + lx*400/ll; wz = GoNextZ + lz*400/ll; }
+	}
+
+	if ( !dwGoJam || abs( px-GoJamX )>GO_JAM_NEAR || abs( pz-GoJamZ )>GO_JAM_NEAR ) {
+		GoJamX = px; GoJamZ = pz; dwGoJam = dwPlayTime + GO_JAM_MS;
+	}
+	else if ( dwGoJam<dwPlayTime ) {
+		if ( ++GoJams>GO_JAM_MAX ) { GoStop( "stuck" ); return; }
+		int a = GetRadian2D( px, pz, wx, wz );
+		if ( GpBadN<GP_BAD_MAX ) {
+			GpBadX[GpBadN] = px + ( ( ( GetSin[a&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
+			GpBadZ[GpBadN] = pz + ( ( ( GetCos[a&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
+			GpBadN++;
+		}
+		// step back and aside, then the new way
+		GoSideAngle = ( GoJams&1 ) ? ANGLE_90+ANGLE_45 : -( ANGLE_90+ANGLE_45 );
+		dwGoSide = dwPlayTime + 500 + ( GoJams%4 )*250;
+		dwGoJam = dwPlayTime + GO_JAM_MS;
+		GpReset();
+		GpBegin( GoNextX, GoNextZ );
+		return;
 	}
 
 	// progress check: towards the waypoint (or gate) walked to
@@ -1170,8 +1232,22 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToField( int field, int hunt )
 	if ( r<0 ) return -1;
 	if ( r==0 ) { if ( hunt && sField[field].State!=FIELD_STATE_VILLAGE ) AutoHunt_Set( TRUE ); return 0; }
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
+	GoTarget = field; GoHunt = hunt ? TRUE : FALSE; GoPoint = FALSE;
+	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset(); GoJamReset();
+	GoReport( "walking" );
+	return r;
+}
+
+// The same, but on to a point of that map (map units): the boss of a Grande Cacada (site cacadas.js).
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToPoint( int field, int px, int pz, int hunt )
+{
+	if ( !lpCurPlayer || GameMode!=2 || field<0 || field>=FIELD_MAX ) return -1;
+	int x, z, r = GoRoute( CurFieldIdx(), field, &x, &z );
+	if ( r<0 ) return -1;
+	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
 	GoTarget = field; GoHunt = hunt ? TRUE : FALSE;
-	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset();
+	GoPoint = TRUE; GoPointX = px; GoPointZ = pz;
+	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset(); GoJamReset();
 	GoReport( "walking" );
 	return r;
 }

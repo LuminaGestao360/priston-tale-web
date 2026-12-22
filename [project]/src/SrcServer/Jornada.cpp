@@ -73,6 +73,7 @@ struct sJORPLAYER {
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+int Vip_AddFreeDays( rsPLAYINFO *p , int days , const char *szWhy );		// Vip.cpp
 
 static const char *SealName[4] = { "", "Bronze", "Prata", "Ouro" };
 
@@ -316,6 +317,7 @@ static void CheckChapter( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl , int cap )
 			if ( lstrcmpi( Prizes[i].code , "TITULO" )==0 ) continue;		// titles are shown from the chapter flags
 			rsAddPostBoxItem( lpPlayInfo , Prizes[i].code , doc );
 		}
+		if ( gold ) Vip_AddFreeDays( lpPlayInfo , 7 , "capitulo dominado" );		// 7 free days of the Passe, once per chapter (capped, Vip.cpp)
 		Notice( lpPlayInfo , gold ? "dominado" : "capitulo" , text );
 	}
 }

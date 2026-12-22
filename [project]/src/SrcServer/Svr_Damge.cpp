@@ -109,8 +109,10 @@ static rsPLAYINFO *KS_GroupHead( rsPLAYINFO *lpPlayInfo )
 	return lpPlayInfo;
 }
 
+int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar );		// Cacadas.cpp
 int rsKS_CanHit( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
+	if ( !Cacadas_CanHit( lpPlayInfo , lpChar ) ) return FALSE;
 	if ( rsServerConfig.KsProtectSec<=0 || !lpPlayInfo || !lpChar ) return TRUE;
 	if ( lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) return TRUE;
 	if ( lpChar->lpMasterPlayInfo ) return TRUE;
@@ -152,7 +154,7 @@ int rsKS_CanHit( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 // Range skills: drop the targets owned by someone else from the list before any damage.
 void rsKS_FilterTargets( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpData )
 {
-	if ( rsServerConfig.KsProtectSec<=0 || !lpData ) return;
+	if ( !lpData ) return;
 	int cnt, n = 0;
 	for( cnt=0; cnt<lpData->TargetCount && cnt<SKIL_ATTACK_CHAR_MAX; cnt++ ) {
 		smCHAR *lpChar = srFindCharFromSerial( lpData->dwTarObjectSerial[cnt] );

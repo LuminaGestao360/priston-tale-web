@@ -208,8 +208,8 @@ int dm_SendTransDamage( smCHAR *lpChar , int PowParam1, int PowParam2, int Attac
 
 //	if ( RestartPlayCount!=0 ) return FALSE;
 
+	// (standing still for 3 minutes used to count too: a long fight with a boss lost all its damage)
 	if ( (abs(dwPlayTime-dwLastMouseMoveTime)>1024*60*3 ||
-		 abs(dwPlayTime-dwLastCharMoveTime)>1024*60*3 || 
 		 abs(dwFuncChkTime-dwPlayTime)>14*60*1024 ) ||
 		 RestartPlayCount!=0 ) {
 		//2~3분 이상 마우스 움직임 없을땐 공격 무효 ( 보츠 플레이 자동 방어 )

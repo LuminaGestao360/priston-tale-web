@@ -423,11 +423,47 @@ static bool IsLocal( const std::string &abs )
 //////////////////////////////////////////////////////////////////////////////
 // C runtime entry points the game uses directly
 //////////////////////////////////////////////////////////////////////////////
-// Big data files are read once (models, maps, textures): once the game closes
-// them, drop the browser's copy to save memory; opening one again fetches it again.
-#define PT_EVICT_MIN_SIZE	(256*1024)
+// Data files are read once (models, maps, textures, sounds): once the game closes them -
+// fclose or CloseHandle - drop the browser's copy to save memory; opening one again fetches
+// it again (from the browser's cache). A smaller file is dropped only once: one that is
+// opened again stays, so a file in frequent use is not fetched over and over.
+#define PT_EVICT_MIN_SIZE	(16*1024)
+#define PT_EVICT_ALWAYS_SIZE	(256*1024)
 static pthread_mutex_t s_EvictLock = PTHREAD_MUTEX_INITIALIZER;
 static std::map<FILE *, std::string> s_EvictOnClose;
+static std::set<std::string> s_EvictedOnce;
+// To drop when fp, just opened to read, is closed?
+static void EvictWatch( FILE *fp, const std::string &real )
+{
+	long long size = PtFs_ManifestSize( real );
+	if ( size<PT_EVICT_MIN_SIZE || IsLocal( real ) ) return;
+	pthread_mutex_lock( &s_EvictLock );
+	if ( size>=PT_EVICT_ALWAYS_SIZE || s_EvictedOnce.insert( real ).second ) s_EvictOnClose[fp] = real;
+	pthread_mutex_unlock( &s_EvictLock );
+}
+// fclose, then drops the file if EvictWatch said so
+static int CloseAndEvict( FILE *fp )
+{
+	std::string evict;
+	pthread_mutex_lock( &s_EvictLock );
+	auto it = s_EvictOnClose.find( fp );
+	if ( it!=s_EvictOnClose.end() ) { evict = it->second; s_EvictOnClose.erase( it ); }
+	pthread_mutex_unlock( &s_EvictLock );
+	int r = fclose( fp );
+	if ( !evict.empty() ) unlink( evict.c_str() );		// still listed (manifest), fetched again if reopened
+	return r;
+}
+// Opens to read. Another thread may drop the file between PtFs_Resolve and fopen: fetch it again.
+static FILE *OpenRead( const char *szPath, std::string &real, const char *szMode )
+{
+	FILE *fp = fopen( real.c_str(), szMode );
+	for ( int i=0; !fp && i<3 && PtFs_ManifestSize( real )>=PT_EVICT_MIN_SIZE; i++ ) {
+		real = PtFs_Resolve( szPath );
+		fp = fopen( real.c_str(), szMode );
+	}
+	if ( fp ) EvictWatch( fp, real );
+	return fp;
+}
 // Files opened for writing are saved when closed - if they really changed (some
 // game files are opened read/write and only read).
 struct PtWriteWatch {
@@ -454,17 +490,12 @@ static std::map<FILE *, PtWriteWatch> s_WrittenOnClose;
 extern "C" FILE *PtWin_fopen( const char *szPath, const char *szMode )
 {
 	std::string real = PtFs_Resolve( szPath );
-	FILE *fp = fopen( real.c_str(), szMode );
 	bool bWrite = strpbrk( szMode, "wa+" )!=NULL;
+	FILE *fp = bWrite ? fopen( real.c_str(), szMode ) : OpenRead( szPath, real, szMode );
 	if ( fp && bWrite ) {
 		InvalidateParent( real );
 		pthread_mutex_lock( &s_EvictLock );
 		s_WrittenOnClose[fp] = WatchWrite( real, strpbrk( szMode, "wa" )!=NULL );
-		pthread_mutex_unlock( &s_EvictLock );
-	}
-	if ( fp && !bWrite && PtFs_ManifestSize( real )>=PT_EVICT_MIN_SIZE && !IsLocal( real ) ) {
-		pthread_mutex_lock( &s_EvictLock );
-		s_EvictOnClose[fp] = real;
 		pthread_mutex_unlock( &s_EvictLock );
 	}
 	return fp;
@@ -472,17 +503,13 @@ extern "C" FILE *PtWin_fopen( const char *szPath, const char *szMode )
 
 extern "C" int PtWin_fclose( FILE *fp )
 {
-	std::string evict;
 	PtWriteWatch written;
 	pthread_mutex_lock( &s_EvictLock );
-	auto it = s_EvictOnClose.find( fp );
-	if ( it!=s_EvictOnClose.end() ) { evict = it->second; s_EvictOnClose.erase( it ); }
 	auto wt = s_WrittenOnClose.find( fp );
 	if ( wt!=s_WrittenOnClose.end() ) { written = wt->second; s_WrittenOnClose.erase( wt ); }
 	else written.path.clear();
 	pthread_mutex_unlock( &s_EvictLock );
-	int r = fclose( fp );
-	if ( !evict.empty() ) unlink( evict.c_str() );		// still listed (manifest), fetched again if reopened
+	int r = CloseAndEvict( fp );
 	if ( !written.path.empty() ) EndWrite( written );
 	return r;
 }
@@ -504,14 +531,14 @@ struct PtFile : PtObject {
 	FILE *fp;
 	PtWriteWatch written;			// opened for writing: saved when closed (path empty: read only)
 	PtFile( FILE *f ) { magic = PTOBJ_MAGIC; type = PTOBJ_FILE; fp = f; }
-	~PtFile() { if ( fp ) fclose( fp ); magic = 0; if ( !written.path.empty() ) EndWrite( written ); }
+	~PtFile() { if ( fp ) CloseAndEvict( fp ); magic = 0; if ( !written.path.empty() ) EndWrite( written ); }
 };
 
 HANDLE WINAPI CreateFileA( LPCSTR szName, DWORD dwAccess, DWORD, LPSECURITY_ATTRIBUTES, DWORD dwCreation, DWORD, HANDLE )
 {
 	std::string real = PtFs_Resolve( szName );
 	struct stat st;
-	bool exists = stat( real.c_str(), &st )==0;
+	bool exists = stat( real.c_str(), &st )==0 || PtFs_ManifestSize( real )>0;		// (OpenRead fetches it again)
 	BOOL bWrite = ( dwAccess & ( GENERIC_WRITE | FILE_WRITE_DATA | FILE_APPEND_DATA ) )!=0;
 	const char *mode = "rb";
 	switch ( dwCreation ) {
@@ -521,7 +548,7 @@ HANDLE WINAPI CreateFileA( LPCSTR szName, DWORD dwAccess, DWORD, LPSECURITY_ATTR
 	case OPEN_ALWAYS:		mode = exists ? ( bWrite ? "r+b" : "rb" ) : "w+b"; break;
 	case TRUNCATE_EXISTING:	if ( !exists ) { SetLastError( ERROR_FILE_NOT_FOUND ); return INVALID_HANDLE_VALUE; } mode = "w+b"; break;
 	}
-	FILE *fp = fopen( real.c_str(), mode );
+	FILE *fp = strcmp( mode, "rb" ) ? fopen( real.c_str(), mode ) : OpenRead( szName, real, mode );
 	if ( !fp ) { SetLastError( ERROR_FILE_NOT_FOUND ); return INVALID_HANDLE_VALUE; }
 	if ( !exists ) InvalidateParent( real );
 	PtFile *f = new PtFile( fp );

@@ -3136,6 +3136,8 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	}
 
 	//rnd = (rand()%lpMonInfo->FallItemPerMax);
+	static const char *volatile szExpCap = "EXP-TETO-2B";		// same check, for the EXP of the level 140-200 curve (tools/curva)
+	(void)szExpCap;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
@@ -9569,7 +9571,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
 			INT64 ex = (INT64)lpChar->smMonsterInfo.GetExp*(100+evPct)/100;
 			if ( evPct>=500 && ex>400000000 ) ex = lpChar->smMonsterInfo.GetExp>400000000 ? lpChar->smMonsterInfo.GetExp : 400000000;		// the GM aura: leave room in 32 bits for the events below
-			lpChar->smMonsterInfo.GetExp = (int)ex;
+			lpChar->smMonsterInfo.GetExp = rsExpCap( ex );
 		}
 	}
 //해외
@@ -9707,7 +9709,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		if ( ExpUp ) {
 			//유료 아이템 사용중 또는 PC방 가맹점 ( 경험치 30% 추가 )
-			smTransCommand.WParam += (int)((INT64)smTransCommand.WParam*ExpUp/100);
+			smTransCommand.WParam = rsExpCap( (INT64)smTransCommand.WParam*(100+ExpUp)/100 );
 		}
 		
 		smTransCommand.LParam = lpChar->dwObjectSerial;					//몬스터 고유번호

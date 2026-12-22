@@ -258,6 +258,8 @@ extern time_t		tServerTime;
 
 // the helper NPCs' beginner buff (OnSever.cpp)
 int rsBeginnerBuff_ExpUp( rsPLAYINFO *lpPlayInfo );
+// EXP with every bonus still fits the 32 bits of the packet: a high boss on a double EXP day would turn negative
+inline int rsExpCap( INT64 Exp ) { return Exp>2000000000 ? 2000000000 : (int)Exp; }
 int rsBeginnerBuff_DropUp( rsPLAYINFO *lpPlayInfo );
 int rsBeginnerBuff_Send( rsPLAYINFO *lpPlayInfo );
 int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );

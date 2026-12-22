@@ -1273,7 +1273,7 @@ void cINVENTORY::LButtonDown(int x , int y)
 			//돈을 버리는 창을 제한한다
 			if(!cTrade.OpenFlag && !cMyShop.OpenFlag && !MyShopSendButton && !cCharShop.OpenFlag && !sSinWarpGate.ShowFlag) 
 				cMessageBox.ShowMessage2(MESSAGE_THROW_MONEY);
-			if(cWareHouse.OpenFlag) //창고가 떠있으면 
+			if(cWareHouse.OpenFlag && cWareHouse.Tab <= 1) //창고가 떠있으면 (gold only in tab 1)
 				cMessageBox.ShowMessage2(MESSAGE_MOVE_MONEY_MOVE);
 
 		}

@@ -909,7 +909,10 @@ void ShowInterFace()
 
 			}
 
-			if(sinMoveKindInter[cnt] > 0 ){
+			if(cnt == SIN_WAREHOUSE && cWareHouse.TabWaiting()){
+				// another warehouse tab is on its way: the window does not slide out and in
+			}
+			else if(sinMoveKindInter[cnt] > 0 ){
 				sinMoveKindInter[cnt] -= 16;
 			}
 			else{

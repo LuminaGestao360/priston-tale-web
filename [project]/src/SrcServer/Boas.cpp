@@ -142,6 +142,18 @@ static void Clean( char *d , const char *s , int max )
 	d[n] = 0;
 }
 
+// an item name (Latin-1, with accents) for the page, which reads UTF-8: Clean dropped the accented letters
+static void CleanName( char *d , const char *s , int max )
+{
+	int n = 0;
+	for ( ; *s && n<max-2; s++ ) {
+		unsigned char c = (unsigned char)*s;
+		if ( c>=0xA0 ) { d[n++] = (char)( 0xC0|( c>>6 ) ); d[n++] = (char)( 0x80|( c&0x3F ) ); }
+		else d[n++] = ( c==';' || c=='|' || c<' ' || c>=0x7F ) ? ' ' : (char)c;
+	}
+	d[n] = 0;
+}
+
 static void SendDistribuidor( rsPLAYINFO *p )
 {
 	struct sG { DWORD code; int qty; int job; int idx; };
@@ -161,11 +173,11 @@ static void SendDistribuidor( rsPLAYINFO *p )
 	}
 	for ( k=0; k<ng; k++ ) {
 		_POST_BOX_ITEM *it = &p->lpPostBoxItem->PostItem[ g[k].idx ];
-		char name[40] = "", doc[48], cd[24], msg[240]; int aging = 0, c;
+		char name[72] = "", doc[48], cd[24], msg[240]; int aging = 0, c;
 		DWORD fam = g[k].code&sinITEM_MASK2;
 		if ( g[k].job>=100 && ( (fam>=sinWA1 && fam<=sinDA2) || fam==sinOA2 || fam==sinOM1 ) ) aging = g[k].job/100;
 		for ( c=0; c<DefaultItemCount; c++ )
-			if ( DefaultItems[c].Item.CODE==g[k].code && !DefaultItems[c].Item.UniqueItem ) { Clean( name , DefaultItems[c].Item.ItemName , sizeof(name) ); break; }
+			if ( DefaultItems[c].Item.CODE==g[k].code && !DefaultItems[c].Item.UniqueItem ) { CleanName( name , DefaultItems[c].Item.ItemName , sizeof(name) ); break; }
 		Clean( doc , it->szDoc , sizeof(doc) ); Clean( cd , it->szItemCode , sizeof(cd) );
 		wsprintf( msg , "#PTDAILY|X|L|%u;%s;%s;%d;%d;%s" , g[k].code , cd , name , g[k].qty , aging , doc );
 		SendQuickMessage2( p , msg );

@@ -30,6 +30,7 @@ extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromName( char *szName );
 int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max );		// Jornada.cpp
 void Ordem_Title( rsPLAYINFO *p , char *out , int size );		// Ordem.cpp
+void Masmorras_Title( rsPLAYINFO *p , char *out , int size );		// Masmorras.cpp
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );					// Torneio.cpp
 
 struct sTIT_CACHE { char name[32]; char text[48]; DWORD dwTime; };
@@ -44,6 +45,9 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	char ord[48];
 	Ordem_Title( p , ord , sizeof(ord) );
 	if ( ord[0] && n<TIT_MAX ) lstrcpy( list[n++] , ord );
+	char dung[48];
+	Masmorras_Title( p , dung , sizeof(dung) );
+	if ( dung[0] && n<TIT_MAX ) lstrcpy( list[n++] , dung );
 	if ( champ[0] && n<TIT_MAX ) lstrcpy( list[n++] , champ );		// the champion's title goes last: it is the newest
 	return n;
 }

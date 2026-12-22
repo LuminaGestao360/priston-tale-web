@@ -1124,6 +1124,8 @@ int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cp
 int Torneio_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Torneio.cpp
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );		// Torneio.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );
+int Torneio_PkMode( rsPLAYINFO *p );
+void Torneio_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
@@ -1137,6 +1139,7 @@ void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
 void Masmorras_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Masmorras.cpp
+int Masmorras_ExpPercent( rsPLAYINFO *p );
 void Masmorras_Tick();
 int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Oferenda.cpp
 void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Oferenda.cpp
@@ -9532,7 +9535,8 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	{	// weekly fixed events (FixedEvents.cpp): extra EXP in percent
 		int evPct = FixedEvents_ExpPercent();
 		evPct += Torneio_ExpPercent( lprsPlayInfo );		// the month's champion (Torneio.cpp)
-		evPct += Mare_Percent( lpChar , 0 );		// the month's champion (Torneio.cpp)
+		evPct += Mare_Percent( lpChar , 0 );		// A Mare do Esquecimento (Mare.cpp)
+		evPct += Masmorras_ExpPercent( lprsPlayInfo );	// yesterday's dungeon champions (Masmorras.cpp)
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
 			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*evPct/100);
@@ -10537,14 +10541,15 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 	}
 	else
 	{
-		if ( lpPlayInfo->Position.Area==rsServerConfig.Enable_PKField && rsServerConfig.Enable_PKField>=0 && StageArea[rsServerConfig.Enable_PKField].dwActiveMode ) {
+		// The arena of the Torneio dos Campeoes (Torneio.cpp): who this player may fight there now.
+		if ( rsServerConfig.Enable_PKField>=0 && lpPlayInfo->Position.Area==rsServerConfig.Enable_PKField ) {
 			lpTransCommand = (smTRANS_COMMAND *)lpTransBuff;
 			lpTransCommand->code = smTRANSCODE_PLAY_COMMAND;
 			lpTransCommand->size = sizeof(smTRANS_COMMAND);
 			lpTransCommand->WParam = lpPlayInfo->dwObjectSerial;
 			lpTransCommand->LParam = smCOMMAND_PLAY_PK_FIELD;
 			lpTransCommand->SParam = rsServerConfig.Enable_PKField;
-			lpTransCommand->EParam = 0;
+			lpTransCommand->EParam = Torneio_PkMode( lpPlayInfo );		// 0 = everybody, -1 = nobody, else the only opponent (a duel)
 			lpTransBuff +=sizeof( smTRANS_COMMAND );
 		}
 	}
@@ -26181,6 +26186,7 @@ pRetry:
 
 			// 장별 - PK 로그
 			lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
+			if ( !lpPlayInfo2 ) break;		// the killer left already
 			Torneio_OnPK( lpPlayInfo , lpPlayInfo2 );		// Torneio dos Campeoes (Torneio.cpp)
 			HANDLE hFile;
 					char szFileName[255];
@@ -27990,6 +27996,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			dwPlayServTime = GetCurrentTime();
 			FixedEvents_Tick();
 			Mare_Tick();
+			Torneio_Tick();
 			Masmorras_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {

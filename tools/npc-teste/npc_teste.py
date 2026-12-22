@@ -589,10 +589,13 @@ def preparar(base):
     for npcdir in npcdirs:
         for f, _, _ in NPCS:
             fetch(RAW + "NPC/" + f + ".npc", os.path.join(npcdir, f + ".npc"))
+    for npcdir in npcdirs:
+        for f in ("ricarden-store.NPC", "phillay-store.npc"):   # vendedoras de pocao (agora com mana)
+            fetch(RAW + "NPC/" + f, os.path.join(npcdir, f))
     have = {n.lower() for n in os.listdir(itemdir)}
     novos = 0
     for code, fn in ITEMS.items():
-        if fn.lower() not in have:
+        if True:   # sempre baixa de novo: os precos (Cores 1k, lojas de teste a 0) mudam
             fetch(RAW + "OpenItem/" + urllib.parse.quote(fn), os.path.join(itemdir, fn))
             novos += 1
     print("Lojas baixadas: %d NPCs, %d itens novos no OpenItem" % (len(NPCS), novos))

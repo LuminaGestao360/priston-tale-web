@@ -6,6 +6,8 @@ marca de EXP por %d minutos
 marca #PTDAILY|K|A|
 [project]/dist/server/Contratos.txt
 [project]/dist/server/GameServer/NPC/Stella.npc
+[project]/dist/server/GameServer/NPC/casamento.npc
+[project]/dist/server/GameServer/NPC/name/Teacher01.zhoon
 [project]/dist/server/GameServer/NPC/noa.npc
 [project]/dist/server/GameServer/NPC/tratador.npc
 [project]/dist/server/GameServer/NPC/cavalo.npc

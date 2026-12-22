@@ -739,6 +739,9 @@ static int  GoTarget = -1;			// sField index to reach, -1 = not walking
 static int  GoHunt = FALSE;			// start the auto hunt on arrival
 static int  GoNextX, GoNextZ;		// the gate walked to now (world units)
 static int  GoHaveNext = FALSE;
+static int  GoPoint = FALSE;		// on the target map, walk on to GoPointX,GoPointZ (PtWeb_GoToPoint)
+static int  GoPointX, GoPointZ;
+#define GO_POINT_NEAR	220			// map units: close enough to see and fight
 static DWORD dwGoRoute = 0;			// next route search
 static DWORD dwGoCheck = 0;			// progress check
 static int  GoBestDist = 0;
@@ -1039,6 +1042,7 @@ static void GoStop( const char *szState )
 	GpReset();
 	GoReport( szState );
 	GoTarget = -1;
+	GoPoint = FALSE;
 }
 
 static void FieldReport( int idx )
@@ -1066,7 +1070,13 @@ static void GoTo_Frame()
 
 	int state = lpCurPlayer->MotionInfo->State;
 	if ( state==CHRMOTION_STATE_DEAD ) { GoStop( "dead" ); return; }		// (Life[0] is kept scrambled: not a test)
-	if ( idx==GoTarget ) {
+	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
+	int onPoint = GoPoint && idx==GoTarget;		// on the map: the walk goes on, to the point
+	if ( onPoint ) {
+		int ddx = GoPointX-px, ddz = GoPointZ-pz;
+		if ( abs( ddx )<GO_POINT_NEAR && abs( ddz )<GO_POINT_NEAR ) onPoint = FALSE;
+	}
+	if ( idx==GoTarget && !onPoint ) {
 		int hunt = GoHunt;
 		GoStop( "arrived" );
 		if ( hunt && sField[idx].State!=FIELD_STATE_VILLAGE ) AutoHunt_Set( TRUE );
@@ -1074,11 +1084,12 @@ static void GoTo_Frame()
 	}
 	if ( lpCurPlayer->PlayStunCount || state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL ) return;
 
-	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
 	if ( dwGoRoute<dwPlayTime ) {
 		dwGoRoute = dwPlayTime + 1000;
 		int x, z;
-		int r = GoRoute( idx, GoTarget, &x, &z );
+		int r = 1;
+		if ( onPoint ) { x = GoPointX; z = GoPointZ; }
+		else r = GoRoute( idx, GoTarget, &x, &z );
 		if ( r<0 ) { GoStop( "noroute" ); return; }
 		if ( !GoHaveNext || x!=GoNextX || z!=GoNextZ ) {
 			GoLegX = px; GoLegZ = pz;
@@ -1113,7 +1124,7 @@ static void GoTo_Frame()
 	}
 
 	// at the gate: keep going the same way, past it, until the next map takes over
-	if ( wx==GoNextX && wz==GoNextZ ) {
+	if ( wx==GoNextX && wz==GoNextZ && !onPoint ) {
 		int lx = GoNextX-GoLegX, lz = GoNextZ-GoLegZ;
 		int ll = (int)sqrt( (double)lx*lx + (double)lz*lz );
 		int ax = GoNextX-px, az = GoNextZ-pz;
@@ -1168,7 +1179,21 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToField( int field, int hunt )
 	if ( r<0 ) return -1;
 	if ( r==0 ) { if ( hunt && sField[field].State!=FIELD_STATE_VILLAGE ) AutoHunt_Set( TRUE ); return 0; }
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
+	GoTarget = field; GoHunt = hunt ? TRUE : FALSE; GoPoint = FALSE;
+	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset();
+	GoReport( "walking" );
+	return r;
+}
+
+// The same, but on to a point of that map (map units): the boss of a Grande Cacada (site cacadas.js).
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToPoint( int field, int px, int pz, int hunt )
+{
+	if ( !lpCurPlayer || GameMode!=2 || field<0 || field>=FIELD_MAX ) return -1;
+	int x, z, r = GoRoute( CurFieldIdx(), field, &x, &z );
+	if ( r<0 ) return -1;
+	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
 	GoTarget = field; GoHunt = hunt ? TRUE : FALSE;
+	GoPoint = TRUE; GoPointX = px; GoPointZ = pz;
 	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset();
 	GoReport( "walking" );
 	return r;

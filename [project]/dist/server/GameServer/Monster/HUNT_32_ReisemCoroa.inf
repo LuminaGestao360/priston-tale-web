@@ -1,0 +1,42 @@
+//Rei sem Coroa - level 32. Grandes Cacadas (cacadas.md, tools/cacadas/chefes.py).
+*두목
+*모델크기		1.7
+*속성			적
+*모양파일		"char\monster\Monmightygoblin\Monmightygoblin.ini"
+*이름		"Rei sem Coroa"
+*Name		"Rei sem Coroa"
+*레벨		32
+*활동시간		제한없음
+*조직			1
+*지능			7
+*품성			Evil
+*시야			540
+*생명력		5500
+*공격력		30 38
+*흡수율		10
+*블럭율			18
+*방어력		190
+*공격속도		8
+*명중력		450
+*특수공격률		20
+*크기			중대형
+*공격범위		45
+*생체			50
+*번개			30
+*얼음			30
+*불			20
+*독			10
+*매직			0
+*몬스터종족		노멀
+*이동속도		4
+*이동타입		0
+*물약보유수		2
+*물약보유률		15
+*효과음			HOBGOBLIN
+*경험치		11000
+*아이템카운터		4
+*아이템		1500	돈	1100	1571
+*아이템		4000	da107 da207 wa106 wc106 wh107 wm107 wp107 ws108 ws208 wt107 wd107 wv107 wn107 om107 db106 ds106 dg106 oa206 or107 oa107
+*아이템		2800	da108 da208 wa107 wc107 wh108 wm108 wp108 ws109 ws209 wt108 wd108 wv108 wn108 om108 db107 ds107 dg107 oa207 or108 oa108
+*아이템		800	da109 da209 wa108 wc108 wh109 wm109 wp109 ws110 ws210 wt109 wd109 wv109 wn109 om109 db108 ds108 dg108 oa208 or109 oa109
+*아이템		900	os103 os104

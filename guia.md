@@ -25,6 +25,7 @@ Funções para a página (site `guia.js`):
 | Função | O que faz |
 | --- | --- |
 | `PtWeb_GoToField(campo, caçar)` | Anda até `sField[campo]`. Devolve quantos mapas faltam, 0 se já está lá, -1 sem rota a pé |
+| `PtWeb_GoToPoint(campo, x, z, caçar)` | O mesmo, e no mapa segue até o ponto (unidades do mapa): o chefe da Grande Caçada |
 | `PtWeb_GoToStop()` | Para de andar |
 | `PtWeb_Fields()` | `Module.ptFields[índice]` = arquivo de cada mapa, e o mapa atual em `Module.ptField` |
 

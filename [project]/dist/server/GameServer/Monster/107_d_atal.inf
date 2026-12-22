@@ -94,18 +94,28 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1	
 
-*아이템		3090	돈	29000	32000
-*아이템		2700	pl104 pm104 ps104
-*아이템		100	sp264 gp142 gp143 se101
-*아이템		1000	da220 da120 dg118 db118 ds118 om119 oa218 wa118 wh119 wc118 wm119 wp119 ws120 ws221 wt119 wd119 wv119 wn119 os110 oa119 or119 gp143 fo108 os127
-*아이템		400	da221 da121 dg119 db119 ds119 om120 oa219 wa119 wh120 wc119 wm120 wp120 ws121 ws222 wt120 wd120 wv120 wn120 os110 oa120 or120 gp144 fo109 ec107
-*아이템		150	da223 da123 dg121 db121 ds121 om122 oa221 wa121 wh122 wc121 wm122 wp122 ws123 ws224 wt122 wd122 wv122 wn122 os111 oa121 or121 gp144 fo109 os128 os129
-*아이템		50	da224 da124 dg122 db122 ds122 om123 oa222 wa122 wh123 wc122 wm123 wp123 ws124 ws225 wt123 wd123 wv123 wn123 os112 oa122 or122 se101 se101
-*아이템		70	pr501 pr504 pr507 pr510 pr513
-*아이템		10	pr502 pr505 pr508 pr511 pr514
 
 *추가아이템	20	pr107
 
 *연결파일	"name\d_atal.zhoon"
 
-
+*아이템 	1298238	없음
+*아이템 	4081890	돈 29000 32000
+*아이템 	3566700	pl104 pm104 ps104
+*아이템 	66050	sp264 gp142
+*아이템 	87186	gp143
+*아이템 	38309	se101
+*아이템 	283720	da220 da120 dg118 db118 ds118 om119 oa218 wa118 wh119 wc118 wm119 wp119 ws120 ws221 wt119 wd119 wv119 wn119 oa119 or119
+*아이템 	75297	os110
+*아이템 	108322	fo108 os127
+*아이템 	110720	da221 da121 dg119 db119 ds119 om120 oa219 wa119 wh120 wc119 wm120 wp120 ws121 ws222 wt120 wd120 wv120 wn120 oa120 or120
+*아이템 	58124	gp144 fo109
+*아이템 	21136	ec107
+*아이템 	23778	os111 os128 os129
+*아이템 	4152	oa121 or121
+*아이템 	15852	os112 pr502 pr505 pr508 pr511 pr514
+*아이템 	1384	oa122 or122
+*아이템 	92470	pr501 pr504 pr507 pr510 pr513
+//TAXAS-DE-DROP
+*아이템 	46300	da123 da124 da223 da224 db121 db122 dg121 dg122 ds121 ds122 oa221 oa222 om122 om123 wa121 wa122 wc121 wc122 wd122 wd123 wh122 wh123 wm122 wm123 wn122
+*아이템 	20372	wn123 wp122 wp123 ws123 ws124 ws224 ws225 wt122 wt123 wv122 wv123

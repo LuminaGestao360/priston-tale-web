@@ -17,7 +17,7 @@ for f in out:
     name = 'server/' + f[len(S):] if f.startswith(S) else f[len('data/'):]
     lines.append('  "%s\\t%d\\t%s",' % (name, len(b), hashlib.blake2b(b, digest_size=8).hexdigest()))
 quero = list(out)
-quero += subprocess.run(['git', '-C', R, 'grep', '-l', '-a', '-F', '//CONJUNTOS-150-200', '--', ':(literal)' + S + 'GameServer/Monster'],
+quero += subprocess.run(['git', '-C', R, '-c', 'core.quotepath=off', 'grep', '-l', '-a', '-F', '-e', '//CONJUNTOS-150-200', '-e', '//TAXAS-DE-DROP', '--', ':(literal)' + S + 'GameServer/Monster'],
                         capture_output=True, text=True, check=True).stdout.splitlines()
 # os 15 mapas dificeis do Novo Jogo+: onde nascem os monstros (servidor) e o mapa em si
 quero += [f for f in subprocess.run(['git', '-C', R, '-c', 'core.quotepath=off', 'ls-files', '--', ':(literal)' + S + 'GameServer/Field', 'data/Field/old'],

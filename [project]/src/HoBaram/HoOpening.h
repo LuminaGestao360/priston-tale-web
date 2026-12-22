@@ -72,6 +72,7 @@ public:
 	void		DrawCinemaFadeEffect();
 
 	//Login Server 창 관련.
+	int			PtWeb_FormMain();	// login.md (browser)
 	int			LoginInputState;
 	BOOL		StartQuitFlag;
 	

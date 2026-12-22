@@ -675,6 +675,13 @@ if ( lpPlayInfo->AdminMode>2 )
 							extern void Casamento_OnPriest( rsPLAYINFO *p );		// Casamento.cpp
 							Casamento_OnPriest( lpPlayInfo );
 						}
+						else if ( lpChar->smMonsterInfo.TelePortNpc >= 30 ) {	// npc-cidades.md: the page opens the window itself, the game program need not know the NPC
+							extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+							char szPage[40] = "#PTDAILY|L|A|Montarias";				// 30: the Tratador, the shop at the mounts
+							if ( lpChar->smMonsterInfo.TelePortNpc > 30 )			// 31..: more NPCs with contracts (Contratos.cpp)
+								wsprintf( szPage , "#PTDAILY|K|A|%d" , lpChar->smMonsterInfo.TelePortNpc );
+							SendQuickMessage2( lpPlayInfo , szPage );
+						}
 						else if ( lpChar->smMonsterInfo.TelePortNpc ) {
 							int temp = 0;							
 							if( lpChar->smMonsterInfo.TelePortNpc == 3 || lpChar->smMonsterInfo.TelePortNpc == 9 || lpChar->smMonsterInfo.TelePortNpc >= 21 )		// 21.. = NPC with contracts (Contratos.cpp) // pluto 밀터가 던전으로 워프메세지 나올때 윙퀘스트 메세지 출력 안하게 하려고 땜빵ㅋㅋㅋ

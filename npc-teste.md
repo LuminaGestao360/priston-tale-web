@@ -1,5 +1,7 @@
 # NPCs de teste (lojas que vendem tudo)
 
+**Desligados em 22/12/2026, a pedido do dono:** os itens estão na Loja. `tools/cidades/atualizar.sh` tira os NPCs e `tools/trajes/atualizar.sh` não os liga mais. Ficaram fora da Loja: poções comuns (vendidas pelas vendedoras das cidades), pergaminhos do Bless Castle (BC101 a BC116), peças de quebra-cabeça (PZ), comidas de evento, Vida Eterna (BI105) e os trajes DA com defesa de armadura.
+
 Só para o período de teste. Em Ricarten (praça entre o Armazém e a Karina) e em Pillai (ao lado da fonte, perto do Newter) ficam 10 NPCs com o nome começando por **[TESTE]**. Cada um tem duas abas de loja (até 30 itens cada). Itens premium que não têm preço no jogo saem de graça; armas, armaduras e alguns visuais custam o preço normal (use `/GiveMeMoney!`).
 
 | NPC | Aba 1 | Aba 2 |
@@ -28,6 +30,8 @@ Desligar antes da abertura ao público:
 ```
 bash /root/npc-teste.sh desligar
 ```
+
+Pôr itens e server.exe novos sem os NPCs: `bash /root/npc-teste.sh atualizar`.
 
 O script faz backup em `/opt/priston/backup-npcteste-<data>` (server.exe, SDL2.dll e os dois .spc) e, se a porta 10017 não abrir em 2 minutos, volta tudo sozinho.
 

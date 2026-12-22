@@ -1,6 +1,6 @@
 #!/bin/bash
-# Poe os trajes novos a venda na VPS: catalogo da Loja, nomes em portugues, itens so visuais e o
-# NPC de teste "[TESTE] Trajes Especiais" (as lojas de teste ficam ligadas).
+# Poe os trajes novos a venda na VPS: catalogo da Loja, nomes em portugues e itens so visuais.
+# Os NPCs [TESTE] ficam fora das cidades: os itens deles estao na Loja (npc-teste.md).
 #
 # Traz tambem os modelos, texturas, icones e itens de tools/trajes/novos.py (dez visuais) e anime.py (cinco estilo anime).
 # Se os conjuntos 150-200 ainda nao estao na VPS, rode antes o tools/conjuntos/atualizar.sh: o
@@ -9,7 +9,7 @@
 # Na VPS, como root:
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/trajes/atualizar.sh -o /root/trajes.sh && bash /root/trajes.sh
 #
-# O Loja.txt anterior fica em /opt/priston/backup-trajes-<data>. A troca de NPCs e itens, o
+# O Loja.txt anterior fica em /opt/priston/backup-trajes-<data>. A troca dos itens, o
 # reinicio e a volta automatica se a porta 10017 nao abrir sao do npc-teste.sh.
 
 DIR=/opt/priston
@@ -65,5 +65,5 @@ else
   echo "   nomes nao baixaram; segue com os atuais"
 fi
 
-echo "Trajes 4/4: itens e NPCs, com reinicio..."
-bash /root/npc-teste.sh ligar
+echo "Trajes 4/4: itens, com reinicio..."
+bash /root/npc-teste.sh atualizar

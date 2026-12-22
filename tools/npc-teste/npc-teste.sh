@@ -4,13 +4,15 @@
 # Na VPS, como root:
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/npc-teste/npc-teste.sh -o /root/npc-teste.sh && bash /root/npc-teste.sh ligar
 #   bash /root/npc-teste.sh desligar      (tira os NPCs antes da abertura)
+#   bash /root/npc-teste.sh atualizar     (itens e server.exe novos, com os NPCs de teste FORA)
 #
-# "ligar" tambem atualiza o server.exe para o ultimo da release server64-latest (traz os itens
+# "ligar" e "atualizar" tambem atualizam o server.exe para o ultimo da release server64-latest (trazem os itens
 # de montaria). Faz backup de tudo que muda em /opt/priston/backup-npcteste-<data>. Se o servidor
 # nao abrir a porta 10017 em 2 minutos, volta sozinho os arquivos antigos.
 
 MODO=${1:-ligar}
-case "$MODO" in ligar|desligar) ;; *) echo "use: bash npc-teste.sh ligar|desligar"; exit 1;; esac
+case "$MODO" in ligar|desligar|atualizar) ;; *) echo "use: bash npc-teste.sh ligar|desligar|atualizar"; exit 1;; esac
+MAPAS=$MODO; [ "$MODO" = atualizar ] && MAPAS=desligar
 
 DIR=/opt/priston
 cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
@@ -25,7 +27,7 @@ echo "1/4 Baixando..."
 curl -fsSL -o $PY $B/npc_teste.py || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
 echo "   Antes:"; python3 $PY estado $DIR | sed "s/^/   /"
 NOVOEXE=0
-if [ "$MODO" = ligar ]; then
+if [ "$MODO" != desligar ]; then
   curl -fsSL -o /tmp/s.exe $U/server.exe && curl -fsSL -o /tmp/s.dll $U/SDL2.dll || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
   cmp -s /tmp/s.exe server.exe || NOVOEXE=1
   python3 $PY preparar $DIR || { echo "FALHOU AO BAIXAR AS LOJAS, nada mudou"; exit 1; }
@@ -37,7 +39,7 @@ cp -f server.exe SDL2.dll "$BK"/
 parar
 
 echo "3/4 Mudando os NPCs..."
-if ! python3 $PY $MODO $DIR "$BK"; then
+if ! python3 $PY $MAPAS $DIR "$BK"; then
   echo "ERRO nos mapas, nada foi trocado. Ligando o servidor de novo."
   systemctl restart priston; exit 1
 fi

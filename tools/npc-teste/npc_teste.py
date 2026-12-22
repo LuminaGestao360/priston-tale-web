@@ -57,6 +57,8 @@ TOWNS = {
     (510624,19212176,138389)]),
 }
 
+ANGULO = {}     # cidade: para onde os NPCs olham (sem ela, o mesmo lado do NPC modelo)
+
 # itens vendidos -> arquivo em GameServer/OpenItem (baixado se faltar na VPS)
 ITEMS = {
     "CA131": "CA131.txt",
@@ -792,7 +794,7 @@ def mexer(base, modo, backup):
                     tpl = r
             if tpl is None:
                 tpl = next(r for r in recs if struct.unpack_from("<i", r, 4)[0])
-            ay = struct.unpack_from("<i", tpl, 492)[0]
+            ay = ANGULO.get(town, struct.unpack_from("<i", tpl, 492)[0])
             free = [i for i, r in enumerate(recs) if struct.unpack_from("<i", r, 4)[0] == 0]
             if len(free) < len(NPCS):
                 sys.exit("ERRO: %s sem espaco para os NPCs" % town)

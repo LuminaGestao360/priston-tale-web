@@ -18,7 +18,7 @@ Dois personagens de sexo diferente se casam. Dá laço e visual: **nunca** EXP, 
 - `[project]/src/SrcServer/Casamento.cpp`: regras, comandos e as linhas `#PTDAILY|W|...` (lista no começo do arquivo).
 - `DataServer\Casamento\casais.txt` (o anterior em `casais.bak`). Só edite com o servidor desligado.
 - Título: `Casamento_Title`, chamado em `Titulo.cpp`. Apagar personagem: `Casamento_OnDelete`, em `OnSever.cpp`.
-- **Sacerdote do Templo**: `GameServer/NPC/casamento.npc`, com `*텔레포트 10`. O servidor (`Svr_Damge.cpp`) manda `#PTDAILY|W|A` e a página abre a janela, por isso o game.wasm não muda. Ele entra nas cidades por `tools/casamento/npc_casamento.py`.
+- **Sacerdote do Templo**: `GameServer/NPC/casamento.npc`, com `*텔레포트 10`. O servidor (`Svr_Damge.cpp`) manda `#PTDAILY|W|A` e a página abre a janela, por isso o game.wasm não muda. Ele entra nas cidades por `tools/casamento/npc_casamento.py`: em Ricarten, no alto da ponte estreita; em Pillai, perto da fonte (`npc-cidades.md`).
 - Janela: `casamento.js`, no site.
 
 No chat: `/casar <nome>`, `/casar_aceitar`, `/casar_recusar`, `/casar_cancelar`, `/casar_bloquear 0|1`, `/divorciar sim`.

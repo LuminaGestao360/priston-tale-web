@@ -2868,7 +2868,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		else if ( TransRecordData.smCharInfo.Level>=100 && TransRecordData.smCharInfo.Level<CHAR_LEVEL_MAX ) exp2 = 1500000;
 
 		if ( exp>exp2 ) {	//경험치 획득량 큰경우만 해당
-			exp2 = exp-TransRecordData.GameSaveInfo.TotalSubExp;		//톡톡 때려얻은 경험치
+			exp2 = -(INT64)rsExpAhead( TransRecordData.GameSaveInfo.TotalSubExp , (DWORD)exp );		//톡톡 때려얻은 경험치
 			//서버에서 받은 경험치 보다 톡톡때려 얻은 경험치가 더 클경우 ( 2배 보다 큰경우 ) / 약 50%를 생각한다
 			if ( (exp2*2)>exp ) {
 				TransRecordData.code=0;

@@ -260,6 +260,12 @@ extern time_t		tServerTime;
 int rsBeginnerBuff_ExpUp( rsPLAYINFO *lpPlayInfo );
 // EXP with every bonus still fits the 32 bits of the packet: a high boss on a double EXP day would turn negative
 inline int rsExpCap( INT64 Exp ) { return Exp>2000000000 ? 2000000000 : (int)Exp; }
+// how much a is above b, for EXP totals kept in 32 bits: they turn negative after 2.1 billion in one session, and
+// comparing them directly threw honest players out in the middle of a hunt
+inline int rsExpAhead( DWORD a , DWORD b ) { return (int)(a-b); }
+// The total sent with each EXP. The game only uses it to accuse itself (CheckServerExp, netplay.cpp: total+1600000
+// below what it added up), and with the real total it did so when the total turned negative; with this it never does.
+#define rsEXP_TOTAL_SENT	(0x7FFFFFFF-1600000)
 int rsBeginnerBuff_DropUp( rsPLAYINFO *lpPlayInfo );
 int rsBeginnerBuff_Send( rsPLAYINFO *lpPlayInfo );
 int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );

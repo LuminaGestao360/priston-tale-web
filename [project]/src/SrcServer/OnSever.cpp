@@ -9716,7 +9716,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		smTransCommand.SParam = (smTransCommand.WParam*3 + smTransCommand.LParam*13)*2002;	//조작 방지 프로텍터 코드
 
 		lprsPlayInfo->spEXP_Out += smTransCommand.WParam;		//나간 경험치 기록
-		smTransCommand.EParam = smTransCommand.SParam^lprsPlayInfo->spEXP_Out;
+		smTransCommand.EParam = smTransCommand.SParam^rsEXP_TOTAL_SENT;
 
 		lprsPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 	}
@@ -17009,7 +17009,6 @@ int rsSendAGameServer_PrimeItem4( smWINSOCK *lpsmSock , void *szData )
 int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTotalExpMoney )
 {
 	//int Money , Exp;
-	int Exp;
 	int	ErrorFlag;
 	smTRANS_COMMAND	smTransCommand;
 /*
@@ -17039,11 +17038,10 @@ int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTo
 */
 	ErrorFlag = 0;
 
-	Exp = TransTotalExpMoney->sServerExp.Total1^TransTotalExpMoney->sServerExp.Total2;
-
-	if ( Exp>lpPlayInfo->spEXP_Out ) ErrorFlag ++;
-	if ( TransTotalExpMoney->sServerExp.InputExp>lpPlayInfo->spEXP_Out ) ErrorFlag++;
-	if ( abs(lpPlayInfo->spEXP_Out-TransTotalExpMoney->sServerExp.InputExp)>(lpPlayInfo->smCharInfo.Level*TOTAL_CHECK_EXP_MAX) ) ErrorFlag++;
+	// Only more than the server gave is cheating. Less is normal: a kill still on its way, or a monster already gone
+	// from the player's screen, whose EXP the game drops. The GM aura gives so much that these can add up to half of
+	// the 32 bits and look like more, so its accounts are left out.
+	if ( !rsGmAccountAllowed( lpPlayInfo ) && rsExpAhead( TransTotalExpMoney->sServerExp.InputExp , lpPlayInfo->spEXP_Out )>0 ) ErrorFlag++;
 
 	if ( ErrorFlag ) {
 		//군서버로 경유 데이타 전송

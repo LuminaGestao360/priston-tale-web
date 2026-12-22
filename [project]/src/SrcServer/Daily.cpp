@@ -1,4 +1,4 @@
-// Daily.cpp - daily missions (level 60+) with day / week / month chests. See daily.md.
+// Daily.cpp - daily missions (level 10+, goals and chests by level range) with day / week / month chests. See daily.md.
 // Server side only. Counts kills per account, keeps a small text file per account, and puts the
 // chest rewards in the account's in-game mailbox (the Item Distributor, see rsPOST_BOX_ITEM).
 #include <windows.h>
@@ -15,19 +15,32 @@
 #include "..\\record.h"
 #include "onserver.h"
 
-#define DAILY_MIN_LEVEL		60
-#define DAILY_NEED			3			// missions to close the day (of 4)
+#define DAILY_MIN_LEVEL		10
 #define DAILY_WEEK_DAYS		5			// closed days for the week chest
 #define DAILY_MONTH_DAYS	20			// closed days for the month chest
 #define DAILY_MISSIONS		4
 
-static const int DailyGoal[DAILY_MISSIONS] = { 100, 1, 50, 200 };
-static const char *DailyName[DAILY_MISSIONS] = {
-	"Cacar 100 monstros perto do seu nivel",
-	"Derrotar 1 chefe",
-	"Cacar 50 monstros em grupo",
-	"Cacar 200 monstros no total",
+// One line per level range: from which level, how many missions close the day, the four goals, and the chest
+// names in Daily.txt. The day's counts stay when the character changes range; what a range asks is its own.
+struct sDAILY_BAND { int level, need, goal[DAILY_MISSIONS]; const char *day, *week, *month; };
+static const sDAILY_BAND DailyBand[] = {
+	{ 10 , 2 , { 40 , 1 , 20 , 80 } , "dia10" , "semana10" , "mes10" },
+	{ 30 , 3 , { 70 , 1 , 35 , 140 } , "dia30" , "semana30" , "mes10" },
+	{ 60 , 3 , { 100 , 1 , 50 , 200 } , "dia" , "semana" , "mes" },
 };
+static const char *DailyName[DAILY_MISSIONS] = {
+	"Cacar %d monstros perto do seu nivel",
+	"Derrotar %d chefe",
+	"Cacar %d monstros em grupo",
+	"Cacar %d monstros no total",
+};
+
+static const sDAILY_BAND *BandOf( rsPLAYINFO *p )
+{
+	int i = sizeof(DailyBand)/sizeof(DailyBand[0])-1;
+	while ( i>0 && p->smCharInfo.Level<DailyBand[i].level ) i--;
+	return &DailyBand[i];
+}
 
 struct sDAILY {
 	int date;			// yyyymmdd
@@ -92,14 +105,15 @@ static void DailySave( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 	fclose( fp );
 }
 
-static int DailyDone( sDAILY *d )
+static int DailyDone( sDAILY *d , const sDAILY_BAND *b )
 {
 	int n = 0;
-	for ( int i=0; i<DAILY_MISSIONS; i++ ) if ( d->kills[i]>=DailyGoal[i] ) n++;
+	for ( int i=0; i<DAILY_MISSIONS; i++ ) if ( d->kills[i]>=b->goal[i] ) n++;
 	return n;
 }
 
-// Rewards: server dir "Daily.txt", lines "dia CODE", "semana CODE", "mes CODE" (CODE = item name as in
+// Rewards: server dir "Daily.txt", lines "dia CODE", "semana CODE", "mes CODE" and, for the lower ranges,
+// "dia10", "dia30", "semana10", "semana30", "mes10" (CODE = item name as in
 // GameServer\OpenItem, e.g. BI201); several lines per chest allowed. No file = no prize (message only).
 static int DailyGiveChest( rsPLAYINFO *lpPlayInfo , const char *szKind , const char *szDocText )
 {
@@ -118,21 +132,21 @@ static int DailyGiveChest( rsPLAYINFO *lpPlayInfo , const char *szKind , const c
 
 static void DailyCheckChests( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 {
-	char msg[160];
-	if ( !d->closed && DailyDone( d )>=DAILY_NEED ) {
+	char msg[160]; const sDAILY_BAND *b = BandOf( lpPlayInfo );
+	if ( !d->closed && DailyDone( d , b )>=b->need ) {
 		d->closed = 1; d->weekDays++; d->monthDays++;
-		int n = DailyGiveChest( lpPlayInfo , "dia" , "Bau do dia" );
+		int n = DailyGiveChest( lpPlayInfo , b->day , "Bau do dia" );
 		wsprintf( msg , "> Missoes diarias: dia fechado! %s" , n ? "Bau do dia no Distribuidor de Itens." : "(bau sem premio configurado)" );
 		SendQuickMessage2( lpPlayInfo , msg );
 	}
 	if ( !d->weekGiven && d->weekDays>=DAILY_WEEK_DAYS ) {
 		d->weekGiven = 1;
-		DailyGiveChest( lpPlayInfo , "semana" , "Bau da semana" );
+		DailyGiveChest( lpPlayInfo , b->week , "Bau da semana" );
 		SendQuickMessage2( lpPlayInfo , "> Missoes diarias: bau da semana no Distribuidor de Itens!" );
 	}
 	if ( !d->monthGiven && d->monthDays>=DAILY_MONTH_DAYS ) {
 		d->monthGiven = 1;
-		DailyGiveChest( lpPlayInfo , "mes" , "Bau do mes" );
+		DailyGiveChest( lpPlayInfo , b->month , "Bau do mes" );
 		Vip_AddFreeDays( lpPlayInfo , 3 , "bau do mes" );		// 3 free days of the Passe (capped, Vip.cpp)
 		SendQuickMessage2( lpPlayInfo , "> Missoes diarias: bau do mes no Distribuidor de Itens!" );
 	}
@@ -145,15 +159,16 @@ void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->szID[0] ) return;
 	if ( lpPlayInfo->smCharInfo.Level<DAILY_MIN_LEVEL ) return;
 	if ( lpChar->lpMasterPlayInfo ) return;
+	const sDAILY_BAND *b = BandOf( lpPlayInfo );
 	DailyLoad( lpPlayInfo , &d );
 	boss = ( lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS );
 	party = ( lpPlayInfo->dwPartyInfo && lpPlayInfo->lpPartyMaster && lpPlayInfo->lpPartyMaster->PartyUserCount>1 );		// only the leader carries the count
 	near_ = ( lpChar->smCharInfo.Level + 10 >= lpPlayInfo->smCharInfo.Level );
-	if ( boss ) { if ( d.kills[1]<DailyGoal[1] ) d.kills[1]++; }
+	if ( boss ) { if ( d.kills[1]<b->goal[1] ) d.kills[1]++; }
 	else {
-		if ( near_ && d.kills[0]<DailyGoal[0] ) d.kills[0]++;
-		if ( party && d.kills[2]<DailyGoal[2] ) d.kills[2]++;
-		if ( d.kills[3]<DailyGoal[3] ) d.kills[3]++;
+		if ( near_ && d.kills[0]<b->goal[0] ) d.kills[0]++;
+		if ( party && d.kills[2]<b->goal[2] ) d.kills[2]++;
+		if ( d.kills[3]<b->goal[3] ) d.kills[3]++;
 	}
 	DailyCheckChests( lpPlayInfo , &d );
 	DailySave( lpPlayInfo , &d );
@@ -164,12 +179,14 @@ void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 // #PTDAILY|levelOk|need|closed|weekDays|weekNeed|monthDays|monthNeed|name;count;goal|...
 static int Daily_DataCommand( rsPLAYINFO *lpPlayInfo )
 {
-	sDAILY d; char msg[256]; char part[80];
+	sDAILY d; char msg[256]; char part[80], name[64];
+	const sDAILY_BAND *b = BandOf( lpPlayInfo );
 	int ok = lpPlayInfo->smCharInfo.Level>=DAILY_MIN_LEVEL;
 	if ( ok ) DailyLoad( lpPlayInfo , &d ); else memset( &d , 0 , sizeof(d) );
-	wsprintf( msg , "#PTDAILY|%d|%d|%d|%d|%d|%d|%d" , ok , DAILY_NEED , d.closed ? 1 : 0 , d.weekDays , DAILY_WEEK_DAYS , d.monthDays , DAILY_MONTH_DAYS );
+	wsprintf( msg , "#PTDAILY|%d|%d|%d|%d|%d|%d|%d" , ok , b->need , d.closed ? 1 : 0 , d.weekDays , DAILY_WEEK_DAYS , d.monthDays , DAILY_MONTH_DAYS );
 	for ( int i=0; i<DAILY_MISSIONS; i++ ) {
-		wsprintf( part , "|%s;%d;%d" , DailyName[i] , d.kills[i] , DailyGoal[i] );
+		wsprintf( name , DailyName[i] , b->goal[i] );
+		wsprintf( part , "|%s;%d;%d" , name , d.kills[i] , b->goal[i] );
 		if ( lstrlen( msg )+lstrlen( part )<240 ) lstrcat( msg , part );
 	}
 	SendQuickMessage2( lpPlayInfo , msg );
@@ -184,14 +201,17 @@ int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) return Daily_DataCommand( lpPlayInfo );
 	if ( lstrcmpi( szChatCommand , "/diarias" )!=0 && lstrcmpi( szChatCommand , "/missoes" )!=0 ) return FALSE;
 	if ( lpPlayInfo->smCharInfo.Level<DAILY_MIN_LEVEL ) {
-		SendQuickMessage2( lpPlayInfo , "> Missoes diarias: a partir do nivel 60." );
+		SendQuickMessage2( lpPlayInfo , "> Missoes diarias: a partir do nivel 10." );
 		return TRUE;
 	}
+	const sDAILY_BAND *b = BandOf( lpPlayInfo );
 	DailyLoad( lpPlayInfo , &d );
-	wsprintf( msg , "> Missoes de hoje (feche %d de %d) %s" , DAILY_NEED , DAILY_MISSIONS , d.closed ? "- DIA FECHADO" : "" );
+	wsprintf( msg , "> Missoes de hoje (feche %d de %d) %s" , b->need , DAILY_MISSIONS , d.closed ? "- DIA FECHADO" : "" );
 	SendQuickMessage2( lpPlayInfo , msg );
 	for ( int i=0; i<DAILY_MISSIONS; i++ ) {
-		wsprintf( msg , ">  %s: %d/%d" , DailyName[i] , d.kills[i] , DailyGoal[i] );
+		char name[64];
+		wsprintf( name , DailyName[i] , b->goal[i] );
+		wsprintf( msg , ">  %s: %d/%d" , name , d.kills[i] , b->goal[i] );
 		SendQuickMessage2( lpPlayInfo , msg );
 	}
 	wsprintf( msg , "> Semana: %d/%d dias fechados | Mes: %d/%d dias fechados" , d.weekDays , DAILY_WEEK_DAYS , d.monthDays , DAILY_MONTH_DAYS );

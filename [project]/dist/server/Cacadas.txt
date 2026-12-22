@@ -1,0 +1,30 @@
+// Grandes Cacadas (Cacadas.cpp, cacadas.md). UTF-8, lido de novo a cada 5 minutos (nao precisa reiniciar).
+// horas : horas cheias (Brasilia) em que abre. Longe da Mare (20h as 21h).
+horas 12 16 19 22
+duracao 30
+// lembrancas : para cada um que ajudou (2% da vida do chefe, ou estar no grupo de quem ajudou), uma vez por cacada e por conta
+lembrancas 20
+// premio FAIXA CODIGO:QTD (Distribuidor de Itens). primeira CODIGO:QTD : so na primeira cacada do dia da conta
+premio 1 PL102:3
+premio 1 PM102:3
+premio 2 PL103:3
+premio 2 PM103:3
+premio 3 PL104:3
+premio 3 PM104:3
+primeira BI179
+// faixa N | NIVEL MINIMO | NIVEL MAXIMO. Acima do maximo o golpe nao fere o chefe.
+faixa 1 | 10 | 44
+faixa 2 | 45 | 79
+faixa 3 | 80 | 139
+// cacada FAIXA | arquivo do mapa | NOME DO MAPA | CHEFE (igual ao *Name do .inf) | NOME NA TELA | HISTORIA (ate 190 letras)
+// Os chefes sao os HUNT_*.inf, escritos por tools/cacadas/chefes.py. So mapas aonde se chega a pe.
+cacada 1 | fore-3 | Floresta Acácia | Olho da Nevoa | Olho da Névoa | O ciclope vigiava a floresta para os anciões. A Maré levou a ordem e deixou só o olho aberto.
+cacada 1 | ruin-3 | Castelo dos Perdidos | Rei sem Coroa | Rei sem Coroa | Ele ainda dá ordens a um castelo vazio. Ninguém lembra o nome dele, e isso o enfurece.
+cacada 1 | ruin-2 | Vila Ruinen | Olho da Nevoa | Olho da Névoa | O ciclope desceu da floresta atrás dos moradores que ainda andam pelas ruas de Ruinen.
+cacada 1 | ruin-1 | Terra Amaldiçoada | Rei sem Coroa | Rei sem Coroa | O rei saiu do castelo à procura do seu povo. O povo é a névoa que anda atrás dele.
+cacada 2 | De-2 | Oásis | Tita das Areias | Titã das Areias | O deserto guarda um gigante que esqueceu como dormir. Quem bebe no Oásis ouve os passos.
+cacada 2 | De-3 | Campo de Batalha dos Anciões | Algoz sem Nome | Algoz sem Nome | A guerra acabou há séculos. Ele é o único soldado que ninguém avisou.
+cacada 2 | De-4 | Terra Proibida | Tita das Areias | Titã das Areias | Proibiram esta terra por causa dele. Depois esqueceram o motivo, e o motivo continuou aqui.
+cacada 3 | iron-1 | Trilhos do Caos | Colosso de Perum | Colosso de Perum | As máquinas o ergueram para guardar os trilhos. A última ordem foi apagada, então ele guarda de todos.
+cacada 3 | iron-2 | Coração de Perum | Colosso de Perum | Colosso de Perum | Perto do coração de ferro o colosso fica mais inteiro, e mais longe de quem ele era.
+cacada 3 | ice1 | Vale de Gallubia | Olhar da Nevasca | Olhar da Nevasca | No meio da nevasca há dois olhos vermelhos. Eles contam os viajantes, e a conta nunca fecha.

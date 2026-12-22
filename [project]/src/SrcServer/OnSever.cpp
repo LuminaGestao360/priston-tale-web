@@ -1144,6 +1144,9 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
 void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
+void Cacadas_Tick();							// Cacadas.cpp
+void Cacadas_OnDeath( smCHAR *lpChar );
+int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
 void Masmorras_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Masmorras.cpp
 int Masmorras_ExpPercent( rsPLAYINFO *p );
 void Masmorras_Tick();
@@ -9813,6 +9816,7 @@ int srAutoCharMain( smCHAR *lpChar )
 
 		if ( lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) {
 
+			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억
 
@@ -20190,6 +20194,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
+	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
@@ -25773,6 +25778,7 @@ pRetry:
 				memcpy( lpPlayInfo , &rsPlayInfo[cnt] , sizeof( rsPLAYINFO ) );
 				lpPlayInfo->lpRecordDataBuff = lpBuff;
 				ZeroMemory( rsPlayInfo[cnt].lpWarePend , sizeof(rsPlayInfo[cnt].lpWarePend) );		// the warehouse tabs that wait for the character moved here
+				lpPlayInfo->lpRecordBase = 0;		// a half received character stays with (and goes away with) the old connection; the client sends it again
 
 				if ( lpPlayInfo->lpRecordDataBuff && rsPlayInfo[cnt].lpRecordDataBuff ) {
 					memcpy( lpPlayInfo->lpRecordDataBuff , rsPlayInfo[cnt].lpRecordDataBuff , srRECORD_MEMORY_SIZE );
@@ -28027,6 +28033,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			dwPlayServTime = GetCurrentTime();
 			FixedEvents_Tick();
 			Mare_Tick();
+			Cacadas_Tick();
 			Torneio_Tick();
 			Masmorras_Tick();
 			Aura_Tick();

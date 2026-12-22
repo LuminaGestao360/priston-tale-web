@@ -1,0 +1,6 @@
+GameServer/Monster/HUNT_100_OlhardaNevasca.inf
+GameServer/Monster/HUNT_28_OlhodaNevoa.inf
+GameServer/Monster/HUNT_32_ReisemCoroa.inf
+GameServer/Monster/HUNT_56_TitadasAreias.inf
+GameServer/Monster/HUNT_62_AlgozsemNome.inf
+GameServer/Monster/HUNT_94_ColossodePerum.inf

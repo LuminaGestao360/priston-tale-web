@@ -166,6 +166,18 @@ int Vip_AbaLiberada( rsPLAYINFO *p , int n )
 	return v.passe>VipNow() || ( n==2 ? v.aba2 : v.aba3 )>VipNow();
 }
 
+// When tab n stops taking deposits (UNIX seconds): -1 never (GM), 0 it never took any.
+__int64 Vip_AbaVence( rsPLAYINFO *p , int n )
+{
+	sVIP v; __int64 t;
+	if ( n<=1 ) return -1;
+	if ( n>3 || !p || !p->szID[0] ) return 0;
+	if ( Aura_IsGm( p ) ) return -1;
+	VipLoad( p->szID , &v );
+	t = n==2 ? v.aba2 : v.aba3;
+	return v.passe>t ? v.passe : t;
+}
+
 // Free days from playing (Daily month chest, Jornada gold). Returns the days really added.
 int Vip_AddFreeDays( rsPLAYINFO *p , int days , const char *szWhy )
 {

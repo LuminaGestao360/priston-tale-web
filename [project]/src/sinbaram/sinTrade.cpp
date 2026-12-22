@@ -960,8 +960,14 @@ DWORD	dwMixItemColyTime = 0;
 int		MixCancelButtonDelayFlag = 0;
 DWORD   dwForceDelayTime = 0;
 
+#ifdef PT_WEB
+void AgingAskMain();		// sinAgingFill.h
+#endif
 void cTRADE::Main()
 {
+#ifdef PT_WEB
+	AgingAskMain();
+#endif
 
 
 	//ForceOrb 응답이 없을경우 닫아준다
@@ -8915,4 +8921,5 @@ int ManufactureItemResultInfo( SManufacture_ResultItemInfo_Server *pResultItemIn
 
 #ifdef PT_WEB
 #include "sinMixBook.h"		// the recipes, for the page
+#include "sinAgingFill.h"		// aging: every sheltom with one click
 #endif

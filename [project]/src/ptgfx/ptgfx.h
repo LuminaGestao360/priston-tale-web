@@ -150,7 +150,7 @@ void PtGfx_WeatherMap( BOOL bOn );
 #define PTAURA_GRID		5			// points a side of the ground under one
 #define PTAURA_GROUND	34.0f		// half its size, world units
 struct PtAura {
-	int		Kind;					// 1..7, as SrcServer\Aura.cpp
+	int		Kind;					// 1..7, as SrcServer\Aura.cpp; 0: only wings
 	int		Class;					// 1..11 (JOB_CODE), for the star's colour
 	double	Pos[3];					// the feet, world units
 	float	Heights[PTAURA_GRID*PTAURA_GRID];	// the ground round them, relative to Pos[1]
@@ -159,7 +159,12 @@ struct PtAura {
 	float	Alpha;
 	float	Phase;					// seconds added to the time
 	BOOL	bLight;					// fewer pieces
+	int		Wing;					// 1..PTWING_KINDS: wings on the back (SrcServer\Asas.cpp), 0 none
+	float	Back[3];				// between the shoulders, relative to Pos
+	float	Side[3], Spine[3], Behind[3];	// the body's right, the way up its back, out of its back (length 1)
+	float	Fold;					// 0 standing (open) .. 1 running (swept back)
 };
+#define PTWING_KINDS	9
 void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n );		// scene: the camera and Time only
 
 // widescreen.md: change the screen's back buffer while the game runs - the game size

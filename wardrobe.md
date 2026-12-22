@@ -7,6 +7,7 @@ O personagem pode mostrar outra armadura ou robe no lugar da que está vestindo.
 - Armadura só vai sobre armadura, e robe só vai sobre robe.
 - Quando a fantasia está à mostra (tecla T), a fantasia continua tendo prioridade.
 - Os outros jogadores veem o visual escolhido.
+- A aba **Asas** do mesmo painel escolhe as asas (`asas.md`).
 - No chat, `/visual off` volta para o visual normal.
 
 **Onde fica salvo:** a lista de visuais liberados e o visual escolhido ficam no save do personagem, guardado pelo servidor junto com o resto (campos `dwWardrobe_*` em `record.h`, em um espaço que estava livre). Por isso o guarda-roupa acompanha o personagem em qualquer aparelho. O tamanho do save não mudou e o server.exe atual já guarda esses campos sem alteração. Não precisa recompilar o servidor.

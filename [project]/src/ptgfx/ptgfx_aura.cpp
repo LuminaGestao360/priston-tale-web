@@ -1,5 +1,6 @@
 // ptgfx_aura.cpp - the auras round the players (auravisual.cpp says who wears which): the
-// light on the ground under them, flames, sparks, feathers, stars, banners, crystals.
+// light on the ground under them, flames, sparks, feathers, stars, banners, crystals; and the wings
+// on their backs.
 //
 // Nothing is loaded: every shape is made in the pixel shader, in one draw call for all the
 // auras on the screen. The pieces are quads built here each frame from the time alone (no
@@ -12,7 +13,8 @@
 #include "ptgfx_internal.h"
 
 // Shapes (aV.z in the shader). From FX_FLOOR on: the drawing on the ground, FX_FLOOR + aura number
-enum { FX_GLOW, FX_STAR, FX_FEATHER, FX_FLAME, FX_LINE, FX_CRYSTAL, FX_BANNER, FX_CROWN, FX_MIST, FX_BEAM, FX_BOLT, FX_FLOOR = 20 };
+enum { FX_GLOW, FX_STAR, FX_FEATHER, FX_FLAME, FX_LINE, FX_CRYSTAL, FX_BANNER, FX_CROWN, FX_MIST, FX_BEAM, FX_BOLT,
+	FX_PLUME, FX_LEAF, FX_SHARD, FX_FIREPLUME, FX_WEB, FX_FLOOR = 20 };
 
 static const char *s_AuraVS =
 	"uniform mat3 uRot; uniform vec4 uProj; uniform vec2 uZQ; uniform vec2 uScreen;\n"
@@ -151,6 +153,39 @@ static const char *s_AuraFS =
 	"		float y = ( p.y*0.5 + 0.5 )*7.0, i = floor( y ), a = hash( i + vSeed ) - 0.5, b = hash( i + 1.0 + vSeed ) - 0.5;\n"
 	"		float d = abs( p.x - mix( a, b, fract( y ) )*1.5 );\n"
 	"		o = lit( mix( c, vec3( 1.0 ), 0.45 ), ( ln( d, 0.06 ) + 0.3*exp( -d*7.0 ) )*smoothstep( 1.0, 0.7, abs( p.y ) )*smoothstep( 1.0, 0.6, abs( p.x ) ), 0.2 ); }\n"
+	// pieces of the wings: v runs from the root (0) to the tip (1); vSeed: how light the tip is
+	"	else if ( vKind>=11 && vKind<=14 ) {\n"
+	"		float v = p.y*0.5 + 0.5, x = p.x, ax = abs( p.x ), s = vSeed, w; vec3 k; float a = 1.0;\n"
+	"		if ( vKind==11 ) {\n"							// a feather
+	"			w = 0.92*sqrt( smoothstep( 0.0, 0.4, v )*0.92 + 0.08 )*sqrt( max( 0.0, 1.0 - pow( smoothstep( 0.55, 1.0, v ), 2.0 ) ) );\n"
+	"			k = mix( c*0.62, mix( c, vec3( 1.0 ), s ), smoothstep( 0.05, 0.95, v ) );\n"
+	"			k *= 0.93 + 0.07*sin( v*70.0 - ax*16.0 );\n"
+	"			k *= mix( 0.62, 1.0, smoothstep( 0.0, 0.22, w - ax ) );\n"				// a darker rim keeps the feathers apart
+	"			k = mix( k, vec3( 1.0 ), ln( ax, 0.05 )*0.4*( 1.0 - v ) );\n"
+	"		} else if ( vKind==12 ) {\n"						// a leaf
+	"			w = 0.95*pow( max( 0.0, sin( 3.14159*pow( v, 0.8 ) ) ), 0.8 );\n"
+	"			k = mix( c*0.7, mix( c, vec3( 1.0, 0.95, 0.5 ), s ), v );\n"
+	"			k *= 0.86 + 0.14*step( 0.5, fract( v*7.0 - ax*1.1 ) );\n"
+	"			k = mix( k, vec3( 0.93, 1.0, 0.7 ), ln( ax, 0.06 )*0.55 );\n"
+	"			k *= mix( 0.6, 1.0, smoothstep( 0.0, 0.2, w - ax ) );\n"
+	"		} else if ( vKind==13 ) {\n"						// a splinter of crystal
+	"			w = v<0.22 ? v/0.22 : ( 1.0 - v )/0.78; w *= 0.95;\n"
+	"			k = mix( c, vec3( 1.0 ), 0.5*s )*( x>0.0 ? 1.0 : 0.58 )*( v<0.22 ? 0.8 : 1.0 );\n"
+	"			k += vec3( 0.5 )*exp( -pow( ( fract( t*0.35 + s ) - v )*9.0, 2.0 ) );\n"		// a gleam running along it
+	"			k = mix( k, vec3( 1.0 ), ln( ax, 0.045 )*0.6 ); a = 0.86;\n"
+	"		} else {\n"									// a feather of fire
+	"			x += ( sin( t*7.0 + s*20.0 - v*7.0 )*0.24 + sin( t*12.0 + s*9.0 - v*13.0 )*0.1 )*v; ax = abs( x );\n"
+	"			w = 0.85*sqrt( smoothstep( 0.0, 0.3, v ) + 0.05 )*sqrt( max( 0.0, 1.0 - v ) );\n"
+	"			k = mix( mix( vec3( 1.0, 0.9, 0.5 ), c, smoothstep( 0.0, 0.5, v + ax*0.4 ) ), c*0.5, smoothstep( 0.6, 1.0, v ) );\n"
+	"			a = smoothstep( 0.0, 0.35, w - ax )*( 1.0 - v*0.4 );\n"
+	"		}\n"
+	"		o = lit( min( k, vec3( 1.0 ) ), a*clamp( 0.5 + ( w - ax )/gPx, 0.0, 1.0 ), vKind==14 ? 0.35 : 1.0 );\n"
+	"	}\n"
+	"	else if ( vKind==15 ) {\n"						// the skin between two fingers of a wing: a triangle from its root (y 0) to a hollow edge (y 1)
+	"		float q = p.x/max( p.y, 0.001 ), e = 1.0 - 0.24*( 1.0 - q*q ) - p.y;\n"
+	"		vec3 k = c*( 0.45 + 0.55*p.y )*( 0.82 + 0.18*abs( q ) );\n"
+	"		k = mix( k, mix( c, vec3( 1.0 ), 0.45 ), ln( e, 0.025 )*0.8 + 0.25*exp( -abs( fract( q*1.5 + 0.5 ) - 0.5 )*14.0 )*p.y );\n"
+	"		o = lit( k, clamp( 0.5 + e/gPx, 0.0, 1.0 )*0.9, 1.0 ); }\n"
 	"	o *= vC.a;\n"
 	"	if ( max( max( o.r, o.g ), max( o.b, o.a ) )<0.004 ) discard;\n"
 	"	oColor = o;\n"
@@ -181,7 +216,7 @@ static BOOL Init()
 // ---- the quads ----
 struct V3 { float x, y, z; };
 struct AuVertex { V3 p; float u, v, kind, seed, r, g, b, a; };
-#define AU_VERTS	( 6*1400 )
+#define AU_VERTS	( 6*2000 )
 static AuVertex s_Verts[AU_VERTS];
 static int s_nVerts;
 
@@ -348,6 +383,126 @@ static void Build( const PtAura *w )
 	}
 }
 
+// ---- wings ----
+// Each wing is an arm from the back to the wrist and pieces (feathers, leaves, splinters...) set along
+// it like a fan, all lying in one flat sheet hinged at the back: it beats by turning the sheet.
+struct WingLook {
+	int			Kind;					// of the pieces
+	float		Main[3], Cover[3];		// colours: the long pieces, the short ones over their roots
+	float		Tip;					// how light the tips are
+	int			n;						// long pieces
+	float		Long, Short;			// longest (at the wrist) and shortest (by the body)
+	float		Width;					// of a piece, half
+	float		ArmX, ArmY;				// the wrist: out and up
+	float		First, Last;			// the fan: degrees over the horizon of the outer and the inner piece
+	float		Beat, Speed;			// degrees, turns a second
+	int			Spark;					// what falls from them
+};
+static const WingLook s_Wing[PTWING_KINDS] = {
+	// 1 Asas de Folha
+	{ FX_LEAF,	{ 0.3f, 0.74f, 0.25f }, { 0.62f, 0.86f, 0.3f }, 0.45f, 9, 22, 11, 3.6f, 10, 9, 58, -62, 9, 0.38f, FX_LEAF },
+	// 2 Asas de Andorinha
+	{ FX_PLUME,	{ 0.1f, 0.24f, 0.66f }, { 0.26f, 0.52f, 0.98f }, 0.4f, 11, 31, 10, 2.5f, 11, 10, 46, -70, 13, 0.55f, 0 },
+	// 3 Asas de Cristal
+	{ FX_SHARD,	{ 0.32f, 0.8f, 1 }, { 0.75f, 0.95f, 1 }, 0.4f, 8, 31, 12, 2.7f, 10, 10, 66, -58, 6, 0.3f, FX_GLOW },
+	// 4 Asas da Estrela (in the class's colour)
+	{ FX_PLUME,	{ 1, 1, 1 }, { 1, 1, 1 }, 0.3f, 12, 31, 12, 2.7f, 12, 12, 60, -66, 10, 0.42f, FX_STAR },
+	// 5 Asas do Castelo
+	{ FX_PLUME,	{ 0.9f, 0.93f, 1 }, { 0.3f, 0.5f, 1 }, 0.6f, 12, 33, 13, 2.9f, 13, 11, 52, -70, 9, 0.36f, 0 },
+	// 6 Asas de Brasa
+	{ FX_FIREPLUME, { 1, 0.24f, 0.06f }, { 1, 0.55f, 0.15f }, 0, 11, 33, 14, 4.2f, 11, 11, 66, -60, 11, 0.5f, FX_GLOW },
+	// 7 Asas da Masmorra (skin on fingers)
+	{ FX_WEB,	{ 0.1f, 0.5f, 0.36f }, { 0.55f, 1, 0.8f }, 0, 5, 33, 15, 1, 13, 14, 48, -72, 15, 0.45f, FX_GLOW },
+	// 8 Asas da Gloria
+	{ FX_PLUME,	{ 1, 0.64f, 0.1f }, { 1, 0.86f, 0.42f }, 0.3f, 13, 36, 14, 3.0f, 14, 13, 64, -70, 10, 0.36f, FX_FEATHER },
+	// 9 Asas do Mestre
+	{ FX_SHARD,	{ 0.5f, 0.16f, 1 }, { 0.78f, 0.52f, 1 }, 0.1f, 11, 37, 14, 2.7f, 13, 13, 72, -66, 8, 0.34f, FX_GLOW } };
+
+static V3 V( const float *f ) { return Vec( f[0], f[1], f[2] ); }
+
+// a piece from its root, along dir; across: the other way in the sheet
+static void Piece( const V3 &root, const V3 &dir, const V3 &across, float len, float half, int kind, const float *col, float a, float seed )
+{
+	Quad( Add( root, Mul( dir, len*0.5f ) ), Mul( across, half ), Mul( dir, len*0.5f ), kind, col, a, seed );
+}
+
+static void OneWing( const PtAura *w, const WingLook &k, float side, const float *main, const float *cover, float size, float tilt )
+{
+	const float deg = 3.14159265f/180, t = A.T;
+	float beat = sinf( t*k.Speed*6.2832f*( 1 + 0.9f*w->Fold ) )*k.Beat*( 1 - 0.35f*w->Fold );
+	float turn = ( 24 + 34*w->Fold + beat )*deg;			// how far the sheet is turned out of the back
+	V3 up = V( w->Spine ), out = Add( Mul( V( w->Side ), side*cosf( turn ) ), Mul( V( w->Behind ), sinf( turn ) ) );
+	float s = size*A.S, al = A.Alpha;
+	V3 root = Add( Add( A.Foot, V( w->Back ) ), Add( Mul( V( w->Behind ), 2.0f*A.S ), Mul( V( w->Side ), side*1.6f*A.S ) ) );
+	float lift = -beat*0.35f*deg + tilt*deg - 0.22f*w->Fold;
+	int n = A.bLight ? ( k.n*2 + 2 )/3 : k.n;
+	float wide = k.Width*s*( A.bLight ? 1.4f : 1 );
+	static V3 roots[16], dirs[16]; static float lens[16];
+	for ( int i=0; i<n; i++ ) {
+		float f = n>1 ? (float)i/( n-1 ) : 0;				// 0 at the wrist, 1 by the body
+		float arm = f<0.35f ? 1 - f*0.25f : 0.9125f*( 1 - ( f-0.35f )/0.65f );
+		float a = ( k.First + ( k.Last-k.First )*powf( f, 0.85f ) )*deg + lift + sinf( t*1.7f + i*0.6f )*0.02f;
+		roots[i] = Add( root, Add( Mul( out, k.ArmX*arm*s ), Mul( up, k.ArmY*( 1 - ( 1-arm )*( 1-arm ) )*s*( 1 - 0.25f*w->Fold ) ) ) );
+		dirs[i] = Add( Mul( out, cosf( a ) ), Mul( up, sinf( a ) ) );
+		lens[i] = ( k.Long + ( k.Short-k.Long )*f )*s;
+	}
+	if ( k.Kind==FX_WEB ) {
+		// skin between the fingers, then the fingers over it
+		V3 wrist = roots[0];
+		for ( int i=0; i+1<n; i++ ) {
+			if ( s_nVerts+3>AU_VERTS ) return;
+			Vertex( wrist, 0, 0, FX_WEB, 0, main, al );
+			Vertex( Add( roots[i], Mul( dirs[i], lens[i] ) ), -1, 1, FX_WEB, 0, main, al );
+			Vertex( Add( roots[i+1], Mul( dirs[i+1], lens[i+1] ) ), 1, 1, FX_WEB, 0, main, al );
+		}
+		for ( int i=0; i<=n; i++ ) {						// the last one: the arm itself
+			V3 from = i<n ? wrist : root, to = i<n ? Add( roots[i], Mul( dirs[i], lens[i] ) ) : wrist;
+			V3 d = Vec( to.x-from.x, to.y-from.y, to.z-from.z );
+			float l = sqrtf( d.x*d.x + d.y*d.y + d.z*d.z );
+			if ( l<0.01f ) continue;
+			d = Mul( d, 1/l );
+			float x = d.x*out.x + d.y*out.y + d.z*out.z, y = d.x*up.x + d.y*up.y + d.z*up.z;
+			V3 ac = Add( Mul( up, x ), Mul( out, -y ) );
+			Piece( from, d, ac, l, ( i<n ? 0.55f : 1.0f )*s, FX_LINE, cover, al, 0 );
+		}
+		return;
+	}
+	for ( int row=0; row<2; row++ )							// the long ones, then short ones over their roots
+		for ( int i=n-1; i>=0; i-- ) {
+			V3 d = dirs[i], ac;
+			float c = d.x*out.x + d.y*out.y + d.z*out.z, u = d.x*up.x + d.y*up.y + d.z*up.z;
+			ac = Add( Mul( up, c ), Mul( out, -u ) );
+			if ( !row ) Piece( roots[i], d, ac, lens[i], wide, k.Kind, main, al, k.Kind==FX_FIREPLUME ? Rnd( i, 3 ) : k.Tip );
+			else Piece( roots[i], d, ac, lens[i]*0.46f, wide*0.95f, k.Kind, cover, al, k.Kind==FX_FIREPLUME ? Rnd( i, 7 ) : k.Tip*0.7f );
+		}
+}
+
+static void Wings( const PtAura *w, const float *camZ )
+{
+	if ( w->Wing<1 || w->Wing>PTWING_KINDS ) return;
+	const WingLook &k = s_Wing[w->Wing-1];
+	const float *main = k.Main, *cover = k.Cover;
+	if ( w->Wing==4 ) { main = s_ClassColor[ w->Class>=1 && w->Class<=11 ? w->Class : 0 ]; }
+	// the one farther from the viewer first
+	float z = ( w->Side[0]*camZ[0] + w->Side[1]*camZ[1] + w->Side[2]*camZ[2] );
+	float first = z>0 ? 1.0f : -1.0f;
+	for ( int i=0; i<2; i++ ) {
+		float side = i ? -first : first;
+		if ( w->Wing>=8 ) OneWing( w, k, side, main, cover, 0.6f, -42 );		// the two highest have a second, lower pair
+		OneWing( w, k, side, main, cover, 1, 0 );
+	}
+	if ( !k.Spark || A.bLight ) return;
+	for ( int i=0; i<7; i++ ) {								// what drifts down from them
+		float p = A.T*( 0.16f + 0.12f*Rnd( i, 1 ) ) + Rnd( i, 2 ); p -= floorf( p );
+		float side = ( i&1 ? 1 : -1 )*( 8 + 20*Rnd( i, 4 ) );
+		V3 c = Add( Add( A.Foot, V( w->Back ) ), Add( Mul( V( w->Side ), side*A.S ), Mul( V( w->Behind ), ( 8 + 6*Rnd( i, 5 ) )*A.S ) ) );
+		c.y += ( 14 - p*34 )*A.S;
+		float f = sinf( p*3.1416f )*0.9f;
+		if ( k.Spark==FX_GLOW ) Face( c, 1.5f, 1.5f, FX_GLOW, main, f );
+		else FaceTurned( c, 2.2f, 2.2f, sinf( A.T*1.4f + i )*1.2f, k.Spark, main, f );
+	}
+}
+
 void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n )
 {
 	PtSurface *rt = g_PtGL.pRenderTarget;
@@ -357,11 +512,13 @@ void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n )
 	s_nVerts = 0;
 	A.Right = Vec( s->Rot[0], s->Rot[3], s->Rot[6] );
 	A.Up = Vec( s->Rot[1], s->Rot[4], s->Rot[7] );
-	for ( int i=0; i<n; i++ ) {
+	const float camZ[3] = { s->Rot[2], s->Rot[5], s->Rot[8] };
+	for ( int i=n-1; i>=0; i-- ) {				// they come nearest first: drawn from the far ones
 		const PtAura *w = auras + i;
 		A.Foot = Vec( (float)( w->Pos[0] - s->Cam[0] ), (float)( w->Pos[1] - s->Cam[1] ), (float)( w->Pos[2] - s->Cam[2] ) );
 		A.S = w->Scale; A.H = w->Height; A.Wide = w->Wide; A.Alpha = w->Alpha; A.bLight = w->bLight;
 		A.T = s->Time + w->Phase;
+		Wings( w, camZ );
 		Build( w );
 	}
 	if ( !s_nVerts ) return;

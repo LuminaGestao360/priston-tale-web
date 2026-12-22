@@ -57,7 +57,8 @@ static const char *s_Names[WX_KINDS] = { "Clear", "Cloudy", "Rain", "Storm", "Fo
 // What a kind of weather looks like. Fog density is per world unit (a character is
 // about 50 units tall; the default view reaches about 2400). Keep it low: the world must
 // stay in sight in every weather (0.0001 hides about a fifth at 2400), and only the fog
-// weather, the blizzard and the dust have banks. The players took denser fog for a fault.
+// weather, the blizzard and the dust have banks. Rain and storm are dark and grey only in the
+// distance (the haze starts 400 units away): lighter, rain looked like sun with drops. The players took denser fog for a fault.
 struct WxLook {
 	float	Tint[3];			// the world is multiplied by this
 	float	Fog[3];				// fog colour (daylight)
@@ -81,8 +82,8 @@ static const WxLook s_Looks[WX_KINDS] = {
 	//  tint                      fog colour                 density    rain   snow   wind  storm  sun     bank (density top cover)   ground (density depth cover)   still (density depth cover)   lying
 	{ { 1.00f, 1.00f, 1.00f }, { 0.70f, 0.72f, 0.75f }, 0.0f,      0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// clear
 	{ { 0.84f, 0.85f, 0.89f }, { 0.62f, 0.64f, 0.68f }, 0.00002f,  0.0f,  0.0f,   20.0f, 0.0f, 0.40f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// cloudy
-	{ { 0.68f, 0.70f, 0.76f }, { 0.50f, 0.53f, 0.58f }, 0.00006f,  0.6f,  0.0f,   40.0f, 0.0f, 0.12f,  0.0f,    170.0f, 0.55f,     0.003f, 10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// rain
-	{ { 0.50f, 0.52f, 0.60f }, { 0.34f, 0.36f, 0.42f }, 0.00010f,  1.0f,  0.0f,  170.0f, 1.0f, 0.00f,  0.0f,    220.0f, 0.52f,     0.003f, 10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// storm
+	{ { 0.56f, 0.59f, 0.67f }, { 0.44f, 0.47f, 0.53f }, 0.00050f,  0.85f, 0.0f,   40.0f, 0.0f, 0.12f,  0.0f,    170.0f, 0.55f,     0.003f, 10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// rain
+	{ { 0.42f, 0.45f, 0.54f }, { 0.29f, 0.32f, 0.38f }, 0.00055f,  1.0f,  0.0f,  170.0f, 1.0f, 0.00f,  0.0f,    220.0f, 0.52f,     0.003f, 10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// storm
 	{ { 0.90f, 0.91f, 0.93f }, { 0.74f, 0.76f, 0.78f }, 0.00018f,  0.0f,  0.0f,    0.0f, 0.0f, 0.55f,  0.0008f, 240.0f, 0.42f,     0.010f, 16.0f, 0.46f,     0.0f,  12.0f, 0.40f, 0.0f },	// fog
 	{ { 0.92f, 0.94f, 1.00f }, { 0.82f, 0.85f, 0.90f }, 0.00005f,  0.0f,  0.7f,   25.0f, 0.0f, 0.30f,  0.0f,    200.0f, 0.50f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow
 	{ { 0.80f, 0.83f, 0.90f }, { 0.80f, 0.83f, 0.88f }, 0.00018f,  0.0f,  1.0f,  140.0f, 0.0f, 0.05f,  0.0007f, 300.0f, 0.40f,     0.0f,   14.0f, 0.45f,     0.03f, 12.0f, 0.40f, 1.0f },	// blizzard
@@ -475,7 +476,8 @@ void PtWeather_Frame( BOOL bIntro )
 	float tint[3], fog[3];
 	static const float flashCol[3] = { 0.85f, 0.9f, 1.05f };
 	for ( int i=0; i<3; i++ ) {
-		tint[i] = s_Cur.Tint[i] + flash*flashCol[i];
+		// at night the clouds darken less: night and storm together were black
+		tint[i] = s_Cur.Tint[i] + ( 1.0f - s_Cur.Tint[i] )*0.5f*( 1.0f - day ) + flash*flashCol[i];
 		// fog catches some moonlight: at night it stays a lighter grey than the dark world
 		fog[i] = s_Cur.Fog[i]*( 0.15f + 0.85f*day ) + flash*0.4f*flashCol[i];
 		s_FogNow[i] = fog[i];

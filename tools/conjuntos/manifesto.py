@@ -22,7 +22,7 @@ quero += subprocess.run(['git', '-C', R, 'grep', '-l', '-a', '-F', '//CONJUNTOS-
 # os 15 mapas dificeis do Novo Jogo+: onde nascem os monstros (servidor) e o mapa em si
 quero += [f for f in subprocess.run(['git', '-C', R, '-c', 'core.quotepath=off', 'ls-files', '--', ':(literal)' + S + 'GameServer/Field', 'data/Field/old'],
                                     capture_output=True, text=True, check=True).stdout.splitlines()
-          if re.search(r'/o_(de|fore|ruin|forever-fall)-?\d+\.(ase\.sp[cmp]|smd)$', f, re.I) and f not in quero]
+          if re.search(r'/o_(de|fore|ruin|forever-fall|village(?=-1\.))-?\d+\.(ase\.sp[cmp]|smd)$', f, re.I) and f not in quero]
 with open(os.path.join(R, 'tools/conjuntos/arquivos.txt'), 'w') as o:
     for f in quero:
         o.write(hashlib.blake2b(open(os.path.join(R, f), 'rb').read(), digest_size=8).hexdigest() + '  ' + f + '\n')

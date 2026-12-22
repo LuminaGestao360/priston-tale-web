@@ -21,6 +21,7 @@
 //   #PTDAILY|W|A                         the priest was clicked: open the window
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "..\\smwsock.h"
@@ -116,7 +117,7 @@ static int Load()
 		n = Fields( line , f , 8 );
 		if ( n==8 && !lstrcmp( f[0] , "CASAL" ) && CasCount<CAS_MAX ) {
 			sCASAL *c = &Casais[CasCount++];
-			c->since = _atoi64( f[1] );
+			c->since = strtoll( f[1] , NULL , 10 );
 			for ( int i=0; i<2; i++ ) {
 				lstrcpyn( c->who[i].name , f[2+i*3] , 32 ); lstrcpyn( c->who[i].id , f[3+i*3] , 32 ); c->who[i].cls = atoi( f[4+i*3] );
 			}
@@ -124,7 +125,7 @@ static int Load()
 		else if ( n==6 && !lstrcmp( f[0] , "PESSOA" ) && PesCount<CAS_PES_MAX ) {
 			sCASPES *s = &Pes[PesCount++];
 			lstrcpyn( s->name , f[1] , 32 ); lstrcpyn( s->id , f[2] , 32 );
-			s->until = _atoi64( f[3] ); s->blocked = atoi( f[4] ); lstrcpyn( s->ex , f[5] , 32 );
+			s->until = strtoll( f[3] , NULL , 10 ); s->blocked = atoi( f[4] ); lstrcpyn( s->ex , f[5] , 32 );
 		}
 	}
 	fclose( fp );

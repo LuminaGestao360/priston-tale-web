@@ -1478,7 +1478,8 @@ int cSHOP::SendBuyItemToServer(sITEM *pItem , int ItemCount )
 //아이템 사기 
 int cSHOP::RecvBuyItemToServer(sITEM *pItem ,int ItemCount )
 {
-	if ( smConfig.DebugMode ) {
+	extern int DisplayDebug;		// F9: a GM otherwise got these test lines in the chat on every purchase
+	if ( smConfig.DebugMode && DisplayDebug ) {
 		// test: the bought item's serial as it arrives, and the struct layout (compare with the
 		// server's LogDebug\InvenTrace.log "layout" line)
 		char szDbg[160];
@@ -1521,7 +1522,7 @@ int cSHOP::RecvBuyItemToServer(sITEM *pItem ,int ItemCount )
 			
 			if(cInvenTory.AutoSetInvenItem(pItem)){ //인벤토리에 셋팅 상점에서 셋팅시에는 플랙을 준다
 				cInvenTory.SetItemToChar(); //파라메터 셋팅
-				if ( smConfig.DebugMode ) {
+				if ( smConfig.DebugMode && DisplayDebug ) {
 					char szDbg[128];
 					extern int AddChatBuff( char *szMsg );
 					wsprintf( szDbg , "BUY kept: serial %d / %d" , (int)pItem->sItemInfo.ItemHeader.Head , (int)pItem->sItemInfo.ItemHeader.dwChkSum );

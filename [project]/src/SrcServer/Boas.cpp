@@ -111,7 +111,7 @@ static void GiveLevelKits( rsPLAYINFO *p )
 		sKIT *K = &Kits[k];
 		if ( (int)p->smCharInfo.Level < K->level ) continue;
 		if ( K->job && K->job!=(DWORD)p->smCharInfo.JOB_CODE ) continue;
-		wsprintf( mk , ( K->level==10 ? "%s.m%d" : "%s.n%d" ) , szFile , K->level );	// .m10 = kit de nivel 10 refeito (classe certa + aging)
+		wsprintf( mk , ( K->level==10 ? "%s.k%d" : "%s.n%d" ) , szFile , K->level );	// .k10 = kit de nivel 10 v3 (luva, bota, bracelete +10, pocao de EXP)
 		fp = fopen( mk , "r" );
 		if ( fp ) { fclose( fp ); continue; }
 		fp = fopen( mk , "w" );

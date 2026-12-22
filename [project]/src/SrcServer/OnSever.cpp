@@ -1136,6 +1136,7 @@ int Torneio_PkMode( rsPLAYINFO *p );
 void Torneio_Tick();
 int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Aura.cpp
 int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Asas.cpp
+void Asas_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 int Aura_ExpExtra( rsPLAYINFO *p , int existing );
 int Aura_GoldPercent( rsPLAYINFO *p );
 int Aura_DropPercent( rsPLAYINFO *p );
@@ -1173,6 +1174,7 @@ void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Jornada.cpp
 int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Jornada.cpp
 DWORD MapDrops_Roll( smCHAR *lpChar );							// MapDrops.cpp
 int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode );
+DWORD TrajesDrop_Roll( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// TrajesDrop.cpp
 // *GM_ACCOUNT: with at least one line, only those account IDs may become admin
 static int rsGmAccountAllowed( rsPLAYINFO *lpPlayInfo )
 {
@@ -9880,6 +9882,8 @@ int srAutoCharMain( smCHAR *lpChar )
 					Oferenda_OnKill( lprsPlayInfo , lpChar );		// Oferenda / Lembrancas (Oferenda.cpp)
 					Ordem_OnKill( lprsPlayInfo , lpChar );		// class Order ranks (Ordem.cpp)
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
+					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
+					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
@@ -19501,7 +19505,10 @@ int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode )
 			CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] );
 			psItem.state = TRUE;
 			STG_ITEMS *lpStgItem = ((STG_AREA *)lpChar->lpExt1)->AddItem( &psItem , lpChar->pX>>FLOATNS, lpChar->pY>>FLOATNS, lpChar->pZ>>FLOATNS , TRUE );
-			if ( lpStgItem ) ((STG_AREA *)lpChar->lpExt1)->SendStgItem( lpPlayInfo , lpStgItem );
+			if ( lpStgItem ) {
+				((STG_AREA *)lpChar->lpExt1)->SendStgItem( lpPlayInfo , lpStgItem );
+				lpStgItem->dwCreateTime += 5000;		// the others see it 5 seconds later
+			}
 			return TRUE;
 		}
 	}
@@ -22401,7 +22408,11 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	if ( !lpPlayInfo || !lpPlayInfo->lpsmSock ) goto quit;
 
 	if ( lpPlayInfo && !lpPlayInfo->SystemLine && (dwTime-lpPlayInfo->dwPacketAttackTime)>5000 ) {
-		if ( lpPlayInfo->dwPacketAttackCount>251 ) { // 장별 - 패킷 120 -> 251
+		// exp-conferencia.md: 251 (50 a second) threw out a player on auto hunt (266 in the log of 2026-12-22).
+		// A server that was busy for a while also gets everything sent meanwhile at once. Only a flood gets here now.
+		static const char *volatile szPacketLimit = "PACOTES-3000";		// lets the update script check that this server.exe has it
+		(void)szPacketLimit;
+		if ( lpPlayInfo->dwPacketAttackCount>3000 ) { // 장별 - 패킷 120 -> 251
 			//5초 동안 60개 이상의 과도한 패킷 들어옴 ( 패킷을 이용한 서버 공격 )
 			//로그에 기록
 			smTransCommand.WParam = 5100;

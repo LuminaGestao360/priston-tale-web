@@ -3263,7 +3263,7 @@ int PlayPat3D()
 		CheckCharForm();
 
 #ifdef _WINMODE_DEBUG
-		if ( smConfig.DebugMode ) AddChatBuff( "1Min." );
+		if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( "1Min." );
 #endif
 
 		//주인공 캐릭터 포인터 변경

@@ -713,7 +713,7 @@ smDPAT *smPATTERN::LoadCharactor( char *szFileName )
 			// say which model is missing (admin mode: in the chat; always in the browser console)
 			char	szErrorMsg[160];
 			wsprintf( szErrorMsg , "Loading Error , model info ( %s )" , szFileName );
-			if ( smConfig.DebugMode ) AddChatBuff( szErrorMsg );
+			if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( szErrorMsg );
 			printf( "[model] %s\n" , szErrorMsg );
 #endif
 			return NULL;
@@ -754,7 +754,7 @@ smDPAT *smPATTERN::LoadCharactor( char *szFileName )
 
 		DinaPat[Num].Pat = smASE_Read( modelInfo.szModelFile );// , modelInfo.szModelName );
 		if ( !DinaPat[Num].Pat ) {
-			if ( smConfig.DebugMode ) {
+			if ( smConfig.DebugMode && DisplayDebug ) {
 				//로딩 에러 메세지 출력
 				char	szErrorMsg[128];
 				wsprintf( szErrorMsg , "Loading Error , ( %s )" , modelInfo.szModelFile );
@@ -4514,7 +4514,7 @@ int smCHAR::Main()
 	//모델데이타 삭제된 오류
 	if ( lpDinaPattern->UseCount<=0 ) {
 		Close();
-		if ( smConfig.DebugMode ) AddChatBuff( "\270\360\265\250\301\246\260\305 \277\300\267\371" );
+		if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( "\270\360\265\250\301\246\260\305 \277\300\267\371" );
 		return FALSE;
 	}
 
@@ -7857,7 +7857,7 @@ int smCHAR::Draw()
 	//모델데이타 삭제된 오류
 	if ( lpDinaPattern->UseCount<=0 ) {
 		Close();
-		if ( smConfig.DebugMode ) AddChatBuff( "\270\360\265\250\301\246\260\305 \277\300\267\371" );
+		if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( "\270\360\265\250\301\246\260\305 \277\300\267\371" );
 		return FALSE;
 	}
 

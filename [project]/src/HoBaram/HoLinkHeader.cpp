@@ -154,6 +154,10 @@ int CloseOpening()
 		delete lpLogin;
 		lpLogin = NULL;
 	}
+#ifdef PT_WEB
+	int RemoveDynPat( int nKeep );
+	RemoveDynPat( 0 );			// the classes of the character screen: about 100 MB
+#endif
 	return TRUE;
 }	
 

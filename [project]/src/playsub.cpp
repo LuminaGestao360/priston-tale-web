@@ -2773,24 +2773,32 @@ DWORD WINAPI RemoveDynaPatternThreadProc( void *pInfo )
 	return TRUE;
 }
 
+// How many models nobody uses any more stay loaded, in case they are needed again (a monster
+// that comes back). Each can take megabytes: fewer in the browser.
+#ifdef PT_WEB
+#define DYN_KEEP_MAX	12
+#else
+#define DYN_KEEP_MAX	32
+#endif
+
+// Deletes the oldest of them until nKeep are left.
+int RemoveDynPat( int nKeep )
+{
+	while( (DynRemovePush-DynRemoveCnt)>nKeep ) {
+		smDPAT_Delete( DynRemoveList[ DynRemoveCnt&DYN_REMOVER_MASK ] );
+		DynRemoveCnt++;
+	}
+	return TRUE;
+}
+
 int RemoveDynPatSub()
 {
-	int RemoveCnt;
-
-	while(1) {
-		if ( (DynRemovePush-DynRemoveCnt)>32 ) {
-			while(1) {
-				RemoveCnt = DynRemoveCnt&DYN_REMOVER_MASK;
-				smDPAT_Delete( DynRemoveList[RemoveCnt] );
-				DynRemoveCnt++;
-				if ( DynRemovePush<=DynRemoveCnt ) break;
-			}
-		}
-		else
-			break;
-	}
-
+#ifdef PT_WEB
+	return RemoveDynPat( DYN_KEEP_MAX );
+#else
+	if ( (DynRemovePush-DynRemoveCnt)>DYN_KEEP_MAX ) RemoveDynPat( 0 );
 	return TRUE;
+#endif
 }
 
 

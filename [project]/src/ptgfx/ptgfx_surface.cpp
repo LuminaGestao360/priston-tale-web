@@ -113,6 +113,7 @@ PtSurface::PtSurface()
 	m_pPixels = 0; m_Pitch = 0;
 	m_pAttached = 0;
 	m_bKeepCPU = FALSE; m_bCompact = FALSE; m_pMipRoot = 0; m_MipLevel = 0;
+	m_pPacked = 0; m_PackedSize = 0; m_bPacked16 = FALSE;
 	m_Texture.m_pSurface = this;
 	m_dwLockFlags = 0;
 	m_bHasSrcKey = FALSE;
@@ -120,6 +121,158 @@ PtSurface::PtSurface()
 	m_GLTex = 0; m_bDirty = TRUE; m_bGPUNewer = FALSE; m_ColorGen = 0; m_FBO = 0; m_DepthRB = 0;
 	m_PhysW = m_PhysH = 0;
 	m_hDC = 0; m_hDIB = 0; m_hOldBmp = 0; m_pDIBBits = 0;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// Textures the game loaded but has not drawn yet. Most never are (window art, models and
+// ground out of sight), and their pixels were the biggest part of the program's memory. So
+// they wait packed: in Standard quality cut to the 16 bits it shows anyway, then a small
+// byte-oriented LZ (LZ4's block layout), fast enough to undo at the first draw.
+//////////////////////////////////////////////////////////////////////////////
+static DWORD Load32( const BYTE *p ) { DWORD v; memcpy( &v, p, 4 ); return v; }
+static BYTE *PutLen( BYTE *o, size_t n ) { for ( ; n>=255; n-=255 ) *o++ = 255; *o++ = (BYTE)n; return o; }
+
+// dst holds at least n + n/255 + 16 bytes; returns the packed size
+static size_t LzPack( const BYTE *src, size_t n, BYTE *dst )
+{
+	enum { BITS = 12 };
+	DWORD table[1<<BITS] = { 0 };				// position+1 of the last place with this hash
+	BYTE *o = dst;
+	size_t p = 0, lit = 0, miss = 0;
+	while ( p+4<=n ) {
+		DWORD v = Load32( src+p ), h = ( v*2654435761u ) >> ( 32-BITS );
+		size_t c = table[h];
+		table[h] = (DWORD)( p+1 );
+		if ( !c || p-(c-1)>0xFFFF || Load32( src+c-1 )!=v ) { p += 1 + ( miss++ >> 6 ); continue; }
+		miss = 0;
+		size_t m = c-1, len = 4, nl = p-lit;
+		while ( p+len<n && src[m+len]==src[p+len] ) len++;
+		*o++ = (BYTE)( ( nl<15 ? nl : 15 )<<4 | ( len-4<15 ? len-4 : 15 ) );
+		if ( nl>=15 ) o = PutLen( o, nl-15 );
+		memcpy( o, src+lit, nl ); o += nl;
+		*o++ = (BYTE)( p-m ); *o++ = (BYTE)( ( p-m )>>8 );
+		if ( len-4>=15 ) o = PutLen( o, len-4-15 );
+		p += len;
+		lit = p;
+	}
+	size_t nl = n-lit;							// the rest: no match after it
+	*o++ = (BYTE)( ( nl<15 ? nl : 15 )<<4 );
+	if ( nl>=15 ) o = PutLen( o, nl-15 );
+	memcpy( o, src+lit, nl ); o += nl;
+	return o-dst;
+}
+
+static BOOL LzUnpack( const BYTE *src, size_t n, BYTE *dst, size_t size )
+{
+	const BYTE *end = src+n;
+	size_t o = 0;
+	while ( src<end ) {
+		BYTE tok = *src++;
+		size_t nl = tok>>4, len = ( tok&15 )+4;
+		if ( nl==15 ) { BYTE b; do { if ( src>=end ) return FALSE; b = *src++; nl += b; } while ( b==255 ); }
+		if ( nl>(size_t)( end-src ) || nl>size-o ) return FALSE;
+		memcpy( dst+o, src, nl ); o += nl; src += nl;
+		if ( src==end ) break;
+		if ( end-src<2 ) return FALSE;
+		size_t off = src[0] | src[1]<<8; src += 2;
+		if ( ( tok&15 )==15 ) { BYTE b; do { if ( src>=end ) return FALSE; b = *src++; len += b; } while ( b==255 ); }
+		if ( !off || off>o || len>size-o ) return FALSE;
+		for ( ; len; len--, o++ ) dst[o] = dst[o-off];
+	}
+	return o==size;
+}
+
+void PtSurface::PackCPU()
+{
+	if ( !m_pPixels || m_pPacked || m_GLTex || m_FBO || m_bKeepCPU || m_hDC || m_Kind!=PTSURF_PLAIN ) return;
+	size_t px = (size_t)Width()*Height(), size = (size_t)m_Pitch*Height();
+	BOOL b16 = g_PtColor16 && m_Format.bpp==32 && !m_bHasSrcKey;
+	WORD *p16 = 0;
+	if ( b16 ) {
+		p16 = (WORD *)malloc( px*2 );
+		if ( !p16 ) return;
+		WORD *d = p16;
+		for ( int y=0; y<Height(); y++ ) {
+			const BYTE *src = m_pPixels + y*m_Pitch;
+			for ( int x=0; x<Width(); x++, src+=4 ) {
+				DWORD p = m_Format.ToRGBA( m_Format.Read( src ) ), r = p & 0xFF, g = (p>>8) & 0xFF, b = (p>>16) & 0xFF, a = p>>24;
+				*d++ = m_Format.mask[3] ? (WORD)( (r>>4)<<12 | (g>>4)<<8 | (b>>4)<<4 | a>>4 ) : (WORD)( (r>>3)<<11 | (g>>2)<<5 | b>>3 );
+			}
+		}
+		size = px*2;
+	}
+	BYTE *out = (BYTE *)malloc( size + size/255 + 16 );
+	if ( out ) {
+		m_PackedSize = (DWORD)LzPack( b16 ? (BYTE *)p16 : m_pPixels, size, out );
+		m_pPacked = (BYTE *)malloc( m_PackedSize );		// (a block of its own: realloc would leave holes)
+		if ( m_pPacked ) {
+			memcpy( m_pPacked, out, m_PackedSize );
+			m_bPacked16 = b16;
+			FreeCPU();
+		}
+		free( out );
+	}
+	free( p16 );
+}
+
+// into m_pPixels, already allocated
+void PtSurface::UnpackCPU()
+{
+	size_t px = (size_t)Width()*Height();
+	BOOL bOK;
+	if ( m_bPacked16 ) {
+		WORD *p16 = (WORD *)malloc( px*2 ), *s = p16;
+		bOK = p16 && LzUnpack( m_pPacked, m_PackedSize, (BYTE *)p16, px*2 );
+		for ( int y=0; bOK && y<Height(); y++ ) {
+			BYTE *dst = m_pPixels + y*m_Pitch;
+			for ( int x=0; x<Width(); x++, dst+=4 ) {
+				DWORD p = *s++, r, g, b, a = 255;
+				if ( m_Format.mask[3] ) { r = (p>>12)*17; g = ((p>>8)&15)*17; b = ((p>>4)&15)*17; a = (p&15)*17; }
+				else { r = (p>>11)<<3; g = ((p>>5)&63)<<2; b = (p&31)<<3; }
+				m_Format.Write( dst, m_Format.FromRGBA( r | g<<8 | b<<16 | a<<24 ) );
+			}
+		}
+		free( p16 );
+	}
+	else bOK = LzUnpack( m_pPacked, m_PackedSize, m_pPixels, (size_t)m_Pitch*Height() );
+	if ( !bOK ) PtGL_Log( "texture %dx%d: cannot unpack", Width(), Height() );
+	free( m_pPacked );
+	m_pPacked = 0;
+}
+
+// The game finished loading this texture (smTexture.cpp new_smCreateTexture), on any thread,
+// and has not handed it to the drawing code yet.
+void PtGfx_TextureLoaded( LPDIRECTDRAWSURFACE4 lpSurface )
+{
+	for ( PtSurface *s = (PtSurface *)lpSurface; s; s = s->m_pAttached ) s->PackCPU();
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// Only the thread that made the GL context can use it, but the game also deletes textures
+// on its loader threads: their GL objects wait here for the next frame (they used to leak).
+//////////////////////////////////////////////////////////////////////////////
+#include <mutex>
+#include <vector>
+static DWORD s_GLThread = 0;					// set by PtGfx_InitGL
+struct PtDeadGL { GLuint tex, fbo, rb; };
+static std::mutex s_DeadLock;
+static std::vector<PtDeadGL> s_Dead;
+
+static void DeleteGL( const PtDeadGL &d )
+{
+	if ( d.tex ) glDeleteTextures( 1, &d.tex );
+	if ( d.fbo ) glDeleteFramebuffers( 1, &d.fbo );
+	if ( d.rb ) glDeleteRenderbuffers( 1, &d.rb );
+}
+
+static void FlushDeadGL()
+{
+	std::vector<PtDeadGL> dead;
+	{
+		std::lock_guard<std::mutex> lock( s_DeadLock );
+		dead.swap( s_Dead );
+	}
+	for ( const PtDeadGL &d : dead ) DeleteGL( d );
 }
 
 PtSurface::~PtSurface()
@@ -131,11 +284,15 @@ PtSurface::~PtSurface()
 	if ( m_pAttached ) m_pAttached->Release();
 	if ( m_hDC ) { SelectObject( m_hDC, m_hOldBmp ); DeleteDC( m_hDC ); }
 	if ( m_hDIB ) DeleteObject( m_hDIB );
-	if ( g_PtGL.bContext ) {
-		if ( m_GLTex ) glDeleteTextures( 1, &m_GLTex );
-		if ( m_FBO ) glDeleteFramebuffers( 1, &m_FBO );
-		if ( m_DepthRB ) glDeleteRenderbuffers( 1, &m_DepthRB );
+	if ( g_PtGL.bContext && ( m_GLTex || m_FBO || m_DepthRB ) ) {
+		PtDeadGL d = { m_GLTex, m_FBO, m_DepthRB };
+		if ( GetCurrentThreadId()==s_GLThread ) DeleteGL( d );
+		else {
+			std::lock_guard<std::mutex> lock( s_DeadLock );
+			s_Dead.push_back( d );
+		}
 	}
+	free( m_pPacked );
 	free( m_pPixels );
 }
 
@@ -230,6 +387,7 @@ BOOL PtSurface::EnsureCPU()
 	if ( m_pPixels ) return TRUE;
 	m_pPixels = (BYTE *)calloc( m_Pitch, Height() );
 	if ( !m_pPixels ) return FALSE;
+	if ( m_pPacked ) { UnpackCPU(); return TRUE; }
 	m_bKeepCPU = TRUE;
 	GLuint tex = m_pMipRoot ? m_pMipRoot->m_GLTex : m_GLTex;
 	int level = m_pMipRoot ? m_MipLevel : 0;
@@ -891,6 +1049,7 @@ BOOL PtGfx_InitGL( HWND hWnd )
 	if ( g_PtGL.bContext ) return TRUE;
 	g_PtGL.hWnd = hWnd;
 	if ( !PtGL_CreateContext( hWnd ) ) return FALSE;
+	s_GLThread = GetCurrentThreadId();
 	g_PtGL.bContext = TRUE;
 #ifdef PT_WEB
 	PtGLCache_Reset();						// a new context: nothing known about its state (fpsfix.md)
@@ -1381,6 +1540,7 @@ void PtGfx_Present( const RECT *lpSrc )
 	glBlitFramebuffer( src.left, src.top, src.right, src.bottom,
 		0, client.bottom, client.right, 0, GL_COLOR_BUFFER_BIT, GL_LINEAR );
 	PtGL_SwapBuffers();
+	FlushDeadGL();
 	PtGfx_BindRenderTarget( g_PtGL.pRenderTarget );
 	PtGfx_InvalidateDeviceState();
 }

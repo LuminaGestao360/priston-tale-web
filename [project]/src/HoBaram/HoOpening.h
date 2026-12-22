@@ -38,6 +38,9 @@ class HoOpening
 	
 //private:
 public:
+	// starts as zeros (see HoLogin)
+	void *operator new( size_t size ) { void *p = ::operator new( size ); memset( p, 0, size ); return p; }
+	void operator delete( void *p ) { ::operator delete( p ); }
 
 	smPAT3D     *PatCamera;
 	POINT3D     PatCameraWorldPos;

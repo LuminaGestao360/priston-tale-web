@@ -1,5 +1,10 @@
-﻿#define OTHER_PLAYER_MAX		1024
+﻿#ifdef PT_WEB			// 19 KB each, all touched at start: phones have little memory
+#define OTHER_PLAYER_MAX		512
+#define OTHER_PLAYER_MASK		511
+#else
+#define OTHER_PLAYER_MAX		1024
 #define OTHER_PLAYER_MASK		1023
+#endif
 
 
 #define	SHADOW_PAT_MAX		4

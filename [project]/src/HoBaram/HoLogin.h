@@ -61,6 +61,11 @@ struct HoPosImage
 class HoLogin
 {
 public:
+	// Starts as zeros. The constructor leaves members unset (Font, when _CUSTOM_FONT is on:
+	// then hFont is made instead), and drawing the new name read whatever was in that memory before.
+	void *operator new( size_t size ) { void *p = ::operator new( size ); memset( p, 0, size ); return p; }
+	void operator delete( void *p ) { ::operator delete( p ); }
+
 
 	//ktj: 이부분은 모두 ktj가 만든부분임. =================================== start
 	

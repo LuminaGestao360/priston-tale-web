@@ -315,6 +315,13 @@ static int ChampionPlace( rsPLAYINFO *p )
 	return -1;
 }
 
+int Masmorras_Place( rsPLAYINFO *p )		// Aura.cpp: yesterday's place 0 to 2, -1 none
+{
+	if ( !p || !p->smCharInfo.szName[0] ) return -1;
+	CheckLoad(); CheckDay();
+	return ChampionPlace( p );
+}
+
 int Masmorras_ExpPercent( rsPLAYINFO *p )		// OnSever.cpp, beside Torneio_ExpPercent
 {
 	if ( !p || !p->smCharInfo.szName[0] ) return 0;

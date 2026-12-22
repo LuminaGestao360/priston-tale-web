@@ -1,0 +1,12 @@
+// Auras de Prestigio (auras.md). O servidor relê a cada 5 minutos.
+ligado 1
+// teto de EXP em %: Torneio + Masmorras + auras somados. As auras só entram até este limite.
+teto 25
+// EXP% e ouro% de cada aura
+estrela 5 0
+castelo 5 3
+sod1 5 0
+sod2 3 0
+sod3 2 0
+// nível mínimo para ser Estrela da Classe
+nivelmin 100

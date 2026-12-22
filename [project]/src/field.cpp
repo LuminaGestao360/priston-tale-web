@@ -702,7 +702,7 @@ static void SetOldField( sFIELD *lpField , int Origin , int OffsetX , int Offset
 // monsters of level 150 to 200 (tools/novojogo/gerar.py). { field, level to enter }
 static const int NovoJogo[][2] = {
 	{ 46,145 }, { 64,145 }, { 45,149 }, { 63,149 }, { 44,154 }, { 62,154 }, { 48,159 }, { 61,159 },
-	{ 49,163 }, { 50,168 }, { 51,173 }, { 52,177 }, { 54,181 }, { 55,185 }, { 56,189 },
+	{ 49,163 }, { 50,168 }, { 51,173 }, { 52,177 }, { 53,177 }, { 54,181 }, { 55,185 }, { 56,189 },
 };
 
 // level to enter field f as a Novo Jogo+ map, 0 = not one of them

@@ -401,6 +401,7 @@ void cSINHELP::Main()
 			chaPremiumitem.TelePortCore.FieldIndex[0]=0;
 			short Temp=0;
 			//텔레포트 코어 
+			// each line is drawn 15 pixels below the one before (DrawText below), so it is picked the same way
 			if(sSinHelp[i].KindFlag == SIN_HELP_KIND_TELEPORT_SCROLL){
 				if(chaPremiumitem.TelePortCore.PageIndex == 4)
 					Temp = 3;	//kyle //로스트아일랜드, 로스트템플  // 장별 - 텔레포트 코어 필드 추가
@@ -410,7 +411,7 @@ void cSINHELP::Main()
 					Temp = 10;
 				for(int j=0;j<Temp;j++){		
 					if(sSinHelp[i].PosiX+20 < pCursorPos.x  && sSinHelp[i].PosiX + sSinHelp[i].SizeW*20> pCursorPos.x &&
-					   sSinHelp[i].PosiY+106+(14*j)-ScrollLineCount*14 < pCursorPos.y  && sSinHelp[i].PosiY+106+(14*(j+1))-ScrollLineCount*14> pCursorPos.y){	
+					   sSinHelp[i].PosiY+109+(15*j)-ScrollLineCount*15 <= pCursorPos.y  && sSinHelp[i].PosiY+109+(15*(j+1))-ScrollLineCount*15> pCursorPos.y){	
 						   //선택시 창 고려
 						   //if(pCursorPos.y < 340)
 						   chaPremiumitem.TelePortCore.FieldIndex[0]=j+1;
@@ -1678,13 +1679,15 @@ void cSINHELP::DrawText()
 							if(strBuff[p] == '.'){
 								if(atoi(&strBuff[p-1])==chaPremiumitem.TelePortCore.FieldIndex[0]-1 && chaPremiumitem.TelePortCore.FieldIndex[0]!=0){
 									SetTextColor( hdc, RGB(255,100,45) );
-									strcpy(chaPremiumitem.TelePortCore.FieldName,&strBuff[p+1]);							
+									strcpy(chaPremiumitem.TelePortCore.FieldName,&strBuff[p+1]);
+									if(char *pLevel = strstr(chaPremiumitem.TelePortCore.FieldName," (")) *pLevel = 0;	// the question box is narrow							
 								}
 								else
 									SetTextColor( hdc, RGB(240,240,240) );
 							}
 							 
 						}
+						if(strBuff[0] == '=' && cnt > 30) strBuff[30] = 0;		// the rule ran past the window
 						dsTextLineOut(hdc,sSinHelp[i].PosiX+30 ,sSinHelp[i].PosiY+66+(15*j),strBuff,lstrlen(strBuff)); 
 					}
 					else{

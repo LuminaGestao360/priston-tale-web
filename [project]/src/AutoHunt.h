@@ -41,6 +41,12 @@ struct sAUTOHUNT {
 
 extern sAUTOHUNT AutoHunt;
 
+// The crosses of the bosses on the minimap and on the big map (web page only: PtWeb_MapMark)
+#define MAPMARK_MAX		20
+struct sMAPMARK { int field, x, z, kind; };		// sField index, map units, 0 nothing / 1 will be born here / 2 is here
+extern sMAPMARK MapMarks[MAPMARK_MAX];
+void DrawMapMark( int cx, int cy, int kind, int r );	// playsub.cpp
+
 void AutoHunt_Set( int on );
 void AutoHunt_Frame();							// once per frame, from PlayPat3D (playmain.cpp)
 int  AutoHunt_ChatCommand( char *szMessage );	// TRUE when the message was an /auto command

@@ -240,18 +240,18 @@ static void PlayerLoad( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
 	fclose( fp );
 }
 
-static void PlayerSave( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
+static int PlayerSave( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
 {
 	char szFile[128]; FILE *fp;
 	PlayerFile( lpPlayInfo , szFile );
 	fp = fopen( szFile , "w" );
-	if ( !fp ) return;
+	if ( !fp ) return FALSE;
 	fprintf( fp , "F %d\n" , pl->firstSeal );
 	for ( int i=0; i<pl->recCount; i++ )
 		fprintf( fp , "M %s %d %d %d\n" , pl->rec[i].key , pl->rec[i].kills , pl->rec[i].bosses , pl->rec[i].seal );
 	for ( int i=0; i<pl->capCount; i++ )
 		fprintf( fp , "C %d %d %d\n" , pl->capDone[i][0] , pl->capDone[i][1] , pl->capDone[i][2] );
-	fclose( fp );
+	return fclose( fp )==0;
 }
 
 static sJORREC *FindRec( sJORPLAYER *pl , const char *key , int add )
@@ -379,6 +379,14 @@ int Jornada_IsBoss( smCHAR *lpChar )
 	return boss;
 }
 
+// the highest level a chapter is meant for: the last number of "Níveis 40 a 75" (0 = none written)
+static int ChapterTop( int cap )
+{
+	int n = 0;
+	for ( char *p=Caps[cap].levels; *p; p++ ) if ( *p>='0' && *p<='9' && ( p==Caps[cap].levels || p[-1]<'0' || p[-1]>'9' ) ) n = atoi( p );
+	return n;
+}
+
 // adds one kill (and/or one boss) of map m to a character, gives the seals and saves
 static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 {
@@ -390,7 +398,7 @@ static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 	if ( r ) {
 		if ( kill && r->kills<JOR_KILL_MAX ) r->kills++;
 		if ( boss && r->bosses<JOR_KILL_MAX ) r->bosses++;
-		int seal = SealOf( m , r->kills , r->bosses );
+		int seal = SealOf( m , r->kills , r->bosses ), was = r->seal;
 		if ( seal>r->seal ) {
 			r->seal = seal;
 			if ( !pl->firstSeal ) {
@@ -405,7 +413,11 @@ static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 			if ( seal==3 ) { char pm[64]; Ascii( m->name , pm , sizeof(pm) ); Mural_OnGold( lpPlayInfo , m->key[0] , pm ); }
 			CheckChapter( lpPlayInfo , pl , m->cap );
 		}
-		PlayerSave( lpPlayInfo , pl );
+		if ( !PlayerSave( lpPlayInfo , pl ) ) seal = was;		// not written down: no EXP, or it could be taken again
+		for ( int s=was+1; s<=seal && s<=3; s++ ) {
+			wsprintf( text , "selo de %s" , s==1 ? "Bronze" : s==2 ? "Prata" : "Ouro" );
+			Aventura_Prize( lpPlayInfo , AV_BRONZE+s-1 , ChapterTop( m->cap ) , text );
+		}
 	}
 	delete pl;
 }

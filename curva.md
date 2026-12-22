@@ -64,3 +64,6 @@ o 89 e o 119 pedia quase o triplo do 120. Pela conta desta página, eram perto d
 - O texto `CURVA-80-119` no server.exe diz ao atualizador dos conjuntos que ele tem a tabela nova.
 
 Para mudar o ritmo, o número é o `abates()`.
+- A bênção das ajudantes (Pria, Stonia, Tairee) continua em +50%, +75% e +100% até o nível 100. Do 101 em diante a parte de EXP é
+  +25% (`BeginnerBuffExpHigh` em `OnSever.cpp`); tempo, drop, vida e mana não mudaram.
+- A EXP que não vem de monstro está em `aventura.md`.

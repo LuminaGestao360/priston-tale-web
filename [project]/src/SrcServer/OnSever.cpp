@@ -3146,7 +3146,8 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szExpCap = "EXP-TETO-2B";		// same check, for the EXP of the level 140-200 curve (tools/curva)
 	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
 	static const char *volatile szCurve80 = "CURVA-80-119";		// same check, for the EXP table that goes with the level 80-119 monsters (tools/curva/faixa80.py)
-	(void)szExpCap; (void)szExpCount; (void)szCurve80;
+	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
+	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
@@ -19293,6 +19294,8 @@ static const sBEGINNER_BUFF_RANGE BeginnerBuffRanges[] = {
 };
 #define BEGINNER_BUFF_RANGES	(int)(sizeof(BeginnerBuffRanges)/sizeof(BeginnerBuffRanges[0]))
 static const int BeginnerBuffExp[3]     = { 50, 75, 100 };	// EXP %
+#define BEGINNER_BUFF_HIGH		100				// above this level the EXP part is smaller (curva.md)
+static const int BeginnerBuffExpHigh    = 25;
 static const int BeginnerBuffDrop       = 30;				// drop rate %, every blessing
 static const int BeginnerBuffMinutes[3] = { 60, 120, 180 };
 static const char *BeginnerBuffHelper[4] = { "", "Pria", "Stonia", "Tairee" };
@@ -19326,7 +19329,9 @@ int rsBeginnerBuff_ExpUp( rsPLAYINFO *lpPlayInfo )
 {
 	int Hat = rsXmasHat_Info( lpPlayInfo , 16 );
 	if ( !lpPlayInfo->dwBeginnerBuff_Time || lpPlayInfo->dwBeginnerBuff_Time<=(DWORD)tServerTime ) return Hat;
-	return ((lpPlayInfo->dwBeginnerBuff_Info>>16)&0xFF) + Hat;
+	int Exp = (lpPlayInfo->dwBeginnerBuff_Info>>16)&0xFF;
+	if ( lpPlayInfo->smCharInfo.Level>BEGINNER_BUFF_HIGH && Exp>BeginnerBuffExpHigh ) Exp = BeginnerBuffExpHigh;		// also who passed 100 with it on
+	return Exp + Hat;
 }
 
 // drop rate % while the buffs last: the chance of one more item, as Third Eyes (rsOpen_MonsterItemExp)
@@ -19400,10 +19405,11 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( Streak<1 ) Streak = 1;
 	if ( Streak>3 ) Streak = 3;
 	int Tier = Streak-1;
+	int Exp = lpPlayInfo->smCharInfo.Level>BEGINNER_BUFF_HIGH ? BeginnerBuffExpHigh : BeginnerBuffExp[Tier];
 
 	lpPlayInfo->dwBeginnerBuff_Day    = Today|(Streak<<24);
 	lpPlayInfo->dwBeginnerBuff_Time   = (DWORD)tServerTime+BeginnerBuffMinutes[Tier]*60;
-	lpPlayInfo->dwBeginnerBuff_Info   = lpRange->Helper|((Tier+1)<<8)|(BeginnerBuffExp[Tier]<<16)|(BeginnerBuffDrop<<24);
+	lpPlayInfo->dwBeginnerBuff_Info   = lpRange->Helper|((Tier+1)<<8)|(Exp<<16)|(BeginnerBuffDrop<<24);
 	lpPlayInfo->dwBeginnerBuff_HpMp   = lpRange->HP[Tier]|(lpRange->MP[Tier]<<16);
 	lpPlayInfo->dwBeginnerBuff_Absorb = lpRange->Absorb[Tier]|(BeginnerBuffMinutes[Tier]<<16);
 

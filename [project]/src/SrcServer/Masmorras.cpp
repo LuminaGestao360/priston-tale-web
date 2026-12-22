@@ -625,7 +625,10 @@ static void Finish( sRUN *r )
 		if ( !r->over && c.used<BOSS_PRIZES ) {
 			c.used++;
 			AccountName( p , id ); CharLoad( id , &acc );
-			if ( acc.used<BOSS_PRIZES ) { acc.used++; CharSave( id , &acc ); Oferenda_AddLemb( p->szID , RUN_LEMB ); }
+			if ( acc.used<BOSS_PRIZES ) {
+				acc.used++; CharSave( id , &acc ); Oferenda_AddLemb( p->szID , RUN_LEMB );
+				Aventura_Prize( p , AV_DUNGEON , m->maxLevel , "Desafio da masmorra" );
+			}
 		}
 		CharSave( r->name[k] , &c );
 	}

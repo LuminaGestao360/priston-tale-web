@@ -1,0 +1,13 @@
+// EXP de aventura (Aventura.cpp, aventura.md). UTF-8, lido de novo a cada 5 minutos: nao precisa reiniciar.
+// Os numeros sao a porcentagem de um nivel que cada atividade da.
+// Fechar as missoes do dia
+dia 5
+// Cada Desafio de masmorra vencido com premio (3 por dia)
+masmorra 4
+// A primeira Grande Cacada do dia
+cacada 3
+// Selo da Jornada: Bronze, Prata e Ouro de cada mapa
+selo 5 10 15
+// Do nivel 140 em diante tudo vai diminuindo aos poucos, ate valer 50% no nivel 200
+topo 140 200 50
+// Os contratos tem a porcentagem no fim da linha deles, em Contratos.txt

@@ -2055,6 +2055,11 @@ int	SetExp64( smCHAR_INFO *smCharInfo , INT64 Exp64 )
 //경험치 추가
 int AddExp( int Exp )
 {
+	return AddExp64( Exp );
+}
+
+int AddExp64( INT64 Exp )
+{
 	int Level;
 	INT64 iexp;
 	INT64 ChkSum;

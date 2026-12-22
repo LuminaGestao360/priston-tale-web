@@ -256,6 +256,7 @@ static void DailyCheckChests( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 		int n = DailyGiveChest( lpPlayInfo , b->chest[0] , "Bau do dia" );
 		wsprintf( msg , "> Missoes diarias: dia fechado! %s" , n ? "Bau do dia no Distribuidor de Itens." : "(bau sem premio configurado)" );
 		SendQuickMessage2( lpPlayInfo , msg );
+		Aventura_Prize( lpPlayInfo , AV_DAY , 0 , "missoes do dia" );
 	}
 	if ( !d->weekGiven && d->weekDays>=DAILY_WEEK_DAYS ) {
 		d->weekGiven = 1;

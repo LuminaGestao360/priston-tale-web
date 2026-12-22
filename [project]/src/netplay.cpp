@@ -2662,6 +2662,15 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			}
 			break;
 
+		case smTRANSCODE_ADVENTURE_EXP:
+			// missions, dungeons, hunts, contracts, seals (Aventura.cpp)
+			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
+			if ( lpCurPlayer && lpTransCommand->SParam==ADVENTURE_EXP_SUM( lpTransCommand->WParam , lpTransCommand->LParam ) ) {
+				INT64 advExp = ((INT64)lpTransCommand->LParam<<32)|(DWORD)lpTransCommand->WParam;
+				if ( advExp>0 ) AddExp64( advExp );
+			}
+			break;
+
 		case smTRANSCODE_ADDEXP:
 		case smTRANSCODE_ADDEXP_PARTY:
 			//경험치 획득

@@ -7,3 +7,5 @@ Nove NPCs que eram so decoracao (Ian, Rucia, Owen, Fraud, Celina, Alma Errante, 
 - Janela: `contratos.js` no site. Maximo 3 contratos ativos; repetiveis diarios/semanais; premio vai para a caixa postal.
 - Opcionais no fim da linha: contrato que precisa vir antes e mapas onde os abates contam (a quest do Cavalo usa os dois, `montarias.md`).
 - VPS: `tools/contratos/atualizar.sh`.
+
+**EXP de aventura:** o último campo do contrato (o 14º, depois de MAPAS) é a porcentagem do nível que ele dá. Ver `aventura.md`.

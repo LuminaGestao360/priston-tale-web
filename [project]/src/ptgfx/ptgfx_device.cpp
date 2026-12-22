@@ -366,6 +366,9 @@ static const char *s_FS =
 	"		float rim = a*( 1.0 - a )*4.0;\n"
 	"		cur.rgb *= 1.0 - 0.16*rim;\n"									// damp where it is melting at the edge
 	"		const vec3 lum = vec3( 0.3, 0.59, 0.11 );\n"
+	// cut-out pictures (leaves, chains, nets): frost on their light parts, not a flat white
+	// sheet - that turned whole branches into grey paper
+	"		if ( uTexAlpha[0]!=0 ) snow *= 0.15 + 0.5*smoothstep( 0.12, 0.5, dot( t0.rgb, lum ) );\n"
 	"		float L = clamp( ( dot( cur.rgb, lum ) + 0.03 )/( dot( t0.rgb, lum ) + 0.03 ), 0.0, 1.3 );\n"
 	"		vec3 hue = clamp( vDiffuse.rgb/max( dot( vDiffuse.rgb, lum ), 0.04 ), 0.0, 1.6 );\n"
 	"		vec3 sc = vec3( 0.90, 0.93, 0.97 )*( 0.84 + 0.16*clamp( nr.y, 0.0, 1.0 ) )*( 0.95 + 0.1*fine );\n"
@@ -903,6 +906,9 @@ public:
 			// Eternal Priston: the original fog starts early and hides the scenery well before the far plane (4000).
 			// Push it out 30% (never past the far plane) so the edge of the world is not a grey wall.
 			if ( fe>fs && fe<3900.0f ) { float k = 1.3f; if ( fe*k>3900.0f ) k = 3900.0f/fe; fs *= k; fe *= k; }
+			// outdoors (ice fields, lost island, iron: some skies' fog is full at 1500 units) it only
+			// softens the far edge; dungeons keep theirs
+			if ( g_PtWeather.bOpenAir && fe>fs ) { if ( fs<1600.0f ) fs = 1600.0f; if ( fe<3900.0f ) fe = 3900.0f; }
 			U2f( UC_FogRange, u_FogRange, fs, fe );
 		}
 

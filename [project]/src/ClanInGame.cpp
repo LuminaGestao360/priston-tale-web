@@ -1925,6 +1925,15 @@ int rsClanWeb_Command( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 //---------------------------- for SOD (SrcServer\SodScore.cpp) ----------------------------
 // Clans are named by their ClanID (1 - 999999). 0 = no clan.
 
+// Deleting a character in a clan is refused here: the client no longer waits for the clan
+// server on the character screen (that wait froze the page), so the server keeps the rule.
+int rsClan_BlockDelete( rsPLAYINFO *lpPlayInfo , const char *szChaName )
+{
+	if ( !rsClan_OfChar( szChaName , NULL ) ) return FALSE;
+	ClanWhisper( lpPlayInfo , "That character is in a clan and was not deleted. Leave the clan first (/clan), then delete it." );
+	return TRUE;
+}
+
 int rsClan_OfChar( const char *szChaName , int *lpRank )
 {
 	CLAN_DATA *c;

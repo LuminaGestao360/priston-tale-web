@@ -677,6 +677,10 @@ void clanMENU_INIT(int setN)
 int isDELETE_character(char *charName) 
 {
 	if(!bCheckHostNameandPort) return 1;		//1은 캐릭터를 지워도된다는뜻
+	// In-game clans: the answer comes through the game's own socket, which the main thread (this one,
+	// on the character screen) has to read - waiting for it here froze the page. The server checks the clan
+	// rule instead (rsClan_BlockDelete, ClanInGame.cpp) and keeps a clan member's character.
+	{ extern int g_ClanInGame; if(g_ClanInGame) return 102; }
 
 
 	int web_DB_state_FLAG_WAIT();

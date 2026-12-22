@@ -84,14 +84,15 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		4
 
-*아이템		3190	돈	32500	37500
-*아이템		1000	fo110 fo111 fo112 fo126 fo127 fo128
-*아이템		1000	os106 os107 os108 os109 os110 os111 os112 os113
-*아이템		 125	da125 da225 dg123 db123 oa223 db123 ds123 om124
-*아이템		 100	wn124 wd124 wv124 wc123 ws226 wa123 wh124 wt124 wp124 ws125 wm124
-*아이템		  75	gp135 gp136 gp137 se101
-*아이템		  40	wc124 ws228 wa124 wa125 wh125 wh126 wt125 ws126 wm125 wm126 wd125 wv125 wn125
-*아이템		  20	se105 pr515 pr512 pr509 pr506 pr503
 
 *연결파일	"name\PumpkinTitan.zhoon"
 
+*아이템 	81253	없음
+*아이템 	5745190	돈 32500 37500
+*아이템 	1793796	fo110 fo111 fo112 fo126 fo127 fo128
+*아이템 	1801000	os106 os107 os108 os109 os110 os111 os112 os113
+*아이템 	129672	gp135 gp136 gp137 se101
+*아이템 	32418	se105 pr515 pr512 pr509 pr506 pr503
+//TAXAS-DE-DROP
+*아이템 	336025	da125 da225 db123 dg123 ds123 oa223 om124 wa123 wa124 wa125 wc123 wc124 wd124 wd125 wh124 wh125 wh126 wm124 wm125 wm126 wn124 wn125 wp124 ws125 ws126
+*아이템 	80646	ws226 ws228 wt124 wt125 wv124 wv125

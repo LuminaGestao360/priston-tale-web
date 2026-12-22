@@ -93,15 +93,17 @@
 //*아이템모두
 *아이템카운터		4
 
-*아이템		7555	돈	30000	35000
-*아이템		1000	fo109 fo110 fo111 fo126 fo127 fo128
-*아이템		1000	os106 os107 os108 os109 os110 os111 os112 os113
-*아이템		 150	ds119 om120 oa219 db119 dg119 da221 da121
-*아이템		 100	wc119 ws222 wa119 wh120 wt120 wp120 ws121 wm120 wd120 wv120 wn120
-*아이템		 75	ds120 om122 oa221 db121 dg121 da223 da123
-*아이템		 50	wd122 wv122 wn122 wm122 ws123 wp122 wt122 wh122 wa121 ws224 wc121
-*아이템		 50	se101
-*아이템		 20	pr514 pr512 pr509 pr506 pr503
 
 *연결파일	"name\SprinTitan.zhoon"
 
+*아이템 	117747	없음
+*아이템 	7555000	돈 30000 35000
+*아이템 	996000	fo109 fo110 fo111 fo126 fo127 fo128
+*아이템 	1000000	os106 os107 os108 os109 os110 os111 os112 os113
+*아이템 	147000	ds119 om120 oa219 db119 dg119 da221 da121
+*아이템 	99000	wc119 ws222 wa119 wh120 wt120 wp120 ws121 wm120 wd120 wv120 wn120
+*아이템 	10000	ds120
+*아이템 	50000	se101
+*아이템 	20000	pr514 pr512 pr509 pr506 pr503
+//TAXAS-DE-DROP
+*아이템 	5253	da123 da223 db121 dg121 oa221 om122 wa121 wc121 wd122 wh122 wm122 wn122 wp122 ws123 ws224 wt122 wv122

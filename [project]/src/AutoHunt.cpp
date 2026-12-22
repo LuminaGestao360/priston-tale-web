@@ -341,6 +341,10 @@ void AutoHunt_Frame()
 		return;
 	}
 
+	// the hunt plays for the player: without this, 3 minutes with the mouse still and no blow did
+	// any damage (dm_SendTransDamage, Damage.cpp)
+	dwLastMouseMoveTime = dwPlayTime;
+
 	WatchFight();
 
 	// potions first: a life potion when low, then mana

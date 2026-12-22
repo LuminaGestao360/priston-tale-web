@@ -9,6 +9,7 @@ Todas as texturas saem com nome proprio (nv...), em TGA simples.
 import os, re, struct, sys, colorsys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
+from chave_inx import corrigir
 from PIL import Image
 from smd import load, imload, render, Tex
 
@@ -168,6 +169,7 @@ def main():
             d[0:64] = ('char\\tmABCD\\%s.ASE' % name).encode().ljust(64, b'\0')
             d[192:192 + 68 * 3] = bytes(68 * 3)          # sem nomes de malha: desenha todas
             open('%s/%s%s.inx' % (ch, k, num), 'wb').write(d)
+            corrigir('%s/%s%s.inx' % (ch, k, num))          # a chave depende do nome do arquivo
     # o icone do pacote destes dois nao mostra o modelo que vai na mao: desenha do modelo
     for code, size in (('WC176', (44, 66)), ('WD178', (44, 88))):
         im = render('%s/it%s.smd' % (di, code), Tex([di]), size[0] * 4, size[1] * 4, yaw=0, bg=0)

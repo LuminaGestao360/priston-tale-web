@@ -1136,6 +1136,8 @@ int Torneio_GoldPercent( rsPLAYINFO *p );
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
 int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
+int Casamento_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Casamento.cpp
+void Casamento_OnDelete( const char *szID , const char *szName );
 int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Ordem.cpp
 int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
@@ -20190,6 +20192,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
+	if ( Casamento_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Casamento.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
@@ -24262,6 +24265,7 @@ pRetry:
 		lpRecordBase = new rsRECORD_DBASE;
 
 		lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName );
+		Casamento_OnDelete( lpPlayInfo->szID , lpTransCharCommand2->szName );		// the marriage ends with the character
 		//lpRecordBase->DeleteCharData( lpTransCharCommand2->szId , lpTransCharCommand2->szName );
 
 		//캐릭터 제거 기록 파일로 남김

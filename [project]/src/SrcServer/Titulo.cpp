@@ -1,5 +1,6 @@
 // Titulo.cpp - the title shown under a character's name (small, in gold), seen by everyone on the map.
-// See titulo.md. Titles come from the Jornada (chapter concluded / mastered) and from the Torneio (champion).
+// See titulo.md. Titles come from the Jornada (chapter concluded / mastered), the Torneio (champion)
+// and the marriage (Casamento.cpp), among others.
 // The player picks which one to show in the page's "Meus titulos" window; the choice is a small file
 // DataServer\Titulo\<hash>\<character>.txt: empty/absent = the newest earned title, "-" = none, otherwise the title.
 //
@@ -31,6 +32,7 @@ extern rsPLAYINFO *FindUserFromName( char *szName );
 int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max );		// Jornada.cpp
 void Ordem_Title( rsPLAYINFO *p , char *out , int size );		// Ordem.cpp
 void Masmorras_Title( rsPLAYINFO *p , char *out , int size );		// Masmorras.cpp
+void Casamento_Title( rsPLAYINFO *p , char *out , int size );		// Casamento.cpp
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );					// Torneio.cpp
 
 struct sTIT_CACHE { char name[32]; char text[48]; DWORD dwTime; };
@@ -39,7 +41,10 @@ static int CacheNext = 0;
 
 static int Earned( rsPLAYINFO *p , char list[][48] )
 {
-	int n = Jornada_EarnedTitles( p , list , TIT_MAX-1 );
+	int n = 0;
+	Casamento_Title( p , list[0] , 48 );		// first, so a newer conquest still wins in "automatic"
+	if ( list[0][0] ) n = 1;
+	n += Jornada_EarnedTitles( p , list+n , TIT_MAX-1-n );
 	char champ[48];
 	Torneio_ChampionTitle( p , champ , sizeof(champ) );
 	char ord[48];
@@ -145,6 +150,10 @@ static void SendMapTitles( rsPLAYINFO *p )
 		sent++;
 	}
 }
+
+// the wedding (Casamento.cpp) shows its title at once; Refresh: a title came or went
+void Titulo_Refresh( rsPLAYINFO *p ) { CacheSet( p ); SendState( p ); SendMapTitles( p ); }
+void Titulo_Choose( rsPLAYINFO *p , const char *szTitle ) { ChoiceSave( p , szTitle ); Titulo_Refresh( p ); }
 
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {

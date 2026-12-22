@@ -225,6 +225,7 @@ static const DWORD DeckNewGearCodes[] = {
 	sinWV1|0x2300,	// WV135 Titoum Vambrace
 	sinWV1|0x2400,	// WV136 Ibuki Vambrace
 	sinWV1|0x2500,	// WV137 Anima Vambrace
+#include "sinItem_Set200Codes.h"
 	0
 };
 

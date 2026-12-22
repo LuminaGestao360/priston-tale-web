@@ -5217,6 +5217,24 @@ static const char *SetFamilyCodes[] = {
 	"WA136 WC135 WD135 WH137 WM137 WN135 WP136 WS137 WS239 WT136 WV135 DA308 DA408 DB148 DG135 OA241",
 	// 4: unique boss items: Midranda Gauntlets, Yagdita Armlet, Flame Maiden Armlet, Aragonian Ring
 	"DG150 OA251 OA252 OR249",
+	// 5: Solaris (level 150)
+	"WA174 WC174 WD174 WH174 WM174 WN174 WP174 WS174 WS274 WT174 WV174 DA311 DA411 "
+	"DG174 DB174 OA274 OA174 OR174",
+	// 6: Rubrion (level 160)
+	"WA175 WC175 WD175 WH175 WM175 WN175 WP175 WS175 WS275 WT175 WV175 DA312 DA412 "
+	"DG175 DB175 OA275 OA175 OR175",
+	// 7: Azuron (level 170)
+	"WA176 WC176 WD176 WH176 WM176 WN176 WP176 WS176 WS276 WT176 WV176 DA313 DA413 "
+	"DG176 DB176 OA276 OA176 OR176",
+	// 8: Violeth (level 180)
+	"WA177 WC177 WD177 WH177 WM177 WN177 WP177 WS177 WS277 WT177 WV177 DA314 DA414 "
+	"DG177 DB177 OA277 OA177 OR177",
+	// 9: Nocturne (level 190)
+	"WA178 WC178 WD178 WH178 WM178 WN178 WP178 WS178 WS278 WT178 WV178 DA315 DA415 "
+	"DG178 DB178 OA278 OA178 OR178",
+	// 10: Eternal (level 200)
+	"WA179 WC179 WD179 WH179 WM179 WN179 WP179 WS179 WS279 WT179 WV179 DA316 DA416 "
+	"DG179 DB179 OA279 OA179 OR179",
 };
 #define SET_FAMILY_COUNT	(sizeof(SetFamilyCodes)/sizeof(SetFamilyCodes[0]))
 
@@ -5232,6 +5250,24 @@ sSETPART sinSetParts[] = {
 	{3, "[Dream of the Past]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 600, 0,0,0, 5},
 	{3, "[Hope of the Future]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 5,5,3, 0},
 	{4, "[Evidence of a Strong Person]", 0,												0, 3, 200, 8,0,0, 5},
+	{5, "[Solaris Might]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 700, 0,0,0, 5},
+	{5, "[Solaris Guard]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 6,6,3, 0},
+	{5, "[Solaris Jewels]",		SETPIECE_AMULET|SETPIECE_RING,						2, 0,   0, 0,0,0, 3},
+	{6, "[Rubrion Might]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 800, 0,0,0, 5},
+	{6, "[Rubrion Guard]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 6,6,3, 0},
+	{6, "[Rubrion Jewels]",		SETPIECE_AMULET|SETPIECE_RING,						2, 0,   0, 0,0,0, 3},
+	{7, "[Azuron Might]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 900, 0,0,0, 6},
+	{7, "[Azuron Guard]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 7,7,3, 0},
+	{7, "[Azuron Jewels]",		SETPIECE_AMULET|SETPIECE_RING,						2, 0,   0, 0,0,0, 4},
+	{8, "[Violeth Might]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 1000, 0,0,0, 6},
+	{8, "[Violeth Guard]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 7,7,3, 0},
+	{8, "[Violeth Jewels]",		SETPIECE_AMULET|SETPIECE_RING,						2, 0,   0, 0,0,0, 4},
+	{9, "[Nocturne Might]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 1100, 0,0,0, 7},
+	{9, "[Nocturne Guard]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 8,8,3, 0},
+	{9, "[Nocturne Jewels]",		SETPIECE_AMULET|SETPIECE_RING,						2, 0,   0, 0,0,0, 5},
+	{10, "[Eternal Might]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 1250, 0,0,0, 8},
+	{10, "[Eternal Guard]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 8,8,3, 0},
+	{10, "[Eternal Jewels]",		SETPIECE_AMULET|SETPIECE_RING,						2, 0,   0, 0,0,0, 5},
 };
 int sinSetPartCount = sizeof(sinSetParts)/sizeof(sinSetParts[0]);
 int sinSetPartActive[sizeof(sinSetParts)/sizeof(sinSetParts[0])];

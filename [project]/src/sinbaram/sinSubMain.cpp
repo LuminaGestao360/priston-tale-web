@@ -3109,7 +3109,7 @@ int sinSetAgingItemIncreState(sITEMINFO *pItem)
 		}
 		else
 		{
-			if((pItem->ItemAgingNum[0] % 2 ) == 0)
+			if((pItem->ItemAgingNum[0] % 2 ) == 0 && pItem->Level<CHAR_LEVEL_MAX )	// a level 200 item stays wearable
 			{
 				pItem->Level++;
 			}

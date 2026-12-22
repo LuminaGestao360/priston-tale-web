@@ -1139,10 +1139,47 @@ int smOBJ3D::BeginRender()
 }
 
 
+// These matrices are the biggest part of an animated model, and in memory-short phones all
+// the classes of the character screen are loaded at once. Packed: this mark (not a number, so
+// never a real first value) and then 9 floats a matrix instead of 16. The values stay exact.
+#define PACKED_ROT_MARK		0x7FC0C0DE
+
+void smOBJ3D::PackPrevRot()
+{
+	if ( !TmPrevRot || TmRotCnt<=0 ) return;
+	int cnt;
+	for( cnt=0; cnt<TmRotCnt; cnt++ ) {
+		const smFMATRIX &m = TmPrevRot[cnt];
+		if ( m._14 || m._24 || m._34 || m._41 || m._42 || m._43 || m._44!=1 ) return;		// (a few models: kept whole)
+	}
+	float *lpNew = new float[ 1 + TmRotCnt*9 ];
+	if ( !lpNew ) return;
+	*(DWORD *)lpNew = PACKED_ROT_MARK;
+	float *d = lpNew+1;
+	for( cnt=0; cnt<TmRotCnt; cnt++, d+=9 ) {
+		const smFMATRIX &m = TmPrevRot[cnt];
+		d[0] = m._11; d[1] = m._12; d[2] = m._13;
+		d[3] = m._21; d[4] = m._22; d[5] = m._23;
+		d[6] = m._31; d[7] = m._32; d[8] = m._33;
+	}
+	delete [] TmPrevRot;
+	TmPrevRot = (smFMATRIX *)lpNew;
+}
+
+void smOBJ3D::GetPrevRot( smFMATRIX &m, int pos )
+{
+	if ( *(DWORD *)TmPrevRot!=PACKED_ROT_MARK ) { m = TmPrevRot[pos]; return; }
+	const float *s = (float *)TmPrevRot + 1 + pos*9;
+	m._11 = s[0]; m._12 = s[1]; m._13 = s[2]; m._14 = 0;
+	m._21 = s[3]; m._22 = s[4]; m._23 = s[5]; m._24 = 0;
+	m._31 = s[6]; m._32 = s[7]; m._33 = s[8]; m._34 = 0;
+	m._41 = 0;    m._42 = 0;    m._43 = 0;    m._44 = 1;
+}
+
 //######################################################################################
 //작 성 자 : 오 영 석
 //회전 쿼터니언을 보간 , 중간 프레임의 행열을 구함 
-int smOBJ3D::GetRotFrame( smFMATRIX &gmat, smFMATRIX *PrevRot, smTM_ROT *tmRot, int frame, SMotionStEndInfo *lpFrameInfo )
+int smOBJ3D::GetRotFrame( smFMATRIX &gmat, int PrevRotPos, smTM_ROT *tmRot, int frame, SMotionStEndInfo *lpFrameInfo )
 //######################################################################################
 {
 
@@ -1155,9 +1192,19 @@ int smOBJ3D::GetRotFrame( smFMATRIX &gmat, smFMATRIX *PrevRot, smTM_ROT *tmRot, 
 
 	cnt = 0;
 
-	if ( tmRot[cnt].frame>frame ) return frame;
+	if ( tmRot[cnt].frame>frame ) {
+		GetPrevRot( gmat, PrevRotPos );			// before the first key (gmat stayed whatever was on the stack)
+		return frame;
+	}
+
+	// past the last key: hold it (without this the search below runs on past the end of the table)
+	int last = TmRotCnt-1 - PrevRotPos;
 
 	while(1) {
+		if ( cnt>=last ) {
+			GetPrevRot( gmat, PrevRotPos+last );
+			return tmRot[last].frame;
+		}
 		s = tmRot[cnt].frame;
 		e = tmRot[cnt+1].frame;
 		if ( s <= frame && e> frame ) break;
@@ -1183,7 +1230,7 @@ int smOBJ3D::GetRotFrame( smFMATRIX &gmat, smFMATRIX *PrevRot, smTM_ROT *tmRot, 
 	//작 성 자 : 오 영 석
 	if( lpFrameInfo && e > (int)lpFrameInfo->EndFrame )
 	{
-		::CopyMemory( &gmat, &PrevRot[cnt], sizeof(smFMATRIX) );
+		GetPrevRot( gmat, PrevRotPos+cnt );
 		return s;
 	}
 	//######################################################################################
@@ -1195,7 +1242,9 @@ int smOBJ3D::GetRotFrame( smFMATRIX &gmat, smFMATRIX *PrevRot, smTM_ROT *tmRot, 
 	//######################################################################################
 	//작 성 자 : 오 영 석
 	smFMatrixFromQuaternion( gmat , qx,qy,qz,qw );
-	smFMatrixMult( gmat , PrevRot[cnt], gmat );
+	smFMATRIX PrevMat;
+	GetPrevRot( PrevMat, PrevRotPos+cnt );
+	smFMatrixMult( gmat , PrevMat, gmat );
 	//######################################################################################
 
 	return s;
@@ -1218,7 +1267,15 @@ int smOBJ3D::GetPosFrame( float &x, float &y, float &z, smTM_POS *tmPos, int fra
 
 	if ( tmPos[cnt].frame>frame ) return frame;
 
+	int last = TmPosCnt-1 - (int)( tmPos-TmPos );		// (see GetRotFrame)
+
 	while(1) {
+		if ( cnt>=last ) {
+			x = tmPos[last].x;
+			y = tmPos[last].y;
+			z = tmPos[last].z;
+			return tmPos[last].frame;
+		}
 		s = tmPos[cnt].frame;
 		e = tmPos[cnt+1].frame;
 		if ( s <= frame && e> frame ) break;
@@ -1250,7 +1307,15 @@ int smOBJ3D::GetScaleFrame( int &x, int &y, int &z , smTM_SCALE *tmSclae , int f
 
 	if ( tmSclae[cnt].frame>frame ) return frame;
 
+	int last = TmScaleCnt-1 - (int)( tmSclae-TmScale );	// (see GetRotFrame)
+
 	while(1) {
+		if ( cnt>=last ) {
+			x = tmSclae[last].x;
+			y = tmSclae[last].y;
+			z = tmSclae[last].z;
+			return tmSclae[last].frame;
+		}
 		s = tmSclae[cnt].frame;
 		e = tmSclae[cnt+1].frame;
 		if ( s <= frame && e> frame ) break;
@@ -1362,7 +1427,7 @@ int smOBJ3D::TmTalkAnimation( int frame )
 	{
 		if( TmRotCnt > 0 && NumTmRot >= 0 )
 		{
-			cnt = GetRotFrame( qmat, &TmPrevRot[ NumTmRot ], &TmRot[NumTmRot], frame );
+			cnt = GetRotFrame( qmat, NumTmRot, &TmRot[NumTmRot], frame );
 		}
 		else
 		{
@@ -1473,7 +1538,7 @@ int smOBJ3D::TmAnimation( int frame , int ax, int ay, int az, smPAT3D *TalkPatte
 			{
 				if( TmRotCnt > 0 && NumTmRot >= 0 )
 				{
-					cnt = GetRotFrame( qmat, &TmPrevRot[ NumTmRot ], &TmRot[NumTmRot], frame, lpFrameInfo );
+					cnt = GetRotFrame( qmat, NumTmRot, &TmRot[NumTmRot], frame, lpFrameInfo );
 				}
 				else
 				{
@@ -1529,7 +1594,7 @@ int smOBJ3D::TmAnimation( int frame , int ax, int ay, int az, smPAT3D *TalkPatte
 				// 애니메이션 행렬에 회전 행렬 설정 
 				if( TmRotCnt > 0 && TmRot[TmRotCnt-1].frame > frame )
 				{
-					cnt = GetRotFrame( qmat, TmPrevRot,  TmRot, frame, lpFrameInfo );
+					cnt = GetRotFrame( qmat, 0,  TmRot, frame, lpFrameInfo );
 				}
 				else
 				{
@@ -1693,7 +1758,7 @@ int smOBJ3D::TmAnimation( int frame , int ax, int ay, int az, SMotionStEndInfo *
 		{
 			if( TmRotCnt > 0 && NumTmRot >= 0 )
 			{
-				cnt = GetRotFrame( qmat, &TmPrevRot[ NumTmRot ], &TmRot[NumTmRot], frame, lpFrameInfo );
+				cnt = GetRotFrame( qmat, NumTmRot, &TmRot[NumTmRot], frame, lpFrameInfo );
 			}
 			else
 			{
@@ -1749,7 +1814,7 @@ int smOBJ3D::TmAnimation( int frame , int ax, int ay, int az, SMotionStEndInfo *
 			// 애니메이션 행렬에 회전 행렬 설정 
 			if( TmRotCnt > 0 && TmRot[TmRotCnt-1].frame > frame )
 			{
-				cnt = GetRotFrame( qmat, TmPrevRot,  TmRot, frame, lpFrameInfo );
+				cnt = GetRotFrame( qmat, 0,  TmRot, frame, lpFrameInfo );
 			}
 			else
 			{
@@ -2169,7 +2234,11 @@ int smOBJ3D::SaveFile( HANDLE hFile )
 	size+=	WriteFile( hFile , TmRot	, sizeof( smTM_ROT )	* TmRotCnt	, &dwAcess , NULL );
 	size+=	WriteFile( hFile , TmPos	, sizeof( smTM_POS )	* TmPosCnt	, &dwAcess , NULL );
 	size+=	WriteFile( hFile , TmScale	, sizeof( smTM_SCALE )	* TmScaleCnt, &dwAcess , NULL );
-	size+=	WriteFile( hFile , TmPrevRot, sizeof( smMATRIX )	* TmRotCnt	, &dwAcess , NULL );
+	for( cnt=0; cnt<TmRotCnt; cnt++ ) {
+		smFMATRIX mat;
+		GetPrevRot( mat, cnt );
+		size+=	WriteFile( hFile , &mat, sizeof( smFMATRIX ) , &dwAcess , NULL );
+	}
 
 	if ( Physique ) {
 		for( cnt=0; cnt<nVertex; cnt++ ) {
@@ -2249,6 +2318,9 @@ int smOBJ3D::LoadFile( HANDLE hFile , smPAT3D *PatPhysique )
 	//작 성 자 : 오 영 석
 	TmPrevRot	= new smFMATRIX[ TmRotCnt ];	
 	len+= ReadFile( hFile , TmPrevRot	, sizeof( smFMATRIX ) * TmRotCnt		, &dwAcess , NULL );
+#ifdef PT_WEB
+	PackPrevRot();
+#endif
 	//######################################################################################
 
 

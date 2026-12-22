@@ -2253,7 +2253,7 @@ smPAT3D* smASE_MergeBone( char *szMeshFile, char **FileList, int FileCnt, int Re
 				if ( TmCnt>=0 ) {
 					for(cnt3=0;cnt3<Obj3d2->TmRotCnt;cnt3++) {
 						memcpy( &Obj3d->TmRot[ TmCnt ] , &Obj3d2->TmRot[cnt3] , sizeof( smTM_ROT ) );
-						memcpy( &Obj3d->TmPrevRot[ TmCnt ] , &Obj3d2->TmPrevRot[cnt3] , sizeof( smMATRIX ) );
+						Obj3d2->GetPrevRot( Obj3d->TmPrevRot[ TmCnt ] , cnt3 );
 
 						//Obj3d->TmRot[ TmCnt ].frame += Obj3d->TmRotFrame[cnt].StartFrame;
 						Obj3d->TmRot[ TmCnt ].frame += TmFrame[cnt].StartFrame;

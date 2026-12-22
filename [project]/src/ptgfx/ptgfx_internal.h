@@ -80,6 +80,11 @@ public:
 	int				m_MipLevel;				// ...and its level there
 	BOOL	EnsureCPU();						// call before touching m_pPixels
 	void	FreeCPU();							// after the upload
+	BYTE			*m_pPacked;				// loaded but not drawn yet: the pixels packed (m_pPixels==0)
+	DWORD			m_PackedSize;
+	BOOL			m_bPacked16;			// packed from R5G6B5 / R4G4B4A4 pixels (Standard quality)
+	void	PackCPU();							// when the game finished loading it
+	void	UnpackCPU();						// (EnsureCPU)
 
 	DWORD			m_dwLockFlags;			// flags of the current Lock (DDLOCK_READONLY: Unlock changes nothing)
 	BOOL			m_bHasSrcKey;

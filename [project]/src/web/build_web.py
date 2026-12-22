@@ -118,7 +118,7 @@ def main():
     link = [emxx] + opt + flags + [obj_of(f) for f in sources] + [
         '-sMAX_WEBGL_VERSION=2', '-sMIN_WEBGL_VERSION=2', '-sFULL_ES3',
         '-sASYNCIFY', '-sASYNCIFY_STACK_SIZE=1048576',
-        '-sPTHREAD_POOL_SIZE=8', '-sALLOW_MEMORY_GROWTH', '-sINITIAL_MEMORY=256MB', '-sMAXIMUM_MEMORY=4GB',
+        '-sPTHREAD_POOL_SIZE=8', '-sALLOW_MEMORY_GROWTH', '-sMEMORY_GROWTH_LINEAR_STEP=16MB', '-sINITIAL_MEMORY=256MB', '-sMAXIMUM_MEMORY=4GB',
         '-sSTACK_SIZE=4MB', '--pre-js', os.path.join(HERE, 'pre.js'), '--shell-file', os.path.join(HERE, 'shell.html'),
         '-sEXPORTED_RUNTIME_METHODS=addRunDependency,removeRunDependency,FS', '-sEXPORTED_FUNCTIONS=_main,_malloc,_free,_PtNet_Receive', '-sFORCE_FILESYSTEM', '-sERROR_ON_UNDEFINED_SYMBOLS=1', '-Wl,--error-limit=0',
         '-o', os.path.join(outdir, out_name + '.html')] + ([] if release or asan else ['-sASSERTIONS=1']) + [

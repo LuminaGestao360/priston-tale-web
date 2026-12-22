@@ -127,10 +127,57 @@ static void GiveLevelKits( rsPLAYINFO *p )
 	}
 }
 
+
+// ---- Item Distributor window (site distribuidor.js): the list of what waits for the character ----
+//   #PTDAILY|X|L|itemCode;codeText;name;qty;aging;doc      one per kind of item
+//   #PTDAILY|X|E|                                          end
+extern sDEF_ITEMINFO *DefaultItems;
+extern int DefaultItemCount;
+int rsLoadPostBox( rsPLAYINFO *lpPlayInfo );		// record.cpp
+
+static void Clean( char *d , const char *s , int max )
+{
+	int n = 0;
+	for ( ; *s && n<max-1; s++ ) { d[n++] = ( *s==';' || *s=='|' || *s<' ' ) ? ' ' : *s; }
+	d[n] = 0;
+}
+
+static void SendDistribuidor( rsPLAYINFO *p )
+{
+	struct sG { DWORD code; int qty; int job; int idx; };
+	static sG g[80];
+	int ng = 0, i, k;
+	if ( !p->szName[0] ) return;
+	if ( rsLoadPostBox( p )==FALSE || !p->lpPostBoxItem ) { SendQuickMessage2( p , "#PTDAILY|X|E|" ); return; }
+	for ( i=0; i<p->lpPostBoxItem->ItemCounter; i++ ) {
+		_POST_BOX_ITEM *it = &p->lpPostBoxItem->PostItem[i];
+		if ( !it->Flag ) continue;
+		if ( it->szCharName[0]!='*' && lstrcmpi( p->szName , it->szCharName )!=0 ) continue;
+		if ( it->dwItemCode==(sinGG1|sin01) || it->dwItemCode==(sinGG1|sin02) ) continue;		// money / exp gifts: the NPC's own box
+		for ( k=0; k<ng; k++ ) if ( g[k].code==it->dwItemCode ) break;
+		if ( k<ng ) { g[k].qty++; continue; }
+		if ( ng>=80 ) continue;
+		g[ng].code = it->dwItemCode; g[ng].qty = 1; g[ng].job = (int)it->dwJobCode; g[ng].idx = i; ng++;
+	}
+	for ( k=0; k<ng; k++ ) {
+		_POST_BOX_ITEM *it = &p->lpPostBoxItem->PostItem[ g[k].idx ];
+		char name[40] = "", doc[48], cd[24], msg[240]; int aging = 0, c;
+		DWORD fam = g[k].code&sinITEM_MASK2;
+		if ( g[k].job>=100 && ( (fam>=sinWA1 && fam<=sinDA2) || fam==sinOA2 || fam==sinOM1 ) ) aging = g[k].job/100;
+		for ( c=0; c<DefaultItemCount; c++ )
+			if ( DefaultItems[c].Item.CODE==g[k].code && !DefaultItems[c].Item.UniqueItem ) { Clean( name , DefaultItems[c].Item.ItemName , sizeof(name) ); break; }
+		Clean( doc , it->szDoc , sizeof(doc) ); Clean( cd , it->szItemCode , sizeof(cd) );
+		wsprintf( msg , "#PTDAILY|X|L|%u;%s;%s;%d;%d;%s" , g[k].code , cd , name , g[k].qty , aging , doc );
+		SendQuickMessage2( p , msg );
+	}
+	SendQuickMessage2( p , "#PTDAILY|X|E|" );
+}
+
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	char szFile[128]; FILE *fp;
 	if ( !p || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
+	if ( lstrcmpi( szChatCommand , "/distribuidor_dados" )==0 ) { SendDistribuidor( p ); return TRUE; }
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )!=0 ) return FALSE;
 	MarkerFile( p->smCharInfo.szName , szFile );
 	fp = fopen( szFile , "r" );

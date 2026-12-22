@@ -27,7 +27,7 @@
 //
 // Files: DataServer\Auras\candidatos.txt (best seen per class), DataServer\Auras\estrelas.txt (the day's stars).
 // Chat (the game asks, the server answers; the page only draws):
-//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura number   for the players on the same map
+//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura|wings|strengthening of the wings|of the aura   for the players on the same map
 //   /aura          tells the player which aura he wears and the bonus
 //   /aura_gm on, /aura_gm off     GM accounts only; kept in DataServer\Auras\gm-desligada.txt
 #include <windows.h>
@@ -52,6 +52,7 @@ void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );	// Torneio.c
 int  Masmorras_Place( rsPLAYINFO *p );							// Masmorras.cpp: 0 to 2 yesterday's place, -1 none
 int  Torneio_ExpPercent( rsPLAYINFO *p );
 int  Masmorras_ExpPercent( rsPLAYINFO *p );
+int  Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
 
 #define AU_CLASSES	11
 #define AU_MAX		8
@@ -322,6 +323,7 @@ static void AuBonus( int slot , const sAU_CFG *c , int *exp , int *gold )
 		int pl = Place[slot]; int idx = pl==1 ? 4 : pl==2 ? 5 : 0;
 		e += c->exp[idx]; g += c->gold[idx];
 	}
+	if ( m ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv; }		// a strengthened aura: +1% each time (Asas.cpp)
 	*exp = e; *gold = g;
 }
 
@@ -420,8 +422,6 @@ static void AuRefresh( const sAU_CFG *c )
 }
 
 // ---- chat -------------------------------------------------------------------------------------
-int Asa_Of( rsPLAYINFO *p );		// Asas.cpp
-
 // The wearers on p's map. Also sent right after he picks wings (Asas.cpp)
 void Aura_SendMap( rsPLAYINFO *p )
 {
@@ -431,9 +431,9 @@ void Aura_SendMap( rsPLAYINFO *p )
 		rsPLAYINFO *o = i<0 ? p : &rsPlayInfo[i];
 		if ( i>=0 && o==p ) continue;
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
-		int aura = Aura_Of( o ), wing = Asa_Of( o );
+		int wingLevel, auraLevel, aura = Aura_Of( o ), wing = Asa_Of( o , &wingLevel , &auraLevel );
 		if ( aura<=0 && !wing ) continue;
-		wsprintf( msg , "#PTAURA|%s|%d|%d" , o->smCharInfo.szName , aura , wing );		// an older game reads only the aura
+		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d" , o->smCharInfo.szName , aura , wing , wingLevel , auraLevel );		// an older game reads only the first ones
 		SendQuickMessage2( p , msg );
 		sent++;
 	}

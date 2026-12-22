@@ -5309,6 +5309,8 @@ static void SetEffect_Resolve()
 
 // The costumes' bonuses (sinCostumeBonus.h): the costume slot's item, by its code.
 #include "sinCostumeBonus.h"
+#include "sinAsaBonus.h"
+int PtAura_MyWings( int *lpLevel );		// auravisual.cpp
 
 int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
 {
@@ -5335,14 +5337,16 @@ int sinCostumeBonus_Here()
 	return StageField[lpCurPlayer->OnStageField]->FieldCode!=COSTUME_NO_BONUS_FIELD;
 }
 
-// Every frame: walking into or out of the tournament's map works the stats out again.
+// Every frame: walking into or out of the tournament's map, or changing wings, works the stats out again.
 void sinCostumeBonus_Frame()
 {
-	static int Here = TRUE;
-	int now = sinCostumeBonus_Here();
-	if ( now==Here ) return;
-	Here = now;
-	if ( sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex ) cInvenTory.SetItemToChar();
+	static int Here = TRUE, Wings = 0;
+	int now = sinCostumeBonus_Here(), lv, wings = PtAura_MyWings( &lv );
+	wings = wings*8 + lv;
+	if ( now==Here && wings==Wings ) return;
+	int again = wings!=Wings || wings || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
+	Here = now; Wings = wings;
+	if ( again ) cInvenTory.SetItemToChar();
 }
 
 static int SetEffect_Family( DWORD dwCode )
@@ -5672,6 +5676,23 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		sinfRegenLife    += Bonus.RegenLife;
 		sinfRegenMana    += Bonus.RegenMana;
 		sinfRegenStamina += Bonus.RegenStamina;
+	}
+
+	// the wings' light bonus (sinAsaBonus.h)
+	int nWingLevel, nWings = PtAura_MyWings( &nWingLevel );
+	if ( nWings>0 && nWings<=ASA_KINDS && sinCostumeBonus_Here() ) {
+		const sASABONUS &b = sinAsaBonus[nWings];
+		int v = ( ASA_BONUS_BASE + sinChar->Level/2 )*( 5+nWingLevel )/5;
+		float up = nWingLevel>=5 ? 2.0f : nWingLevel>=3 ? 1.0f : 0.0f;
+		sinfIncreLife    += (float)( b.Life*v );
+		sinfIncreMana    += (float)( b.Mana*v );
+		sinDefense       += b.Defense*v;
+		sinAttack_Rating += b.Rating*v;
+		sinMoveSpeed     += b.Speed;
+		if ( b.Absorb ) sinAbsorption += b.Absorb + up;
+		if ( b.RegenLife ) sinfRegenLife += b.RegenLife + up;
+		if ( b.RegenMana ) sinfRegenMana += b.RegenMana + up;
+		if ( b.RegenStamina ) sinfRegenStamina += b.RegenStamina + up;
 	}
 
 	// the helper NPCs' beginner blessing and the Santa Hat's (HaPremiumItem.cpp; the server

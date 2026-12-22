@@ -159,6 +159,11 @@ static void SetFarSize()
 	PtGfx_InvalidateDeviceState();
 }
 
+// The shadow maps and the caster lists (about 55 MB at the lowest quality) exist only while
+// shadows are on (Storage).
+static BOOL s_bStorage = FALSE;
+static int s_WantSize = PTSHADOW_MAP_SIZE;		// near map size to make when they are on
+
 // Shadow quality, read every frame (Module.ptShadowQuality: the map size, live).
 static void ReadQuality()
 {
@@ -169,6 +174,8 @@ static void ReadQuality()
 	s_Asked = q;
 	int size = 1024;
 	while ( size<q && size<8192 ) size *= 2;
+	s_WantSize = size;
+	if ( !s_bStorage ) return;
 	SetMapSize( size );
 	SetFarSize();
 #endif
@@ -207,6 +214,48 @@ static BOOL AllocList( PtShadowList &L, int nVerts, int nBatches )
 	L.pBatches = (PtShadowBatch *)malloc( sizeof(PtShadowBatch)*nBatches );
 	L.nVerts = L.nBatches = 0;
 	return L.pVerts && L.pBatches;
+}
+
+static void FreeList( PtShadowList &L )
+{
+	free( L.pVerts ); L.pVerts = NULL;
+	free( L.pBatches ); L.pBatches = NULL;
+	L.nMaxVerts = L.nMaxBatches = L.nVerts = L.nBatches = 0;
+}
+
+// Makes the shadow maps and caster lists, or gives their memory back. The depth textures stay
+// (1x1), so the device shader's samplers are always valid. FALSE: could not be made.
+static BOOL Storage( BOOL bOn )
+{
+	PtShadowState &S = g_PtShadow;
+	if ( bOn==s_bStorage ) return TRUE;
+	s_bStorage = bOn;
+	S.bFrame = S.bMapReady = FALSE;
+	S.Role = PTSHADOW_OFF;
+	if ( bOn ) {
+		if ( !SetMapSize( s_WantSize ) && !SetMapSize( 1024 ) ) return FALSE;
+		SetFarSize();
+		if ( S.FarSize ) {
+			glBindFramebuffer( GL_FRAMEBUFFER, S.FarFBO );
+			if ( glCheckFramebufferStatus( GL_FRAMEBUFFER )!=GL_FRAMEBUFFER_COMPLETE ) { PtGL_Log( "shadows: far map framebuffer incomplete, far shadows off" ); S.FarSize = 0; }
+			PtGfx_BindRenderTarget( g_PtGL.pRenderTarget );
+		}
+		return AllocList( S.Chars, 300000, 4096 ) && AllocList( S.World[0], 600000, 8192 ) && AllocList( S.World[1], 600000, 8192 );
+	}
+	SetMapSize( 1 );
+	glActiveTexture( GL_TEXTURE0 + PTSHADOW_FAR_TEX_UNIT );
+	glBindTexture( GL_TEXTURE_2D, S.FarDepthTex );
+	glTexImage2D( GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, 1, 1, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, NULL );
+	glActiveTexture( GL_TEXTURE0 );
+	S.FarSize = 0;
+	FreeList( S.Chars ); FreeList( S.World[0] ); FreeList( S.World[1] );
+	for ( int i=0; i<PTSHADOW_MESH_SLOTS; i++ ) {		// (the loaded maps' meshes: PtGfx_ShadowAllow asks for them again)
+		PtShadowMesh &M = S.Mesh[i];
+		free( M.pBatches ); M.pBatches = NULL; M.nBatches = 0;
+		if ( M.VBO ) { glDeleteBuffers( 1, &M.VBO ); M.VBO = 0; }
+	}
+	PtGfx_InvalidateDeviceState();
+	return TRUE;
 }
 
 BOOL PtShadow_Init()
@@ -257,7 +306,7 @@ BOOL PtShadow_Init()
 	while ( S.MaxMapSize<8192 && S.MaxMapSize*2<=maxTex && S.MaxMapSize*2<=maxView[0] && S.MaxMapSize*2<=maxView[1] ) S.MaxMapSize *= 2;
 	S.MapSize = 0;
 	glGenTextures( 1, &S.DepthTex );
-	if ( !SetMapSize( PTSHADOW_MAP_SIZE ) ) { PtGL_Log( "shadows: no shadow map, shadows off" ); S.Prog = 0; return FALSE; }
+	if ( !SetMapSize( 1 ) ) { PtGL_Log( "shadows: no shadow map, shadows off" ); S.Prog = 0; return FALSE; }
 	ReadQuality();
 	glActiveTexture( GL_TEXTURE0 + PTSHADOW_TEX_UNIT );
 	glBindTexture( GL_TEXTURE_2D, S.DepthTex );
@@ -297,18 +346,14 @@ BOOL PtShadow_Init()
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE );
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL );
 	glActiveTexture( GL_TEXTURE0 );
-	SetFarSize();
-	if ( S.FarSize ) {
-		glBindFramebuffer( GL_FRAMEBUFFER, S.FarFBO );
-		glFramebufferTexture2D( GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, S.FarDepthTex, 0 );
-		glDrawBuffers( 1, &none );
-		glReadBuffer( GL_NONE );
-		if ( glCheckFramebufferStatus( GL_FRAMEBUFFER )==GL_FRAMEBUFFER_COMPLETE ) glClear( GL_DEPTH_BUFFER_BIT );
-		else { PtGL_Log( "shadows: far map framebuffer incomplete, far shadows off" ); S.FarSize = 0; }
-		PtGfx_BindRenderTarget( g_PtGL.pRenderTarget );
-	}
+	glBindFramebuffer( GL_FRAMEBUFFER, S.FarFBO );
+	glFramebufferTexture2D( GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, S.FarDepthTex, 0 );
+	glDrawBuffers( 1, &none );
+	glReadBuffer( GL_NONE );
+	PtGfx_BindRenderTarget( g_PtGL.pRenderTarget );
 
-	if ( !AllocList( S.Chars, 300000, 4096 ) || !AllocList( S.World[0], 600000, 8192 ) || !AllocList( S.World[1], 600000, 8192 ) ) {
+	if ( S.bAllowed && !Storage( TRUE ) ) {
+		Storage( FALSE );
 		S.Prog = 0;
 		return FALSE;
 	}
@@ -498,6 +543,11 @@ void PtGfx_ShadowAllow( BOOL bOn )
 	bOn = bOn ? TRUE : FALSE;
 	if ( bOn==S.bAllowed ) return;
 	S.bAllowed = bOn;
+	if ( S.Prog && !Storage( bOn ) ) {
+		PtGL_Log( "shadows: not enough memory, shadows off" );
+		Storage( FALSE );
+		S.Prog = 0;
+	}
 	// while off the map meshes were not kept up to date (PtGfx_ShadowHasMesh): forget them,
 	// so the loaded maps upload theirs again on the next frame
 	if ( bOn )

@@ -71,6 +71,16 @@ public:
 	PtSurface		*m_pAttached;			// next mip level / flip-chain back buffer (owned)
 	PtTexture		m_Texture;
 
+	// Memory: once a plain surface is on the GPU its CPU copy is freed (m_pPixels==0), so a
+	// texture is not kept twice. EnsureCPU() brings it back from the GPU when something needs
+	// the pixels again; a surface that did need them (m_bKeepCPU) is not freed a second time.
+	BOOL			m_bKeepCPU;
+	BOOL			m_bCompact;				// m_GLTex is 16 bits a pixel (R5G6B5 / RGBA4), not RGBA8
+	PtSurface		*m_pMipRoot;			// freed mip level: the surface whose m_GLTex holds it...
+	int				m_MipLevel;				// ...and its level there
+	BOOL	EnsureCPU();						// call before touching m_pPixels
+	void	FreeCPU();							// after the upload
+
 	DWORD			m_dwLockFlags;			// flags of the current Lock (DDLOCK_READONLY: Unlock changes nothing)
 	BOOL			m_bHasSrcKey;
 	DDCOLORKEY		m_SrcKey;

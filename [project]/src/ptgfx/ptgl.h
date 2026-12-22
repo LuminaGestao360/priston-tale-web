@@ -46,6 +46,10 @@ typedef ptrdiff_t		GLintptr;
 #define GL_DEPTH_COMPONENT24		0x81A6
 #define GL_FRAMEBUFFER_COMPLETE		0x8CD5
 #define GL_RGBA8					0x8058
+#define GL_RGBA4					0x8056
+#define GL_RGB565					0x8D62
+#define GL_UNSIGNED_SHORT_4_4_4_4	0x8033
+#define GL_UNSIGNED_SHORT_5_6_5	0x8363
 #define GL_BGRA						0x80E1
 #define GL_FUNC_ADD					0x8006
 #define GL_UNPACK_ROW_LENGTH		0x0CF2

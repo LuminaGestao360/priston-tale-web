@@ -21,21 +21,45 @@ int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the
 #define DAILY_WEEK_DAYS		5			// closed days for the week chest
 #define DAILY_MONTH_DAYS	20			// closed days for the month chest
 #define DAILY_MISSIONS		4
+#define DAILY_WEEK_SHIFT	1			// makes the week turn on Monday (see DailyToday)
 
-// One line per level range: from which level, how many missions close the day, the four goals, and the chest
+// The kinds of mission. Two of them come every day; the other two of the day's four change (DailyPair).
+enum { DK_NEAR , DK_BOSS , DK_PARTY , DK_ALL , DK_MAP , DK_TOUGH , DK_KINDS };
+
+// One line per level range: from which level, how many missions close the day, the goal of each kind, and the chest
 // names in Daily.txt. The day's counts stay when the character changes range; what a range asks is its own.
-struct sDAILY_BAND { int level, need, goal[DAILY_MISSIONS]; const char *day, *week, *month; };
-static const sDAILY_BAND DailyBand[] = {
-	{ 10 , 2 , { 40 , 1 , 20 , 80 } , "dia10" , "semana10" , "mes10" },
-	{ 30 , 3 , { 70 , 1 , 35 , 140 } , "dia30" , "semana30" , "mes10" },
-	{ 60 , 3 , { 100 , 1 , 50 , 200 } , "dia" , "semana" , "mes" },
+struct sDAILY_BAND { int level, need, goal[DK_KINDS]; const char *chest[3]; };
+static const sDAILY_BAND DailyBand[] = {		//	near boss party all map tough
+	{ 10 , 2 , {  40 , 1 , 20 ,  80 , 30 , 25 } , { "dia10" , "semana10" , "mes10" } },
+	{ 30 , 3 , {  70 , 1 , 35 , 140 , 50 , 45 } , { "dia30" , "semana30" , "mes10" } },
+	{ 60 , 3 , { 100 , 1 , 50 , 200 , 80 , 65 } , { "dia" , "semana" , "mes" } },
 };
-static const char *DailyName[DAILY_MISSIONS] = {
+
+// The two missions that change, by day. Never boss and party together: who plays alone can always close the day.
+#define DAILY_PAIRS		5
+static const int DailyPair[DAILY_PAIRS][2] = {
+	{ DK_MAP , DK_BOSS } , { DK_TOUGH , DK_PARTY } , { DK_MAP , DK_TOUGH } , { DK_BOSS , DK_TOUGH } , { DK_MAP , DK_PARTY },
+};
+
+static const char *DailyName[DK_KINDS] = {
 	"Cacar %d monstros perto do seu nivel",
 	"Derrotar %d chefe",
 	"Cacar %d monstros em grupo",
 	"Cacar %d monstros no total",
+	"Cacar %d monstros em qualquer mapa",		// a day of map without a map for the level
+	"Cacar %d monstros do seu nivel ou acima",
 };
+
+#define DAILY_TOUGH_CAP	140		// "of your level" stops growing here: the world has few monsters above it
+
+// Daily.txt, read again every 5 minutes: the chests' items and the maps of the day.
+#define DAILY_ITEMS		96
+#define DAILY_MAPS		64
+struct sDAILY_ITEM { char kind[16], code[16]; };
+struct sDAILY_MAP { int from, to; char key[2][32], name[2][40]; };		// one or two maps (one of each kingdom)
+static sDAILY_ITEM Items[DAILY_ITEMS]; static int ItemCount = 0;
+static sDAILY_MAP Maps[DAILY_MAPS]; static int MapCount = 0;
+static DWORD dwLoaded = 0; static int Loaded = 0;
 
 static const sDAILY_BAND *BandOf( rsPLAYINFO *p )
 {
@@ -48,7 +72,7 @@ struct sDAILY {
 	int date;			// yyyymmdd
 	int kills[DAILY_MISSIONS];
 	int closed;			// day closed (chest given)
-	int week, weekDays, weekGiven;		// yyyyww (days since 2000-01-01 / 7), closed days, chest given
+	int week, weekDays, weekGiven;		// week number (DailyToday), closed days, chest given
 	int month, monthDays, monthGiven;	// yyyymm
 };
 
@@ -56,14 +80,112 @@ extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int Vip_AddFreeDays( rsPLAYINFO *p , int days , const char *szWhy );		// Vip.cpp
 void Jornada_SendData( rsPLAYINFO *lpPlayInfo );		// Jornada.cpp
+extern void Plain( const char *in , char *out , int max );		// Masmorras.cpp: UTF-8 to the chat's plain letters
+
+static char *Trim( char *s )
+{
+	while ( *s==' ' || *s=='\t' ) s++;
+	int n = lstrlen( s );
+	while ( n>0 && ( s[n-1]==' ' || s[n-1]=='\t' || s[n-1]=='\r' || s[n-1]=='\n' ) ) s[--n] = 0;
+	return s;
+}
+
+static void CheckLoad()
+{
+	char line[256]; FILE *fp;
+	if ( Loaded && GetTickCount()-dwLoaded<300000 ) return;
+	Loaded = 1; dwLoaded = GetTickCount();
+	ItemCount = 0; MapCount = 0;
+	fp = fopen( "Daily.txt" , "r" );
+	if ( !fp ) return;
+	while ( fgets( line , sizeof(line) , fp ) ) {
+		if ( line[0]=='/' || line[0]=='#' ) continue;
+		if ( !strncmp( line , "mapa " , 5 ) ) {		// mapa FROM-TO | file | name [| file | name]
+			char *f[5]; int n = 0;
+			if ( MapCount>=DAILY_MAPS ) continue;
+			f[n++] = line+5;
+			for ( char *p=line+5; *p && n<5; p++ ) if ( *p=='|' ) { *p = 0; f[n++] = p+1; }
+			sDAILY_MAP *m = &Maps[MapCount];
+			ZeroMemory( m , sizeof(sDAILY_MAP) );
+			if ( n<3 || sscanf( f[0] , "%d-%d" , &m->from , &m->to )!=2 ) continue;
+			for ( int i=0; i<2 && 2+i*2<n; i++ ) {
+				lstrcpyn( m->key[i] , Trim( f[1+i*2] ) , sizeof(m->key[i]) );
+				lstrcpyn( m->name[i] , Trim( f[2+i*2] ) , sizeof(m->name[i]) );
+			}
+			MapCount++;
+		}
+		else if ( ItemCount<DAILY_ITEMS && sscanf( line , "%15s %15s" , Items[ItemCount].kind , Items[ItemCount].code )==2 ) ItemCount++;
+	}
+	fclose( fp );
+}
+
+static void FieldKey( const char *szName , char *key , int size )		// "forest\\fore-1.ase" -> "fore-1"
+{
+	const char *b = szName, *p; int n = 0;
+	for ( p=szName; *p; p++ ) if ( *p=='\\' || *p=='/' ) b = p+1;
+	while ( b[n] && b[n]!='.' && n<size-1 ) { key[n] = b[n]; n++; }
+	key[n] = 0;
+}
+
+static int FieldOf( const char *key )		// the field number of a map, -1 unknown
+{
+	char k[48];
+	for ( int f=0; f<FIELD_MAX; f++ ) {
+		if ( !sField[f].szName[0] ) continue;
+		FieldKey( sField[f].szName , k , sizeof(k) );
+		if ( lstrcmpi( k , key )==0 ) return f;
+	}
+	return -1;
+}
+
+// yyyymmdd as a running day number (it only has to grow by one a day)
+static int DayNumber( int date )
+{
+	int y = date/10000, m = date/100%100, d = date%100;
+	if ( m<=2 ) { y--; m += 12; }
+	return 365*y + y/4 - y/100 + y/400 + (153*(m-3)+2)/5 + d;
+}
+
+static int KindOf( int date , int slot )
+{
+	if ( slot==0 ) return DK_NEAR;
+	if ( slot==3 ) return DK_ALL;
+	return DailyPair[ DayNumber( date )%DAILY_PAIRS ][slot-1];
+}
+
+// the map of the day for a level; NULL = none for that level (then any map counts)
+static sDAILY_MAP *MapOf( int date , int level )
+{
+	int day = DayNumber( date ), n = 0, turn = 0, i, k;
+	CheckLoad();
+	for ( i=0; i<MapCount; i++ ) if ( level>=Maps[i].from && level<=Maps[i].to ) n++;
+	if ( !n ) return NULL;
+	// counts only the days that have a map mission, so that every map gets its turn
+	for ( i=0; i<DAILY_PAIRS; i++ ) if ( DailyPair[i][0]==DK_MAP ) { turn += day/DAILY_PAIRS; if ( i<day%DAILY_PAIRS ) turn++; }
+	k = turn%n;
+	for ( i=0; i<MapCount; i++ ) if ( level>=Maps[i].from && level<=Maps[i].to && k--==0 ) return &Maps[i];
+	return NULL;
+}
+
+static void MissionName( rsPLAYINFO *p , int date , int slot , char *out )		// out: 128
+{
+	int kind = KindOf( date , slot ), goal = BandOf( p )->goal[kind];
+	sDAILY_MAP *m = NULL;
+	if ( kind==DK_MAP && (m = MapOf( date , p->smCharInfo.Level ))!=NULL ) {
+		if ( m->key[1][0] ) wsprintf( out , "Cacar %d em %s ou %s" , goal , m->name[0] , m->name[1] );
+		else wsprintf( out , "Cacar %d monstros em %s" , goal , m->name[0] );
+	}
+	else wsprintf( out , DailyName[kind] , goal );
+}
 
 static int DailyToday( int *week, int *month )
 {
 	SYSTEMTIME st;
 	GetLocalTime( &st );
-	*week = (int)( time( NULL ) / (86400*7) );
+	int today = st.wYear*10000 + st.wMonth*100 + st.wDay;
+	*week = ( DayNumber( today )+DAILY_WEEK_SHIFT )/7;		// turns on Monday, 0:00 of the server
 	*month = st.wYear*100 + st.wMonth;
-	return st.wYear*10000 + st.wMonth*100 + st.wDay;
+	return today;
 }
 
 static void DailyFile( rsPLAYINFO *lpPlayInfo , char *szFile )
@@ -110,7 +232,7 @@ static void DailySave( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 static int DailyDone( sDAILY *d , const sDAILY_BAND *b )
 {
 	int n = 0;
-	for ( int i=0; i<DAILY_MISSIONS; i++ ) if ( d->kills[i]>=b->goal[i] ) n++;
+	for ( int i=0; i<DAILY_MISSIONS; i++ ) if ( d->kills[i]>=b->goal[KindOf( d->date , i )] ) n++;
 	return n;
 }
 
@@ -119,16 +241,10 @@ static int DailyDone( sDAILY *d , const sDAILY_BAND *b )
 // GameServer\OpenItem, e.g. BI201); several lines per chest allowed. No file = no prize (message only).
 static int DailyGiveChest( rsPLAYINFO *lpPlayInfo , const char *szKind , const char *szDocText )
 {
-	FILE *fp = fopen( "Daily.txt" , "r" );
-	char line[160], kind[32], code[64]; int given = 0;
-	if ( !fp ) return 0;
-	while ( fgets( line , sizeof(line) , fp ) ) {
-		if ( line[0]=='/' || line[0]=='#' ) continue;
-		if ( sscanf( line , "%31s %63s" , kind , code )!=2 ) continue;
-		if ( lstrcmpi( kind , szKind )!=0 ) continue;
-		if ( rsAddPostBoxItem( lpPlayInfo , code , (char *)szDocText ) ) given++;
-	}
-	fclose( fp );
+	int given = 0;
+	CheckLoad();
+	for ( int i=0; i<ItemCount; i++ )
+		if ( lstrcmpi( Items[i].kind , szKind )==0 && rsAddPostBoxItem( lpPlayInfo , Items[i].code , (char *)szDocText ) ) given++;
 	return given;
 }
 
@@ -137,59 +253,107 @@ static void DailyCheckChests( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 	char msg[160]; const sDAILY_BAND *b = BandOf( lpPlayInfo );
 	if ( !d->closed && DailyDone( d , b )>=b->need ) {
 		d->closed = 1; d->weekDays++; d->monthDays++;
-		int n = DailyGiveChest( lpPlayInfo , b->day , "Bau do dia" );
+		int n = DailyGiveChest( lpPlayInfo , b->chest[0] , "Bau do dia" );
 		wsprintf( msg , "> Missoes diarias: dia fechado! %s" , n ? "Bau do dia no Distribuidor de Itens." : "(bau sem premio configurado)" );
 		SendQuickMessage2( lpPlayInfo , msg );
 	}
 	if ( !d->weekGiven && d->weekDays>=DAILY_WEEK_DAYS ) {
 		d->weekGiven = 1;
-		DailyGiveChest( lpPlayInfo , b->week , "Bau da semana" );
+		DailyGiveChest( lpPlayInfo , b->chest[1] , "Bau da semana" );
 		SendQuickMessage2( lpPlayInfo , "> Missoes diarias: bau da semana no Distribuidor de Itens!" );
 	}
 	if ( !d->monthGiven && d->monthDays>=DAILY_MONTH_DAYS ) {
 		d->monthGiven = 1;
-		DailyGiveChest( lpPlayInfo , b->month , "Bau do mes" );
+		DailyGiveChest( lpPlayInfo , b->chest[2] , "Bau do mes" );
 		Vip_AddFreeDays( lpPlayInfo , 3 , "bau do mes" );		// 3 free days of the Passe (capped, Vip.cpp)
 		SendQuickMessage2( lpPlayInfo , "> Missoes diarias: bau do mes no Distribuidor de Itens!" );
 	}
 }
 
+// does this kill count for a mission of this kind?
+static int Counts( rsPLAYINFO *p , smCHAR *lpChar , int kind , int date )
+{
+	int boss = Jornada_IsBoss( lpChar ), level = p->smCharInfo.Level;
+	if ( kind==DK_BOSS ) return boss;
+	if ( kind==DK_MAP ) {
+		sDAILY_MAP *m = MapOf( date , level ); STG_AREA *lpArea = (STG_AREA *)lpChar->lpExt1; char key[48];
+		if ( !m ) return TRUE;
+		if ( !lpArea || !lpArea->lpField ) return FALSE;
+		FieldKey( lpArea->lpField->szName , key , sizeof(key) );
+		return lstrcmpi( key , m->key[0] )==0 || ( m->key[1][0] && lstrcmpi( key , m->key[1] )==0 );
+	}
+	if ( kind==DK_TOUGH ) return lpChar->smCharInfo.Level >= ( level<DAILY_TOUGH_CAP ? level : DAILY_TOUGH_CAP );
+	if ( boss ) return FALSE;
+	if ( kind==DK_NEAR ) return lpChar->smCharInfo.Level + 10 >= level;
+	if ( kind==DK_PARTY ) return p->dwPartyInfo && p->lpPartyMaster && p->lpPartyMaster->PartyUserCount>1;		// only the leader carries the count
+	return TRUE;
+}
+
 // Call when lpPlayInfo's character killed lpChar (OnSever.cpp, where the kill is credited).
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
-	sDAILY d; int boss, party, near_;
+	sDAILY d; char name[128], plain[128], msg[200];
 	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->szID[0] ) return;
 	if ( lpPlayInfo->smCharInfo.Level<DAILY_MIN_LEVEL ) return;
 	if ( lpChar->lpMasterPlayInfo ) return;
 	const sDAILY_BAND *b = BandOf( lpPlayInfo );
 	DailyLoad( lpPlayInfo , &d );
-	boss = Jornada_IsBoss( lpChar );
-	party = ( lpPlayInfo->dwPartyInfo && lpPlayInfo->lpPartyMaster && lpPlayInfo->lpPartyMaster->PartyUserCount>1 );		// only the leader carries the count
-	near_ = ( lpChar->smCharInfo.Level + 10 >= lpPlayInfo->smCharInfo.Level );
-	if ( boss ) { if ( d.kills[1]<b->goal[1] ) d.kills[1]++; }
-	else {
-		if ( near_ && d.kills[0]<b->goal[0] ) d.kills[0]++;
-		if ( party && d.kills[2]<b->goal[2] ) d.kills[2]++;
-		if ( d.kills[3]<b->goal[3] ) d.kills[3]++;
+	for ( int i=0; i<DAILY_MISSIONS; i++ ) {
+		int kind = KindOf( d.date , i );
+		if ( d.kills[i]>=b->goal[kind] || !Counts( lpPlayInfo , lpChar , kind , d.date ) ) continue;
+		if ( ++d.kills[i]<b->goal[kind] || d.closed ) continue;
+		MissionName( lpPlayInfo , d.date , i , name );
+		Plain( name , plain , sizeof(plain) );
+		wsprintf( msg , "> Missao feita: %s (%d de %d para o bau do dia)" , plain , DailyDone( &d , b ) , b->need );
+		SendQuickMessage2( lpPlayInfo , msg );
 	}
 	DailyCheckChests( lpPlayInfo , &d );
 	DailySave( lpPlayInfo , &d );
 }
 
-// /diarias_dados : the same, in one line for the game page's missions window (site daily.js);
+// the items of a chest as "CODE:qty,CODE:qty"
+static void ChestText( const char *szKind , char *out , int max )
+{
+	char part[32];
+	out[0] = 0;
+	for ( int i=0; i<ItemCount; i++ ) {
+		int qty = 0, before = 0;
+		if ( lstrcmpi( Items[i].kind , szKind )!=0 ) continue;
+		for ( int k=0; k<ItemCount; k++ )
+			if ( lstrcmpi( Items[k].kind , szKind )==0 && lstrcmpi( Items[k].code , Items[i].code )==0 ) { qty++; if ( k<i ) before = 1; }
+		if ( before ) continue;
+		wsprintf( part , "%s%s:%d" , out[0] ? "," : "" , Items[i].code , qty );
+		if ( lstrlen( out )+lstrlen( part )<max ) lstrcat( out , part );
+	}
+}
+
+// /diarias_dados : the same, in lines for the game page's missions window (site daily.js);
 // the web client hands lines starting with #PTDAILY| to the page instead of the chat (netplay.cpp).
-// #PTDAILY|levelOk|need|closed|weekDays|weekNeed|monthDays|monthNeed|name;count;goal|...
+// #PTDAILY|DIA|P|day chest|week chest|month chest		each CODE:qty,CODE:qty (ChestText)
+// #PTDAILY|DIA|M|mission 0-3|field;name[|field;name]	where the mission of the map of the day happens
+// #PTDAILY|levelOk|need|closed|weekDays|weekNeed|monthDays|monthNeed|name;count;goal|...	always the last of these
 static int Daily_DataCommand( rsPLAYINFO *lpPlayInfo )
 {
-	sDAILY d; char msg[256]; char part[80], name[64];
+	sDAILY d; char msg[256]; char part[160], name[128], chest[3][72];
 	const sDAILY_BAND *b = BandOf( lpPlayInfo );
-	int ok = lpPlayInfo->smCharInfo.Level>=DAILY_MIN_LEVEL;
+	int ok = lpPlayInfo->smCharInfo.Level>=DAILY_MIN_LEVEL, i;
 	if ( ok ) DailyLoad( lpPlayInfo , &d ); else memset( &d , 0 , sizeof(d) );
+	CheckLoad();
+	for ( i=0; i<3; i++ ) ChestText( b->chest[i] , chest[i] , sizeof(chest[i]) );
+	wsprintf( msg , "#PTDAILY|DIA|P|%s|%s|%s" , chest[0] , chest[1] , chest[2] );
+	SendQuickMessage2( lpPlayInfo , msg );
+	for ( i=0; ok && i<DAILY_MISSIONS; i++ ) {
+		sDAILY_MAP *m = KindOf( d.date , i )==DK_MAP ? MapOf( d.date , lpPlayInfo->smCharInfo.Level ) : NULL;
+		if ( !m ) continue;
+		wsprintf( msg , "#PTDAILY|DIA|M|%d|%d;%s" , i , FieldOf( m->key[0] ) , m->name[0] );
+		if ( m->key[1][0] ) { wsprintf( part , "|%d;%s" , FieldOf( m->key[1] ) , m->name[1] ); lstrcat( msg , part ); }
+		SendQuickMessage2( lpPlayInfo , msg );
+	}
 	wsprintf( msg , "#PTDAILY|%d|%d|%d|%d|%d|%d|%d" , ok , b->need , d.closed ? 1 : 0 , d.weekDays , DAILY_WEEK_DAYS , d.monthDays , DAILY_MONTH_DAYS );
-	for ( int i=0; i<DAILY_MISSIONS; i++ ) {
-		wsprintf( name , DailyName[i] , b->goal[i] );
-		wsprintf( part , "|%s;%d;%d" , name , d.kills[i] , b->goal[i] );
-		if ( lstrlen( msg )+lstrlen( part )<240 ) lstrcat( msg , part );
+	for ( i=0; ok && i<DAILY_MISSIONS; i++ ) {
+		MissionName( lpPlayInfo , d.date , i , name );
+		wsprintf( part , "|%s;%d;%d" , name , d.kills[i] , b->goal[KindOf( d.date , i )] );
+		if ( lstrlen( msg )+lstrlen( part )<255 ) lstrcat( msg , part );
 	}
 	SendQuickMessage2( lpPlayInfo , msg );
 	Jornada_SendData( lpPlayInfo );		// the Jornada window rides on the same request (Jornada.cpp)
@@ -199,7 +363,7 @@ static int Daily_DataCommand( rsPLAYINFO *lpPlayInfo )
 // /diarias : progress. Returns TRUE when the message was this command.
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
-	sDAILY d; char msg[160];
+	sDAILY d; char msg[200];
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) return Daily_DataCommand( lpPlayInfo );
 	if ( lstrcmpi( szChatCommand , "/diarias" )!=0 && lstrcmpi( szChatCommand , "/missoes" )!=0 ) return FALSE;
 	if ( lpPlayInfo->smCharInfo.Level<DAILY_MIN_LEVEL ) {
@@ -211,9 +375,10 @@ int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	wsprintf( msg , "> Missoes de hoje (feche %d de %d) %s" , b->need , DAILY_MISSIONS , d.closed ? "- DIA FECHADO" : "" );
 	SendQuickMessage2( lpPlayInfo , msg );
 	for ( int i=0; i<DAILY_MISSIONS; i++ ) {
-		char name[64];
-		wsprintf( name , DailyName[i] , b->goal[i] );
-		wsprintf( msg , ">  %s: %d/%d" , name , d.kills[i] , b->goal[i] );
+		char name[128], plain[128];
+		MissionName( lpPlayInfo , d.date , i , name );
+		Plain( name , plain , sizeof(plain) );
+		wsprintf( msg , ">  %s: %d/%d" , plain , d.kills[i] , b->goal[KindOf( d.date , i )] );
 		SendQuickMessage2( lpPlayInfo , msg );
 	}
 	wsprintf( msg , "> Semana: %d/%d dias fechados | Mes: %d/%d dias fechados" , d.weekDays , DAILY_WEEK_DAYS , d.monthDays , DAILY_MONTH_DAYS );

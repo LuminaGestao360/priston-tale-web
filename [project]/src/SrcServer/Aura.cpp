@@ -414,8 +414,9 @@ static void AuSendMap( rsPLAYINFO *p )
 {
 	char msg[100]; int sent = 0;
 	SendQuickMessage2( p , "#PTAURA|-|" );
-	for ( int i=0; i<CONNECTMAX && sent<48; i++ ) {
-		rsPLAYINFO *o = &rsPlayInfo[i];
+	for ( int i=-1; i<CONNECTMAX && sent<48; i++ ) {		// -1: himself, always among the 48
+		rsPLAYINFO *o = i<0 ? p : &rsPlayInfo[i];
+		if ( i>=0 && o==p ) continue;
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
 		if ( Aura_Of( o )<=0 ) continue;
 		wsprintf( msg , "#PTAURA|%s|%d" , o->smCharInfo.szName , Aura_Of( o ) );

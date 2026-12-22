@@ -23,8 +23,9 @@
 (function () {
 	if (!window.Module) return;
 	var KEY = 'pt-settings';
+	var AURAS_AUTO = -1, AURAS_TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);		// not chosen: light on phones
 	var DEF = { quality: 'max', shadows: true, shadowDark: 0.6, shadowQuality: 4096, view: 38, music: 70, musicOn: true, effects: 80, effectsOn: true,
-		wxOwn: false, wxKind: 2, flakes: true, lang: 0, resolution: 'auto', uiLines: 768, cameraInvert: false, fpsCap: 60, bgSound: false };
+		wxOwn: false, wxKind: 2, flakes: true, auras: AURAS_AUTO, lang: 0, resolution: 'auto', uiLines: 768, cameraInvert: false, fpsCap: 60, bgSound: false };
 	// weather.h PTWX_* order
 	var WEATHER = ['Clear', 'Cloudy', 'Rain', 'Storm', 'Fog', 'Snow', 'Blizzard', 'Dust haze', 'Melted snow', 'Snow cover'];
 	// lang\pt_lang.h PT_LANG_* order, each in its own language
@@ -91,9 +92,10 @@
 	// ---- to the game ----
 	var version = 1;
 	function vol(v, on) { return on ? Math.pow(v/100, 2) : 0; }		// slider 0-100, felt as linear
+	function auras() { return s.auras==AURAS_AUTO ? (AURAS_TOUCH ? 1 : 2) : s.auras|0; }		// 0 off, 1 light, 2 full (auravisual.cpp)
 	function pushLive() {
 		Module.ptOpts = { v: ++version, music: vol(s.music, s.musicOn), effects: vol(s.effects, s.effectsOn),
-			view: s.view==VIEW_GAME ? 0 : s.view, weather: s.wxOwn ? 1 + (s.wxKind|0) : 0, flakes: s.flakes !== false, lang: s.lang|0,
+			view: s.view==VIEW_GAME ? 0 : s.view, weather: s.wxOwn ? 1 + (s.wxKind|0) : 0, flakes: s.flakes !== false, auras: auras(), lang: s.lang|0,
 			smooth: s.smooth !== false,			// fpsfix.md: draw between game ticks (default on)
 			// these used to need a restart (fpsfix.md "Settings without a restart")
 			color16: s.quality == 'standard', shadows: !!s.shadows, cameraInvert: !!s.cameraInvert };
@@ -299,6 +301,9 @@
 		'<div class="pt-row"><label for="setWeather">My weather</label><div class="ctl"><select id="setWeather">' +
 			WEATHER.map(function (w, i) { return '<option value="' + i + '">' + w + '</option>'; }).join('') + '</select></div></div>' +
 		'<p class="note" id="setWeatherN"></p>' +
+		'<div class="pt-row"><label>Auras</label><div class="ctl"><span class="pt-seg" id="setAuras">' +
+			'<button type="button" data-v="0">No auras</button><button type="button" data-v="1">Light auras</button><button type="button" data-v="2">Full auras</button></span></div></div>' +
+		'<p class="note">The light round champions and leaders. Light: fewer sparks, for phones and weak computers. No auras: none are drawn; the bonuses stay. Changes straight away.</p>' +
 		'<div class="pt-row"><label>Falling snow</label><div class="ctl"><span class="pt-seg" id="setFlakes">' +
 			'<button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div></div>' +
 		'<p class="note">Off: no snowflakes in the air (the snow on the ground stays). For players who find them distracting. Changes straight away.</p>' +
@@ -365,6 +370,7 @@
 		seg('setBgSound', s.bgSound ? 1 : 0);
 		seg('setWxMode', s.wxOwn ? 1 : 0);
 		seg('setFlakes', s.flakes !== false ? 1 : 0);
+		seg('setAuras', auras());
 		$('setWeather').value = s.wxKind;
 		$('setWeather').disabled = !s.wxOwn;
 		weatherNote();
@@ -404,6 +410,7 @@
 	$('setCameraInvert').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.cameraInvert = v == '1'; change(); } });
 	slider('setMusic', function (v) { s.music = v; });
 	slider('setEffects', function (v) { s.effects = v; });
+	$('setAuras').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.auras = +v; change(); } });
 	$('setFlakes').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.flakes = v == '1'; change(); } });
 	$('setWxMode').addEventListener('click', function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) { s.wxOwn = v == '1'; change(); } });
 	$('setWeather').addEventListener('change', function () { s.wxKind = +this.value; change(); });

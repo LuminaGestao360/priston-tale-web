@@ -39,6 +39,7 @@ struct sDAILY {
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+int Vip_AddFreeDays( rsPLAYINFO *p , int days , const char *szWhy );		// Vip.cpp
 void Jornada_SendData( rsPLAYINFO *lpPlayInfo );		// Jornada.cpp
 
 static int DailyToday( int *week, int *month )
@@ -132,6 +133,7 @@ static void DailyCheckChests( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 	if ( !d->monthGiven && d->monthDays>=DAILY_MONTH_DAYS ) {
 		d->monthGiven = 1;
 		DailyGiveChest( lpPlayInfo , "mes" , "Bau do mes" );
+		Vip_AddFreeDays( lpPlayInfo , 3 , "bau do mes" );		// 3 free days of the Passe (capped, Vip.cpp)
 		SendQuickMessage2( lpPlayInfo , "> Missoes diarias: bau do mes no Distribuidor de Itens!" );
 	}
 }

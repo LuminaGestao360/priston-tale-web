@@ -266,7 +266,7 @@ static void CallBoss( int b )
 	smCHAR *c = OpenMonsterFromName( h->boss , x , a->lpStage->GetHeight( x , z ) , z , NULL );
 	if ( !c ) return;
 	r->boss = c; r->serial = c->dwObjectSerial; r->hunters = 0;
-	c->dwUpdateCharInfoTime = 0;
+	c->dwUpdateCharInfoTime = 0; c->ReopenCount = 1000;
 	if ( !c->lpAttackDamageList ) {		// the server keeps who hit it and how much (rsRecordCharDamage)
 		c->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];
 		if ( c->lpAttackDamageList ) ZeroMemory( c->lpAttackDamageList , sizeof(ATTACK_DAMAGE_LIST)*ATTACK_DAMAGE_LIST_MAX );
@@ -336,7 +336,11 @@ void Cacadas_Tick()
 		if ( r->hunt<0 ) continue;
 		if ( r->down && BackIn( r , minutes ) && (dwPlayServTime-r->fell)>=(DWORD)Cfg.back*60000 ) r->down = FALSE;
 		if ( r->down ) continue;
-		if ( BossAlive( r ) ) CountHunters( r ); else CallBoss( b );
+		if ( BossAlive( r ) ) {
+			r->boss->ReopenCount = 1000;		// (else the server removes a monster with nobody near, and it came back whole)
+			CountHunters( r );
+		}
+		else CallBoss( b );
 	}
 }
 

@@ -1,0 +1,33 @@
+particlesystem "MontariaMoto" 1.00 {
+  position = XYZ(0,0,0)
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 16
+    gravity = XYZ(0,6,0)
+    emitrate = 14
+    emitradius = XYZ(random(-4,4),random(8,12),random(-4,4))
+    lifetime = random(0.5,1)
+    texture = "effect\\particle\\dust2.tga"
+    initial size = random(5,8)
+    initial color = rgba(110,110,115,150)
+    initial velocity = XYZ(random(-5,5),random(8,18),random(-5,5))
+    initial partAngleZ = random(0,360)
+    fade so final partAngleZ = random(-90,90)
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = random(20,28)
+  }
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 8
+    gravity = XYZ(0,0,0)
+    emitrate = 14
+    emitradius = XYZ(random(-4,4),random(5,9),random(-4,4))
+    lifetime = random(0.2,0.45)
+    texture = "effect\\particle\\fire-1.tga"
+    initial size = random(6,10)
+    initial color = rgba(255,220,170,255)
+    initial velocity = XYZ(random(-10,10),random(2,14),random(-10,10))
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 2
+  }
+}

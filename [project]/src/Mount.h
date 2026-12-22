@@ -12,11 +12,16 @@ class smCHAR;
 int  Mount_ChatCommand( char *szMessage );	// /montar, /desmontar: TRUE when it was ours
 void Mount_BeginDraw( smCHAR *lpChar );		// smCHAR::Draw, after the pattern is placed
 void Mount_EndDraw( smCHAR *lpChar );		// smCHAR::Draw, on the way out
-int  Mount_HeadAdjust( smCHAR *lpChar, int *lpLift, int *lpFrame );	// smCHAR::Draw, for the head: TRUE while ridden
-int  Mount_Riding();
+int  Mount_HeadFrame( smCHAR *lpChar );		// smCHAR::Draw, for the head: the rider frame, -1 on foot
+int  Mount_Lift( smCHAR *lpChar );			// how much higher the name and the click area go (fONE)
+int  Mount_Riding();						// index of the mount ridden, -1 none
 int  Mount_SpeedBonus();					// walking speed added by the mount ridden
+int  Mount_NoSlow();						// what each mount does for its rider (MP_ in Mount.cpp)
+int  Mount_SoftFall();
+int  Mount_Cargo();
+void Mount_Regen( float *lpLife, float *lpMana );
 int  Mount_ItemUse( DWORD dwCode );			// right-click on a mount item: ride / get off
-int  Mount_IsItem( DWORD dwCode );							// index of the mount ridden, -1 none
+int  Mount_IsItem( DWORD dwCode );							// TRUE for the item of a mount
 
 // smCHAR::Draw holds one of these: begins on construction, ends on every return.
 struct MountDrawScope {

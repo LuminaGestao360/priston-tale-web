@@ -1,0 +1,52 @@
+name: Compilar game.wasm (navegador)
+
+# Compila o jogo do navegador nos branches (nunca na main) e pelo botao "Run workflow".
+# O resultado fica em Actions > a execucao > "Artifacts" > game-web: game.js, game.wasm e version.txt,
+# os tres arquivos de site-build/. O limite de 2 GB e o mesmo do site (GAME_MEMORY_LIMIT).
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [ main ]
+    paths:
+      - '*/src/**'
+      - '.github/workflows/build-client.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cliente:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /?project?/src/
+      - name: Link sem colchetes (o build nao gosta de [project])
+        shell: cmd
+        run: mklink /J C:\PristonBuild "%GITHUB_WORKSPACE%\[project]"
+      - name: Emscripten
+        shell: cmd
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk C:\PristonBuild\emsdk
+          call C:\PristonBuild\emsdk\emsdk.bat install 6.0.12
+          call C:\PristonBuild\emsdk\emsdk.bat activate 6.0.12
+      - name: Compilar
+        shell: cmd
+        env:
+          PT_LINK_FLAGS: -sMAXIMUM_MEMORY=2GB
+        run: |
+          cd /d C:\PristonBuild\src
+          python web\build_web.py --release
+          if errorlevel 1 (type web\out\link.log & exit /b 1)
+      - name: Numero da versao
+        shell: bash
+        run: |
+          mkdir pub && cp C:/PristonBuild/src/web/out/game.js C:/PristonBuild/src/web/out/game.wasm pub/
+          sha256sum pub/game.wasm | cut -c1-12 | tr -d '\n' > pub/version.txt && cat pub/version.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-web
+          path: pub
+          if-no-files-found: error

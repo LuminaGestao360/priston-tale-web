@@ -24247,6 +24247,8 @@ pRetry:
 		if ( lstrcmpi( lpPlayInfo->szID , lpTransCharCommand2->szId )!=0 ) break;
 		if ( lpPlayInfo->szServerID[0] ) break;
 
+		if ( rsServerConfig.ClanInGame && rsClan_BlockDelete( lpPlayInfo , lpTransCharCommand2->szName ) ) break;	// in a clan: kept
+
 		lpRecordBase = new rsRECORD_DBASE;
 
 		lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName );

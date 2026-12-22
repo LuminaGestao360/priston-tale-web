@@ -1,0 +1,31 @@
+particlesystem "MontariaRena" 1.00 {
+  position = XYZ(0,0,0)
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 33
+    gravity = XYZ(0,-16,0)
+    emitrate = 24
+    emitradius = XYZ(random(-16,16),random(5,50),random(-16,16))
+    lifetime = random(0.7,1.3)
+    texture = "effect\\particle\\snow.bmp"
+    initial size = random(3,5)
+    initial color = rgba(235,248,255,255)
+    initial velocity = XYZ(random(-16,16),random(6,24),random(-16,16))
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 1
+  }
+  eventsequence "s" {
+    sourceblendmode = BLEND_LAMP
+    numparticles = 8
+    gravity = XYZ(0,0,0)
+    emitrate = 8
+    emitradius = XYZ(random(-6,6),random(0,3),random(-6,6))
+    lifetime = random(0.4,0.8)
+    texture = "effect\\particle\\star05B_01.bmp"
+    initial size = random(8,12)
+    initial color = rgba(255,255,255,255)
+    initial velocity = XYZ(random(-8,8),random(2,10),random(-8,8))
+    fade so final color = rgba(0,0,0,0)
+    fade so final size = 1
+  }
+}

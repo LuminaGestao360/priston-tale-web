@@ -4,6 +4,7 @@
 // Config dist/server/Contratos.txt (UTF-8, re-read every 5 minutes), fields separated by "|":
 //   npc ID | NAME | opening speech
 //   contrato ID | NPC | MINLEVEL | MONSTER LEVEL A-B | BOSSES ONLY 0/1 | KILLS | REPEAT DAYS (0 = once) | TITLE | STORY | PRIZE TEXT | CODE[:QTY] CODE...
+//       | AFTER (optional: only offered once this contract was delivered, 0 = always) | MAPS (optional: only kills there count, stage file names, "a,b")
 // Character file DataServer\Contratos\<hash>\<name>.txt: one line per contract "ID state kills nextDay"
 //   (state 1 = accepted, 2 = delivered; a repeating contract is offered again from nextDay).
 // Page protocol (answer to "/contratos_dados NPC", "/contrato_aceitar ID", "/contrato_entregar ID"):
@@ -35,7 +36,7 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );
 #define CT_ACTIVE_MAX 3
 
 struct sCTNPC { int id; char name[32]; char speech[190]; };
-struct sCT { int id, npc, minLevel, lvA, lvB, boss, goal, repeat; char title[40]; char story[200]; char prizeText[80]; char codes[100]; };
+struct sCT { int id, npc, minLevel, lvA, lvB, boss, goal, repeat; char title[40]; char story[200]; char prizeText[80]; char codes[100]; int after; char maps[80]; };
 static sCTNPC Npcs[CT_NPCS]; static int NpcCount = 0;
 static sCT Cts[CT_MAX]; static int CtCount = 0;
 static DWORD dwLoaded = 0; static int Loaded = 0;
@@ -71,13 +72,13 @@ static void CheckLoad()
 	fp = fopen( "Contratos.txt" , "r" );
 	if ( !fp ) return;
 	while ( fgets( line , sizeof(line) , fp ) ) {
-		char *f[12]; int n;
+		char *f[14]; int n;
 		if ( !strncmp( line , "npc " , 4 ) && NpcCount<CT_NPCS ) {
 			n = Split( line+4 , f , 3 );
 			if ( n>=3 ) { Npcs[NpcCount].id = atoi( f[0] ); lstrcpyn( Npcs[NpcCount].name , f[1] , 32 ); lstrcpyn( Npcs[NpcCount].speech , f[2] , 190 ); NpcCount++; }
 		}
 		else if ( !strncmp( line , "contrato " , 9 ) && CtCount<CT_MAX ) {
-			n = Split( line+9 , f , 12 );
+			n = Split( line+9 , f , 14 );
 			if ( n>=11 ) {
 				sCT *c = &Cts[CtCount];
 				c->id = atoi( f[0] ); c->npc = atoi( f[1] ); c->minLevel = atoi( f[2] );
@@ -87,6 +88,8 @@ static void CheckLoad()
 				if ( c->goal<1 ) c->goal = 1;
 				lstrcpyn( c->title , f[7] , 40 ); lstrcpyn( c->story , f[8] , 200 );
 				lstrcpyn( c->prizeText , f[9] , 80 ); lstrcpyn( c->codes , f[10] , 100 );
+				c->after = n>11 ? atoi( f[11] ) : 0;
+				lstrcpyn( c->maps , n>12 ? f[12] : "" , 80 );
 				CtCount++;
 			}
 		}
@@ -160,6 +163,31 @@ static int StateOf( sCTCHAR *c , sCT *ct , int *kills , int *daysLeft )
 	return 1;
 }
 
+// a chapter of a story: hidden until the one before it was delivered
+static int Locked( sCTCHAR *c , sCT *ct )
+{
+	int s = ct->after ? Slot( c , ct->after , 0 ) : -1;
+	return ct->after && ( s<0 || c->state[s]!=2 );
+}
+
+// was the monster killed in one of the contract's maps ("fore-3,o_fore-3"; empty = anywhere)
+static int InMaps( sCT *ct , smCHAR *lpChar )
+{
+	STG_AREA *lpArea = (STG_AREA *)lpChar->lpExt1;
+	if ( !ct->maps[0] ) return TRUE;
+	if ( !lpArea || !lpArea->lpField ) return FALSE;
+	char *b = lpArea->lpField->szName; int len = 0;
+	for ( char *p=b; *p; p++ ) if ( *p=='\\' || *p=='/' ) b = p+1;
+	while ( b[len] && b[len]!='.' ) len++;
+	for ( char *m=ct->maps; *m; ) {
+		int n = 0;
+		while ( m[n] && m[n]!=',' ) n++;
+		if ( n==len && !_strnicmp( m , b , n ) ) return TRUE;
+		m += n; if ( *m ) m++;
+	}
+	return FALSE;
+}
+
 static int ActiveCount( sCTCHAR *c )
 {
 	int n = 0;
@@ -187,7 +215,7 @@ static void SendNpc( rsPLAYINFO *p , int npc )
 		SendQuickMessage2( p , msg );
 	}
 	int active = ActiveCount( c );
-	for ( int i=0; i<CtCount; i++ ) if ( Cts[i].npc==npc ) {
+	for ( int i=0; i<CtCount; i++ ) if ( Cts[i].npc==npc && !Locked( c , &Cts[i] ) ) {
 		int kills, left, st = StateOf( c , &Cts[i] , &kills , &left );
 		wsprintf( msg , "#PTDAILY|K|C|%d|%d|%d|%d|%d|%d|%d" , Cts[i].id , st , kills , Cts[i].goal , Cts[i].minLevel , left , active );
 		SendQuickMessage2( p , msg );
@@ -216,7 +244,7 @@ void Contratos_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 	for ( int i=0; i<c->n; i++ ) {
 		if ( c->state[i]!=1 ) continue;
 		sCT *ct = Find( c->id[i] );
-		if ( !ct || lv<ct->lvA || lv>ct->lvB || ( ct->boss && !boss ) || c->kills[i]>=ct->goal ) continue;
+		if ( !ct || lv<ct->lvA || lv>ct->lvB || ( ct->boss && !boss ) || c->kills[i]>=ct->goal || !InMaps( ct , lpChar ) ) continue;
 		c->kills[i]++; c->dirty++;
 		if ( c->kills[i]>=ct->goal ) {
 			char t[200];
@@ -238,7 +266,7 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		sCTCHAR *c = Get( p );
 		int kills, left;
 		if ( !ct ) return TRUE;
-		if ( StateOf( c , ct , &kills , &left )!=0 ) Notice( p , "Este contrato nao esta disponivel agora." );
+		if ( Locked( c , ct ) || StateOf( c , ct , &kills , &left )!=0 ) Notice( p , "Este contrato nao esta disponivel agora." );
 		else if ( p->smCharInfo.Level<ct->minLevel ) { char t[100]; wsprintf( t , "Este contrato pede nivel %d." , ct->minLevel ); Notice( p , t ); }
 		else if ( ActiveCount( c )>=CT_ACTIVE_MAX ) Notice( p , "Voce ja carrega 3 contratos. Entregue um antes de aceitar outro." );
 		else {
@@ -257,18 +285,26 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		if ( s<0 || c->state[s]!=1 ) Notice( p , "Voce nao tem este contrato." );
 		else if ( c->kills[s]<ct->goal ) Notice( p , "Ainda faltam monstros para este contrato." );
 		else {
-			char doc[100], codes[100], *tok; int q;
+			char doc[100], codes[100], note[160], *tok; int q, given = 0;
 			wsprintf( doc , "Contrato - %s" , ct->title );
 			lstrcpyn( codes , ct->codes , sizeof(codes) );
 			for ( tok=strtok( codes , " " ); tok; tok=strtok( NULL , " " ) ) {
 				char code[16]; int qty = 1; char *colon = strchr( tok , ':' );
 				if ( colon ) { qty = atoi( colon+1 ); *colon = 0; }
 				lstrcpyn( code , tok , sizeof(code) );
-				for ( q=0; q<qty && q<50; q++ ) rsAddPostBoxItem( p , code , doc );
+				for ( q=0; q<qty && q<50; q++ ) {
+					if ( rsAddPostBoxItem( p , code , doc ) ) given++;
+					else if ( !given ) {		// nothing given yet: the contract stays, to be delivered again
+						Notice( p , "O Distribuidor de Itens esta cheio. Retire os itens e entregue de novo." );
+						SendNpc( p , ct->npc );
+						return TRUE;
+					}
+				}
 			}
 			c->state[s] = 2; c->kills[s] = 0; c->next[s] = Today()+ct->repeat;
 			Save( c );
-			Notice( p , "Contrato entregue! Premio no Distribuidor de Itens." );
+			wsprintf( note , "Contrato entregue! %s. Itens no Distribuidor." , ct->prizeText );
+			Notice( p , note );
 		}
 		if ( ct ) SendNpc( p , ct->npc );
 		return TRUE;

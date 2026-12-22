@@ -613,6 +613,13 @@ BOOL WINAPI DeleteFileA( LPCSTR szPath )
 	NoteSaved( r, true );
 	return TRUE;
 }
+BOOL WINAPI MoveFileA( LPCSTR szFrom, LPCSTR szTo )
+{
+	std::string from = PtFs_Resolve( szFrom ), to = PtFs_Resolve( szTo );
+	if ( access( to.c_str(), F_OK )==0 || rename( from.c_str(), to.c_str() ) ) return FALSE;		// like Windows: never over an existing file
+	NoteSaved( from, true ); NoteSaved( to, false );
+	return TRUE;
+}
 BOOL WINAPI CreateDirectoryA( LPCSTR szPath, LPSECURITY_ATTRIBUTES ) { std::string r = PtFs_Resolve( szPath ); InvalidateParent( r ); return mkdir( r.c_str(), 0777 )==0; }
 
 BOOL WINAPI CopyFileA( LPCSTR szFrom, LPCSTR szTo, BOOL bFailIfExists )

@@ -3,9 +3,12 @@
 #include "smwsock.h"
 #include "character.h"
 #include "playmain.h"
+#include "field.h"
 #include "netplay.h"
 #include "Mount.h"
 #include "sinbaram\\sinLinkHeader.h"
+#include "hobaram\\holinkheader.h"
+#include "hobaram\\HoNewParticleLinkHeader.h"
 
 #ifdef PT_WEB
 #include <emscripten.h>
@@ -16,36 +19,79 @@
 extern int smCHAR_CameraX, smCHAR_CameraY, smCHAR_CameraZ;
 extern int smCHAR_CameraAngX, smCHAR_CameraAngY, smCHAR_CameraAngZ;
 
+// What each mount does for its rider. Comfort only (the owner's rule, loja.md): nothing here raises damage or
+// defence, and any attack gets the player off the mount. On every mount running costs no stamina.
+enum {
+	MP_GALLOP,		// speeds up while it keeps running: +60 after 6 s
+	MP_NAP,			// standing still: mana 3x
+	MP_PARTY,		// life and mana 1.5x
+	MP_MANA,		// mana 2x
+	MP_ICE,			// cold and slowing do not hold it back
+	MP_POUNCE,		// +90 in the first 3 s of a run, ready again after 10 s
+	MP_GLIDE,		// lands on its feet from any height
+	MP_FRIENDS,		// a party member on the screen: life and mana 2x
+	MP_CARGO,		// runs even over the weight limit
+	MP_HOP,			// +80 for 1 s in every 3 s of running
+	MP_BREATH,		// running: life 3x
+	MP_TURBO,		// speeds up while it keeps running: +90 after 6 s
+	MP_SHELL,		// standing still: life 4x
+	MP_NIGHT,		// +60 at night
+};
+
 // One mount: its model, the rider animation, and the clips (in frames, x160 in the files).
 struct MOUNT_INFO {
 	const char	*szName;		// chat name (Portuguese)
 	const char	*szModel;		// char\mount\<folder>\<model> (.smd mesh, .smb skeleton)
 	const char	*szRider;		// char\mount\rider\<rider> (.smb)
-	int			IdleStart, IdleEnd;		// mount clips (0,0: the whole animation)
+	int			IdleStart, IdleEnd;		// mount clips
 	int			RunStart, RunEnd;
 	int			RiderIdleStart, RiderIdleEnd;
 	int			RiderRunStart, RiderRunEnd;
-	int			Height;			// the rider's seat over the ground (model units)
-	int			Yaw, Pitch, Roll;	// the mount turned against the rider (4096 = a full turn)
+	int			Scale;			// the mount's size (fONE: as in the file)
+	int			SeatFront, SeatUp;		// the rider moved on the back (model units)
+	const char	*szSeatBone;	// a rider borrowed from another mount follows this bone of the mount (0: its own rider)
+	int			Yaw;			// the mount turned against the rider (4096 = a full turn)
+	int			Stride;			// ground under one run frame, tenths of a unit, so the feet do not slide (0: no feet on the ground)
 	int			Speed;			// bonus walking speed while riding (MoveSpeed 250..330 is normal)
-	DWORD		ItemCode;		// the item in the inventory that gives the mount (0: none needed)
+	DWORD		ItemCode;		// the item in the inventory that gives the mount
+	int			Power;			// MP_
+	const char	*szEffect;		// effect\particle\script\<this>.part, left behind while running
+	const char	*szPower;		// Power in words, for the chat
 };
 
+#define MNT( m )	"char\\mount\\" m
+#define RDR( r )	"char\\mount\\rider\\" r "-rider"
+
+// Clips, sizes, seats and strides measured in the model files: montarias.md
 static MOUNT_INFO MountList[] = {
-	{ "cavalo",	"char\\mount\\horse\\horse",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 100, sinSP1|sin80 },
-	{ "galinha",	"char\\mount\\chicken\\chicken",	"char\\mount\\rider\\chicken-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 80, sinSP1|sin87 },
-	{ "festival",	"char\\mount\\festivalmonster\\festivalmonster",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 40, 0,0,0, 100, sinSP1|sin88 },
-	{ "hopy",	"char\\mount\\hopy\\hopy",	"char\\mount\\rider\\hopy-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 100, sinSP1|sin89 },
-	{ "gelo",	"char\\mount\\icemonster\\icemonster",	"char\\mount\\rider\\icemonster-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 110, sinSP1|sin90 },
-	{ "tigre",	"char\\mount\\icetiger\\icetiger",	"char\\mount\\rider\\tiger-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 130, sinSP1|sin91 },
-	{ "dragao",	"char\\mount\\lanlong\\lanlong",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 60, 0,0,0, 160, sinSP1|sin92 },
-	{ "mtt",	"char\\mount\\mtt\\mtt",	"char\\mount\\rider\\mtt-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 140, sinSP1|sin93 },
-	{ "porco",	"char\\mount\\piggy\\piggy",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 100, sinSP1|sin94 },
-	{ "coelho",	"char\\mount\\rabbie\\rabbie",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 110, sinSP1|sin95 },
-	{ "rena",	"char\\mount\\snowdeer\\snowdeer",	"char\\mount\\rider\\horse-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 120, sinSP1|sin96 },
-	{ "moto",	"char\\mount\\steam\\motobike",	"char\\mount\\rider\\motobike-rider",	0,0, 0,0, 0,0, 0,0, 0, 2048,0,0, 150, sinSP1|sin97 },
-	{ "tartaruga",	"char\\mount\\turtle\\turtle",	"char\\mount\\rider\\turtle-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 70, sinSP1|sin98 },
-	{ "lobo",	"char\\mount\\wolf\\ll_blackwolf",	"char\\mount\\rider\\wolf-rider",	0,0, 0,0, 0,0, 0,0, 0, 0,0,0, 130, sinSP1|sin84 },
+	{ "cavalo", MNT( "horse\\horse" ), RDR( "horse" ),	0,132, 134,150, 0,132, 134,150,	256, 0,0, 0, 0, 65,	100, sinSP1|sin80,
+		MP_GALLOP, "MontariaCavalo", "Galope: quanto mais voc\xEA corre sem parar, mais r\xE1pido ele fica." },
+	{ "galinha", MNT( "chicken\\chicken" ), RDR( "chicken" ),	0,57, 59,77, 0,57, 59,77,	256, 0,0, 0, 2048, 65,	80, sinSP1|sin87,
+		MP_NAP, "MontariaGalinha", "Soneca: parado, a sua mana volta 3 vezes mais r\xE1pido." },
+	{ "festival", MNT( "festivalmonster\\festivalmonster" ), RDR( "icemonster" ),	0,109, 111,147, 0,109, 111,147,	179, 0,0, 0, 2048, 140,	100, sinSP1|sin88,
+		MP_PARTY, "MontariaFestival", "Festa: vida e mana voltam 50% mais r\xE1pido." },
+	{ "hopy", MNT( "hopy\\hopy" ), RDR( "hopy" ),	0,94, 97,123, 0,94, 97,123,	256, 0,0, 0, 2048, 0,	100, sinSP1|sin89,
+		MP_MANA, "MontariaHopy", "Magia antiga: a mana volta 2 vezes mais r\xE1pido." },
+	{ "gelo", MNT( "icemonster\\icemonster" ), RDR( "icemonster" ),	0,109, 111,147, 0,109, 111,147,	179, 0,0, 0, 2048, 140,	110, sinSP1|sin90,
+		MP_ICE, "MontariaGelo", "Sangue frio: gelo e lentid\xE3o n\xE3o seguram voc\xEA." },
+	{ "tigre", MNT( "icetiger\\icetiger" ), RDR( "tiger" ),	0,132, 134,150, 0,132, 134,150,	256, 0,0, 0, 0, 90,	130, sinSP1|sin91,
+		MP_POUNCE, "MontariaTigre", "Bote: dispara nos 3 primeiros segundos da corrida (volta em 10 s)." },
+	{ "dragao", MNT( "lanlong\\lanlong" ), RDR( "horse" ),	0,35, 0,35, 4,39, 134,150,	205, -2,24, "Bip01 14", 0, 0,	160, sinSP1|sin92,
+		MP_GLIDE, "MontariaDragao", "Planar: voc\xEA pousa de p\xE9 de qualquer altura." },
+	{ "mtt", MNT( "mtt\\mtt" ), RDR( "mtt" ),	37,86, 0,36, 37,86, 0,36,	256, 0,0, 0, 2048, 0,	140, sinSP1|sin93,
+		MP_FRIENDS, "MontariaMtt", "Companheiro: com algu\xE9m do grupo por perto, vida e mana voltam 2 vezes mais r\xE1pido." },
+	{ "porco", MNT( "piggy\\piggy" ), RDR( "horse" ),	17,58, 0,16, 0,41, 134,150,	256, 4,5, "Bip01 18_Baked", 2048, 50,	100, sinSP1|sin94,
+		MP_CARGO, "MontariaPorco", "Carregador: corre mesmo com peso acima do limite." },
+	{ "coelho", MNT( "rabbie\\rabbie" ), RDR( "horse" ),	16,105, 107,122, 40,129, 134,150,	256, 0,3, "Bip01 07", 2048, 0,	110, sinSP1|sin95,
+		MP_HOP, "MontariaCoelho", "Salto: um impulso de velocidade a cada 3 segundos de corrida." },
+	{ "rena", MNT( "snowdeer\\snowdeer" ), RDR( "horse" ),	0,132, 134,150, 0,132, 134,150,	256, 0,0, 0, 0, 60,	120, sinSP1|sin96,
+		MP_BREATH, "MontariaRena", "F\xF4lego do inverno: correndo, a sua vida volta 3 vezes mais r\xE1pido." },
+	{ "moto", MNT( "steam\\motobike" ), RDR( "motobike" ),	0,49, 0,49, 0,49, 0,49,	256, 0,0, 0, 2048, 0,	150, sinSP1|sin97,
+		MP_TURBO, "MontariaMoto", "Turbo: acelera at\xE9 virar a montaria mais veloz de todas." },
+	{ "tartaruga", MNT( "turtle\\turtle" ), RDR( "turtle" ),	0,127, 129,144, 0,127, 129,144,	205, 0,0, 0, 2048, 43,	70, sinSP1|sin98,
+		MP_SHELL, "MontariaTartaruga", "Casco: parado, a sua vida volta 4 vezes mais r\xE1pido." },
+	{ "lobo", MNT( "wolf\\ll_blackwolf" ), RDR( "wolf" ),	0,132, 134,150, 0,132, 134,150,	256, 0,0, 0, 2048, 90,	130, sinSP1|sin84,
+		MP_NIGHT, "MontariaLobo", "Ca\xE7" "ador noturno: corre mais durante a noite." },
 };
 #define MOUNT_COUNT		( (int)(sizeof(MountList)/sizeof(MountList[0])) )
 
@@ -55,10 +101,12 @@ struct MOUNT_RES {
 	smPAT3D		*Bone;			// mount skeleton + motion
 	smPAT3D		*Mesh;			// mount mesh (physique on Bone)
 	smPAT3D		*Rider;			// rider skeleton + motion (Bip01, like the characters)
+	int			Lift;			// how much higher than on foot the rider sits (fONE): name and click area
 };
 static MOUNT_RES MountRes[ sizeof(MountList)/sizeof(MountList[0]) ];
 
 static int	MountRiding = -1;		// MountList index, -1 none
+static int	MountLast = 0;			// the last one ridden: /montar with no name
 static int	MountRequest = -2;		// from the page: ride this one on the next frame (-1 get off, -2 none)
 
 static void Ride( int n );
@@ -99,23 +147,52 @@ static void Say( const char *szMsg )
 	AddChatBuff( szBuff, 0 );
 }
 
-static void DumpPattern( const char *szWhat, smPAT3D *pat )
-{
-	if ( !pat ) { printf( "[mount] %s: not loaded\n", szWhat ); return; }
-	printf( "[mount] %s: objects %d, MaxFrame %d (%d), clips %d\n", szWhat, pat->nObj3d, pat->MaxFrame, pat->MaxFrame/160, pat->TmFrameCnt );
-	for ( int i=0; i<pat->TmFrameCnt && i<OBJ_FRAME_SEARCH_MAX; i++ )
-		printf( "[mount]   clip %d: %d..%d\n", i, pat->TmFrame[i].StartFrame, pat->TmFrame[i].EndFrame );
-	for ( int i=0; i<pat->nObj3d; i++ ) {
-		smOBJ3D *o = pat->obj3d[i];
-		if ( i<3 || lstrcmpi( o->NodeName, "Bip01" )==0 )
-			printf( "[mount]   %s: rot %d (%d..%d) pos %d frames %d\n", o->NodeName, o->TmRotCnt,
-				o->TmRotCnt ? o->TmRot[0].frame/160 : -1, o->TmRotCnt ? o->TmRot[o->TmRotCnt-1].frame/160 : -1,
-				o->TmPosCnt, o->TmFrameCnt );
-	}
-}
-
 smPAT3D *smReadModel( char *file, char *szModelName );
 smPAT3D *smReadModel_Bip( char *file );
+
+// Where a frame of clip s..e falls inside clip ts..te (all x160)
+static int SamePhase( int f, int s, int e, int ts, int te )
+{
+	return e>s ? ts + (int)( (float)(f-s)*(te-ts)/(e-s) ) : ts;
+}
+
+// Puts the rider on this mount, once, in the rider's own keys: body, head, weapons and effects all follow.
+// (The files are Z up and face -Y.)
+static void SeatRider( MOUNT_INFO *mi, MOUNT_RES *r )
+{
+	smOBJ3D *root = r->Rider->GetObjectFromName( "Bip01" );
+	if ( !root || root->TmPosCnt<=0 ) return;
+	smOBJ3D *bone = mi->szSeatBone ? r->Bone->GetObjectFromName( (char *)mi->szSeatBone ) : 0;
+	float scale = (float)mi->Scale/fONE;
+	float x0 = 0, y0 = 0, z0 = 0;
+	if ( bone ) {
+		r->Bone->TmLastFrame = -1;
+		r->Bone->TmAnimation( mi->IdleStart*160, 0, 0, 0 );
+		x0 = bone->TmResult._41; y0 = bone->TmResult._42; z0 = bone->TmResult._43;
+	}
+	for ( int i=0; i<root->TmPosCnt; i++ ) {
+		smTM_POS *p = &root->TmPos[i];
+		p->x *= scale; p->y *= scale; p->z *= scale;
+		p->y -= mi->SeatFront;
+		p->z += mi->SeatUp;
+		if ( !bone ) continue;
+		int f = p->frame, m;
+		if ( f>=mi->RiderRunStart*160 && f<=mi->RiderRunEnd*160 )
+			m = SamePhase( f, mi->RiderRunStart*160, mi->RiderRunEnd*160, mi->RunStart*160, mi->RunEnd*160 );
+		else if ( f>=mi->RiderIdleStart*160 && f<=mi->RiderIdleEnd*160 )
+			m = SamePhase( f, mi->RiderIdleStart*160, mi->RiderIdleEnd*160, mi->IdleStart*160, mi->IdleEnd*160 );
+		else continue;
+		r->Bone->TmLastFrame = -1;
+		r->Bone->TmAnimation( m, 0, 0, 0 );
+		float side = mi->Yaw ? -scale : scale;		// a mount turned around: its left and front are the rider's right and back
+		p->x += ( bone->TmResult._41-x0 )*side;
+		p->y += ( bone->TmResult._42-y0 )*side;
+		p->z += ( bone->TmResult._43-z0 )*scale;
+	}
+	r->Bone->TmLastFrame = -1;
+	r->Lift = (int)( ( root->TmPos[0].z-24 )*fONE );		// on foot the hips are 24 over the ground
+	if ( r->Lift<0 ) r->Lift = 0;
+}
 
 static int LoadMount( int n )
 {
@@ -141,8 +218,7 @@ static int LoadMount( int n )
 	// the mesh's textures go to the video card with the others
 	ReadTextures();
 
-	DumpPattern( "mount", r->Bone );
-	DumpPattern( "rider", r->Rider );
+	SeatRider( &MountList[n], r );
 	r->Loaded = 1;
 	return TRUE;
 }
@@ -152,17 +228,95 @@ int Mount_Riding()
 	return MountRiding;
 }
 
-int Mount_SpeedBonus()
+static MOUNT_INFO *Ridden()
 {
-	return ( MountRiding>=0 && MountRiding<MOUNT_COUNT ) ? MountList[MountRiding].Speed : 0;
+	return ( MountRiding>=0 && MountRiding<MOUNT_COUNT ) ? &MountList[MountRiding] : 0;
 }
 
-static void Clip( smPAT3D *pat, int s, int e, int *ps, int *pe )
+static int Has( int power )
 {
-	if ( s<e ) { *ps = s*160; *pe = e*160; return; }
-	*ps = 0;
-	*pe = pat->MaxFrame-160;		// the last key closes the animation
-	if ( *pe<=0 ) *pe = 160;
+	return Ridden() && Ridden()->Power==power;
+}
+
+// Asked on every game tick the player moves (character.cpp): the times of the current run are kept here.
+int Mount_SpeedBonus()
+{
+	static DWORD Start = 0, Last = 0, Pounce = 0;
+	MOUNT_INFO *mi = Ridden();
+	if ( !mi ) return 0;
+	DWORD now = dwPlayTime;
+	if ( now-Last>400 ) {
+		Start = now;		// it had stopped
+		if ( now-Pounce>10000 ) Pounce = now;
+	}
+	Last = now;
+	int run = (int)( now-Start );
+	int ramp = run<6000 ? run : 6000;
+	switch ( mi->Power ) {
+	case MP_GALLOP:	return mi->Speed + ramp*60/6000;
+	case MP_TURBO:	return mi->Speed + ramp*90/6000;
+	case MP_POUNCE:	return mi->Speed + ( now-Pounce<3000 ? 90 : 0 );
+	case MP_HOP:	return mi->Speed + ( run%3000>=2000 ? 80 : 0 );
+	case MP_NIGHT:	return mi->Speed + ( DarkLevel>0 ? 60 : 0 );
+	}
+	return mi->Speed;
+}
+
+int Mount_NoSlow()		{ return Has( MP_ICE ); }
+int Mount_SoftFall()	{ return Has( MP_GLIDE ); }
+int Mount_Cargo()		{ return Has( MP_CARGO ); }
+
+// The player's recovery per second (sinRegen), changed by the mount
+void Mount_Regen( float *lpLife, float *lpMana )
+{
+	MOUNT_INFO *mi = Ridden();
+	if ( !mi || !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
+	int state = lpCurPlayer->MotionInfo->State;
+	int stand = state==CHRMOTION_STATE_STAND;
+	switch ( mi->Power ) {
+	case MP_NAP:	if ( stand ) *lpMana *= 3; break;
+	case MP_PARTY:	*lpLife *= 1.5f; *lpMana *= 1.5f; break;
+	case MP_MANA:	*lpMana *= 2; break;
+	case MP_BREATH:	if ( state==CHRMOTION_STATE_RUN ) *lpLife *= 3; break;
+	case MP_SHELL:	if ( stand ) *lpLife *= 4; break;
+	case MP_FRIENDS:
+		for ( int i=0; i<OTHER_PLAYER_MAX; i++ )
+			if ( chrOtherPlayer[i].Flag && chrOtherPlayer[i].PartyFlag ) { *lpLife *= 2; *lpMana *= 2; break; }
+		break;
+	}
+}
+
+// The trails of the running mounts. One that is not renewed (stopped, got off, out of sight) fades by itself.
+#define TRAIL_MAX	16
+static struct { smCHAR *lpChar; int Part; DWORD Last; } Trail[TRAIL_MAX];
+
+static void FadeTrails()
+{
+	for ( int i=0; i<TRAIL_MAX; i++ ) {
+		if ( !Trail[i].lpChar || GetCurrentTime()-Trail[i].Last<250 ) continue;
+		g_NewParticleMgr.SetStop( Trail[i].Part );
+		Trail[i].lpChar = 0;
+	}
+}
+
+static void DrawTrail( smCHAR *lpChar, const char *szEffect, POINT3D pos )
+{
+	int slot = -1;
+	pos.y += 4*fONE;
+	for ( int i=0; i<TRAIL_MAX; i++ ) {
+		if ( Trail[i].lpChar==lpChar ) { slot = i; break; }
+		if ( !Trail[i].lpChar && slot<0 ) slot = i;
+	}
+	if ( slot<0 ) return;
+	if ( Trail[slot].lpChar!=lpChar || !g_NewParticleMgr.GetRunning( Trail[slot].Part ) ) {
+		Trail[slot].Part = g_NewParticleMgr.Start( (char *)szEffect, pos );
+		if ( Trail[slot].Part<0 ) { Trail[slot].lpChar = 0; return; }
+		Trail[slot].lpChar = lpChar;
+	}
+	Trail[slot].Last = GetCurrentTime();
+	D3DVECTOR v;
+	v.x = (float)pos.x; v.y = (float)pos.y; v.z = (float)pos.z;
+	g_NewParticleMgr.SetPos( Trail[slot].Part, v );		// what was already left behind stays where it is
 }
 
 // Swap the motion keys of two skeleton objects (same bone name).
@@ -197,7 +351,6 @@ static void SwapSkeleton( smPAT3D *body, smPAT3D *rider )
 			smOBJ3D *b = rider->GetObjectFromName( body->obj3d[i]->NodeName );
 			if ( b && PairCnt<128 ) { PairA[PairCnt] = body->obj3d[i]; PairB[PairCnt] = b; PairCnt++; }
 		}
-		printf( "[mount] body %d bones, rider %d bones, %d matched\n", body->nObj3d, rider->nObj3d, PairCnt );
 	}
 	for ( int i=0; i<PairCnt; i++ ) SwapKeys( PairA[i], PairB[i] );
 
@@ -217,104 +370,114 @@ static struct {
 	smPAT3D				*Rider;
 	int					PatFrame;
 	SMotionStEndInfo	FrameInfo;
-	int					PosiY;
-	int					Lift;		// the seat height added to the body (the head has to follow)
 	int					RiderFrame;
 } Saved;
+
+// Any attack or skill gets the player off: nobody fights from the saddle.
+static int Fighting( int state )
+{
+	return state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_HAMMER;
+}
+
+// Run frames per second x160, from the speed over the ground, so the feet do not slide
+static int RunRate( smCHAR *lpChar, MOUNT_INFO *mi, int state )
+{
+	// others' packets do not carry the mount's bonus
+	int move = lpChar==lpCurPlayer ? lpChar->MoveSpeed : 270+mi->Speed;
+	// character.cpp: MoveAngle2 of (MoveSpeed*460)>>8 running, MoveSpeed walking in town, (MoveSpeed*180)>>8 in the field;
+	// 70 ticks a second, positions in 1/256
+	int k = state==CHRMOTION_STATE_RUN ? 460 : lpChar->OnStageFieldState==FIELD_STATE_VILLAGE ? 256 : 180;
+	float ground = move*k/256.f*70/256;			// units per second
+	float fps = mi->Stride ? ground*10*fONE/( (float)mi->Stride*mi->Scale ) : 35*ground/172;		// 172: an ordinary run
+	if ( fps<10 ) fps = 10;
+	if ( fps>70 ) fps = 70;
+	return (int)( fps*160 );
+}
 
 void Mount_BeginDraw( smCHAR *lpChar )
 {
 	Saved.Active = FALSE;
-	// the page's request, done here in the game loop: loading a file may wait for its download,
-	// which the game can only do inside its own loop, not inside a call from the page
-	if ( lpChar==lpCurPlayer && MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; Ride( n ); }
-	if ( lpChar==lpCurPlayer && MountRiding>=0 && !MountOwned( MountRiding ) ) Ride( -1 );	// the item left the inventory
+	int state = lpChar->MotionInfo ? lpChar->MotionInfo->State : 0;
+	if ( lpChar==lpCurPlayer ) {
+		FadeTrails();
+		// the page's request, done here in the game loop: loading a file may wait for its download,
+		// which the game can only do inside its own loop, not inside a call from the page
+		if ( MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; Ride( n ); }
+		if ( MountRiding>=0 && ( !MountOwned( MountRiding ) || Fighting( state ) || state==CHRMOTION_STATE_DEAD ) ) Ride( -1 );
+	}
 	// mine: from /montar. Other players: the index that came with their movement packets
 	int n = ( lpChar==lpCurPlayer ) ? MountRiding : lpChar->MountIdx-1;
-	if ( n<0 || n>=MOUNT_COUNT || !lpChar->Pattern || !lpChar->Pattern->TmParent ) return;
-	if ( !lpChar->MotionInfo || lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) return;
+	if ( n<0 || n>=MOUNT_COUNT || !lpChar->Pattern || !lpChar->Pattern->TmParent ||
+		!lpChar->MotionInfo || Fighting( state ) || state==CHRMOTION_STATE_DEAD ) { lpChar->MountRunning = -1; return; }
 	if ( !LoadMount( n ) ) { if ( lpChar==lpCurPlayer ) MountRiding = -1; else lpChar->MountIdx = 0; return; }
 	MOUNT_INFO *mi = &MountList[n];
 	MOUNT_RES *r = &MountRes[n];
 
-	// moving or standing still
-	int state = lpChar->MotionInfo->State;
 	int running = ( state==CHRMOTION_STATE_WALK || state==CHRMOTION_STATE_RUN );
+	int ms = ( running ? mi->RunStart : mi->IdleStart )*160;
+	int me = ( running ? mi->RunEnd : mi->IdleEnd )*160;
+	int rs = ( running ? mi->RiderRunStart : mi->RiderIdleStart )*160;
+	int re = ( running ? mi->RiderRunEnd : mi->RiderIdleEnd )*160;
 
-	int ms, me, rs, re;
-	if ( running ) Clip( r->Bone, mi->RunStart, mi->RunEnd, &ms, &me );
-	else Clip( r->Bone, mi->IdleStart, mi->IdleEnd, &ms, &me );
-	int rs2, re2;
-	if ( running ) Clip( r->Rider, mi->RiderRunStart, mi->RiderRunEnd, &rs2, &re2 );
-	else Clip( r->Rider, mi->RiderIdleStart, mi->RiderIdleEnd, &rs2, &re2 );
-	rs = rs2; re = re2;
-
-	// animation time: one frame (160) per 1/70 s, like the characters' motions
-	// (per character: the mount and rider clocks live in smCHAR)
-	DWORD now = GetCurrentTime();
-	int step = lpChar->MountLastTick ? (int)(now-lpChar->MountLastTick)*160*70/1000 : 0;
-	if ( step>160*10 ) step = 160*10;
-	lpChar->MountLastTick = now;
-	if ( running!=lpChar->MountRunning ) { lpChar->MountRunning = running; lpChar->MountFrame = ms; lpChar->RiderFrame = rs; }
-	// standing still the mount and the rider hold one pose (no sliding legs, no riding sway);
-	// the clocks only run while the player walks or runs
-	if ( !running ) step = 0;
-	else step = step*( 250 + mi->Speed )/250;		// the legs keep up with the faster walk
-	int MountFrame = lpChar->MountFrame + step;
-	int RiderFrame = lpChar->RiderFrame + step;
-	if ( MountFrame<ms || MountFrame>=me ) MountFrame = ms + ( me>ms ? (MountFrame-ms)%(me-ms) : 0 );
-	if ( RiderFrame<rs || RiderFrame>=re ) RiderFrame = rs + ( re>rs ? (RiderFrame-rs)%(re-rs) : 0 );
-	if ( MountFrame<ms ) MountFrame = ms;
-	if ( RiderFrame<rs ) RiderFrame = rs;
-	lpChar->MountFrame = MountFrame;
-	lpChar->RiderFrame = RiderFrame;
-
-	// the mount, where the player stands, turned the same way
 	POINT3D CameraPosi, CameraAngle, Posi, Angle;
 	CameraPosi.x = smCHAR_CameraX; CameraPosi.y = smCHAR_CameraY; CameraPosi.z = smCHAR_CameraZ;
 	CameraAngle.x = smCHAR_CameraAngX; CameraAngle.y = smCHAR_CameraAngY; CameraAngle.z = smCHAR_CameraAngZ;
 	Posi = lpChar->Pattern->Posi;
 	Angle = lpChar->Pattern->Angle;
-	r->Mesh->Frame = MountFrame;
+
+	// the mount's clock (kept in smCHAR); the rider is always at the same point of its own clip
+	DWORD now = GetCurrentTime();
+	int dt = (int)( now-lpChar->MountLastTick );
+	if ( dt<0 || dt>100 ) dt = 100;
+	lpChar->MountLastTick = now;
+	if ( running!=lpChar->MountRunning ) {
+		if ( lpChar->MountRunning==-1 ) g_NewParticleMgr.Start( "MontariaMontar", Posi );		// just got on
+		lpChar->MountRunning = running;
+		lpChar->MountFrame = ms;
+	}
+	else lpChar->MountFrame += dt*( running ? RunRate( lpChar, mi, state ) : 35*160 )/1000;
+	if ( lpChar->MountFrame<ms || lpChar->MountFrame>=me ) lpChar->MountFrame = ms + abs( lpChar->MountFrame-ms )%( me-ms );
+	lpChar->RiderFrame = SamePhase( lpChar->MountFrame, ms, me, rs, re );
+	int RiderFrame = lpChar->RiderFrame;
+	if ( running ) DrawTrail( lpChar, mi->szEffect, Posi );
+
+	// the mount, where the player stands, turned the same way
+	r->Mesh->Frame = lpChar->MountFrame;
 	r->Bone->TmLastFrame = -1;
 	POINT3D MountAngle = Angle;
-	MountAngle.x = ( MountAngle.x + mi->Pitch ) & ANGCLIP;
 	MountAngle.y = ( MountAngle.y + mi->Yaw ) & ANGCLIP;
-	MountAngle.z = ( MountAngle.z + mi->Roll ) & ANGCLIP;
 	r->Mesh->SetPosi( &Posi, &MountAngle );
+	int OldScale = smRender.ObjectVertexScale;
+	smRender.ObjectVertexScale = mi->Scale;
 	r->Mesh->RenderD3D( &CameraPosi, &CameraAngle );
+	smRender.ObjectVertexScale = OldScale;
 
-	// attacking, casting, getting hit...: the body keeps its own motion (the rider pose would
-	// replace the arms and the weapon); the mount stays under it
-	if ( state!=CHRMOTION_STATE_STAND && !running ) return;
-
-	// the body plays the rider animation while it is drawn
+	// the body plays the rider animation while it is drawn (also when hit, drinking a potion...)
 	Saved.Active = TRUE;
 	Saved.lpChar = lpChar;
 	Saved.Body = lpChar->Pattern->TmParent;
 	Saved.Rider = r->Rider;
 	Saved.PatFrame = lpChar->Pattern->Frame;
 	Saved.FrameInfo = lpChar->FrameInfo;
+	Saved.RiderFrame = RiderFrame;
 	SwapSkeleton( Saved.Body, r->Rider );
 	lpChar->Pattern->Frame = RiderFrame;
 	if ( lpChar->Pattern2 ) lpChar->Pattern2->Frame = RiderFrame;
 	lpChar->FrameInfo.StartFrame = rs;
 	lpChar->FrameInfo.EndFrame = re;
-	Saved.Lift = mi->Height<<FLOATNS;
-	Saved.RiderFrame = RiderFrame;
-	if ( mi->Height ) {
-		Posi.y += mi->Height<<FLOATNS;
-		lpChar->Pattern->SetPosi( &Posi, &Angle );
-	}
 }
 
-// The head (Pattern2) is drawn later, from the body's own position: it has to sit on the raised body and play the same frame
-int Mount_HeadAdjust( smCHAR *lpChar, int *lpLift, int *lpFrame )
+// How much higher the name and the click area go (fONE)
+int Mount_Lift( smCHAR *lpChar )
 {
-	if ( !Saved.Active || Saved.lpChar!=lpChar ) return FALSE;
-	*lpLift = Saved.Lift;
-	*lpFrame = Saved.RiderFrame;
-	return TRUE;
+	int n = ( lpChar==lpCurPlayer ) ? MountRiding : lpChar->MountIdx-1;
+	return ( n>=0 && n<MOUNT_COUNT && lpChar->MountRunning>=0 && MountRes[n].Loaded>0 ) ? MountRes[n].Lift : 0;
+}
+
+// The head (Pattern2) is drawn later: it has to play the same frame. -1: not riding
+int Mount_HeadFrame( smCHAR *lpChar )
+{
+	return ( Saved.Active && Saved.lpChar==lpChar ) ? Saved.RiderFrame : -1;
 }
 
 void Mount_EndDraw( smCHAR *lpChar )
@@ -336,6 +499,7 @@ static int FindMount( const char *szName )
 static void Ride( int n )
 {
 	if ( n<0 ) {
+		if ( MountRiding<0 ) return;
 		MountRiding = -1;
 		Say( "> Montaria: voc\xEA desmontou." );
 		return;
@@ -349,11 +513,12 @@ static void Ride( int n )
 		Say( "> Montaria: os arquivos desta montaria n\xE3o foram encontrados." );
 		return;
 	}
-	MountRiding = n;
+	MountRiding = MountLast = n;
 	if ( lpCurPlayer ) { lpCurPlayer->MountLastTick = 0; lpCurPlayer->MountRunning = -1; }
-	char szBuff[128];
-	wsprintf( szBuff, "> Montaria: voc\xEA montou no %s. /desmontar para descer.", MountList[n].szName );
+	char szBuff[256];
+	wsprintf( szBuff, "> %s", MountList[n].szPower );
 	Say( szBuff );
+	Say( "> Montado voc\xEA corre sem gastar vigor. Atacar ou usar skill faz descer." );
 }
 
 int Mount_ChatCommand( char *szMessage )
@@ -367,20 +532,15 @@ int Mount_ChatCommand( char *szMessage )
 	while ( *p==' ' ) p++;
 
 	if ( lstrcmpi( szCmd, "desmontar" )==0 ) { Ride( -1 ); return TRUE; }
-	if ( lstrcmpi( szCmd, "montajuste" )==0 ) {		// tuning: /montajuste yaw pitch roll altura (4096 = a full turn)
-		int a=0, b=0, c=0, d=0;
-		if ( MountRiding>=0 && sscanf( p, "%d %d %d %d", &a, &b, &c, &d )==4 ) {
-			MountList[MountRiding].Yaw = a; MountList[MountRiding].Pitch = b;
-			MountList[MountRiding].Roll = c; MountList[MountRiding].Height = d;
-			printf( "[mount] adjust %s: yaw %d pitch %d roll %d height %d\n", MountList[MountRiding].szName, a, b, c, d );
-		}
-		return TRUE;
-	}
 	if ( lstrcmpi( szCmd, "montar" )!=0 ) return FALSE;
 
 	if ( !*p ) {
 		if ( MountRiding>=0 ) Ride( -1 );
-		else Ride( 0 );
+		else {
+			int m = MountLast;
+			for ( int i=0; i<MOUNT_COUNT && !MountOwned( m ); i++ ) m = i;		// the first one in the bag
+			Ride( m );
+		}
 		return TRUE;
 	}
 	int m = FindMount( p );

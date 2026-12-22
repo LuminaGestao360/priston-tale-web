@@ -20,7 +20,7 @@
 
 #ifdef	_LANGUAGE_ENGLISH
 //영국어
-#include "..\\English\\E_ServerMsg.h"
+#include "ServerMsgPT.h"	// as mensagens em portugues (tools/traducao); os nomes de monstros ficam em ingles
 #endif
 
 #ifdef	_LANGUAGE_THAI

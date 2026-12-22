@@ -6225,11 +6225,11 @@ int SendOpenEvent( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo , int EventFlag )
 	if ( lpPlayInfo->smCharInfo.Level<rsServerConfig.SodLevel[Arena] ) {			//벨라트라 렙제 확인 (성근수정)
 		//응답 메세지 보냄 ( 레벨이 낮음 )
 		if ( Arena==0 && rsServerConfig.SodRookie )
-			wsprintf( TransChatMessage.szMessage , "Bellatra is for level %d and up. Try Ardor in Ricarten." , rsServerConfig.SodLevel[0] );
+			wsprintf( TransChatMessage.szMessage , "Bellatra e para o n\355vel %d ou mais. Tente Ardor em Ricarten." , rsServerConfig.SodLevel[0] );
 		else if ( MsgCnt && Arena==0 )
 			lstrcpy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 8 ] );
 		else
-			wsprintf( TransChatMessage.szMessage , "You need level %d to enter %s." , rsServerConfig.SodLevel[Arena] , lpSod->szName );
+			wsprintf( TransChatMessage.szMessage , "Voc\352 precisa do n\355vel %d para entrar em %s." , rsServerConfig.SodLevel[Arena] , lpSod->szName );
 
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -6240,7 +6240,7 @@ int SendOpenEvent( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo , int EventFlag )
 
 	if ( rsServerConfig.SodLevelMax[Arena] && lpPlayInfo->smCharInfo.Level>rsServerConfig.SodLevelMax[Arena] && !lpPlayInfo->AdminMode ) {
 		//응답 메세지 보냄 ( 레벨이 너무 높음 )
-		wsprintf( TransChatMessage.szMessage , "%s is for levels %d to %d. You are too strong: go to Bellatra in Navisko." ,
+		wsprintf( TransChatMessage.szMessage , "%s e para os n\355veis %d a %d. Voc\352 est\341 forte demais: v\341 para Bellatra em Navisko." ,
 			lpSod->szName , rsServerConfig.SodLevel[Arena] , rsServerConfig.SodLevelMax[Arena] );
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -19901,7 +19901,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			if( lpStgArea->lpField->LimitLevel > lpPlayInfo->smCharInfo.Level )
 			{
 				if ( szCmdBuff[0] ) {
-					wsprintf( TransChatMessage.szMessage , "Your love is too far away to reach" );
+					wsprintf( TransChatMessage.szMessage , "Seu amor est\341 longe demais para ser alcan\347ado" );
 					//wsprintf( TransChatMessage.szMessage , srMsg_008 , szCmdBuff );
 					TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 					TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);

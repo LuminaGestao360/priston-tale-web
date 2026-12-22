@@ -10,6 +10,7 @@ Cuidados para nenhum item sumir nem duplicar:
 - A página só deixa o pedido. O jogo faz as mudanças no próprio quadro, com as mesmas funções do mouse.
 - Cada sheltom só sai de um lugar depois de estar no outro.
 - Se a mochila não tem lugar, o sheltom fica na mesa e a janela avisa. Nada cai no chão.
+- Depois de apertar o +, os sheltoms já foram enviados ao servidor. "Retirar" fica travado até a mesa fechar, mesmo se a resposta demorar ou não vier.
 - Com item no cursor, aging em andamento, troca, loja, loja pessoal ou armazém aberto, os pedidos são recusados.
 
 Código: `src/sinbaram/sinAgingFill.h`, incluído no fim de `sinTrade.cpp` depois de `sinMixBook.h`, de onde usa a contagem de sheltoms.

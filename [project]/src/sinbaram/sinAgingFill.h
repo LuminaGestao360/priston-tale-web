@@ -16,6 +16,9 @@ static int AgingAskOp = 0;
 static int CraftHandsOff()
 {
 	if ( CraftTableBusy() || MouseItem.Flag || SpecialItemShowFlag ) return TRUE;
+	// Already sent to the server: the effect puts the sheltoms at x 10000 (SetInterEffectAging2). The game drops its own
+	// locks after a while without an answer, but the server may have used them: they must not come back to the bag.
+	for ( int t=1; t<15; t++ ) if ( sAgingItem.AgingItem[t].Flag && sAgingItem.AgingItem[t].x>=10000 ) return TRUE;
 	if ( cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag || cMyShop.OpenFlag || cCharShop.OpenFlag || MyShopSendButton ) return TRUE;
 	for ( int i=0; i<SIN_MAX_HELP_NUMBER; i++ )
 		if ( sSinHelp[i].KindFlag==SIN_HELP_KIND_TELEPORT_SCROLL ) return TRUE;

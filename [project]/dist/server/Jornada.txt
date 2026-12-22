@@ -3,12 +3,13 @@
 //
 //   capitulo NUMERO | NOME | NÍVEIS | HISTÓRIA (até uns 200 caracteres)
 //   mapa NOME-DO-ARQUIVO[,OUTRO] | NOME NA JANELA | BRONZE PRATA OURO | CHEFES-BRONZE CHEFES-PRATA CHEFES-OURO
-//   premio concluir|ouro CODIGO | TEXTO NA JANELA   ("-" = não mostra o texto; TITULO = título, sem item)
+//   premio concluir|ouro CODIGO[*QUANTOS] | TEXTO NA JANELA   (TITULO = título, sem item; LEMBRANCAS*200 = Lembranças;
+//                                                              texto "-" = não mostra)
 //
 // NOME-DO-ARQUIVO = nome do mapa sem pasta e sem extensão (fore-1, Ruin-2, De-3...). Todo monstro conta,
 // em qualquer nível; chefes contam também como chefe. Capítulo concluído = Bronze em todos os mapas dele;
 // dominado = Ouro em todos. CODIGO = nome do item em GameServer\OpenItem; vai para o Distribuidor de Itens.
-// Regra dos prêmios: título, poções e tempo de EXP. Nada de força permanente, montaria ou asa.
+// Regra dos prêmios: título, poções, Lembranças e tempo de EXP, um pouco mais a cada capítulo. Nada de força permanente, montaria ou asa.
 
 capitulo 1 | O Despertar | Níveis 1 a 40 | Uma névoa cinzenta sobe do mar e apaga a memória de quem a toca. Os anciões a chamam de Maré do Esquecimento. Marque cada terra com seu selo antes que ela seja esquecida.
 // primeiros mapas (um de cada reino)
@@ -25,17 +26,13 @@ mapa ruin-3,o_ruin-3 | Castelo dos Perdidos | 50 250 800 | 0 1 2
 mapa ruin-2,o_ruin-2 | Vila Ruinen | 50 250 800 | 0 1 2
 mapa ruin-1,o_ruin-1 | Terra Amaldiçoada | 50 250 800 | 0 1 2
 premio concluir TITULO | Título: Desperto da Maré
-premio concluir BI179 | 2 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
-premio concluir PL102 | 3 Poções de Vida e 3 de Mana
-premio concluir PL102 | -
-premio concluir PL102 | -
-premio concluir PM102 | -
-premio concluir PM102 | -
-premio concluir PM102 | -
+premio concluir BI179*2 | 2 Poções de EXP (1 hora cada)
+premio concluir PL102*3 | 3 Poções de Vida e 3 de Mana
+premio concluir PM102*3 | -
+premio concluir LEMBRANCAS*100 | 100 Lembranças
 premio ouro TITULO | Título: Guardião da Maré
-premio ouro BI180 | 2 Poções de EXP 100% (1 hora cada)
-premio ouro BI180 | -
+premio ouro BI180*2 | 2 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*300 | 300 Lembranças
 
 capitulo 2 | Areias que Esquecem | Níveis 40 a 75 | A maré chegou ao deserto. Nas prisões antigas, os mortos já não lembram por que lutam. Alguém guia a névoa por trás de tudo, um nome sussurrado pelos ventos: Samsara.
 // 150 / 600 + chefe / 1800 + 3 chefes (sem chefe: ~30% mais monstros)
@@ -50,19 +47,13 @@ mapa Tcave | Caverna dos Cogumelos | 195 780 2350 | 0 0 0
 mapa Mcave | Caverna das Abelhas | 195 780 2350 | 0 0 0
 mapa Dcave | Santuário Sombrio | 150 600 1800 | 0 1 3
 premio concluir TITULO | Título: Andarilho das Areias
-premio concluir BI179 | 3 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
-premio concluir BI179 | -
-premio concluir PL103 | 3 Poções de Vida e 3 de Mana grandes
-premio concluir PL103 | -
-premio concluir PL103 | -
-premio concluir PM103 | -
-premio concluir PM103 | -
-premio concluir PM103 | -
+premio concluir BI179*3 | 3 Poções de EXP (1 hora cada)
+premio concluir PL103*3 | 3 Poções de Vida e 3 de Mana grandes
+premio concluir PM103*3 | -
+premio concluir LEMBRANCAS*150 | 150 Lembranças
 premio ouro TITULO | Título: Senhor das Areias Esquecidas
-premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
-premio ouro BI180 | -
-premio ouro BI180 | -
+premio ouro BI180*3 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*400 | 400 Lembranças
 
 // Capitulos 3 a 8: 300 / 1000 + chefe / 3000 + 3 chefes (mapa sem chefe: 390 / 1300 / 3900).
 // O ultimo mapa de cada capitulo guarda o chefe de fechamento: 1 / 3 / 6 chefes.
@@ -73,14 +64,14 @@ mapa Greedy | Lago da Ganância | 390 1300 3900 | 0 0 0
 mapa Dun-5 | Templo Maldito 2 | 300 1000 3000 | 0 1 3
 mapa Dun-6a | Templo Maldito 3 | 300 1000 3000 | 1 3 6
 premio concluir TITULO | Título: Voz no Escuro
-premio concluir BI179 | 3 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
-premio concluir BI179 | -
-premio concluir BI108 | 1 Teleport Core
+premio concluir BI179*3 | 3 Poções de EXP (1 hora cada)
+premio concluir BI108*2 | 2 Teleport Cores
+premio concluir PL105*3 | 3 Poções de Vida e 3 de Mana especiais
+premio concluir PM105*3 | -
+premio concluir LEMBRANCAS*200 | 200 Lembranças
 premio ouro TITULO | Título: Guardião dos Nomes
-premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
-premio ouro BI180 | -
-premio ouro BI180 | -
+premio ouro BI180*3 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*500 | 500 Lembranças
 
 capitulo 4 | O Ferro que Não Dorme | Níveis 80 a 110 | Em Perum, as máquinas ainda obedecem a ordens de quem ninguém lembra. A torre sobe sem fim, e no coração de ferro Babel repete a última ordem: apagar.
 mapa dun-7 | Torre Sem Fim 1 | 390 1300 3900 | 0 0 0
@@ -88,28 +79,28 @@ mapa dun-8 | Torre Sem Fim 2 | 390 1300 3900 | 0 0 0
 mapa iron-1 | Trilhos do Caos | 300 1000 3000 | 0 1 3
 mapa iron-2 | Coração de Perum | 300 1000 3000 | 1 3 6
 premio concluir TITULO | Título: Quebrador de Engrenagens
-premio concluir BI179 | 3 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
-premio concluir BI179 | -
-premio concluir BI108 | 1 Teleport Core
+premio concluir BI179*3 | 3 Poções de EXP (1 hora cada)
+premio concluir BI108*2 | 2 Teleport Cores
+premio concluir PL105*4 | 4 Poções de Vida e 4 de Mana especiais
+premio concluir PM105*4 | -
+premio concluir LEMBRANCAS*250 | 250 Lembranças
 premio ouro TITULO | Título: Senhor do Ferro
-premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
-premio ouro BI180 | -
-premio ouro BI180 | -
+premio ouro BI180*3 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*600 | 600 Lembranças
 
 capitulo 5 | O Gelo que Lembra | Níveis 90 a 115 | O gelo de Eura guarda cada rosto que a Maré tentou levar. Por isso ela mandou Valento, o Dragão Tartaruga e, atrás do último portão, Kelvezu.
 mapa ice1 | Vale de Gallubia | 300 1000 3000 | 0 1 3
 mapa ice_2 | Santuário Congelado | 300 1000 3000 | 0 1 3
 mapa Boss | Covil de Kelvezu | 300 1000 3000 | 1 3 6
 premio concluir TITULO | Título: Memória do Gelo
-premio concluir BI179 | 3 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
-premio concluir BI179 | -
-premio concluir BI108 | 1 Teleport Core
+premio concluir BI179*4 | 4 Poções de EXP (1 hora cada)
+premio concluir BI108*3 | 3 Teleport Cores
+premio concluir PL105*5 | 5 Poções de Vida e 5 de Mana especiais
+premio concluir PM105*5 | -
+premio concluir LEMBRANCAS*300 | 300 Lembranças
 premio ouro TITULO | Título: Algoz de Kelvezu
-premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
-premio ouro BI180 | -
-premio ouro BI180 | -
+premio ouro BI180*4 | 4 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*700 | 700 Lembranças
 
 capitulo 6 | A Ilha que Sumiu do Mapa | Níveis 100 a 120 | Os marinheiros juram que a ilha não existe. Quem desembarca encontra um templo sem deus e a rainha Mokova, que troca lembranças por mais um dia de vida.
 mapa lostisland | Ilha Perdida | 300 1000 3000 | 0 1 3
@@ -117,14 +108,14 @@ mapa dun-9 | Torre Sem Fim 3 | 300 1000 3000 | 0 1 3
 mapa endless_4 | Torre Sem Fim 4 | 300 1000 3000 | 0 1 3
 mapa lost_temple | Templo Perdido | 300 1000 3000 | 1 3 6
 premio concluir TITULO | Título: Náufrago da Névoa
-premio concluir BI179 | 3 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
-premio concluir BI179 | -
-premio concluir BI108 | 1 Teleport Core
+premio concluir BI179*4 | 4 Poções de EXP (1 hora cada)
+premio concluir BI108*3 | 3 Teleport Cores
+premio concluir PL105*6 | 6 Poções de Vida e 6 de Mana especiais
+premio concluir PM105*6 | -
+premio concluir LEMBRANCAS*350 | 350 Lembranças
 premio ouro TITULO | Título: Algoz de Mokova
-premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
-premio ouro BI180 | -
-premio ouro BI180 | -
+premio ouro BI180*4 | 4 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*800 | 800 Lembranças
 
 capitulo 7 | O Mar Embaixo da Terra | Níveis 110 a 132 | A Maré não vem do mar: ela sobe do fundo. Desça pela mina, atravesse o Abismo e encontre Midranda, que canta o nome de Samsara como quem chama uma irmã.
 mapa Slab | Laboratório Secreto | 300 1000 3000 | 0 1 3
@@ -133,14 +124,14 @@ mapa mine-1 | Mina de Gelo | 300 1000 3000 | 0 1 3
 mapa SeaA | Mar do Abismo | 300 1000 3000 | 0 1 3
 mapa Stemple | Templo do Abismo | 300 1000 3000 | 1 3 6
 premio concluir TITULO | Título: Caminhante do Fundo
-premio concluir BI179 | 3 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
-premio concluir BI179 | -
-premio concluir BI108 | 1 Teleport Core
+premio concluir BI179*5 | 5 Poções de EXP (1 hora cada)
+premio concluir BI108*4 | 4 Teleport Cores
+premio concluir PL105*7 | 7 Poções de Vida e 7 de Mana especiais
+premio concluir PM105*7 | -
+premio concluir LEMBRANCAS*400 | 400 Lembranças
 premio ouro TITULO | Título: Silêncio de Midranda
-premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
-premio ouro BI180 | -
-premio ouro BI180 | -
+premio ouro BI180*5 | 5 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*900 | 900 Lembranças
 
 capitulo 8 | A Praia do Esquecimento | Níveis 126 a 145 | Além do fogo e do cristal fica a praia onde tudo começou. Samsara foi a primeira a pedir para esquecer. Agora ela espera alguém que lembre o seu nome.
 mapa HeartOfFire | Coração de Fogo | 300 1000 3000 | 0 1 3
@@ -148,11 +139,11 @@ mapa CrystalNest | Ninho de Cristal | 300 1000 3000 | 0 1 3
 mapa LandofNurwn | Terra de Nurwn | 300 1000 3000 | 0 1 3
 mapa Oblivion | Praia do Esquecimento | 300 1000 3000 | 1 3 6
 premio concluir TITULO | Título: Aquele que Lembra
-premio concluir BI179 | 3 Poções de EXP (1 hora cada)
-premio concluir BI179 | -
-premio concluir BI179 | -
-premio concluir BI108 | 1 Teleport Core
+premio concluir BI179*6 | 6 Poções de EXP (1 hora cada)
+premio concluir BI108*5 | 5 Teleport Cores
+premio concluir PL105*8 | 8 Poções de Vida e 8 de Mana especiais
+premio concluir PM105*8 | -
+premio concluir LEMBRANCAS*500 | 500 Lembranças
 premio ouro TITULO | Título: Fim da Maré
-premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
-premio ouro BI180 | -
-premio ouro BI180 | -
+premio ouro BI180*6 | 6 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*1200 | 1200 Lembranças

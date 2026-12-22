@@ -25769,8 +25769,10 @@ pRetry:
 				rsPlayInfo[cnt].lpsmSock->acc_sin.sin_addr.S_un.S_addr==lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr	) {
 
 				lpBuff = lpPlayInfo->lpRecordDataBuff;
+				Armazem_Reset( lpPlayInfo );
 				memcpy( lpPlayInfo , &rsPlayInfo[cnt] , sizeof( rsPLAYINFO ) );
 				lpPlayInfo->lpRecordDataBuff = lpBuff;
+				ZeroMemory( rsPlayInfo[cnt].lpWarePend , sizeof(rsPlayInfo[cnt].lpWarePend) );		// the warehouse tabs that wait for the character moved here
 
 				if ( lpPlayInfo->lpRecordDataBuff && rsPlayInfo[cnt].lpRecordDataBuff ) {
 					memcpy( lpPlayInfo->lpRecordDataBuff , rsPlayInfo[cnt].lpRecordDataBuff , srRECORD_MEMORY_SIZE );

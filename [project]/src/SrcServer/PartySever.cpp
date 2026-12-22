@@ -563,9 +563,9 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 					smTransCommand.WParam = rsExpCap( (INT64)smTransCommand.WParam*(100+ExpUp)/100 );
 				}
 
-				lpPartyPlayers[cnt]->spEXP_Out += smTransCommand.WParam;		//나간 경험치 기록
+				rsCountExpOut( lpPartyPlayers[cnt] , smTransCommand.WParam );		//나간 경험치 기록
 				smTransCommand.SParam = (smTransCommand.WParam*3 + smTransCommand.LParam*13)*2002;	//조작 방지 프로텍터 코드
-				smTransCommand.EParam = smTransCommand.SParam^rsEXP_TOTAL_SENT;
+				smTransCommand.EParam = smTransCommand.SParam^lpPartyPlayers[cnt]->spEXP_Out;
 
 				lpPartyPlayers[cnt]->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 			}

@@ -47,6 +47,7 @@ struct sLOJA_ITEM {
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromID( char *szID );
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: an account of *GM_ACCOUNT
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int Oferenda_GetLemb( const char *szID );		// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
@@ -331,24 +332,42 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	else SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! Retire o item no Distribuidor de Itens da cidade." );
 }
 
+// The answer to a GM: in the chat, and as #PTDAILY|GM|OK or ERR|text for the site's GM panel (gm.js).
+static void LojaGmTell( rsPLAYINFO *lpPlayInfo , int ok , const char *szText )
+{
+	char msg[256];
+	wsprintf( msg , "> Loja: %s" , szText );
+	SendQuickMessage2( lpPlayInfo , msg );
+	wsprintf( msg , "#PTDAILY|GM|%s|%s" , ok ? "OK" : "ERR" , szText );
+	SendQuickMessage2( lpPlayInfo , msg );
+}
+
 // /dargemas <conta> <quantidade> (GM): adds gems (a negative number takes them away). The account
-// may be offline. Every change goes to the log.
+// may be offline. "." is the GM's own account, "@Name" the account of that character (online).
+// Every change goes to the log.
 static void LojaGive( rsPLAYINFO *lpPlayInfo , char *szArgs )
 {
 	char szID[64] = { 0 }, msg[256]; int amount = 0;
-	if ( sscanf( szArgs , "%63s %d" , szID , &amount )!=2 || !amount || !LojaSafeID( szID ) ) {
-		SendQuickMessage2( lpPlayInfo , "> Uso: /dargemas <conta> <quantidade>  (negativo tira)" );
+	int read = sscanf( szArgs , "%63s %d" , szID , &amount );
+	if ( szID[0]=='.' && !szID[1] ) lstrcpy( szID , lpPlayInfo->szID );
+	else if ( szID[0]=='@' ) {
+		rsPLAYINFO *lpChar = FindUserFromName( szID+1 );
+		if ( !lpChar || !lpChar->szID[0] ) { LojaGmTell( lpPlayInfo , 0 , "esse personagem nao esta online agora." ); return; }
+		lstrcpyn( szID , lpChar->szID , sizeof(szID) );
+	}
+	if ( read!=2 || !amount || !LojaSafeID( szID ) ) {
+		LojaGmTell( lpPlayInfo , 0 , "uso: /dargemas <conta, @personagem ou .> <quantidade>  (negativo tira)" );
 		return;
 	}
 	int before = LojaGetGems( szID );
 	int after = before + amount;
 	if ( after<0 ) after = 0;
 	if ( after>LOJA_MAX_GEMS ) after = LOJA_MAX_GEMS;
-	if ( !LojaSetGems( szID , after ) ) { SendQuickMessage2( lpPlayInfo , "> Loja: nao consegui gravar o saldo." ); return; }
+	if ( !LojaSetGems( szID , after ) ) { LojaGmTell( lpPlayInfo , 0 , "nao consegui gravar o saldo." ); return; }
 	wsprintf( msg , "GM gm=%s conta=%s mudou=%d antes=%d depois=%d" , lpPlayInfo->szID , szID , amount , before , after );
 	LojaLog( msg );
-	wsprintf( msg , "> Loja: conta %s agora tem %d gemas (antes %d)." , szID , after , before );
-	SendQuickMessage2( lpPlayInfo , msg );
+	wsprintf( msg , "conta %s agora tem %d gemas (antes %d)." , szID , after , before );
+	LojaGmTell( lpPlayInfo , 1 , msg );
 	rsPLAYINFO *lpTarget = FindUserFromID( szID );
 	if ( lpTarget && lpTarget!=lpPlayInfo ) {
 		wsprintf( msg , "> Loja: voce recebeu %d gemas. Saldo: %d." , amount , after );
@@ -378,6 +397,15 @@ int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	}
 	if ( lstrcmpi( szChatCommand , "/gemas" )==0 ) {
 		wsprintf( msg , "> Loja: voce tem %d gemas. Abra a Loja pelo menu (gema do canto)." , LojaGetGems( lpPlayInfo->szID ) );
+		SendQuickMessage2( lpPlayInfo , msg );
+		return TRUE;
+	}
+	// /gm_estado: the GM panel (gm.js) asks if this account may use it: #PTDAILY|GM|S|level|gems. An account
+	// of *GM_ACCOUNT gets level 1 here if the game had not asked for it yet.
+	if ( lstrcmpi( szChatCommand , "/gm_estado" )==0 ) {
+		int gm = Aura_IsGm( lpPlayInfo );
+		if ( gm && !lpPlayInfo->AdminMode ) lpPlayInfo->AdminMode = 1;
+		wsprintf( msg , "#PTDAILY|GM|S|%d|%d" , gm ? 4 : lpPlayInfo->AdminMode , LojaGetGems( lpPlayInfo->szID ) );
 		SendQuickMessage2( lpPlayInfo , msg );
 		return TRUE;
 	}

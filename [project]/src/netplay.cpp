@@ -1119,15 +1119,16 @@ int CheckServerExp( smWINSOCK *lpsmSock , smTRANS_COMMAND	*lpTransCommand )
 	}
 
 	if ( lpServerExp ) {
-		lpServerExp->InputExp += lpTransCommand->WParam;
+		lpServerExp->InputExp = (int)( (DWORD)lpServerExp->InputExp + (DWORD)lpTransCommand->WParam );		// wraps around, like the server's (exp-conferencia.md)
 		lpServerExp->Counter++;
 		lpServerExp->Total1 = lpTransCommand->SParam;
 		lpServerExp->Total2 = lpTransCommand->EParam;
 
 		int cnt;
 		// 장별 - 경험치 에러 위해 (800000 - > 1600000 = 경험치 2배 이벤트)
-		cnt = (lpServerExp->Total1^lpServerExp->Total2)+1600000;		//오차율 적용
-		if ( cnt<lpServerExp->InputExp ) {
+		// how much more was counted here than the server sent, in 32 bits because both totals wrap around
+		cnt = (int)( (DWORD)lpServerExp->InputExp-(DWORD)(lpServerExp->Total1^lpServerExp->Total2) );		//오차율 적용
+		if ( cnt>1600000 ) {
 			SendSetHackUser( 83 );
 		}
 

@@ -2868,7 +2868,10 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		else if ( TransRecordData.smCharInfo.Level>=100 && TransRecordData.smCharInfo.Level<CHAR_LEVEL_MAX ) exp2 = 1500000;
 
 		if ( exp>exp2 ) {	//경험치 획득량 큰경우만 해당
-			exp2 = -(INT64)rsExpAhead( TransRecordData.GameSaveInfo.TotalSubExp , (DWORD)exp );		//톡톡 때려얻은 경험치
+			// the client's total is 32 bits and wraps around after 2.1 billion: this server's own count doesn't (exp-conferencia.md)
+			exp2 = TransRecordData.GameSaveInfo.TotalSubExp;
+			if ( exp2<lpPlayInfo->spEXP_Sent ) exp2 = lpPlayInfo->spEXP_Sent;
+			exp2 = exp-exp2;		//톡톡 때려얻은 경험치
 			//서버에서 받은 경험치 보다 톡톡때려 얻은 경험치가 더 클경우 ( 2배 보다 큰경우 ) / 약 50%를 생각한다
 			if ( (exp2*2)>exp ) {
 				TransRecordData.code=0;
@@ -2880,6 +2883,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		///////////////////////////// 게임서버 경험치 확인 ////////////////////
 		tExp = lpPlayInfo->dwGameServerExp[0] + lpPlayInfo->dwGameServerExp[1] + lpPlayInfo->dwGameServerExp[2] + lpPlayInfo->dwGameServerExp[3] +
 				lpPlayInfo->dwGameServerExp[4] + lpPlayInfo->dwGameServerExp[5] + lpPlayInfo->dwGameServerExp[6] + lpPlayInfo->dwGameServerExp[7];
+		if ( tExp<lpPlayInfo->spEXP_Sent ) tExp = lpPlayInfo->spEXP_Sent;		// 64 bits, and not a minute late
 		//게임 서버로 부터 받은 경험치
 		exp = GetExp64( &TransRecordData.smCharInfo )-lpPlayInfo->spExp_Start;
 		

@@ -3144,7 +3144,8 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 
 	//rnd = (rand()%lpMonInfo->FallItemPerMax);
 	static const char *volatile szExpCap = "EXP-TETO-2B";		// same check, for the EXP of the level 140-200 curve (tools/curva)
-	(void)szExpCap;
+	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
+	(void)szExpCap; (void)szExpCount;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
@@ -9722,8 +9723,8 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		smTransCommand.LParam = lpChar->dwObjectSerial;					//몬스터 고유번호
 		smTransCommand.SParam = (smTransCommand.WParam*3 + smTransCommand.LParam*13)*2002;	//조작 방지 프로텍터 코드
 
-		lprsPlayInfo->spEXP_Out += smTransCommand.WParam;		//나간 경험치 기록
-		smTransCommand.EParam = smTransCommand.SParam^rsEXP_TOTAL_SENT;
+		rsCountExpOut( lprsPlayInfo , smTransCommand.WParam );		//나간 경험치 기록
+		smTransCommand.EParam = smTransCommand.SParam^lprsPlayInfo->spEXP_Out;
 
 		lprsPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 	}
@@ -12009,6 +12010,8 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].spMoney_InOut_Total=0;			//돈 출금 토탈
 
 	rsPlayInfo[cnt].spEXP_Out=0;					//경험치 출력
+	rsPlayInfo[cnt].spEXP_Sent=0;
+	rsPlayInfo[cnt].spEXP_AheadCount=0;
 	rsPlayInfo[cnt].spMoney_In=0;					//돈 입금
 	rsPlayInfo[cnt].spMoney_Out=0;					//돈 출금
 	rsPlayInfo[cnt].dwLastExpMoneyCheckTime = dwPlayServTime;	//경험치 돈 클라이언트라 비교시간
@@ -13498,6 +13501,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				lpItem->CODE = sinGG1|sin02;			//경험치
 				lpItem->Money = spJobCode;				//금액
 				ReformItem( lpItem );					//아이템 인증
+				lpPlayInfo->spEXP_Sent += spJobCode;
 				lpPlayInfo->dwGameServerExp[ rsServerConfig.ServerCode ] += spJobCode;	//서버측 경험치 추가
 
 				//아이템 로그 증정 아이템
@@ -17013,10 +17017,10 @@ int rsSendAGameServer_PrimeItem4( smWINSOCK *lpsmSock , void *szData )
 
 
 //보낸 경험치를 돈을 주기적으로 다시 받아서 맞는지 확인
-int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: nobody when server.ini has no *GM_ACCOUNT
 int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTotalExpMoney )
 {
 	//int Money , Exp;
+	int Exp;
 	int	ErrorFlag;
 	smTRANS_COMMAND	smTransCommand;
 /*
@@ -17046,12 +17050,16 @@ int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTo
 */
 	ErrorFlag = 0;
 
-	// Only more than the server gave is cheating. Less is normal: a kill still on its way, or a monster already gone
-	// from the player's screen, whose EXP the game drops. The GM aura gives so much that these can add up to half of
-	// the 32 bits and look like more, so its accounts are left out.
-	if ( !Aura_IsGm( lpPlayInfo ) && rsExpAhead( TransTotalExpMoney->sServerExp.InputExp , lpPlayInfo->spEXP_Out )>0 ) ErrorFlag++;
+	Exp = TransTotalExpMoney->sServerExp.Total1^TransTotalExpMoney->sServerExp.Total2;
 
-	if ( ErrorFlag ) {
+	// exp-conferencia.md: only a client that counted MORE than was sent is wrong. Counting less is
+	// a kill whose message is still on its way. The totals wrap around at 32 bits, so the
+	// difference is taken in 32 bits too, and it has to be wrong twice in a row (30 s apart).
+	if ( (int)( (DWORD)Exp-(DWORD)lpPlayInfo->spEXP_Out )>0 ) ErrorFlag ++;
+	if ( (int)( (DWORD)TransTotalExpMoney->sServerExp.InputExp-(DWORD)lpPlayInfo->spEXP_Out )>0 ) ErrorFlag++;
+	lpPlayInfo->spEXP_AheadCount = ErrorFlag ? lpPlayInfo->spEXP_AheadCount+1 : 0;
+
+	if ( lpPlayInfo->spEXP_AheadCount>=2 ) {
 		//군서버로 경유 데이타 전송
 		smTransCommand.size = sizeof(smTRANS_COMMAND);
 		smTransCommand.code = smTRANSCODE_SET_BLACKLIST;
@@ -19636,7 +19644,7 @@ static int GmSetEffect( rsPLAYINFO *lpPlayInfo , int Num )
 	return TRUE;
 }
 
-int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
+static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
 	int len,cnt;
 	char *lpBuff,*lpBuff2, *lpBuff3;
@@ -22102,6 +22110,32 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 #endif
 
 	return TRUE;
+}
+
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: an account of *GM_ACCOUNT
+
+// An account of *GM_ACCOUNT needs no GM password for the commands of the site's GM panel (gm.js) below. The level
+// goes up only for that one command: a lasting level 3 or 4 stops the character from being saved (record.cpp).
+// /load, /insert and /shutdown stay behind the password.
+int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
+{
+	static const char *szFree[] = { "/dargemas", "/darvip", "/near", "/call", "/where", "/kick", "/kill", "/AgingSetting", "/set_absorb", 0 };
+	int AdminMode = lpPlayInfo->AdminMode;
+
+	if ( AdminMode>0 && AdminMode<4 && Aura_IsGm( lpPlayInfo ) ) {
+		int ok = lstrcmpi( szChatCommand , "/open_warehouse" )==0;		// one's own; another account's needs the password
+		for ( int cnt=0; !ok && szFree[cnt]; cnt++ ) {
+			int len = lstrlen( szFree[cnt] );
+			ok = !strncmp( szChatCommand , szFree[cnt] , len ) && ( szChatCommand[len]==' ' || !szChatCommand[len] );
+		}
+		if ( ok ) {
+			lpPlayInfo->AdminMode = 4;
+			int val = RecvCommandLine( lpPlayInfo , szChatCommand );
+			lpPlayInfo->AdminMode = AdminMode;
+			return val;
+		}
+	}
+	return RecvCommandLine( lpPlayInfo , szChatCommand );
 }
 
 #else

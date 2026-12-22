@@ -2105,6 +2105,21 @@ char InputSecretCode[256];
 char sinBuff[256];
 int  ResetQuset3Flag = 0;
 
+#ifdef PT_WEB
+// A line of the site's GM panel (gm.js) for the commands this game runs by itself (/PassRankUp, /field...). Typed
+// into the chat box, every second one was lost (the box stays open and the next Enter closes it). The line
+// (AutoHunt.cpp PtWeb_GmLineChar) only waits here and runs in KeyDown: a call from the page must not open a file.
+static char szPtGmLine[90];
+static int PtGmLineReady = 0;
+int PtGm_QueueLine( const char *szLine )
+{
+	if ( PtGmLineReady || !smConfig.DebugMode || szLine[0]!='/' ) return FALSE;
+	lstrcpyn( szPtGmLine , szLine , sizeof(szPtGmLine) );
+	PtGmLineReady = 1;
+	return TRUE;
+}
+#endif
+
 void cINTERFACE::KeyDown()
 {
 	/////////////암호를 집어 넣는다 
@@ -2138,8 +2153,19 @@ void cINTERFACE::KeyDown()
 	int t = 0;	
 
 	//채팅 창 관련 (복잡하니까 그냥 냅둔다 )
-	if(sinGetKeyClick(VK_RETURN)){ //엔터키를 입력하면     
-		if( VRKeyBuff[VK_CONTROL]  ){
+	int PtGmLine = 0;
+#ifdef PT_WEB
+	if ( PtGmLineReady ) {
+		PtGmLineReady = 0;
+		if ( smConfig.DebugMode ) {
+			PtGmLine = 1;
+			SendChatMessageToServer( szPtGmLine );		// as the chat box does; it also runs /field, /save, /dark...
+			lstrcpy( sinBuff , szPtGmLine );
+		}
+	}
+#endif
+	if(PtGmLine || sinGetKeyClick(VK_RETURN)){ //엔터키를 입력하면     
+		if( !PtGmLine && VRKeyBuff[VK_CONTROL]  ){
 			if(!ChatFlag)
 				ChatFlag = 1;
 			else ChatFlag = 0;
@@ -2549,6 +2575,7 @@ void cINTERFACE::KeyDown()
 			}
 		}
 	}
+	if ( PtGmLine ) sinBuff[0] = 0;		// or the next Enter would run the line again
 	if(!hFocusWnd) //포커스가 들어오면 채팅창이 나온다 
 		sinChatEnter = 0;
 	else sinChatEnter = 1;

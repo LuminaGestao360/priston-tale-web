@@ -1829,6 +1829,17 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 						//PK 허용 필드
 						PK_FieldState.dwPlay_FieldTime = dwPlayTime+10000;		//유지시간 10초 설정
 						PK_FieldState.FieldCode = lpTransCommand->SParam;
+						if ( (DWORD)lpTransCommand->EParam!=PK_FieldState.dwTarget ) {
+							PK_FieldState.dwTarget = lpTransCommand->EParam;
+							if ( PK_FieldState.dwTarget && PK_FieldState.dwTarget!=0xFFFFFFFF && sinGetLife()>0 ) {
+								// a duel starts: both begin whole
+								sinSetLife( lpCurPlayer->smCharInfo.Life[1] );
+								sinSetMana( lpCurPlayer->smCharInfo.Mana[1] );
+								sinSetStamina( lpCurPlayer->smCharInfo.Stamina[1] );
+								ResetEnergyGraph( 0 );
+								ReformCharForm();
+							}
+						}
 						break;
 
 					case smCOMMAND_PLAY_BELSS_CASTLE:
@@ -9569,6 +9580,12 @@ int SendCollectMoney( int Money )
 	}
 
 	return FALSE;
+}
+
+int IsPkField()
+{
+	return lpCurPlayer && lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ] &&
+		PK_FieldState.FieldCode>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode;
 }
 
 //PK당해서 죽음

@@ -1150,6 +1150,10 @@ void Mare_Tick();
 void Cacadas_Tick();							// Cacadas.cpp
 void Cacadas_OnDeath( smCHAR *lpChar );
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
+int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );
+void Chefes_Tick();								// Chefes.cpp
+int Chefes_Point( STG_AREA *a , sBOSS_MONSTER *b , POINT3D *pos , int *known );
+void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c );
 void Masmorras_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Masmorras.cpp
 int Masmorras_ExpPercent( rsPLAYINFO *p );
 void Masmorras_Tick();
@@ -6221,11 +6225,11 @@ int SendOpenEvent( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo , int EventFlag )
 	if ( lpPlayInfo->smCharInfo.Level<rsServerConfig.SodLevel[Arena] ) {			//벨라트라 렙제 확인 (성근수정)
 		//응답 메세지 보냄 ( 레벨이 낮음 )
 		if ( Arena==0 && rsServerConfig.SodRookie )
-			wsprintf( TransChatMessage.szMessage , "Bellatra is for level %d and up. Try Ardor in Ricarten." , rsServerConfig.SodLevel[0] );
+			wsprintf( TransChatMessage.szMessage , "Bellatra e para o n\355vel %d ou mais. Tente Ardor em Ricarten." , rsServerConfig.SodLevel[0] );
 		else if ( MsgCnt && Arena==0 )
 			lstrcpy( TransChatMessage.szMessage , lpChar->smMonsterInfo.lpNpcMessage[ 8 ] );
 		else
-			wsprintf( TransChatMessage.szMessage , "You need level %d to enter %s." , rsServerConfig.SodLevel[Arena] , lpSod->szName );
+			wsprintf( TransChatMessage.szMessage , "Voc\352 precisa do n\355vel %d para entrar em %s." , rsServerConfig.SodLevel[Arena] , lpSod->szName );
 
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -6236,7 +6240,7 @@ int SendOpenEvent( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo , int EventFlag )
 
 	if ( rsServerConfig.SodLevelMax[Arena] && lpPlayInfo->smCharInfo.Level>rsServerConfig.SodLevelMax[Arena] && !lpPlayInfo->AdminMode ) {
 		//응답 메세지 보냄 ( 레벨이 너무 높음 )
-		wsprintf( TransChatMessage.szMessage , "%s is for levels %d to %d. You are too strong: go to Bellatra in Navisko." ,
+		wsprintf( TransChatMessage.szMessage , "%s e para os n\355veis %d a %d. Voc\352 est\341 forte demais: v\341 para Bellatra em Navisko." ,
 			lpSod->szName , rsServerConfig.SodLevel[Arena] , rsServerConfig.SodLevelMax[Arena] );
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
@@ -6471,6 +6475,7 @@ WORD	wLastCheckMin = 0;
 static	int EventBossMonsterFlag = 0;
 DWORD	dwEventBossMonterTime = 0;
 int		OpenBossTimeMin = 1;			//보스 몬스터 출현 분
+int		OpenBossTimeNext = 1;			// the same for tomorrow, known today so that the page's clock is right past midnight (Chefes.cpp)
 
 
 //이벤트 몬스터 시간 구하기
@@ -6750,7 +6755,8 @@ int EventMonsterTime()
 			}
 		}
 		wLastCheckDay = st.wDay;
-		OpenBossTimeMin = (rand()%45)+1;		//1~46분 중 하나선택
+		OpenBossTimeMin = OpenBossTimeNext;
+		OpenBossTimeNext = (rand()%45)+1;		//1~46분 중 하나선택
 
 		//경험치 시간분배 (베트남) 날짜전환 초기화
 		if ( rsServerConfig.ExpGameTimeMode ) {
@@ -11751,6 +11757,7 @@ int InitAll()
 	ZeroMemory( &rsUserListDamageTop10 , sizeof(rsUSER_LIST_TOP10) );		//데미지준 유저목록 초기화
 
 	OpenBossTimeMin = (rand()%45)+1;		//1~46분 중 하나선택
+	OpenBossTimeNext = (rand()%45)+1;
 
 	rsInit_Castle();					//공성정보 초기화
 
@@ -18171,9 +18178,11 @@ int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster )
 	int cnt;
 	POINT3D	pos3D;
 	smCHAR	*lpChar = 0;
+	int		known;
 
 	// boss named in the field's .spm but not loaded (no such monster / CHR_MONSTER_MAX): no boss, no crash
 	if ( !lpBossMonster->MasterMonster ) return FALSE;
+	if ( !Chefes_Point( lpStgArea , lpBossMonster , &pos3D , &known ) ) return FALSE;		// the last one is still there
 
 	if ( lpBossMonster->MasterMonster->dwCharSoundCode==snCHAR_SOUND_BABEL &&
 		lpStgArea->lpField ) {//&& lpStgArea->lpField->FieldCode==rsBABEL_FIELD ) {
@@ -18185,20 +18194,6 @@ int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster )
 			}
 
 
-			if ( lpStgArea->lpField->FieldCode==rsBABEL_FIELD ) {
-				//아이언1
-				pos3D.x = 50172*fONE;
-				pos3D.y = 0;
-				pos3D.z = 13193*fONE;
-			}
-			else {
-				//아이언2
-				pos3D.x = 37086*fONE;
-				pos3D.y = 0;
-				pos3D.z = 26425*fONE;
-			}
-
-			lprsFixedPoint = &pos3D;
 			BabelPlayField = lpStgArea->lpField->FieldCode;
 
 
@@ -18213,54 +18208,7 @@ int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster )
 			}
 		}
 
-	//발렌토 출현
-	if ( lpBossMonster->MasterMonster->dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT && 
-		lpStgArea->lpField && lpStgArea->lpField->FieldCode==31 ) 
-	{
-
-		pos3D.x = 34042*fONE;
-		pos3D.y = 0;
-		pos3D.z = 36709*fONE;
-		lprsFixedPoint = &pos3D;
-
-	}
-
-	//켈베쥬 출현
-	if ( lpBossMonster->MasterMonster->dwCharSoundCode==snCHAR_SOUND_KELVEZU && 
-		lpStgArea->lpField && lpStgArea->lpField->FieldCode==rsKELVEZU_FIELD ) 
-	{
-
-		pos3D.x = 33023*fONE;
-		pos3D.y = 0;
-		pos3D.z = 52608*fONE;
-		lprsFixedPoint = &pos3D;
-/*
-		if ( lpStgArea->lpField->FieldCode==rsKELVEZU_FIELD )
-			KelvezuPlayField = lpStgArea->lpField->FieldCode-1;
-*/
-	}
-
-	if ( lpBossMonster->MasterMonster->dwCharSoundCode==snCHAR_SOUND_MOKOVA && 
-		lpStgArea->lpField && lpStgArea->lpField->FieldCode==rsMOKOVA_FIELD ) 
-	{
-
-		pos3D.x = -12057*fONE;
-		pos3D.y = 0;
-		pos3D.z = 13225*fONE;
-		lprsFixedPoint = &pos3D;
-	}
-
-	// 박재원 - 저주받은 신전 3층 보스 몬스터 출현 추가(퓨리)
-	if( lpBossMonster->MasterMonster->dwCharSoundCode==snCHAR_SOUND_FURY &&
-		lpStgArea->lpField && lpStgArea->lpField->FieldCode==42 )
-	{
-		pos3D.x = -872*fONE;
-		pos3D.y = 0;
-		pos3D.z = -45168*fONE;
-		lprsFixedPoint = &pos3D;
-	}
-
-
+	lprsFixedPoint = known ? &pos3D : 0;		// Chefes.cpp
 
 	//보스급 몬스터 셋팅
 	if ( lpBossMonster->MasterMonster ) {
@@ -18268,6 +18216,7 @@ int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster )
 		lpStgArea->EvnMonster = TRUE;
 		lpChar = lpStgArea->OpenMonster( &StgCharInfo , 0 );
 		lpStgArea->StartPointCnt = lpStgArea->StartPointLastOpenCount;
+		Chefes_Born( lpStgArea , lpBossMonster , lpChar );
 	}
 
 	//수행 몬스터
@@ -19952,7 +19901,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			if( lpStgArea->lpField->LimitLevel > lpPlayInfo->smCharInfo.Level )
 			{
 				if ( szCmdBuff[0] ) {
-					wsprintf( TransChatMessage.szMessage , "Your love is too far away to reach" );
+					wsprintf( TransChatMessage.szMessage , "Seu amor est\341 longe demais para ser alcan\347ado" );
 					//wsprintf( TransChatMessage.szMessage , srMsg_008 , szCmdBuff );
 					TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 					TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -28047,6 +27996,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			FixedEvents_Tick();
 			Mare_Tick();
 			Cacadas_Tick();
+			Chefes_Tick();
 			Torneio_Tick();
 			Masmorras_Tick();
 			Aura_Tick();
@@ -33609,6 +33559,7 @@ smCHAR *rsSkillDamage_AroundMonster( smCHAR *lpChar )
 					else {
 						pw = pow;
 						pw -= (pow*lpTargetChar->smCharInfo.Absorption)/100;
+						pw = Cacadas_PetDamage( lpChar , lpTargetChar , pw );
 					}
 
 					if ( pw>0 ) {

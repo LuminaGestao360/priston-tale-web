@@ -116,6 +116,8 @@ struct PtSkyLight {
 	float	Side;				// moon: which side is lit (+1 / -1)
 };
 void PtGfx_SkyLights( const PtWeatherScene *s, const PtSkyLight *sun, const PtSkyLight *moon );
+// Clouds over the whole sky, drawn on it before the sun and the moon: color, amount 0..1
+void PtGfx_SkyOvercast( const PtWeatherScene *s, const float color[3], float amount );
 // Fog that is not the same everywhere (ptgfx_weather.cpp, the device shader): banks
 // of fog rolling over the land with the wind, and patches of thick fog lying on the
 // ground, knee high. For the world's draws after the sky, until PtGfx_WeatherWorld(

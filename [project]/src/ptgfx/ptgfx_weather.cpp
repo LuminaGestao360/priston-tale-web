@@ -118,6 +118,22 @@ static const char *s_SplashFS =
 
 // Sun / moon: one quad around the direction towards it, on the unit sphere around
 // the camera (so it never comes nearer). vC: -1..1 across the quad.
+// the clouds of a grey day: one triangle over the screen, a little darker high up
+static const char *s_OvercastVS =
+	"out float vUp;\n"
+	"void main() {\n"
+	"	vec2 p = vec2( gl_VertexID==1 ? 3.0 : -1.0, gl_VertexID==2 ? 3.0 : -1.0 );\n"
+	"	vUp = p.y*0.5 + 0.5;\n"
+	"	gl_Position = vec4( p, 0.0, 1.0 );\n"
+	"}\n";
+static const char *s_OvercastFS =
+	"in float vUp;\n"
+	"out vec4 oColor;\n"
+	"uniform vec4 uColor;\n"
+	"void main() { oColor = vec4( uColor.rgb*mix( 1.12, 0.82, vUp ), uColor.a ); }\n";
+static GLuint s_OvercastProg;
+static GLint s_uOvercast;
+
 static const char *s_SkyVS =
 	WX_GLSL
 	"uniform vec3 uDir; uniform float uSize;\n"
@@ -200,6 +216,9 @@ static BOOL Init()
 		s_uSkySide = glGetUniformLocation( W.SkyProg, "uSide" );
 	}
 	else PtGL_Log( "weather: sun / moon shader failed, none in the sky" );
+	s_OvercastProg = PtGfx_CompileProgram( s_OvercastVS, s_OvercastFS, NULL, 0 );
+	if ( s_OvercastProg ) s_uOvercast = glGetUniformLocation( s_OvercastProg, "uColor" );
+	else PtGL_Log( "weather: overcast shader failed, the sky stays blue" );
 	glGenVertexArrays( 1, &W.VAO );
 	glGenBuffers( 1, &W.VBO );
 	PtGL_Log( "weather: ready" );
@@ -508,6 +527,32 @@ static void DrawSkyLight( const PtSkyLight *L, float size, float core, float glo
 	glUniform1f( s_uSkyLit, L->Lit );
 	glUniform1f( s_uSkySide, L->Side );
 	glDrawArrays( GL_TRIANGLES, 0, 6 );
+}
+
+void PtGfx_SkyOvercast( const PtWeatherScene *s, const float color[3], float amount )
+{
+	PtSurface *rt = g_PtGL.pRenderTarget;
+	if ( !s || !rt || amount<0.004f || s->CenterY<=0 ) return;
+	if ( !Init() || !s_OvercastProg ) return;
+
+	glBindVertexArray( g_PtWeather.VAO );
+	PtGfx_ScissorToViewport();
+	if ( s->ClipHalfH>0 && s->ClipHalfH<s->CenterY ) {
+		glEnable( GL_SCISSOR_TEST );
+		PtGfx_Scissor( 0, (int)( s->CenterY - s->ClipHalfH ), rt->Width(), (int)( 2*s->ClipHalfH ) );
+	}
+	glDisable( GL_CULL_FACE );
+	glDisable( GL_DEPTH_TEST );
+	glDepthMask( GL_FALSE );
+	glEnable( GL_BLEND );
+	glBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+	glColorMask( 1, 1, 1, 0 );
+	glUseProgram( s_OvercastProg );
+	glUniform4f( s_uOvercast, color[0], color[1], color[2], amount>1 ? 1 : amount );
+	glDrawArrays( GL_TRIANGLES, 0, 3 );
+
+	rt->m_bGPUNewer = TRUE;
+	PtGfx_InvalidateDeviceState();
 }
 
 void PtGfx_SkyLights( const PtWeatherScene *s, const PtSkyLight *sun, const PtSkyLight *moon )

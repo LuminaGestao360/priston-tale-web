@@ -29,6 +29,7 @@
 #include "srcserver\\onserver.h"
 
 #include "BellatraFontEffect.h"
+#include "AutoHunt.h"
 #include "TextMessage.h"
 
 //######################################################################################
@@ -2994,6 +2995,39 @@ int	GetFieldMapCursor()
 }
 
 //필드 맵 그리기
+#ifdef PT_WEB
+// One cross of r pixels to each side, with a dark border; the red one beats.
+void DrawMapMark( int cx, int cy, int kind, int r )
+{
+	DWORD color = kind==2 ? RGBA_MAKE(255,48,32,255) : RGBA_MAKE(255,205,64,255);
+	if ( kind==2 && (dwPlayTime&512) ) r++;
+	for ( int g=1; g>=0; g-- )
+		for ( int k=-r; k<=r; k++ ) {
+			DWORD c = g ? RGBA_MAKE(0,0,0,255) : color;
+			dsDrawColorBox( c , cx+k-1-g , cy+k-1-g , 2+g*2 , 2+g*2 );
+			dsDrawColorBox( c , cx+k-1-g , cy-k-1-g , 2+g*2 , 2+g*2 );
+		}
+}
+
+// The bosses' crosses on the minimap (MapMarks, AutoHunt.cpp): red = it is there, gold = it will be born there. One out of the
+// minimap's reach stays on the edge, on the side to walk to.
+static void DrawMapMarks( int px, int py )
+{
+	if ( lpCurPlayer->OnStageField<0 ) return;
+	int field = (int)( StageField[lpCurPlayer->OnStageField]-sField );
+	for ( int i=0; i<MAPMARK_MAX; i++ ) {
+		sMAPMARK *m = &MapMarks[i];
+		if ( !m->kind || m->field!=field ) continue;
+		float sz = (float)(FieldMapViewSize2/64);
+		float x = ( (float)m->x*fONE-lpCurPlayer->pX )/sz, y = -( (float)m->z*fONE-lpCurPlayer->pZ )/sz;
+		float ax = x<0 ? -x : x, ay = y<0 ? -y : y, far_ = ax>ay ? ax : ay;
+		if ( far_>55 ) { x = x*55/far_; y = y*55/far_; }
+		DrawMapMark( px+(int)x , py+(int)y , m->kind , 4 );
+	}
+}
+#endif
+
+//필드 맵 그리기
 int DrawFieldMap()
 {
 	int px=656+(WinSizeX-800);
@@ -3048,6 +3082,10 @@ int DrawFieldMap()
 
 	//미니맵에 NPC 표시
 	DrawMapNPC( px+64,py+64 );
+
+#ifdef PT_WEB
+	DrawMapMarks( px+64,py+64 );
+#endif
 
 	//파티원 위치 표시
 	if ( InterfaceParty.PartyMemberCount )

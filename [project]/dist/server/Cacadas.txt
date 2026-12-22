@@ -2,7 +2,9 @@
 // horas : horas cheias (Brasilia) em que abre. Longe da Mare (20h as 21h).
 horas 12 16 19 22
 duracao 30
-// lembrancas : para cada um que ajudou (2% da vida do chefe, ou estar no grupo de quem ajudou), uma vez por cacada e por conta
+// volta : minutos depois da queda ate o chefe aparecer de novo, para quem chegou tarde (0 = nao volta). O premio continua um por cacada e por conta
+volta 8
+// lembrancas : para cada um que ajudou (2% da vida do chefe, 10 golpes, ou estar no grupo de quem ajudou), uma vez por cacada e por conta
 lembrancas 20
 // premio FAIXA CODIGO:QTD (Distribuidor de Itens). primeira CODIGO:QTD : so na primeira cacada do dia da conta
 premio 1 PL102:3

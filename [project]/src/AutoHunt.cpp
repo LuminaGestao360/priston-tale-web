@@ -1268,6 +1268,15 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToPoint( int field, int px, int pz, 
 	return r;
 }
 
+// A cross on the minimap: where a boss is (kind 2) or will be born (kind 1); kind 0 takes it away. The page sets
+// them from the server's lines (site cacadas.js), DrawMapMarks in playsub.cpp draws them.
+sMAPMARK MapMarks[MAPMARK_MAX];
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MapMark( int i, int field, int x, int z, int kind )
+{
+	if ( i<0 || i>=MAPMARK_MAX ) return;
+	MapMarks[i].field = field; MapMarks[i].x = x; MapMarks[i].z = z; MapMarks[i].kind = kind;
+}
+
 // Debug: Module.ptGoDebug = what the walk is doing.
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_GoDebug()
 {

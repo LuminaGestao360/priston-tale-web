@@ -207,6 +207,7 @@
     <ClCompile Include="SrcServer\Torneio.cpp" />
     <ClCompile Include="SrcServer\Mare.cpp" />
     <ClCompile Include="SrcServer\Cacadas.cpp" />
+    <ClCompile Include="SrcServer\Chefes.cpp" />
     <ClCompile Include="SrcServer\Titulo.cpp" />
     <ClCompile Include="SrcServer\Asas.cpp" />
     <ClCompile Include="SrcServer\Mural.cpp" />

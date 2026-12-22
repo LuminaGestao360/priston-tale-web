@@ -2,8 +2,11 @@
 
 Quatro vezes por dia (12h, 16h, 19h e 22h, Brasília), por 30 minutos, aparece um chefe forte para cada faixa de nível: 10 a 44, 45 a 79 e 80 a 139. Todos que ajudarem a derrubar ganham o prêmio, não só quem deu o último golpe. Existe para juntar no mapa quem ainda está longe do nível 140.
 
-- **Quem ganha**: quem tirou pelo menos 2% da vida do chefe, e quem está no grupo de alguém que tirou (a sacerdotisa que curou), no mesmo mapa e dentro da faixa. Uma vez por caçada e por conta.
+- **Quem ganha**: quem tirou pelo menos 2% da vida do chefe ou acertou 10 golpes, e quem está no grupo de alguém que tirou (a sacerdotisa que curou), no mesmo mapa e dentro da faixa. Uma vez por caçada e por conta.
 - **Prêmio**: 20 Lembranças, 3 poções de vida e 3 de mana da faixa. Na primeira caçada do dia da conta, também 1 hora de EXP (BI179). O chefe solta equipamentos da faixa como qualquer chefe.
+- **Quem chega tarde**: o chefe volta 8 minutos depois de cair (`volta`), se ainda houver 5 minutos de caçada. Quem já ganhou não ganha de novo.
+- **Força**: cada caçador depois do primeiro vale mais 60% de vida, e um golpe tira no máximo 1,5% da vida (`Cacadas_Damage`). A vida é um número curto (até 32 mil), por isso o golpe diminui em vez de a vida crescer. Sozinho são pelo menos 67 golpes.
+- **Invocações e cristais** valem como golpe do dono (`Cacadas_PetDamage`), também para o nível máximo.
 - **Nível alto não atrapalha**: acima do nível máximo da faixa o golpe não fere o chefe (`Cacadas_CanHit`, chamado em `rsKS_CanHit`, `Svr_Damge.cpp`).
 - **Onde**: `Cacadas.txt` diz os mapas; em cada horário o servidor escolhe um por faixa, em rodízio. O lugar no mapa é sorteado entre os pontos de nascimento dos monstros. O chefe entra quando o primeiro jogador chega ao mapa e some no fim se ninguém o derrubar.
 - **Aviso** no jogo 10 minutos antes, na abertura e na queda do chefe (com o destaque: quem mais feriu).
@@ -13,3 +16,12 @@ Arquivos: `[project]/src/SrcServer/Cacadas.cpp` (regras e linhas `#PTDAILY|H|...
 Os chefes têm arquivos próprios, com nome fixo, porque na VPS o tradutor de nomes troca o nome dos monstros originais e o servidor procura o chefe pelo nome.
 
 Ensaio, para o GM: `/cacada_ensaio` abre uma caçada agora e `/cacada_parar` fecha. Na VPS: `tools/noite/atualizar.sh`.
+
+## Chefes dos mapas no minimapa
+
+Os chefes que nascem nas horas do `.spm` de cada mapa (os dos selos da Jornada) têm lugar e hora anunciados (`[project]/src/SrcServer/Chefes.cpp`):
+
+- **Lugar**: o servidor escolhe antes o próximo ponto de nascimento. Babel, Death Knight, Kelvezu, Mokova e Fury têm lugar fixo.
+- **Hora**: todos os chefes vêm no mesmo minuto da hora, sorteado por dia. O minuto de hoje e o de amanhã vão para a página, que mostra o relógio.
+- **Espera**: o chefe fica até 60 minutos no mapa mesmo sem ninguém perto. Antes sumia. Enquanto está vivo, não nasce outro igual.
+- **Marca**: X dourado, vai nascer ali; X vermelho, está lá. No minimapa (na borda, quando está longe) e no mapa grande (`DrawMapMark` em playsub.cpp, `DrawFullZoomMapMarks` em FullZoomMap.cpp). A página põe as marcas com `PtWeb_MapMark`. As Grandes Caçadas usam as mesmas.

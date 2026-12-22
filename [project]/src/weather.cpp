@@ -57,7 +57,7 @@ static const char *s_Names[WX_KINDS] = { "Clear", "Cloudy", "Rain", "Storm", "Fo
 // What a kind of weather looks like. Fog density is per world unit (a character is
 // about 50 units tall; the default view reaches about 2400). Keep it low: the world must
 // stay in sight in every weather (0.0001 hides about a fifth at 2400), and only the fog
-// weather, the blizzard and the dust have banks. Rain and storm are dark and grey only in the
+// weather, the blizzard and the dust have banks. No ground fog in the rain: on wide floors it looked like old snow. Rain and storm are dark and grey only in the
 // distance (the haze starts 400 units away): lighter, rain looked like sun with drops. The players took denser fog for a fault.
 struct WxLook {
 	float	Tint[3];			// the world is multiplied by this
@@ -77,19 +77,21 @@ struct WxLook {
 	float	Still, StillDepth, StillCover;
 	// snow lying on the map: on what faces up (floors, steps, roofs), drifted, 0..1
 	float	Lying;
+	// clouds over the whole sky, in the fog's colour: 0 = the blue sky as it is .. 1 = all grey
+	float	Overcast;
 };
 static const WxLook s_Looks[WX_KINDS] = {
-	//  tint                      fog colour                 density    rain   snow   wind  storm  sun     bank (density top cover)   ground (density depth cover)   still (density depth cover)   lying
-	{ { 1.00f, 1.00f, 1.00f }, { 0.70f, 0.72f, 0.75f }, 0.0f,      0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// clear
-	{ { 0.84f, 0.85f, 0.89f }, { 0.62f, 0.64f, 0.68f }, 0.00002f,  0.0f,  0.0f,   20.0f, 0.0f, 0.40f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// cloudy
-	{ { 0.56f, 0.59f, 0.67f }, { 0.44f, 0.47f, 0.53f }, 0.00050f,  0.85f, 0.0f,   40.0f, 0.0f, 0.12f,  0.0f,    170.0f, 0.55f,     0.003f, 10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// rain
-	{ { 0.42f, 0.45f, 0.54f }, { 0.29f, 0.32f, 0.38f }, 0.00055f,  1.0f,  0.0f,  170.0f, 1.0f, 0.00f,  0.0f,    220.0f, 0.52f,     0.003f, 10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f },	// storm
-	{ { 0.90f, 0.91f, 0.93f }, { 0.74f, 0.76f, 0.78f }, 0.00018f,  0.0f,  0.0f,    0.0f, 0.0f, 0.55f,  0.0008f, 240.0f, 0.42f,     0.010f, 16.0f, 0.46f,     0.0f,  12.0f, 0.40f, 0.0f },	// fog
-	{ { 0.92f, 0.94f, 1.00f }, { 0.82f, 0.85f, 0.90f }, 0.00005f,  0.0f,  0.7f,   25.0f, 0.0f, 0.30f,  0.0f,    200.0f, 0.50f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow
-	{ { 0.80f, 0.83f, 0.90f }, { 0.80f, 0.83f, 0.88f }, 0.00018f,  0.0f,  1.0f,  140.0f, 0.0f, 0.05f,  0.0007f, 300.0f, 0.40f,     0.0f,   14.0f, 0.45f,     0.03f, 12.0f, 0.40f, 1.0f },	// blizzard
-	{ { 0.92f, 0.86f, 0.76f }, { 0.78f, 0.67f, 0.50f }, 0.00016f,  0.0f,  0.0f,   60.0f, 0.0f, 0.55f,  0.0006f, 260.0f, 0.45f,     0.012f, 12.0f, 0.48f,     0.0f,  12.0f, 0.40f, 0.0f },	// dust haze (desert): dust clouds, dust low on the ground
-	{ { 1.00f, 1.00f, 1.00f }, { 0.74f, 0.77f, 0.82f }, 0.00002f,  0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.06f, 12.0f, 0.40f, 0.0f },	// melted snow (the Christmas event between snowfalls): sun, a patchy days-old layer
-	{ { 0.94f, 0.95f, 1.00f }, { 0.80f, 0.83f, 0.88f }, 0.00003f,  0.0f,  0.0f,   10.0f, 0.0f, 0.55f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f },	// snow cover (the Christmas event): the snow's white ground, nothing falling
+	//  tint                      fog colour                 density    rain   snow   wind  storm  sun     bank (density top cover)   ground (density depth cover)   still (density depth cover)   lying overcast
+	{ { 1.00f, 1.00f, 1.00f }, { 0.70f, 0.72f, 0.75f }, 0.0f,      0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f, 0.00f },	// clear
+	{ { 0.84f, 0.85f, 0.89f }, { 0.62f, 0.64f, 0.68f }, 0.00002f,  0.0f,  0.0f,   20.0f, 0.0f, 0.40f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f, 0.45f },	// cloudy
+	{ { 0.56f, 0.59f, 0.67f }, { 0.44f, 0.47f, 0.53f }, 0.00050f,  0.85f, 0.0f,   40.0f, 0.0f, 0.12f,  0.0f,    170.0f, 0.55f,     0.0f,   10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f, 0.86f },	// rain
+	{ { 0.42f, 0.45f, 0.54f }, { 0.29f, 0.32f, 0.38f }, 0.00055f,  1.0f,  0.0f,  170.0f, 1.0f, 0.00f,  0.0f,    220.0f, 0.52f,     0.0f,   10.0f, 0.55f,     0.0f,  12.0f, 0.40f, 0.0f, 0.93f },	// storm
+	{ { 0.90f, 0.91f, 0.93f }, { 0.74f, 0.76f, 0.78f }, 0.00018f,  0.0f,  0.0f,    0.0f, 0.0f, 0.55f,  0.0008f, 240.0f, 0.42f,     0.010f, 16.0f, 0.46f,     0.0f,  12.0f, 0.40f, 0.0f, 0.80f },	// fog
+	{ { 0.92f, 0.94f, 1.00f }, { 0.82f, 0.85f, 0.90f }, 0.00005f,  0.0f,  0.7f,   25.0f, 0.0f, 0.30f,  0.0f,    200.0f, 0.50f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f, 0.62f },	// snow
+	{ { 0.80f, 0.83f, 0.90f }, { 0.80f, 0.83f, 0.88f }, 0.00018f,  0.0f,  1.0f,  140.0f, 0.0f, 0.05f,  0.0007f, 300.0f, 0.40f,     0.0f,   14.0f, 0.45f,     0.03f, 12.0f, 0.40f, 1.0f, 0.90f },	// blizzard
+	{ { 0.92f, 0.86f, 0.76f }, { 0.78f, 0.67f, 0.50f }, 0.00016f,  0.0f,  0.0f,   60.0f, 0.0f, 0.55f,  0.0006f, 260.0f, 0.45f,     0.012f, 12.0f, 0.48f,     0.0f,  12.0f, 0.40f, 0.0f, 0.60f },	// dust haze (desert): dust clouds, dust low on the ground
+	{ { 1.00f, 1.00f, 1.00f }, { 0.74f, 0.77f, 0.82f }, 0.00002f,  0.0f,  0.0f,    0.0f, 0.0f, 1.00f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.06f, 12.0f, 0.40f, 0.0f, 0.00f },	// melted snow (the Christmas event between snowfalls): sun, a patchy days-old layer
+	{ { 0.94f, 0.95f, 1.00f }, { 0.80f, 0.83f, 0.88f }, 0.00003f,  0.0f,  0.0f,   10.0f, 0.0f, 0.55f,  0.0f,    200.0f, 0.55f,     0.0f,   12.0f, 0.55f,     0.015f, 12.0f, 0.40f, 1.0f, 0.35f },	// snow cover (the Christmas event): the snow's white ground, nothing falling
 };
 // how big the fog's shapes are (world units across one tile of its noise): ground
 // fog in big patches a few hundred units across, the still fog in small ones
@@ -376,6 +378,7 @@ void PtWeather_DrawSky( BOOL bIntro )
 	PtWeatherScene s;
 	memset( &s, 0, sizeof(s) );
 	smRender_GetWeatherCamera( &s );			// the sky's camera (HoSky sets the player's view)
+	PtGfx_SkyOvercast( &s, s_FogNow, s_Cur.Overcast );			// under it the sun hardly shows (Sun)
 	PtGfx_SkyLights( &s, &s_Sun, &s_Moon );
 #ifdef PT_WEB
 	static int s_Test = -1;
@@ -429,6 +432,7 @@ void PtWeather_Frame( BOOL bIntro )
 		Ease( s_Cur.StillDepth, t.StillDepth, k );
 		Ease( s_Cur.StillCover, t.StillCover, k );
 		Ease( s_Cur.Lying, t.Lying, k );
+		Ease( s_Cur.Overcast, t.Overcast, k );
 	}
 	SunAndMoon();
 

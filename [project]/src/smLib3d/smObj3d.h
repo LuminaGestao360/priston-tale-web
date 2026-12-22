@@ -193,7 +193,12 @@ public:
 	//######################################################################################
 	//작 성 자 : 오 영 석
 	//회전 쿼터니언을 보간 , 중간 프레임의 행열을 구함 
-	int GetRotFrame( smFMATRIX &gmat, smFMATRIX *PrevRot, smTM_ROT *tmRot, int frame, SMotionStEndInfo *lpFrameInfo=NULL );
+	int GetRotFrame( smFMATRIX &gmat, int PrevRotPos, smTM_ROT *tmRot, int frame, SMotionStEndInfo *lpFrameInfo=NULL );
+
+	// TmPrevRot[pos]. In the browser LoadFile keeps only the 3x3 part of these matrices (the
+	// rest is always 0 0 0 1), so read them only through this.
+	void GetPrevRot( smFMATRIX &mat, int pos );
+	void PackPrevRot();
 
 	//이동 좌표를 보간 , 중간 프레임의 이동 좌표를 구함 
 	int GetPosFrame( float &x, float &y, float &z, smTM_POS *tmPos, int frame );

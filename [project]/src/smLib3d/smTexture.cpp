@@ -13,12 +13,15 @@ int		g_IsReadTextures = 1;
 // texture table that follows it in memory. Now it grows to fit each image.
 BYTE	*g_DibImageDateBuff = NULL;
 static DWORD g_DibImageDateBuffSize = 0;
+#define DIB_BUFF_SIZE		( (1024*768)*4 )
 
 static BOOL ReserveDibImageBuff( DWORD dwSize )
 {
 	if ( dwSize > 64*1024*1024 ) return FALSE;		//이상한 크기 (손상된 파일)
-	if ( dwSize <= g_DibImageDateBuffSize && g_DibImageDateBuff ) return TRUE;
-	DWORD dwNew = dwSize > (1024*768)*4 ? dwSize : (1024*768)*4;
+	// a full-screen picture made it bigger: back to the usual size with the next file
+	BOOL bShrink = g_DibImageDateBuffSize > DIB_BUFF_SIZE && dwSize <= DIB_BUFF_SIZE;
+	if ( dwSize <= g_DibImageDateBuffSize && g_DibImageDateBuff && !bShrink ) return TRUE;
+	DWORD dwNew = dwSize > DIB_BUFF_SIZE ? dwSize : DIB_BUFF_SIZE;
 	BYTE *lpNew = (BYTE *)malloc( dwNew );
 	if ( !lpNew ) return FALSE;
 	if ( g_DibImageDateBuff ) free( g_DibImageDateBuff );
@@ -63,6 +66,9 @@ static void PrefetchHint( const std::string &list, int count )
 int		g_TgaLastSwapHeight;
 
 int						new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle, int MipMap = 0 );
+#ifdef PT_GFX_GL
+void PtGfx_TextureLoaded( LPDIRECTDRAWSURFACE4 lpSurface );		// ptgfx_surface.cpp
+#endif
 
 int						new_LoadDib( char *Filename );
 int						new_LoadTga( char *Filename );
@@ -4585,6 +4591,9 @@ int new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle, int MipMap )
 		g_DibLastReadWidth  = width2;
 		g_DibLastReadHeight = height2;
 
+#ifdef PT_GFX_GL
+		PtGfx_TextureLoaded( lpDDSurface2 );
+#endif
 		lpTexHandle->Width			= width2;
 		lpTexHandle->Height			= height2;
 		lpTexHandle->lpDDSurface    = lpDDSurface2;
@@ -4605,6 +4614,9 @@ int new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle, int MipMap )
 	}
 	else
 	{
+#ifdef PT_GFX_GL
+		PtGfx_TextureLoaded( lpDDSurface );
+#endif
 		//
 		lpTexHandle->Width			= g_DibLastReadWidth;
 		lpTexHandle->Height			= g_DibLastReadHeight;

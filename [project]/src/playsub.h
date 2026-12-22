@@ -144,6 +144,7 @@ int OpenDispLoading();
 int CloseDispLoading();
 //나이나믹 패턴 삭제 추가
 int AddRemoveDynPattern( smDPAT *lpDinaPattern );
+int RemoveDynPat( int nKeep );		// deletes the unused models still loaded, but the newest nKeep
 
 //로딩 램프 제거
 int CloseLoadingLamp();

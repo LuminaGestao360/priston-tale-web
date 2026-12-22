@@ -1,0 +1,45 @@
+//Frozen Dragon - level 109. Masmorras (masmorras.md, tools/masmorras/faixas.py).
+*두목
+*모델크기		1.4
+*속성			적
+*모양파일		"char\monster\turtlecannon\turtledragon.ini"
+*화면보정		-2	120
+*이름		"Frozen Dragon"
+*Name		"Frozen Dragon"
+*레벨		109
+*활동시간		제한없음
+*조직			1 1
+*지능			8
+*품성			Neutral
+*시야			420
+*생명력		29000
+*기술공격률		35
+*기술공격범위		150
+*기술공격력		370 480
+*공격력		340 450
+*흡수율		70
+*블럭율			20
+*스턴율			25
+*방어력		1200
+*공격속도		8
+*명중력		1800
+*특수공격률		30
+*크기			중대형
+*공격범위		180
+*생체			100
+*번개			80
+*얼음			100
+*불			40
+*독			70
+*매직			100
+*몬스터종족		뮤턴트
+*이동력			4
+*이동타입		0
+*효과음			TurtleCannon
+*경험치		700000
+*아이템카운터		3
+*아이템		1500	돈	40000	55000
+*아이템		2000	da119 da219 wa118 wc118 wh119 wm119 wp119 ws120 ws220 wt119 wd119 wv119 wn119 om119 db118 ds118 dg118 oa218 or119 oa119
+*아이템		600	da121 da221 wa120 wc120 wh121 wm121 wp121 ws122 ws222 wt121 wd121 wn121 om121 db120 ds120 dg120 oa220 or121 oa121
+*아이템		120	da122 da222 wa121 wc121 wh122 wm122 wp122 ws123 ws223 wt122 wd122 wv122 wn122 om122 db121 ds121 dg121 oa221 or122 oa122
+*아이템		900	os109 os110

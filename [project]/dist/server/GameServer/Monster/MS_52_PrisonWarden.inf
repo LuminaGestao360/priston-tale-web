@@ -1,0 +1,46 @@
+//Prison Warden - level 52. Masmorras (masmorras.md, tools/masmorras/faixas.py).
+*두목
+*모델크기		1.5
+*속성			적
+*모양파일		"char\monster\headcut\headcut.ini"
+*이름		"Prison Warden"
+*Name		"Prison Warden"
+*레벨		52
+*활동시간		제한없음
+*조직			1
+*지능			7
+*품성			Evil
+*시야			480
+*생명력		2300
+*기술공격률		18
+*기술공격거리		80
+*기술공격범위		50
+*기술공격력		82 100
+*공격력		72 90
+*흡수율		16
+*블럭율			10
+*방어력		400
+*공격속도		7
+*명중력		640
+*특수공격률		20
+*크기			중대형
+*공격범위		75
+*생체			50
+*번개			10
+*얼음			20
+*불			0
+*독			10
+*매직			-15
+*몬스터종족		디먼
+*이동력			3
+*이동타입		0
+*효과음			HeadCutter
+*물약보유수		1
+*물약보유률		15
+*경험치		20000
+*아이템카운터		3
+*아이템		1500	돈	2000	2857
+*아이템		4600	da110 da210 wa109 wc109 wh110 wm110 wp110 ws111 ws211 wt110 wd110 wv110 wn110 om110 db109 ds109 dg109 oa209 or110 oa110
+*아이템		2100	da111 da211 wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 om111 db110 ds110 dg110 oa210 or111 oa111
+*아이템		500	da112 da212 wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 om112 db111 ds111 dg111 oa211 or112 oa112
+*아이템		900	os105 os106

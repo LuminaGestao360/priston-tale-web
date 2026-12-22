@@ -4,12 +4,35 @@ masmorra 1 | 92 | 140 | 145-157 | 198231 | 100331 | Ninho dos Lagartos | Najan t
 masmorra 2 | 93 | 153 | 158-170 | 200555 | 137501 | Covil das Feras | Hellbeast | 3 9 15 21 | Eram os animais dos antigos caçadores. A névoa apagou os donos, e as feras esqueceram a quem obedecer.
 masmorra 3 | 90 | 166 | 171-184 | 203977 | 46310 | Salões dos Heróis Esquecidos | Witch of Oblivion | 4 12 20 | Heróis de todas as classes vieram deter a Maré. Perderam os nomes, e hoje a Bruxa do Esquecimento os comanda.
 masmorra 4 | 91 | 180 | 185-200 | 203977 | 79973 | Trono de Eragon | Eragon | 0 12 | Eragon guarda a última memória do continente. Samsara quer apagá-la, e o dragão já não sabe quem é amigo.
+// Do 20 ao 139: mapas que ja existiam. O Mural e separado por faixa (linhas "faixa").
+masmorra 11 | 6 | 20 | 20-39 | 3976 | 19645 | Vila Ruinen | Grave Shakins | 1 13 19 22 | Ruinen foi a primeira vila que a Maré levou. Os moradores ainda andam pelas ruas, sem saber que morreram.
+masmorra 12 | 13 | 40 | 40-59 | -15384 | -24310 | Prisão Antiga | Vega Demitri | 2 14 15 16 17 19 | Aqui os reis trancavam quem falava da névoa. A Maré abriu as celas, mas ninguém lembrou o caminho de casa.
+masmorra 13 | 26 | 60 | 60-79 | 158814 | 20070 | Santuário Sombrio | Dark Stalker | 0 3 6 9 12 15 18 21 | Os monges apagaram as velas para se esconder da Maré. Ela aprendeu a caçar no escuro.
+masmorra 14 | 23 | 80 | 80-99 | -3675 | -36597 | Templo dos Caídos | Omicronos | 0 3 6 9 12 15 18 21 | Oito heróis, um de cada classe, vieram deter a Maré antes de você. Foram os primeiros. Não os últimos.
+masmorra 15 | 35 | 100 | 100-119 | 36264 | 40182 | Santuário Congelado | Turtle Dragon | 0 2 4 6 8 10 12 14 16 18 20 22 | O gelo guarda memórias melhor que os livros. Por isso a Maré mandou um dragão quebrá-lo.
+masmorra 16 | 72 | 120 | 120-139 | 18006 | -34740 | Mina de Gelo | Tulla | 3 8 13 18 23 | Os mineiros cavaram fundo atrás de cristal e acharam o mar embaixo da terra. Era a Maré, subindo.
 
 // desafio ID | MONSTROS (em grupo, o dobro) | TEMPO RAPIDO EM MINUTOS (abaixo dele: +50% pontos) | CHEFE (nome igual ao *Name do .inf)
 desafio 1 | 40 | 10 | Najan the Devourer
 desafio 2 | 50 | 12 | Hellbeast
 desafio 3 | 60 | 15 | Witch of Oblivion
 desafio 4 | 70 | 18 | Eragon
+desafio 11 | 30 | 8 | Grave Keeper
+desafio 12 | 30 | 8 | Prison Warden
+desafio 13 | 35 | 9 | Shade Stalker
+desafio 14 | 35 | 9 | Fallen Captain
+desafio 15 | 40 | 10 | Frozen Dragon
+desafio 16 | 40 | 10 | Elder Tulla
+
+// faixa ID | FAIXA DO MURAL (1 = 20 a 59, 2 = 60 a 99, 3 = 100 a 139, 4 = 140 a 200) | NIVEL MAXIMO | PONTOS
+// Acima do nivel maximo o desafio vale so como treino: sem pontos, sem Lembrancas e sem itens do chefe.
+// Sem linha "faixa": faixa 4, sem nivel maximo, pontos = ID x 10.
+faixa 11 | 1 | 39 | 10
+faixa 12 | 1 | 59 | 15
+faixa 13 | 2 | 79 | 10
+faixa 14 | 2 | 99 | 15
+faixa 15 | 3 | 119 | 10
+faixa 16 | 3 | 139 | 15
 
 // drops ID | O QUE PODE CAIR
 drops 1 | Equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: sheltom Louver
@@ -22,8 +45,14 @@ memoria 1 | "Laxe tinha um porto. Havia crianças correndo no cais quando a prim
 memoria 2 | "O caçador chamou a fera pelo nome até a voz falhar. Ela ouviu. Só não lembrava que o nome era seu."
 memoria 3 | "Antes de ser bruxa ela era Lira, a cronista de Ricarten. Escrevia nomes para que a Maré não os levasse."
 memoria 4 | "Samsara não nasceu da névoa. Foi a primeira pessoa que pediu para esquecer, e o mar disse que sim."
+memoria 11 | "A padeira de Ruinen deixou a porta aberta naquela noite. Disse que o filho voltaria com fome."
+memoria 12 | "Na parede da última cela, alguém riscou o mesmo nome mil vezes. O nome era o dele."
+memoria 13 | "O monge mais velho não fugiu. Ficou recitando os nomes dos outros, até faltar um: o seu."
+memoria 14 | "O capitão contava seus homens toda manhã. Oito. Um dia contou oito e não reconheceu nenhum."
+memoria 15 | "O dragão dormia sobre um lago onde um povo inteiro escrevia o que não queria perder."
+memoria 16 | "O último mineiro deixou a lanterna acesa na entrada, para o mar saber por onde não passar."
 
-// O ranking fecha todo dia a meia-noite (Brasilia). Os tres primeiros em pontos, no Solo e na Equipe, ganham:
+// O ranking fecha todo dia a meia-noite (Brasilia). Os tres primeiros em pontos de cada faixa, no Solo e na Equipe, ganham:
 // Lembrancas (uma vez) e EXP a mais em % ate a meia-noite seguinte.
 premio 30 20 10
 bonus 10 7 5
@@ -33,3 +62,17 @@ titulo 1 | Terror dos Lagartos
 titulo 2 | Terror das Feras
 titulo 3 | Voz dos Esquecidos
 titulo 4 | Algoz de Eragon
+titulo 11 | Guardiao de Ruinen
+titulo 12 | Carcereiro da Mare
+titulo 13 | Luz do Santuario
+titulo 14 | Redentor dos Caidos
+titulo 15 | Quebra-Gelo
+titulo 16 | Senhor da Mina
+
+// No chefe do desafio, os niveis que tools/masmorras/faixas.py mostra
+drops 11 | No chefe do desafio: equipamentos de 15 a 44, sheltoms Fadeo e Sparky
+drops 12 | No chefe do desafio: equipamentos de 30 a 55, sheltoms Raident e Transparo
+drops 13 | No chefe do desafio: equipamentos de 45 a 70, sheltoms Murky e Devine
+drops 14 | No chefe do desafio: equipamentos de 55 a 80, sheltoms Devine e Celesto
+drops 15 | No chefe do desafio: equipamentos de 75 a 100, sheltoms Celesto e Mirage
+drops 16 | No chefe do desafio: equipamentos de 80 a 105, sheltoms Mirage e Inferna

@@ -1,4 +1,4 @@
-# Masmorras (níveis 145 a 200)
+# Masmorras (níveis 20 a 200)
 
 Quatro mapas Laxe Lore que estavam no jogo sem porta e sem monstros. A entrada é a janela "Masmorras" do menu do
 site (`masmorras.js` no repositório eternalpriston).
@@ -12,6 +12,29 @@ site (`masmorras.js` no repositório eternalpriston).
 
 Uma hora do jogo dura 48 segundos.
 
+Do nível 20 ao 139 são mapas que já existiam, com um chefe de desafio próprio:
+
+| Nº | Mapa (campo) | Nome | Entra com | Pontua até | Chefe do desafio |
+|---|---|---|---|---|---|
+| 11 | Ruin-2 (6) | Vila Ruinen | 20 | 39 | Grave Keeper 28 |
+| 12 | Dun-1 (13) | Prisão Antiga | 40 | 59 | Prison Warden 52 |
+| 13 | Dcave (26) | Santuário Sombrio | 60 | 79 | Shade Stalker 74 |
+| 14 | Dun-5 (23) | Templo dos Caídos (Cursed Temple 2) | 80 | 99 | Fallen Captain 92 |
+| 15 | ice_2 (35) | Santuário Congelado | 100 | 119 | Frozen Dragon 109 |
+| 16 | mine-1 (72) | Mina de Gelo | 120 | 139 | Elder Tulla 126 |
+
+No Templo dos Caídos nascem também oito heróis, um de cada classe (`MS_82` a `MS_89`), com a força, a EXP e os drops dos
+vizinhos de mapa. Os modelos são os dos "Cursed" do castelo, que não apareciam em lugar nenhum.
+
+## Faixas
+
+- O Mural tem um ranking para cada faixa de nível: 20 a 59, 60 a 99, 100 a 139 e 140 a 200 (linhas `faixa`). Cada faixa
+  tem os seus campeões, com os mesmos prêmios.
+- Quem entra acima do nível máximo da masmorra faz o desafio como treino, e o grupo dele também: sem pontos, sem
+  recorde, sem Lembranças e sem itens do chefe. Conta o nível na entrada, para ninguém perder o desafio por subir de nível.
+- As Lembranças são da conta. Por isso o limite de 3 desafios premiados por dia e o prêmio de campeão também são por conta:
+  criar personagens baixos não rende mais.
+
 ## Arquivos
 
 - `[project]/dist/server/Masmorras.txt`: nome, nível mínimo, ponto de chegada e texto de cada uma. O servidor relê
@@ -21,6 +44,7 @@ Uma hora do jogo dura 48 segundos.
 - `GameServer/Monster/LL_<nível>_<Nome>.inf`, `GameServer/Field/LL*.ase.spm` e `.spp`: gerados por
   `tools/masmorras/gerar.py`. Mude o gerador, não a saída. Exceção: tudo depois da linha `//CONJUNTOS` de um .inf é
   escrito por outros (os conjuntos 150 a 200) e o gerador preserva.
+- `tools/masmorras/faixas.py`: escreve os `MS_*.inf` e a lista de monstros do Dun-5. Mude o gerador, não a saída.
 - `data/char/monster/` e `[project]/dist/server/char/monster/`: 14 modelos vindos do pacote PKDosCria
   (RaGEZONE). As texturas BMP com cabeçalho "AN" foram convertidas para BMP comum, porque o jogo não lê esse formato.
 - `tools/masmorras/atualizar.sh`: põe tudo na VPS, com backup e volta automática. As listas `arquivos-*.txt` ao
@@ -33,9 +57,9 @@ Uma hora do jogo dura 48 segundos.
   1 hora ou se ninguém ficar 3 minutos no mapa.
 - Solo e equipe têm placares e recordes separados. Em grupo, os outros recebem um convite e podem entrar até cair o
   primeiro monstro.
-- Pontos: número da masmorra x 10, e metade a mais abaixo do tempo rápido. O Mural mostra os pontos do dia, quem venceu
+- Pontos: os da linha `faixa` (sem ela, número da masmorra x 10), e metade a mais abaixo do tempo rápido. O Mural mostra os pontos do dia, quem venceu
   mais vezes, o menor tempo do dia e o recorde de sempre.
-- O ranking fecha todo dia à meia-noite de Brasília. Os 3 primeiros em pontos, no solo e na equipe, ganham Lembranças
+- O ranking fecha todo dia à meia-noite de Brasília. Os 3 primeiros em pontos de cada faixa, no solo e na equipe, ganham Lembranças
   (linha `premio`) ao abrir a janela e EXP a mais (linha `bonus`, não soma solo com equipe) até a meia-noite seguinte.
   O mais rápido de cada masmorra ganha o título da linha `titulo` pelo mesmo tempo.
 - Os 3 primeiros desafios do dia dão 10 Lembranças e deixam o chefe soltar itens; depois só contam para o Mural.

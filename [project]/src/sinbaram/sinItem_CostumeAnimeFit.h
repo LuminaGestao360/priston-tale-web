@@ -1,0 +1,21 @@
+// Gerado por tools/trajes/anime.py: cinco trajes estilo anime, permanentes. Nao edite: rode de novo.
+	{ sinCA5|0x5500 , 1 , 0 },	// CA569
+	{ sinCA5|0x5700 , 1 , 0 },	// CA571
+	{ sinCA5|0x5900 , 1 , 0 },	// CA573
+	{ sinCA5|0x5B00 , 1 , 0 },	// CA575
+	{ sinCA5|0x5D00 , 1 , 0 },	// CA577
+	{ sinCA5|0x5600 , 2 , 0 },	// CA570
+	{ sinCA5|0x5800 , 2 , 0 },	// CA572
+	{ sinCA5|0x5A00 , 2 , 0 },	// CA574
+	{ sinCA5|0x5C00 , 2 , 0 },	// CA576
+	{ sinCA5|0x5E00 , 2 , 0 },	// CA578
+	{ sinCA6|0x5500 , 1 , 1 },	// CA669
+	{ sinCA6|0x5700 , 1 , 1 },	// CA671
+	{ sinCA6|0x5900 , 1 , 1 },	// CA673
+	{ sinCA6|0x5B00 , 1 , 1 },	// CA675
+	{ sinCA6|0x5D00 , 1 , 1 },	// CA677
+	{ sinCA6|0x5600 , 2 , 1 },	// CA670
+	{ sinCA6|0x5800 , 2 , 1 },	// CA672
+	{ sinCA6|0x5A00 , 2 , 1 },	// CA674
+	{ sinCA6|0x5C00 , 2 , 1 },	// CA676
+	{ sinCA6|0x5E00 , 2 , 1 },	// CA678

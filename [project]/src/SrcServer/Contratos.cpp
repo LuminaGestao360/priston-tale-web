@@ -27,6 +27,8 @@
 #include "..\\record.h"
 #include "onserver.h"
 
+int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the map's boss list
+
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern void Plain( const char *in , char *out , int max );		// Masmorras.cpp
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
@@ -242,7 +244,7 @@ void Contratos_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 	c = Get( p );
 	if ( !c->n ) return;
 	CheckLoad();
-	int boss = lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS;
+	int boss = Jornada_IsBoss( lpChar );
 	int lv = (int)lpChar->smCharInfo.Level;
 	for ( int i=0; i<c->n; i++ ) {
 		if ( c->state[i]!=1 ) continue;

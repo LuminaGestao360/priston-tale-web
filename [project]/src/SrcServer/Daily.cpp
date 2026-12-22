@@ -15,6 +15,8 @@
 #include "..\\record.h"
 #include "onserver.h"
 
+int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the map's boss list
+
 #define DAILY_MIN_LEVEL		10
 #define DAILY_WEEK_DAYS		5			// closed days for the week chest
 #define DAILY_MONTH_DAYS	20			// closed days for the month chest
@@ -161,7 +163,7 @@ void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( lpChar->lpMasterPlayInfo ) return;
 	const sDAILY_BAND *b = BandOf( lpPlayInfo );
 	DailyLoad( lpPlayInfo , &d );
-	boss = ( lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS );
+	boss = Jornada_IsBoss( lpChar );
 	party = ( lpPlayInfo->dwPartyInfo && lpPlayInfo->lpPartyMaster && lpPlayInfo->lpPartyMaster->PartyUserCount>1 );		// only the leader carries the count
 	near_ = ( lpChar->smCharInfo.Level + 10 >= lpPlayInfo->smCharInfo.Level );
 	if ( boss ) { if ( d.kills[1]<b->goal[1] ) d.kills[1]++; }

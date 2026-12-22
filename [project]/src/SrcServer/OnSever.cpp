@@ -1157,6 +1157,7 @@ int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Ofe
 void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Oferenda.cpp
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
+void Jornada_OnDeath( smCHAR *lpChar );
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Jornada.cpp
 int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Jornada.cpp
 DWORD MapDrops_Roll( smCHAR *lpChar );							// MapDrops.cpp
@@ -9820,6 +9821,7 @@ int srAutoCharMain( smCHAR *lpChar )
 		if ( lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) {
 
 			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
+			Jornada_OnDeath( lpChar );		// everyone who hit the boss of a map (Jornada.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억
 
@@ -18274,11 +18276,13 @@ int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster )
 
 	if ( lprsFixedPoint ) {
 		lprsFixedPoint = 0;
-		if ( lpChar ) {
-			lpChar->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];
-			if ( lpChar->lpAttackDamageList )
-				ZeroMemory( lpChar->lpAttackDamageList , sizeof(ATTACK_DAMAGE_LIST)*ATTACK_DAMAGE_LIST_MAX );
-		}
+	}
+
+	// every boss of a map remembers who hit it: the Jornada counts it for all who took part (Jornada_OnDeath)
+	if ( lpChar && !lpChar->lpAttackDamageList ) {
+		lpChar->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];
+		if ( lpChar->lpAttackDamageList )
+			ZeroMemory( lpChar->lpAttackDamageList , sizeof(ATTACK_DAMAGE_LIST)*ATTACK_DAMAGE_LIST_MAX );
 	}
 
 	return FALSE;

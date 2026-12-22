@@ -76,3 +76,7 @@ quadros (`Module.ptFpsCap`: 30, 60 padrão, 0 = monitor) vale no `PtWeb_WaitFram
   ligar a auto caça e sem mensagens no chat.
 - `Module._PtWeb_Belt()`: escreve em `Module.ptBelt` o que há nos 3 espaços de poção do cinto,
   `[tipo, quantidade] x3` (tipo 1 vida, 2 mana, 3 estamina, 0 vazio), para os botões de poção.
+
+## The mouse still for 3 minutes
+
+The game drops every blow when the mouse has not moved for 3 minutes (`dm_SendTransDamage`, `Damage.cpp`, an old guard against bots). The auto hunt therefore counts as the player being there: `AutoHunt_Frame` renews `dwLastMouseMoveTime`. Before 2026-12-22 a hunt left alone went on swinging without taking any life. The same guard also counted 3 minutes without walking; that part is gone, because a long fight with a boss lost all its damage.

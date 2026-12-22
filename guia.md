@@ -40,3 +40,7 @@ O jogo avisa a página: `Module.ptField` / `Module.ptFieldChanged(o)` ao trocar 
 (`sinQuest_levelLog`: bits 1 = nível 30, 2 = 55, 4 = 70, 8 = 80, 16 = 85, 32 = 90, 64 = 80 extra, 128 = 90 extra)
 e `active` (pares "código da missão, estado" das missões em andamento, códigos de `sinQuest.h`).
 A janela é `livro.js` no site; o texto das missões fica nela, escrito a partir dos textos do jogo.
+
+## A walk that gets jammed
+
+`GoTo_Frame` (`AutoHunt.cpp`) measures the place itself, not only the progress along the path: 4 seconds within 110 units is a jam. The spot ahead goes on a list the path search avoids (`GpBadX`), the character steps back and aside, and a new path is searched. After 10 jams on the same map the walk stops with "stuck". Why: the walk test and the real movement disagree at some posts and fences, and measuring only along the path made it search the same path for ever.

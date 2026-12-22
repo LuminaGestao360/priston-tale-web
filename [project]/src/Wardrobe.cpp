@@ -182,12 +182,28 @@ int Wardrobe_ChatCommand( char *szMessage )
 	return TRUE;
 }
 
+// What the page asked for, done here in the game loop: another look may load a model, and opening a file (it may wait
+// for a download) inside a call from the page kills the game (Mount.cpp does the same).
+static int LookAsked = FALSE;			// PtWeb_Wardrobe: change to LookRequest
+static DWORD LookRequest = 0;
+static int BodyAsked = FALSE;			// PtWeb_PasseLook: the list changed, dress the body again
+
+void Wardrobe_Frame()
+{
+	if ( !LookAsked && !BodyAsked ) return;
+	if ( !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
+	int look = LookAsked;
+	LookAsked = BodyAsked = FALSE;
+	if ( look ) SetLook( LookRequest );
+	else { sinRefreshBodyLook(); Notify( 0 ); }
+}
+
 #ifdef PT_WEB
 // The page: show this look (an unlocked armour or robe code), 0 for the armour worn; -1 only reports.
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Wardrobe( int code )
 {
 	if ( code==-1 ) Notify( 0 );
-	else SetLook( (DWORD)code );
+	else { LookRequest = (DWORD)code; LookAsked = TRUE; }
 }
 #endif
 
@@ -198,7 +214,6 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_PasseLook( int code )
 {
 	if ( code==0 ) PasseCount = 0;
 	else if ( ArmorEntry( (DWORD)code ) && !IsPasseLook( (DWORD)code ) && PasseCount<WR_PASSE_MAX ) PasseLooks[PasseCount++] = (DWORD)code;
-	if ( lpCurPlayer && lpCurPlayer->MotionInfo ) sinRefreshBodyLook();
-	Notify( 0 );
+	BodyAsked = TRUE;
 }
 #endif

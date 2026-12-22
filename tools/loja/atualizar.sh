@@ -24,7 +24,7 @@ if [ "$1" = catalogo ]; then
   if pgrep -f '^bash /root/(noite|conjuntos|trajes|telas|npc-teste|masmorras)\.sh' >/dev/null; then
     echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode este comando de novo."; exit 1
   fi
-  if [ -z "$(find . -maxdepth 4 -ipath '*/gameserver/openitem/ca549.txt' | head -1)" ] || ! grep -aq '/cacada_ensaio' server.exe; then
+  if [ -z "$(find . -maxdepth 4 -ipath '*/gameserver/openitem/ca578.txt' | head -1)" ] || ! grep -aq '/cacada_ensaio' server.exe || ! grep -aq 'CA578' server.exe; then
     echo "Falta o pacote da noite nesta VPS. Instalando ele primeiro (alguns minutos, o jogo reinicia)..."
     curl -fsSL -o /root/noite.sh https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/noite/atualizar.sh || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
     bash /root/noite.sh; exit $?

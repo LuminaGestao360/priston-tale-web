@@ -5307,6 +5307,39 @@ static void SetEffect_Resolve()
 	}
 }
 
+// The costumes' bonuses (sinCostumeBonus.h): the costume slot's item, by its code.
+#include "sinCostumeBonus.h"
+
+const sCOSTUMEBONUS *sinCostumeBonus_Of( DWORD dwCode )
+{
+	const char *szCode = 0;
+	for ( int i = 0; i < MAX_ITEM; i++ )
+		if ( sItem[i].CODE==dwCode ) { szCode = sItem[i].LastCategory; break; }
+	if ( !szCode || (szCode[0]!='C' && szCode[0]!='c') || lstrlen(szCode)!=5 ) return 0;
+	for ( int b = 0; b < COSTUME_BONUS_COUNT; b++ )
+		for ( const char *p = sinCostumeBonusCodes[b]; ; p += 6 ) {		// "CA569 CA570 ..."
+			if ( _strnicmp(p, szCode, 5)==0 ) return &sinCostumeBonus[b];
+			if ( !p[5] ) break;
+		}
+	return 0;
+}
+
+int sinCostumeBonus_Here()
+{
+	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || !StageField[lpCurPlayer->OnStageField] ) return TRUE;
+	return StageField[lpCurPlayer->OnStageField]->FieldCode!=COSTUME_NO_BONUS_FIELD;
+}
+
+// Every frame: walking into or out of the tournament's map works the stats out again.
+void sinCostumeBonus_Frame()
+{
+	static int Here = TRUE;
+	int now = sinCostumeBonus_Here();
+	if ( now==Here ) return;
+	Here = now;
+	if ( sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex ) cInvenTory.SetItemToChar();
+}
+
 static int SetEffect_Family( DWORD dwCode )
 {
 	SetEffect_Resolve();
@@ -5619,6 +5652,22 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		sinfRegenLife    += sinSetParts[s].Regen;
 		sinfRegenMana    += sinSetParts[s].Regen;
 		sinfRegenStamina += sinSetParts[s].Regen;
+	}
+
+	// the costume's light bonus (sinCostumeBonus.h); InvenCheckItem has it only when it is worn and usable
+	int nCostume = InvenCheckItem[INVENTORY_POS_SLOT_COSTUME+1];
+	const sCOSTUMEBONUS *lpBonus = nCostume && InvenItem[nCostume-1].Flag && sinCostumeBonus_Here() ? sinCostumeBonus_Of( InvenItem[nCostume-1].sItemInfo.CODE ) : 0;
+	if ( lpBonus ) {
+		int v = COSTUME_BONUS_BASE + sinChar->Level;
+		sinfIncreLife    += (float)(lpBonus->LevLife*v);
+		sinfIncreMana    += (float)(lpBonus->LevMana*v);
+		sinDefense       += lpBonus->LevDefense*v;
+		sinAttack_Rating += lpBonus->LevRating*v;
+		sinAbsorption    += lpBonus->Absorb;
+		sinMoveSpeed     += lpBonus->Speed;
+		sinfRegenLife    += lpBonus->RegenLife;
+		sinfRegenMana    += lpBonus->RegenMana;
+		sinfRegenStamina += lpBonus->RegenStamina;
 	}
 
 	// the helper NPCs' beginner blessing and the Santa Hat's (HaPremiumItem.cpp; the server

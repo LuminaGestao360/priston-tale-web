@@ -326,6 +326,7 @@ static void GoTo_Frame();
 
 static void Titles_Frame();
 void PtAura_Frame();		// auravisual.cpp
+void sinCostumeBonus_Frame();	// sinInvenTory.cpp
 
 void AutoHunt_Frame()
 {
@@ -333,6 +334,7 @@ void AutoHunt_Frame()
 	Titles_Frame();
 	Wardrobe_Frame();
 	PtAura_Frame();
+	sinCostumeBonus_Frame();
 	if ( !AutoHunt.On || !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
 
 	int state = lpCurPlayer->MotionInfo->State;

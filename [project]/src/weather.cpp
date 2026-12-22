@@ -2,7 +2,7 @@
 // with splashes on the ground, storms with lightning and thunder, fog, cloudy
 // skies, and snow in the ice fields.
 //
-// The server's weather changes every 8 game hours (6.4 minutes), picked from the
+// The server's weather changes every 12.5 game hours (10 minutes), picked from the
 // game's world time, which the server sends at login and keeps in step - so
 // everyone online sees the same weather. The page's Weather setting can pick one
 // instead (PtWeather_Setting). Indoors (dungeons, rooms, the Bellatra arena) it is
@@ -115,11 +115,12 @@ static float Rand01()
 	return ( (s_Rand>>8)&0xFFFF )/65536.0f;
 }
 
-// 8 game hours (6.4 minutes) of each weather. The kinds come from a bag of 10 periods
-// (64 minutes), shuffled anew for each round by a hash of its number: every round has
+// 12.5 game hours (10 minutes) of each weather. The kinds come from a bag of 10 periods
+// (100 minutes), shuffled anew for each round by a hash of its number: every round has
 // sun, rain, a storm, fog and snow, never the same kind twice running. A hash of the
 // single period (as it was) could give an hour of sun or of rain.
-#define WX_PERIOD		480			// game minutes
+#define WX_PERIOD		750			// game minutes: 10 real ones. Not a share of the day (1440), so a round's
+									// kinds do not always fall on the same hours
 #define WX_ROUND		10			// periods
 static DWORD Mix( DWORD h ) { h ^= h>>15; h *= 2246822519u; h ^= h>>13; h *= 3266489917u; return h ^ ( h>>16 ); }
 
@@ -146,7 +147,7 @@ static int ChangingKind()
 	return s_Order[period%WX_ROUND];
 }
 
-// How hard it snows (the Snow weather, picked by the server or in the settings): each snowy period (8 game hours)
+// How hard it snows (the Snow weather, picked by the server or in the settings): each snowy period (WX_PERIOD)
 // is light, medium or high snow (a third each), picked by a hash of the period, and it
 // eases a little heavier and lighter within it. The fog thins with lighter snow.
 // The amount is flakes x 15000 (ptgfx DrawFall).

@@ -1121,6 +1121,7 @@ int FixedEvents_ExpPercent();		// FixedEvents.cpp
 int FixedEvents_DropPercent();
 void FixedEvents_Tick();
 int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cpp
+int Vip_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Vip.cpp
 int Torneio_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Torneio.cpp
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );		// Torneio.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );
@@ -21410,6 +21411,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
+	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
 	if ( Daily_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /diarias (Daily.cpp)
 	if ( Jornada_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /jornada (Jornada.cpp)

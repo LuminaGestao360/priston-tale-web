@@ -1,0 +1,26 @@
+# Passe do Viajante (VIP)
+
+O VIP vende **conforto e visual**. Nunca dano, defesa, EXP, ouro, drop, nem vantagem em PvP, castelo, SOD ou torneio. Não entra no teto de 25% (não soma EXP nenhuma). O servidor decide e guarda a validade; o navegador só mostra.
+
+## Regra que o servidor consulta (armazém, marca, trajes)
+- `Vip_AbaLiberada( jogador , n )` (n = 2 ou 3; aba 1 é sempre livre): **sim** se a conta é GM (`*GM_ACCOUNT`, para sempre), ou o Passe não venceu, ou a aba avulsa `n` não venceu. Senão **não** (a aba fica só para retirada: nada é apagado).
+- `Vip_Active( jogador )`: Passe ativo ou conta GM. É a pergunta para marca, cor do nome e trajes de Passe (próximo passo: o Guarda-roupa só mostra os visuais de Passe enquanto o Passe estiver ativo; nenhum traje é dado "para sempre").
+- Código: `SrcServer/Vip.cpp`. O armazém só chama essas duas funções.
+
+## Onde fica
+`DataServer\Vip\<nn>\<conta>.txt`: `passe`, `aba2`, `aba3` (segundos UNIX, hora do servidor). Cada compra e cada mudança do GM entra no `DataServer\Loja\registro.txt`.
+
+## Como se ganha
+- **Loja** (`Loja.txt`, aba `Passe`, só gemas): `VIP7` (300), `VIP30` (900), `ABA2` e `ABA3` (400, 30 dias cada). Comprar de novo **soma** dias depois do que resta. Não renova sozinho. Dá para dar de presente a um personagem online. Sem Lembranças.
+- **Brinde jogando**: baú do mês das missões diárias = 3 dias; capítulo da Jornada dominado (Ouro) = 7 dias. Dias de brinde **nunca passam de 14 dias à frente de hoje**, para ninguém estocar e deixar de comprar. Quem já tem mais de 14 dias comprados não ganha dias extras.
+- **GM**: `/darvip <conta> <dias>` ou `/darvip <conta> aba2|aba3 <dias>` (negativo tira).
+
+## Jogador
+- `/vip`: mostra o Passe e as abas e os dias que faltam. Avisa quando faltam 3 dias ou menos (ao abrir `/vip` ou a janela da Loja).
+- A janela recebe `#PTDAILY|V|gm|diasPasse|diasAba2|diasAba3`.
+
+## Fica de fora (por enquanto)
+Marca ao lado do nome, trajes de Passe no Guarda-roupa (site/cliente) e o armazém em si (conversa "Criar 3 abas do armazém"). Pagamento com dinheiro de verdade: só quando o Paulo pedir.
+
+## Na VPS
+Compilar o server.exe (Actions), e acrescentar as linhas `Passe|...` ao `Loja.txt` (já estão em `[project]/dist/server/Loja.txt`).

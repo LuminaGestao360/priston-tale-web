@@ -23,5 +23,13 @@ memoria 2 | "O caçador chamou a fera pelo nome até a voz falhar. Ela ouviu. S�
 memoria 3 | "Antes de ser bruxa ela era Lira, a cronista de Ricarten. Escrevia nomes para que a Maré não os levasse."
 memoria 4 | "Samsara não nasceu da névoa. Foi a primeira pessoa que pediu para esquecer, e o mar disse que sim."
 
-// Lembrancas dos tres primeiros em pontos na semana (vale para o Solo e para a Equipe)
-premio 300 200 100
+// O ranking fecha todo dia a meia-noite (Brasilia). Os tres primeiros em pontos, no Solo e na Equipe, ganham:
+// Lembrancas (uma vez) e EXP a mais em % ate a meia-noite seguinte.
+premio 30 20 10
+bonus 10 7 5
+
+// titulo ID | TITULO de quem fez o menor tempo do dia anterior (sem acento, ate 40 letras)
+titulo 1 | Terror dos Lagartos
+titulo 2 | Terror das Feras
+titulo 3 | Voz dos Esquecidos
+titulo 4 | Algoz de Eragon

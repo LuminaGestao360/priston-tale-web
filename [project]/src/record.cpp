@@ -3179,6 +3179,7 @@ int rsRecordMemoryBuff_CheckInvenItem( rsPLAYINFO *lpPlayInfo , int Mode )
 //#endif
 
 	lpTransRecordData = (TRANS_RECORD_DATA *)lpPlayInfo->lpRecordDataBuff;
+	int WareOpen = lpPlayInfo->OpenWarehouseInfoFlag;
 
 	lpRecItem = (BYTE *)&lpTransRecordData->Data;
 	BuffSize = 0;
@@ -3237,6 +3238,7 @@ int rsRecordMemoryBuff_CheckInvenItem( rsPLAYINFO *lpPlayInfo , int Mode )
 							}
 					}
 				}
+				flag += Armazem_FindInfo( lpPlayInfo , sRecordItem.sItemInfo.CODE , sRecordItem.sItemInfo.ItemHeader.Head , sRecordItem.sItemInfo.ItemHeader.dwChkSum , TRUE );		// tabs 2 and 3
 			}
 
 			if ( flag==0 ) {
@@ -3394,6 +3396,8 @@ skip_Warehouse:
 						flag++;
 					}
 				}
+				flag += Armazem_FindInfo( lpPlayInfo , WareHouseCheck.WareHouseItem[cnt].sItemInfo.CODE ,
+					WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.Head , WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.dwChkSum , TRUE );
 
 				if ( !flag ) {
 					WareHouseCheck.WareHouseItem[cnt].Flag = 0;
@@ -3514,7 +3518,7 @@ skip_Warehouse:
 
 	}
 
-
+	Armazem_CheckTabs( lpPlayInfo , WareOpen , Mode );		// the same check for tabs 2 and 3
 
 	return TRUE;
 }
@@ -3922,8 +3926,26 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo , int Tab )
 	int cnt,cnt2;
 
 
+	if ( Tab>1 ) {									// tabs 2 and 3: Armazem.cpp
+		if ( Armazem_Open( lpPlayInfo , Tab )<0 ) {
+			// a copied item: the client closes, as in tab 1 below
+			smTransCommand.code = smTRANSCODE_CLOSECLIENT;
+			smTransCommand.size = sizeof(smTRANS_COMMAND);
+			smTransCommand.WParam = 0;
+			smTransCommand.LParam = 0;
+			smTransCommand.SParam = 0;
+			smTransCommand.EParam = 0;
+			if ( lpPlayInfo->lpsmSock )
+				lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+		}
+		return 0;
+	}
+
+	ZeroMemory( &TransWareHouse , sizeof(TransWareHouse) );
 	GetWareHouseFile( lpPlayInfo->szID , szFileName );
 
+	if ( Armazem_GetPending( lpPlayInfo , 1 , &TransWareHouse ) ) hFind = INVALID_HANDLE_VALUE;		// closed a moment ago, waits for the character
+	else {
  	hFind = FindFirstFile( szFileName , &ffd );
 	FindClose( hFind );
 	if ( hFind!=INVALID_HANDLE_VALUE ) {
@@ -3948,6 +3970,7 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo , int Tab )
 		TransWareHouse.dwTemp[3] = 0;
 		TransWareHouse.dwTemp[4] = 0;
 
+	}
 	}
 /*
 	//창고 아이템 인증 변환 ( 구버전 창고 )
@@ -4037,7 +4060,19 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo , int Tab )
 							}
 					}
 
-					if ( cnt2>=INVEN_ITEM_INFO_MAX ) {
+					if ( cnt2>=INVEN_ITEM_INFO_MAX && Armazem_FindInfo( lpPlayInfo , WareHouseCheck.WareHouseItem[cnt].sItemInfo.CODE ,
+						WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.Head , WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.dwChkSum , FALSE ) ) {
+						// the same item is in tab 2 or 3
+						smTransCommand.WParam = 8070;
+						smTransCommand.WxParam = 2;
+						smTransCommand.LxParam = PT_STR32( "*WAREHOUSE TAB" );
+						smTransCommand.LParam = WareHouseCheck.WareHouseItem[cnt].sItemInfo.CODE;
+						smTransCommand.SParam = WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.Head;
+						smTransCommand.EParam = WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.dwChkSum;
+						RecordHackLogFile( lpPlayInfo , &smTransCommand );
+						CopiedItemFlag++;
+					}
+					else if ( cnt2>=INVEN_ITEM_INFO_MAX ) {
 						lpPlayInfo->WareHouseItemInfo[cnt].dwCode = WareHouseCheck.WareHouseItem[cnt].sItemInfo.CODE;
 						lpPlayInfo->WareHouseItemInfo[cnt].dwKey = WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.Head;
 						lpPlayInfo->WareHouseItemInfo[cnt].dwSum = WareHouseCheck.WareHouseItem[cnt].sItemInfo.ItemHeader.dwChkSum;
@@ -4053,6 +4088,7 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo , int Tab )
 	}
 
 	if ( !CopiedItemFlag ) {
+		Armazem_FillOpen( lpPlayInfo , 1 , &TransWareHouse );
 		if ( lpPlayInfo->lpsmSock )
 			lpPlayInfo->lpsmSock->Send2( (char *)&TransWareHouse , TransWareHouse.size , TRUE );
 	}
@@ -4131,6 +4167,8 @@ int rsLoadWareHouseData_Admin( rsPLAYINFO *lpPlayInfo , char *szID , int Day )
 	if ( TransWareHouse.size>=smSOCKBUFF_SIZE ) TransWareHouse.size = smSOCKBUFF_SIZE;
 
 	lpPlayInfo->OpenWarehouseInfoFlag = 0;
+	lpPlayInfo->WareTabNow = -1;									// only to look at: what this window sends back is not saved
+	ZeroMemory( TransWareHouse.dwTemp , sizeof(TransWareHouse.dwTemp) );
 
 	if ( lpPlayInfo->lpsmSock )
 		lpPlayInfo->lpsmSock->Send2( (char *)&TransWareHouse , TransWareHouse.size , TRUE );

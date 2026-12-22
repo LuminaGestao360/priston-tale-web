@@ -38,8 +38,8 @@
 #define ARM_REC_HEAD		44				// RECORD_ITEM_INFO_HEAD_SIZE (record.cpp)
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
-int Vip_AbaLiberada( const char *szID , int n );		// Vip.cpp
-int Vip_AbaVence( const char *szID , int n );
+int Vip_AbaLiberada( rsPLAYINFO *p , int n );		// Vip.cpp
+__int64 Vip_AbaVence( rsPLAYINFO *p , int n );
 int	rsFindInvenItem( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , DWORD dwChkSum );
 
 struct sARM_JOURNAL {
@@ -50,6 +50,14 @@ struct sARM_JOURNAL {
 	char	szName[64];
 };
 #define ARM_MAGIC	0x4A4D5241
+
+// The packet and the warehouse have 79 KB each: not on the server's 1 MB stack.
+template <class T> struct sARM_BIG {
+	T *p;
+	sARM_BIG() { p = (T *)new char[sizeof(T)]; ZeroMemory( p , sizeof(T) ); }
+	~sARM_BIG() { delete [] (char *)p; }
+};
+#define ARM_BIG( type , name )	sARM_BIG<type> name##_big; type &name = *name##_big.p
 
 static void ArmLog( rsPLAYINFO *p , int tab , const char *szWhat )
 {
@@ -121,7 +129,7 @@ static int ArmReadFile( char *szID , int tab , TRANS_WAREHOUSE *t )
 // What the player sees in a tab now: what waits for the character, else the file. 0 = empty, -1 = damaged.
 static int ArmContents( rsPLAYINFO *p , int tab , sWAREHOUSE *w )
 {
-	TRANS_WAREHOUSE t;
+	ARM_BIG( TRANS_WAREHOUSE , t );
 	if ( p->lpWarePend[tab-1] ) {
 		TRANS_WAREHOUSE *q = (TRANS_WAREHOUSE *)p->lpWarePend[tab-1];
 		ZeroMemory( &t , sizeof(t) );
@@ -198,8 +206,8 @@ static int ArmTakeAll( rsPLAYINFO *p , int Ware1 , sITEMINFO *it )
 // belongs to the player (sold or traded meanwhile, copied) goes, as it always did in tab 1.
 int Armazem_CheckTabs( rsPLAYINFO *p , int Ware1 , int Mode )
 {
-	sWAREHOUSE w;
-	TRANS_WAREHOUSE t;
+	ARM_BIG( sWAREHOUSE , w );
+	ARM_BIG( TRANS_WAREHOUSE , t );
 	char msg[200];
 	for ( int tab=2; tab<=3; tab++ ) {
 		if ( !p->WareTabInfoFlag[tab-2] || (p->WareTabError&(1<<tab)) ) continue;
@@ -225,11 +233,11 @@ int Armazem_CheckTabs( rsPLAYINFO *p , int Ware1 , int Mode )
 void Armazem_FillOpen( rsPLAYINFO *p , int tab , TRANS_WAREHOUSE *t )
 {
 	int grant = 0;
-	for ( int n=1; n<=3; n++ ) if ( Vip_AbaLiberada( p->szID , n ) ) grant |= 1<<n;
+	for ( int n=1; n<=3; n++ ) if ( Vip_AbaLiberada( p , n ) ) grant |= 1<<n;
 	t->dwTemp[0] = tab;
 	t->dwTemp[1] = 1|grant;
-	t->dwTemp[2] = (DWORD)Vip_AbaVence( p->szID , 2 );
-	t->dwTemp[3] = (DWORD)Vip_AbaVence( p->szID , 3 );
+	t->dwTemp[2] = (DWORD)Vip_AbaVence( p , 2 );
+	t->dwTemp[3] = (DWORD)Vip_AbaVence( p , 3 );
 	t->dwTemp[4] = 0;
 	p->WareTabNow = tab;
 	p->WareTabGrant = ( grant>>tab )&1;
@@ -248,8 +256,8 @@ int Armazem_GetPending( rsPLAYINFO *p , int tab , TRANS_WAREHOUSE *t )
 // Tab 2 or 3 opens. 1 = sent, 0 = could not be opened, -1 = it holds an item the player also carries.
 int Armazem_Open( rsPLAYINFO *p , int tab )
 {
-	TRANS_WAREHOUSE t;
-	sWAREHOUSE w;
+	ARM_BIG( TRANS_WAREHOUSE , t );
+	ARM_BIG( sWAREHOUSE , w );
 	char msg[200];
 	int i , n;
 	if ( tab<2 || tab>3 ) return 0;
@@ -321,7 +329,8 @@ static int ArmRefuse( rsPLAYINFO *p , int tab , const char *szWhy )
 // The client closed a tab with changes. Checks it and keeps it until the character arrives.
 int Armazem_Receive( rsPLAYINFO *p , TRANS_WAREHOUSE *t )
 {
-	sWAREHOUSE w , old;
+	ARM_BIG( sWAREHOUSE , w );
+	ARM_BIG( sWAREHOUSE , old );
 	int tab = t->dwTemp[0] ? (int)t->dwTemp[0] : 1;
 	int i , n;
 
@@ -345,7 +354,7 @@ int Armazem_Receive( rsPLAYINFO *p , TRANS_WAREHOUSE *t )
 
 	if ( tab>1 ) {
 		if ( w.Money!=ARM_EMPTY_MONEY ) return ArmRefuse( p , tab , "recusado: ouro so na aba 1" );
-		int grant = Vip_AbaLiberada( p->szID , tab ) || ( p->WareTabGrant && dwPlayServTime-p->dwWareTabTime<ARM_WINDOW_MS );
+		int grant = Vip_AbaLiberada( p , tab ) || ( p->WareTabGrant && dwPlayServTime-p->dwWareTabTime<ARM_WINDOW_MS );
 		if ( ArmContents( p , tab , &old )<0 ) return ArmRefuse( p , tab , "recusado: arquivo com defeito" );
 		for ( i=0; i<ARM_ITEMS; i++ ) {
 			if ( !w.WareHouseItem[i].Flag ) continue;
@@ -397,8 +406,10 @@ static int ArmInRec( sARM_REC *list , int n , sITEMINFO *it )
 // Is this character from after the window closed? What went into the tab left it, what came out is in it.
 static int ArmMatches( rsPLAYINFO *p , int tab , sARM_REC *rec , int recs )
 {
-	sWAREHOUSE now , old , other;
-	TRANS_WAREHOUSE t;
+	ARM_BIG( sWAREHOUSE , now );
+	ARM_BIG( sWAREHOUSE , old );
+	ARM_BIG( sWAREHOUSE , other );
+	ARM_BIG( TRANS_WAREHOUSE , t );
 	int i;
 	if ( ArmContents( p , tab , &now )<=0 ) return FALSE;
 	if ( !ArmReadFile( p->szID , tab , &t ) || !ArmDecode( &t , &old ) ) ZeroMemory( &old , sizeof(old) );
@@ -485,11 +496,10 @@ int Armazem_Recover()
 	do {
 		char szFile[320] , szChar[256] , msg[300];
 		sARM_JOURNAL j;
-		TRANS_WAREHOUSE t;
+		ARM_BIG( TRANS_WAREHOUSE , t );
 		static TRANS_RECORD_DATA r;
-		sWAREHOUSE w;
+		ARM_BIG( sWAREHOUSE , w );
 		ZeroMemory( &j , sizeof(j) );
-		ZeroMemory( &t , sizeof(t) );
 		ZeroMemory( &r , sizeof(r) );
 		wsprintf( szFile , "DataServer\\ArmazemDiario\\%s" , fd.cFileName );
 		FILE *fp = fopen( szFile , "rb" );

@@ -37,6 +37,7 @@ void	rsClanWeb_Tick();										// server timer: removes clans under *CLAN_MIN_C
 int		rsClanWeb_UiRequest( rsPLAYINFO *lpPlayInfo , TRANS_CLAN_WEB *lpPacket );	// the clan window
 
 // ---- server: for SOD (SrcServer\SodScore.cpp). Clans by ClanID, 0 = none ----
+int		rsClan_BlockDelete( rsPLAYINFO *lpPlayInfo , const char *szChaName );	// 1: in a clan, may not be deleted (whispers why)
 int		rsClan_OfChar( const char *szChaName , int *lpRank );		// lpRank: 2 owner, 1 vice, 0 member
 int		rsClan_Info( int ClanID , char *szName , char *szNote , char *szFounder , DWORD *lpMarkNum , int *lpMoney , DWORD *lpRegiTime );
 int		rsClan_AddMoney( int ClanID , int Amount );					// new balance, -1: no clan / not enough

@@ -3782,7 +3782,7 @@ int rsRECORD_DBASE::DeleteCharData( char *szID , char *szName )
 			if ( fp ) {
 				fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );
 				fclose(fp);
-				if ( TransRecordData.smCharInfo.Level>=10 ) {
+				if ( TransRecordData.smCharInfo.Level>=1 ) {	// every deleted character is kept (was: level 10 and up)
 					//레벨 10이상의 캐릭터는 백업 받음
 					GetDeleteDataFile( szName , szDelBackupFile );
 					if ( TransRecordData.smCharInfo.Level>=20 )

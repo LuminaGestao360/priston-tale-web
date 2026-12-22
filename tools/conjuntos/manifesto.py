@@ -2,7 +2,7 @@
 #   src/lib/gear-manifest.ts do site (o que o navegador pode pedir)
 #   tools/conjuntos/arquivos.txt (o que o atualizar.sh baixa na VPS, formato do b2sum)
 #   python3 tools/conjuntos/manifesto.py <commit base> <pasta do site>
-import hashlib, os, subprocess, sys
+import hashlib, os, re, subprocess, sys
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 base, site = sys.argv[1:3]
 S = '[project]/dist/server/'
@@ -16,6 +16,10 @@ for f in out:
 quero = list(out)
 quero += subprocess.run(['git', '-C', R, 'grep', '-l', '-a', '-F', '//CONJUNTOS-150-200', '--', ':(literal)' + S + 'GameServer/Monster'],
                         capture_output=True, text=True, check=True).stdout.splitlines()
+# os 15 mapas dificeis do Novo Jogo+: onde nascem os monstros (servidor) e o mapa em si
+quero += [f for f in subprocess.run(['git', '-C', R, '-c', 'core.quotepath=off', 'ls-files', '--', ':(literal)' + S + 'GameServer/Field', 'data/Field/old'],
+                                    capture_output=True, text=True, check=True).stdout.splitlines()
+          if re.search(r'/o_(de|fore|ruin|forever-fall)-?\d+\.(ase\.sp[cmp]|smd)$', f, re.I) and f not in quero]
 with open(os.path.join(R, 'tools/conjuntos/arquivos.txt'), 'w') as o:
     for f in quero:
         o.write(hashlib.blake2b(open(os.path.join(R, f), 'rb').read(), digest_size=8).hexdigest() + '  ' + f + '\n')

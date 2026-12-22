@@ -1534,6 +1534,7 @@ InvenItem[sInven[2].ItemIndex-1] //갑옷
 				//믹스 아이템 색상 점멸 이펙트
 				if ( lpItemInfo->ItemKindCode==ITEM_KIND_CRAFT ) {
 					cnt = lpItemInfo->ItemAgingNum[0];
+					if ( cnt>10 ) cnt = 10;		// mixed with Inferna .. Louver (the 150..200 sets)
 					if ( cnt>=6 && cnt<=10 ) {
 						cnt -= 5;
 					}
@@ -1601,6 +1602,7 @@ InvenItem[sInven[2].ItemIndex-1] //갑옷
 					}
 					*/
 					cnt = lpItemInfo->ItemAgingNum[0];
+					if ( cnt>10 ) cnt = 10;		// mixed with Inferna .. Louver (the 150..200 sets)
 					if ( cnt>=6 && cnt<=10 ) {
 						cnt -= 5;
 					}

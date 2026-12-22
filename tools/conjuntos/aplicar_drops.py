@@ -3,7 +3,8 @@
   python3 tools/conjuntos/aplicar_drops.py <pasta GameServer/Monster>
 
  - mapas atuais (nivel 143-145): so o conjunto 150, pouco nos comuns e melhor na Samsara;
- - masmorras de Laxe Lore (arquivos LL_*.inf): o conjunto sai do nivel do monstro.
+ - masmorras de Laxe Lore (arquivos LL_*.inf): o conjunto sai do nivel do monstro;
+ - mapas de UP do Novo Jogo+ (arquivos NJ_*.inf): idem, com metade da chance das masmorras por morte.
 Mesma escala do tools/fimdejogo: comum soma ~48000 (60 = 0,12% por morte), chefe ~1400 (100 = 7%).
 O conjunto 200 cai quase so do chefe. Rodar de novo nao repete nada (marcador CONJUNTOS-150-200).
 """
@@ -21,6 +22,9 @@ def conjunto(nivel):
 
 
 def plano(nome, nivel, chefe):
+    if nome.startswith('NJ_'):
+        c = min(nivel // 10 * 10, 190)
+        return [(c, 60), (c + 10, 15 if c == 190 else 25)] if chefe else [(c, 25), (c + 10, 1 if c == 190 else 3)]
     if not nome.upper().startswith('LL_'):
         return {'143_Moros': [(150, 6)], '144_Domina': [(150, 8)], '145_Samsara': [(150, 60)]}.get(nome, [])
     if nivel < 158: return [(150, 120), (160, 30)] if chefe else [(150, 60)]
@@ -37,18 +41,22 @@ def main():
     feitos = 0
     for path in sorted(glob.glob(os.path.join(glob.escape(sys.argv[1]), '*.inf'))):
         nome = os.path.basename(path)[:-4]
-        if not (nome.upper().startswith('LL_') or nome in ('143_Moros', '144_Domina', '145_Samsara')): continue
+        if not (nome.upper().startswith(('LL_', 'NJ_')) or nome in ('143_Moros', '144_Domina', '145_Samsara')): continue
         t = open(path, 'rb').read().decode(ENC)
         if MARK in t: continue
         nivel = int(re.search(r'^\*레벨\s+(\d+)', t, re.M).group(1))
-        p = plano(nome, nivel, re.search(r'^\*보스', t, re.M) is not None)
+        chefe = re.search(r'^\*보스', t, re.M) is not None
+        p = plano(nome, nivel, chefe)
         if not p: continue
         # sem espaco: saem primeiro as linhas do comeco da lista, que sao as de equipamento mais fraco
         while itens(t) + 20 * len(p) > LIMITE:
             novo = re.sub(r'^\*아이템[ \t]+\d+[ \t]+[^\r\n]*\b(?:da|wa)[1-4]\d\d\b[^\r\n]*\r?\n', '', t, count=1, flags=re.M | re.I)
             if novo == t: sys.exit('CHEIO: ' + nome)
             t = novo
-        t = t.rstrip() + '\r\n' + '\r\n'.join([MARK] + ['*아이템 \t%d\t\t%s' % (peso, conjunto(n)) for n, peso in p]) + '\r\n'
+        linhas = ['*아이템 \t%d\t\t%s' % (peso, conjunto(n)) for n, peso in p]
+        # Louver (aging do topo e mix dos conjuntos 190/200): nos mapas de UP, so do chefe
+        if chefe and nome.startswith('NJ_'): linhas.append('*아이템 \t25\t\tos119')
+        t = t.rstrip() + '\r\n' + '\r\n'.join([MARK] + linhas) + '\r\n'
         open(path, 'wb').write(t.encode(ENC))
         feitos += 1
         print(nome, nivel, p, itens(t))

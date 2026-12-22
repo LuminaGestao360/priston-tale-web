@@ -1,17 +1,15 @@
-//몬스터 출현 비율
+//forever-fall-03 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		100
-//출현간격 범위 9-1 1차이당 2배씩 빨라짐
-*출현간격		5	14
-*출현수			2
+*최대동시출현수		110
+*출현간격		5	8
+*출현수			1
 
-//		몬스터 이름          출현빈도
-*출연자		"머쉬"			15
-*출연자		"헌팅 메이플"		20
-*출연자		"노쓰고블린"		10
-*출연자		"이간"			15
-*출연자		"뮤턴트 래비"		20
-*출연자		"도랄"			15
-*출연자		"쎈"			5
+*출연자		"Eco Maior de Mush"		15
+*출연자		"Eco Maior de Sen"		5
+*출연자		"Eco Maior de Egan"		15
+*출연자		"Eco Final de Doral"		15
+*출연자		"Eco Maior de Northgoblin"		10
+*출연자		"Eco de Mutant Rabie"		20
+*출연자		"Eco Maior de Haunting Maple"		20
 
-//*출연자두목	"미니산타고블린" 	1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23
+*출연자두목	"Senhor Maior de Haunting Maple"		"Eco Maior de Haunting Maple"		3		5 13 21

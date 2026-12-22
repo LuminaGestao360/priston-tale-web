@@ -369,6 +369,8 @@ int AgingLevelSheltom[MAX_AGING][12] = {
 
 #endif
 
+#include "sinGear200.h"
+
 int AgingLevelSheltomIndex[4][3] = {
 	0,0,0,
 	0,0,0,
@@ -460,7 +462,7 @@ void cTRADE::Load()
 	lpCenterBox = LoadDibSurfaceOffscreen("Image\\SinImage\\shopall\\Trade_0.bmp"); 
 
 	for(int i=0; i < MAX_SHELTOM ; i++){
-		wsprintf(szTemp,"Image\\SinImage\\shopall\\Aging\\itos%d_.bmp",100+i+1);
+		wsprintf(szTemp,"Image\\SinImage\\shopall\\Aging\\itos%d_.bmp",100+i+1+(i==17));
 		cAging.lpGraySheltom[i] = LoadDibSurfaceOffscreen(szTemp);
 	}
 	// pluto 제작 아이템 제작 필요한 룬
@@ -4326,7 +4328,6 @@ int cCRAFTITEM::PickUpCraftItem(int x , int y , int PickUpFlag,int Kind)
 	return FALSE;
 }
 
-DWORD SheltomCode[9] = {sin01,sin02,sin03,sin04,sin05,sin06,sin07,sin08,sin09};
 //아이템을 조합한다 
 int cCRAFTITEM::MixingItem()
 {
@@ -4372,15 +4373,15 @@ int cCRAFTITEM::MixingItem()
 
 	//sITEM TempItem;
 
-	for(j = 0; j < 12 ; j++) //초기화 
+	for(j = 0; j < MAX_SHELTOM ; j++) //초기화 
 		sCraftItem.SheltomIndex[j] = 0;
 
 
 	/////////////쉘텀을 검색한다 
 	for(i = 0 ; i < 12 ; i++){ //1부터는 쉘텀
 		if(sCraftItem_Recv.SheltomCode[i]&sinITEM_MASK2){
-			for(j = 0; j < 9 ; j++){
-				if((sCraftItem_Recv.SheltomCode[i] & sinITEM_MASK3) == SheltomCode[j]){
+			for(j = 0; j < MAX_SHELTOM ; j++){
+				if((sCraftItem_Recv.SheltomCode[i] & sinITEM_MASK3) == Gear200SheltomCode[j]){
 					sCraftItem.SheltomIndex[j]++;
 					break;
 				}
@@ -4390,7 +4391,11 @@ int cCRAFTITEM::MixingItem()
 
 
 
+	Gear200FillCrafts();
+	int Gear200 = sinGear200Tier( sCraftItem_Recv.DesCraftItem.sItemInfo.CODE );
+
 	for(i = 0 ; i < MAX_CRAFTITEM_INFO ; i++){
+		if( i>=GEAR200_CRAFT_FIRST && !Gear200 )break;		// those recipes are the 150..200 sets' only
 		for(j = 0;j < 8 ; j++){ //무기 코드 검사 
 			if(sCraftItem_Recv.DesCraftItem.Flag){ 
 				//방패와 갑옷도 이젠 믹스가된다 +_+ 띠요요요요용
@@ -4405,7 +4410,7 @@ int cCRAFTITEM::MixingItem()
 
 				if((sCraftItem_Info[i].MainItemCode[j] & sinITEM_MASK2) ==
 					(sCraftItem_Recv.DesCraftItem.sItemInfo.CODE & sinITEM_MASK2)){ //조합할수있는 무기이면 
-					for(t = 0 ; t < 9 ; t++ ){ //쉘텀의 종류와 갯수를 체크한다 
+					for(t = 0 ; t < MAX_SHELTOM ; t++ ){ //쉘텀의 종류와 갯수를 체크한다 
 						if(sCraftItem_Info[i].AddItem[t] != sCraftItem.SheltomIndex[t]){
 							CheckFlag = 1;
 							break;
@@ -4423,10 +4428,13 @@ int cCRAFTITEM::MixingItem()
 
 						}
 						*/
-						for(k = 0 ; k < 9 ; k++ ){ //능력치를 더한다 
-							//사용된 최상위쉘텀을 확인한다
-							if(sCraftItem.SheltomIndex[k])
+						for(k = MAX_SHELTOM-1 ; k >= 0 ; k-- )	//사용된 최상위쉘텀을 확인한다
+							if(sCraftItem.SheltomIndex[k]){
 								sCraftItem_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0] = k+1;
+								break;
+							}
+
+						for(k = 0 ; k < 8 ; k++ ){ //능력치를 더한다 
 
 							if(sCraftItem_Info[i].PlusElementCode[k]){ //플러스될 수치가 있을경우에
 								switch(sCraftItem_Info[i].PlusElementCode[k]){
@@ -4974,7 +4982,6 @@ int cAGING::AgingItem(int MakeItemFlag)
 
 	///////////쉘텀이 맞는지를 확인한다 
 	// 박재원 - 에이징 설정 변경(오르도 쉘텀 추가)
-	DWORD SheltomCODE[MAX_SHELTOM] = {sinOS1 | sin01,sinOS1 |sin02,sinOS1 |sin03,sinOS1 |sin04,sinOS1 |sin05,sinOS1 |sin06,sinOS1 |sin07,sinOS1 |sin08,sinOS1 |sin09,sinOS1 |sin10,sinOS1 |sin11,sinOS1 |sin12,sinOS1 |sin13, sinOS1 |sin14};
 	DWORD CheckSheltomCODE[12] = {0,};
 	DWORD CheckSheltomCODE2[12] = {0,};
 
@@ -4994,8 +5001,9 @@ int cAGING::AgingItem(int MakeItemFlag)
 	int   AgingLevel = sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0];
 
 	for(int g = 0 ; g < 12 ; g++){
-		if(AgingLevelSheltom[AgingLevel][g]){
-			CheckSheltomCODE[g] = SheltomCODE[AgingLevelSheltom[AgingLevel][g]-1];
+		int Sheltom = sinAgingSheltom( &sAging_Recv.DesCraftItem.sItemInfo , g );
+		if(Sheltom){
+			CheckSheltomCODE[g] = sinOS1 | Gear200SheltomCode[Sheltom-1];
 			CheckSheltomCODE2[g] = sAging_Recv.SheltomCode[g];
 
 		}
@@ -5681,7 +5689,7 @@ int cAGING::CheckItem(sITEM *pItem)
 	else{
 		for(int i = 0 ; i < 4 ;i ++){
 			for(int j=0 ; j < 3 ; j ++){
-				AgingLevelSheltomIndex[i][j] = AgingLevelSheltom[pItem->sItemInfo.ItemAgingNum[0]][k++]; //쉘텀의 종류와 인덱스를 넣는다 
+				AgingLevelSheltomIndex[i][j] = sinAgingSheltom( &pItem->sItemInfo , k++ ); //쉘텀의 종류와 인덱스를 넣는다 
 
 			}
 
@@ -5691,7 +5699,7 @@ int cAGING::CheckItem(sITEM *pItem)
 	if(AgingSheltomCnt2){
 		if(sAgingItem.AgingItem[0].Flag){
 			for( int h = 0 ; h < 12 ; h ++){
-				if(AgingLevelSheltom[sAgingItem.AgingItem[0].sItemInfo.ItemAgingNum[0]][h])
+				if(sinAgingSheltom( &sAgingItem.AgingItem[0].sItemInfo , h ))
 					SheltomCnt++;
 			}
 
@@ -5714,7 +5722,7 @@ DWORD AgingItemCode3[AGING_ITEM_CODE3_MAX] = {sinWA1,sinWC1,sinWH1,sinWM1,sinWP1
 int cAGING::SetAgingItemAreaCheck(sITEM *pItem)
 {
 	// 박재원 - 에이징 설정 변경(오르도 추가)
-	DWORD SheltomCODE[MAX_SHELTOM] = {sin01,sin02,sin03,sin04,sin05,sin06,sin07,sin08,sin09,sin10,sin11,sin12,sin13,sin14}; 
+	const DWORD *SheltomCODE = Gear200SheltomCode;
 	int SheltomIndex2 = 0;
 	int i,j;
 	//에이징 스톤/ 코퍼 오어-------------------------------------------------------------
@@ -6486,6 +6494,7 @@ int cCRAFTITEM::sinRecvCraftItemResult(sCRAFTITEM_SERVER *pCraftItem_Server)
 		}
 		else{
 			ShowItemCraftMessageFlag = 1; //아이템이 조합됬을때 메세지를 보여준다 
+			Gear200FillCrafts();
 			lstrcpy(szCraftItemBuff,sCraftItem_Info[pCraftItem_Server->DocIndex].Doc); //아이템 정보를 보여준다 
 			
 			Temp = lstrlen(szCraftItemBuff);

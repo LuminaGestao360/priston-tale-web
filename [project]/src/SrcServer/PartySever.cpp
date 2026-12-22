@@ -491,8 +491,8 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 	smTransCommand.LParam = lpChar->dwObjectSerial;					//몬스터 고유번호
 	Exp = srGetTotalExp( lpChar->smMonsterInfo.GetExp , lpChar->smCharInfo.Level-PartyLevelAverage );
 
-	PartyExp[0] = (Exp*PartyExpTable[PartyUserCount-1][0])/100;			//본인 획득
-	PartyExp[1] = (Exp*PartyExpTable[PartyUserCount-1][1])/100;			//파티원 획득
+	PartyExp[0] = (int)((INT64)Exp*PartyExpTable[PartyUserCount-1][0]/100);			//본인 획득
+	PartyExp[1] = (int)((INT64)Exp*PartyExpTable[PartyUserCount-1][1]/100);			//파티원 획득
 
 
 	for(cnt=0;cnt<PARTY_PLAYER_MAX;cnt++) {
@@ -555,12 +555,12 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 
 				//시간별 경험치 분배 ( 베트남 )
 				if ( rsServerConfig.ExpGameTimeMode ) {
-					smTransCommand.WParam = (smTransCommand.WParam*rsGetExp_GameTime( lpPartyPlayers[cnt] ))/100;
+					smTransCommand.WParam = (int)((INT64)smTransCommand.WParam*rsGetExp_GameTime( lpPartyPlayers[cnt] )/100);
 				}
 
 				if ( ExpUp ) {
 					//유료 아이템 사용중 또는 PC방 ( 경험치 30% + 20% 추가 )
-					smTransCommand.WParam += (smTransCommand.WParam*ExpUp)/100;
+					smTransCommand.WParam += (int)((INT64)smTransCommand.WParam*ExpUp/100);
 				}
 
 				lpPartyPlayers[cnt]->spEXP_Out += smTransCommand.WParam;		//나간 경험치 기록

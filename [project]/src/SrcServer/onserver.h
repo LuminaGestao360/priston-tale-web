@@ -260,6 +260,13 @@ extern time_t		tServerTime;
 int rsBeginnerBuff_ExpUp( rsPLAYINFO *lpPlayInfo );
 // EXP with every bonus still fits the 32 bits of the packet: a high boss on a double EXP day would turn negative
 inline int rsExpCap( INT64 Exp ) { return Exp>2000000000 ? 2000000000 : (int)Exp; }
+// EXP on its way to a player. spEXP_Out travels in 32 bits and wraps around after 2.1 billion;
+// spEXP_Sent never does (exp-conferencia.md).
+inline void rsCountExpOut( rsPLAYINFO *lpPlayInfo , int Exp )
+{
+	lpPlayInfo->spEXP_Out = (int)( (DWORD)lpPlayInfo->spEXP_Out + (DWORD)Exp );
+	lpPlayInfo->spEXP_Sent += Exp;
+}
 int rsBeginnerBuff_DropUp( rsPLAYINFO *lpPlayInfo );
 int rsBeginnerBuff_Send( rsPLAYINFO *lpPlayInfo );
 int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );

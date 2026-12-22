@@ -60,6 +60,7 @@ int	rsRecord_PKDamage( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , int Da
 
 //다른 유저 공격 패킷 보내기 ( 유저 공격 )
 int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Power , int AttackState , short sParam1=0 , short sParam2=0 );
+int Torneio_CanHit( rsPLAYINFO *a , rsPLAYINFO *b );		// Torneio.cpp
 
 //빌링아이템스킬적용
 int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonsters , int Power , int SkillCode );
@@ -899,6 +900,8 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 	TRANS_ATTACKDATA	TransAttackData;
 	smTRANS_COMMAND		smTransCommand;
 	int	temp;
+
+	if ( !Torneio_CanHit( lpPlayInfo , lpPlayInfo2 ) ) return FALSE;		// the tournament's arena
 
 	// pluto PK허용 필드 전부
 	if ( !lpPlayInfo->AdminMode )

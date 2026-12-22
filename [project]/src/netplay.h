@@ -270,7 +270,9 @@ extern	DWORD	dwLastRecvGameServerTime4;		//최근 서버로 부터 패킷을 입
 struct	PK_FIELD_STATE {
 	DWORD	dwPlay_FieldTime;
 	int		FieldCode;
+	DWORD	dwTarget;		// the only one to fight (a duel of the tournament), 0 = everybody but party and clan, 0xFFFFFFFF = nobody
 };
+int IsPkField();			// lpCurPlayer is on the PK field (the tournament's arena)
 extern PK_FIELD_STATE	PK_FieldState;		//Pk 필드 구조 정보체
 
 

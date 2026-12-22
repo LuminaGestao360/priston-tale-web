@@ -219,6 +219,7 @@ static int IsTarget( smCHAR *lpChar )
 {
 	if ( !lpChar->Flag || !lpChar->dwObjectSerial || !lpChar->MotionInfo ) return FALSE;
 	if ( lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) return FALSE;
+	if ( lpChar->PkMode_CharState ) return FALSE;							// a player in a PK area: fights are fought by hand
 	if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_USER ) return FALSE;		// summoned by a player
 	if ( lpChar->smCharInfo.Life[0]<=0 ) return FALSE;
 	if ( lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) return FALSE;

@@ -1151,6 +1151,7 @@ void cINTERFACE::Draw()
 /*----------------------------------------------------------------------------*
 *							     메인  
 *-----------------------------------------------------------------------------*/	
+extern int IsPkField();		// netplay.cpp
 DWORD dwCheckTime; //시간을 체크한다 
 int   CheckNotUseSkillTime[3] = {0,0,0};
 int   CheckNotUseSkillCount[3] = {0,0,0};
@@ -1255,7 +1256,7 @@ void cINTERFACE::Main()
 	if ( lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_DEAD && lpCurPlayer->FrameCounter>100 ) {
 		ReStartFlag =1;
 		if(!CheckExpFlag && !CheckExpFlag2){
-			if(!CheckFieldContExp())
+			if(!IsPkField() && !CheckFieldContExp())
 				RestartCheckExp = 1;
 
 			CheckExpFlag = 1;
@@ -1434,9 +1435,9 @@ void cINTERFACE::Main()
 			}
 		}
 		dwCheckTime++;
-		if(dwCheckTime > 70*20){ //10초가 넘어가면 
+		if(dwCheckTime > (DWORD)( IsPkField() ? 70*3 : 70*20 )){ //10초가 넘어가면 
 			ReStartFlag = 0; //플랙 초기화 
-			ReStartOptionIndex = RESTART_TOWN; //타운에서 시작한다 
+			ReStartOptionIndex = IsPkField() ? RESTART_FEILD : RESTART_TOWN; //타운에서 시작한다 
 			CheckExpFlag = 0;
 			CheckExpFlag2 = 1;
 			RestartCheckExp = 0; //플랙들을 초기화한다

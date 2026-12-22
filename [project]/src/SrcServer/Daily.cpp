@@ -15,6 +15,8 @@
 #include "..\\record.h"
 #include "onserver.h"
 
+int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the map's boss list
+
 #define DAILY_MIN_LEVEL		10
 #define DAILY_WEEK_DAYS		5			// closed days for the week chest
 #define DAILY_MONTH_DAYS	20			// closed days for the month chest
@@ -271,7 +273,7 @@ static void DailyCheckChests( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 // does this kill count for a mission of this kind?
 static int Counts( rsPLAYINFO *p , smCHAR *lpChar , int kind , int date )
 {
-	int boss = ( lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS ), level = p->smCharInfo.Level;
+	int boss = Jornada_IsBoss( lpChar ), level = p->smCharInfo.Level;
 	if ( kind==DK_BOSS ) return boss;
 	if ( kind==DK_MAP ) {
 		sDAILY_MAP *m = MapOf( date , level ); STG_AREA *lpArea = (STG_AREA *)lpChar->lpExt1; char key[48];

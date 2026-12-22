@@ -1129,6 +1129,7 @@ void Torneio_Tick();
 int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Aura.cpp
 int Aura_ExpExtra( rsPLAYINFO *p , int existing );
 int Aura_GoldPercent( rsPLAYINFO *p );
+int Aura_DropPercent( rsPLAYINFO *p );
 void Aura_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
@@ -9426,6 +9427,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		FallRandom += FixedEvents_DropPercent();							// weekly fixed events
 		FallRandom += Mare_Percent( lpChar , 1 );							// A Mare do Esquecimento (Mare.cpp)
+		FallRandom += Aura_DropPercent( lprsPlayInfo );						// the GM aura (Aura.cpp)
 		FallRandom += rsBeginnerBuff_DropUp( lprsPlayInfo );				// the helper NPCs' blessing
 
 		if ( FallRandom && (rand()%100)<FallRandom )
@@ -9544,7 +9546,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
-			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*evPct/100);
+			{ INT64 ex = (INT64)lpChar->smMonsterInfo.GetExp*(100+evPct)/100; lpChar->smMonsterInfo.GetExp = ex>2000000000 ? 2000000000 : (int)ex; }		// 64 bits: the GM aura's 1000% overflowed 32
 		}
 	}
 //해외

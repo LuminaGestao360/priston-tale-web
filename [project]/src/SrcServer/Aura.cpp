@@ -8,6 +8,7 @@
 //   4 Chama do Sobrevivente  the clan that owns a SOD arena this season (SodScore.cpp, place 1)
 //   5 Brasa do Sobrevivente  2nd and 3rd clan of a SOD arena this season
 //   6 Fulgor das Masmorras   yesterday's top three of the dungeons (Masmorras.cpp, until midnight)
+//   7 Mestre do Jogo         the GM account (AdminMode 2 or more): EXP, gold and drop (Auras.txt, "gm"), no cap
 // One aura is shown (the lowest number), but the bonuses add up, capped (Auras.txt, "teto").
 // Torneio and Masmorras already pay their own EXP/gold: the aura only counts them for the cap.
 //
@@ -19,6 +20,7 @@
 //   sod1 5 0
 //   sod2 3 0
 //   sod3 2 0
+//   gm 1000 1000 1000             the GM aura: EXP %, gold %, drop chance (points)
 //   nivelmin 100                  lowest level that can be Estrela da Classe
 //
 // Files: DataServer\Auras\candidatos.txt (best seen per class), DataServer\Auras\estrelas.txt (the day's stars).
@@ -49,11 +51,11 @@ int  Torneio_ExpPercent( rsPLAYINFO *p );
 int  Masmorras_ExpPercent( rsPLAYINFO *p );
 
 #define AU_CLASSES	11
-#define AU_MAX		7
+#define AU_MAX		8
 static const char *AuName[AU_MAX] = { "", "Gloria Eterna", "Estrela da Classe", "Brasao do Castelo",
-	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras" };
+	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras", "Mestre do Jogo" };
 
-struct sAU_CFG { int on, cap, minLevel; int exp[AU_MAX], gold[AU_MAX]; };
+struct sAU_CFG { int on, cap, minLevel, gmExp, gmGold, gmDrop; int exp[AU_MAX], gold[AU_MAX]; };
 struct sAU_BEST { char name[32]; int level; INT64 exp; };
 
 static sAU_BEST Cand[AU_CLASSES+1];		// the best seen in each class (kept on disk)
@@ -78,7 +80,7 @@ static void AuConfig( sAU_CFG *c )
 	if ( read && GetTickCount()-dwRead<300000 ) { *c = Cfg; return; }
 	read = 1; dwRead = GetTickCount();
 	ZeroMemory( &Cfg , sizeof(Cfg) );
-	Cfg.on = 1; Cfg.cap = 25; Cfg.minLevel = 100;
+	Cfg.on = 1; Cfg.cap = 25; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000;
 	Cfg.exp[2] = 5; Cfg.exp[3] = 5; Cfg.gold[3] = 3; Cfg.exp[4] = 5;
 	fp = fopen( "Auras.txt" , "r" );
 	if ( fp ) {
@@ -89,6 +91,7 @@ static void AuConfig( sAU_CFG *c )
 			if ( !lstrcmpi( k , "ligado" ) ) Cfg.on = a;
 			else if ( !lstrcmpi( k , "teto" ) && a>=0 ) Cfg.cap = a;
 			else if ( !lstrcmpi( k , "nivelmin" ) && a>=1 ) Cfg.minLevel = a;
+			else if ( !lstrcmpi( k , "gm" ) ) { Cfg.gmExp = a; Cfg.gmGold = b; sscanf( line , "%*s %*d %*d %d" , &Cfg.gmDrop ); }
 			else if ( !lstrcmpi( k , "estrela" ) ) { Cfg.exp[2] = a; Cfg.gold[2] = b; }
 			else if ( !lstrcmpi( k , "castelo" ) ) { Cfg.exp[3] = a; Cfg.gold[3] = b; }
 			else if ( !lstrcmpi( k , "sod1" ) ) { Cfg.exp[4] = a; Cfg.gold[4] = b; }
@@ -224,6 +227,7 @@ static int AuEarned( rsPLAYINFO *p , int *sodPlace )
 	Torneio_ChampionTitle( p , title , sizeof(title) );
 	if ( title[0] ) mask |= 1<<1;
 	if ( AuIsStar( p ) ) mask |= 1<<2;
+	if ( p->AdminMode>=2 ) mask |= 1<<7;		// the GM account (*GM_ACCOUNT in server.ini)
 	if ( rsServerConfig.BlessCastleMode && p->dwClanCode && p->dwClanCode==rsBlessCastle.dwMasterClan ) mask |= 1<<3;
 	{
 		int clan = rsClan_OfChar( p->smCharInfo.szName , NULL );
@@ -240,6 +244,7 @@ static int AuEarned( rsPLAYINFO *p , int *sodPlace )
 
 static int AuTop( int mask )
 {
+	if ( mask & (1<<7) ) return 7;		// the GM's aura wins over every other
 	for ( int i=1; i<AU_MAX; i++ ) if ( mask & (1<<i) ) return i;
 	return 0;
 }
@@ -256,6 +261,7 @@ static int Place[CONNECTMAX];				// SOD place (1 to 3) behind Mask[]
 static void AuBonus( int slot , const sAU_CFG *c , int *exp , int *gold )
 {
 	int e = 0, g = 0, m = Mask[slot];
+	if ( m & (1<<7) ) { *exp = c->gmExp; *gold = c->gmGold; return; }
 	if ( m & (1<<2) ) { e += c->exp[2]; g += c->gold[2]; }
 	if ( m & (1<<3) ) { e += c->exp[3]; g += c->gold[3]; }
 	if ( m & ((1<<4)|(1<<5)) ) {
@@ -274,6 +280,7 @@ int Aura_ExpExtra( rsPLAYINFO *p , int existing )
 	AuConfig( &c );
 	if ( !c.on ) return 0;
 	AuBonus( slot , &c , &e , &g );
+	if ( Mask[slot] & (1<<7) ) return e;		// the GM is not held by the cap
 	room = c.cap-existing;
 	if ( room<0 ) room = 0;
 	return e<room ? e : room;
@@ -288,6 +295,16 @@ int Aura_GoldPercent( rsPLAYINFO *p )
 	if ( !c.on ) return 0;
 	AuBonus( slot , &c , &e , &g );
 	return g;
+}
+
+// Extra drop chance in percent points (only the GM aura gives it)
+int Aura_DropPercent( rsPLAYINFO *p )
+{
+	sAU_CFG c; int slot;
+	slot = p ? AuSlot( p ) : -1;
+	if ( slot<0 || Said[slot][0]==0 || lstrcmpi( Said[slot] , p->smCharInfo.szName ) ) return 0;
+	AuConfig( &c );
+	return ( c.on && ( Mask[slot] & (1<<7) ) ) ? c.gmDrop : 0;
 }
 
 // The aura to draw on p (0 none): the lowest number earned.

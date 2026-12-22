@@ -162,6 +162,7 @@ void rsKS_FilterTargets( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpData 
 	lpData->TargetCount = n;
 }
 
+int Aura_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage );		// Aura.cpp
 int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAttackData , smCHAR *lpTargetChar , int Type )
 {
 #ifdef	_W_SERVER
@@ -486,6 +487,7 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 									}
 								}
 
+								cnt = Aura_Damage( lpPlayInfo , lpChar , cnt );		// the GM aura (Aura.cpp)
 								Dmg4 = cnt;
 
 								///////////////////////////////////////////////////
@@ -1991,7 +1993,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							lpChar->smCharInfo.Life[0] -= pow;
+							pow = Aura_Damage( lpPlayInfo , lpChar , pow ); lpChar->smCharInfo.Life[0] -= pow;
 
 							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );	//받은공격 기억하는 몹
 
@@ -2089,7 +2091,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							lpChar->smCharInfo.Life[0] -= pow;
+							pow = Aura_Damage( lpPlayInfo , lpChar , pow ); lpChar->smCharInfo.Life[0] -= pow;
 						}
 
 						if ( lpChar->smCharInfo.Life[0]<=0 ) {
@@ -2136,7 +2138,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 							pow = lpTransSkilAttackData->Power-pow;
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								pow = Aura_Damage( lpPlayInfo , lpChar , pow ); lpChar->smCharInfo.Life[0] -= pow;
 								if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );	//받은공격 기억하는 몹
 
 							}
@@ -2269,7 +2271,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								pow = Aura_Damage( lpPlayInfo , lpChar , pow ); lpChar->smCharInfo.Life[0] -= pow;
 								if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );	//받은공격 기억하는 몹
 
 								if ( lpChar->smCharInfo.Life[0] ) {

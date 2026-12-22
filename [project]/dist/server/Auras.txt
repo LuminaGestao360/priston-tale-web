@@ -10,5 +10,5 @@ sod2 3 0
 sod3 2 0
 // nível mínimo para ser Estrela da Classe
 nivelmin 100
-// Aura do Mestre (só conta GM): EXP %, ouro %, chance de drop (pontos). Sem teto.
-gm 1000 1000 1000
+// Aura do GM (contas *GM_ACCOUNT do server.ini): EXP%, ouro%, itens% e dano% a mais. Fora do teto. /aura_gm on|off
+gm 1000 1000 1000 1000

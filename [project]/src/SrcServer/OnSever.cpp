@@ -9427,7 +9427,6 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		FallRandom += FixedEvents_DropPercent();							// weekly fixed events
 		FallRandom += Mare_Percent( lpChar , 1 );							// A Mare do Esquecimento (Mare.cpp)
-		FallRandom += Aura_DropPercent( lprsPlayInfo );						// the GM aura (Aura.cpp)
 		FallRandom += rsBeginnerBuff_DropUp( lprsPlayInfo );				// the helper NPCs' blessing
 
 		if ( FallRandom && (rand()%100)<FallRandom )
@@ -9448,12 +9447,17 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 
 
+	{	// the GM aura (Aura.cpp): more items, at most 20 more so a boss doesn't flood the map
+		int more = FallItemMax*Aura_DropPercent( lprsPlayInfo )/100;
+		if ( FallItemMax>0 && more>0 ) FallItemMax += more<20 ? more : 20;
+	}
+
 	for( cnt=0;cnt<FallItemMax;cnt++) {
 	//몬스터 아이템 떨어짐
 		if ( srGetMonsterItem( lprsPlayInfo , lpChar , lpsItem )==TRUE ) {
 			if ( lpsItem->ItemInfo.CODE==(sinGG1|sin01) && lpsItem->ItemInfo.Money>0 ) {		// champion's gold bonus (Torneio.cpp)
 				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo );
-				if ( gp>0 ) { lpsItem->ItemInfo.Money += (lpsItem->ItemInfo.Money*gp)/100; ReformItem( &lpsItem->ItemInfo ); }
+				if ( gp>0 ) { INT64 mo = (INT64)lpsItem->ItemInfo.Money*(100+gp)/100; lpsItem->ItemInfo.Money = mo>100000000 ? 100000000 : (int)mo; ReformItem( &lpsItem->ItemInfo ); }
 			}
 			
 			if ( rsServerConfig.Event_Potion ) {
@@ -9546,7 +9550,9 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
-			{ INT64 ex = (INT64)lpChar->smMonsterInfo.GetExp*(100+evPct)/100; lpChar->smMonsterInfo.GetExp = ex>2000000000 ? 2000000000 : (int)ex; }		// 64 bits: the GM aura's 1000% overflowed 32
+			INT64 ex = (INT64)lpChar->smMonsterInfo.GetExp*(100+evPct)/100;
+			if ( evPct>=500 && ex>400000000 ) ex = lpChar->smMonsterInfo.GetExp>400000000 ? lpChar->smMonsterInfo.GetExp : 400000000;		// the GM aura: leave room in 32 bits for the events below
+			lpChar->smMonsterInfo.GetExp = (int)ex;
 		}
 	}
 //해외

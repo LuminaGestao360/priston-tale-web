@@ -50,6 +50,7 @@ extern rsPLAYINFO *FindUserFromName( char *szName );	// OnSever.cpp
 extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lpPlayInfo );	// OnSever.cpp
 int rsSetNoticeMessage( char *szMessage );
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
 
 #define MS_MAX 16
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
@@ -598,6 +599,7 @@ static void Finish( sRUN *r )
 	int ms = (int)( GetTickCount()-r->start ), cls = 0, record = FALSE;
 	if ( !m ) { r->on = 0; return; }
 	CheckDay();
+	for ( int k=0; k<r->n; k++ ) if ( Aura_IsGm( FindUserFromName( r->name[k] ) ) ) r->over = 1;		// a GM in the group: training only
 	int points = r->over ? 0 : m->points;
 	if ( m->fast && ms<=m->fast*60000 ) points += points/2;
 	for ( int k=0; k<r->n; k++ ) {			// always in the same order, so a party is one line whoever opened it

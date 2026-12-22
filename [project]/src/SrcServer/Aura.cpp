@@ -8,7 +8,9 @@
 //   4 Chama do Sobrevivente  the clan that owns a SOD arena this season (SodScore.cpp, place 1)
 //   5 Brasa do Sobrevivente  2nd and 3rd clan of a SOD arena this season
 //   6 Fulgor das Masmorras   yesterday's top three of the dungeons (Masmorras.cpp, until midnight)
-//   7 Mestre do Jogo         the GM account (AdminMode 2 or more): EXP, gold and drop (Auras.txt, "gm"), no cap
+//   7 Mestre do Jogo         only the accounts named by *GM_ACCOUNT in server.ini: damage, EXP, gold and drop
+//                            (Auras.txt, "gm"), outside the players' cap. "/aura_gm off" plays as a common player.
+// The GM accounts never enter a ranking, with the aura on or off: Estrela (here), Masmorras, Torneio, SOD.
 // One aura is shown (the lowest number), but the bonuses add up, capped (Auras.txt, "teto").
 // Torneio and Masmorras already pay their own EXP/gold: the aura only counts them for the cap.
 //
@@ -20,13 +22,14 @@
 //   sod1 5 0
 //   sod2 3 0
 //   sod3 2 0
-//   gm 1000 1000 1000             the GM aura: EXP %, gold %, drop chance (points)
+//   gm 1000 1000 1000 1000        the GM aura: extra EXP %, gold %, drop % and damage %
 //   nivelmin 100                  lowest level that can be Estrela da Classe
 //
 // Files: DataServer\Auras\candidatos.txt (best seen per class), DataServer\Auras\estrelas.txt (the day's stars).
 // Chat (the game asks, the server answers; the page only draws):
 //   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura number   for the players on the same map
 //   /aura          tells the player which aura he wears and the bonus
+//   /aura_gm on, /aura_gm off     GM accounts only; kept in DataServer\Auras\gm-desligada.txt
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -44,7 +47,7 @@
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsSetNoticeMessage( char *szMessage );
 int rsClan_OfChar( const char *szChaName , int *lpRank );		// ClanInGame.cpp
-int  SodLedger_OwnerClan( int Arena , int Place );				// SodScore.cpp
+int  SodLedger_ClanFlag( int ClanID );							// SodScore.cpp: Bellatra place 1-3 | Ardor place <<4
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );	// Torneio.cpp
 int  Masmorras_Place( rsPLAYINFO *p );							// Masmorras.cpp: 0 to 2 yesterday's place, -1 none
 int  Torneio_ExpPercent( rsPLAYINFO *p );
@@ -55,7 +58,7 @@ int  Masmorras_ExpPercent( rsPLAYINFO *p );
 static const char *AuName[AU_MAX] = { "", "Gloria Eterna", "Estrela da Classe", "Brasao do Castelo",
 	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras", "Mestre do Jogo" };
 
-struct sAU_CFG { int on, cap, minLevel, gmExp, gmGold, gmDrop; int exp[AU_MAX], gold[AU_MAX]; };
+struct sAU_CFG { int on, cap, minLevel, gmExp, gmGold, gmDrop, gmDamage; int exp[AU_MAX], gold[AU_MAX]; };
 struct sAU_BEST { char name[32]; int level; INT64 exp; };
 
 static sAU_BEST Cand[AU_CLASSES+1];		// the best seen in each class (kept on disk)
@@ -64,7 +67,7 @@ static int CandLoaded = 0, StarDay = 0;
 static int Have[CONNECTMAX];				// the aura each connected player wears now (0 none), set by Aura_Tick
 static BYTE Mask[CONNECTMAX];				// bit n: aura n is earned (for the bonus)
 static char Said[CONNECTMAX][32];			// the name Have[] was worked out for
-static char Notice[8][200]; static int NoticeIn = 0, NoticeOut = 0;
+static char Notice[16][200]; static int NoticeIn = 0, NoticeOut = 0;
 
 static int AuDay()
 {
@@ -80,7 +83,7 @@ static void AuConfig( sAU_CFG *c )
 	if ( read && GetTickCount()-dwRead<300000 ) { *c = Cfg; return; }
 	read = 1; dwRead = GetTickCount();
 	ZeroMemory( &Cfg , sizeof(Cfg) );
-	Cfg.on = 1; Cfg.cap = 25; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000;
+	Cfg.on = 1; Cfg.cap = 25; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000; Cfg.gmDamage = 1000;
 	Cfg.exp[2] = 5; Cfg.exp[3] = 5; Cfg.gold[3] = 3; Cfg.exp[4] = 5;
 	fp = fopen( "Auras.txt" , "r" );
 	if ( fp ) {
@@ -91,7 +94,7 @@ static void AuConfig( sAU_CFG *c )
 			if ( !lstrcmpi( k , "ligado" ) ) Cfg.on = a;
 			else if ( !lstrcmpi( k , "teto" ) && a>=0 ) Cfg.cap = a;
 			else if ( !lstrcmpi( k , "nivelmin" ) && a>=1 ) Cfg.minLevel = a;
-			else if ( !lstrcmpi( k , "gm" ) ) { Cfg.gmExp = a; Cfg.gmGold = b; sscanf( line , "%*s %*d %*d %d" , &Cfg.gmDrop ); }
+			else if ( !lstrcmpi( k , "gm" ) ) { Cfg.gmExp = a; Cfg.gmGold = b; sscanf( line , "%*s %*d %*d %d %d" , &Cfg.gmDrop , &Cfg.gmDamage ); }
 			else if ( !lstrcmpi( k , "estrela" ) ) { Cfg.exp[2] = a; Cfg.gold[2] = b; }
 			else if ( !lstrcmpi( k , "castelo" ) ) { Cfg.exp[3] = a; Cfg.gold[3] = b; }
 			else if ( !lstrcmpi( k , "sod1" ) ) { Cfg.exp[4] = a; Cfg.gold[4] = b; }
@@ -103,7 +106,54 @@ static void AuConfig( sAU_CFG *c )
 		Cfg.exp[5] = 3; Cfg.exp[0] = 2;
 	}
 	for ( int i=0; i<AU_MAX; i++ ) { if ( Cfg.exp[i]<0 ) Cfg.exp[i] = 0; if ( Cfg.gold[i]<0 ) Cfg.gold[i] = 0; }
+	int *gm[4] = { &Cfg.gmExp , &Cfg.gmGold , &Cfg.gmDrop , &Cfg.gmDamage };
+	for ( int i=0; i<4; i++ ) { if ( *gm[i]<0 ) *gm[i] = 0; if ( *gm[i]>10000 ) *gm[i] = 10000; }
 	*c = Cfg;
+}
+
+// ---- the GM -----------------------------------------------------------------------------------
+static char GmOff[8][32]; static int GmOffCount = 0, GmOffRead = 0;
+#define GM_OFF_FILE "DataServer\\Auras\\gm-desligada.txt"
+
+// One of the accounts of *GM_ACCOUNT. Without that line nobody is (AdminMode alone is not enough: with *GM_CHEATS
+// and no *GM_ACCOUNT anybody could become admin).
+int Aura_IsGm( rsPLAYINFO *p )
+{
+	if ( !p || !p->szID[0] ) return FALSE;
+	for ( int i=0; i<rsServerConfig.GmAccountCount; i++ )
+		if ( !lstrcmpi( p->szID , rsServerConfig.szGmAccount[i] ) ) return TRUE;
+	return FALSE;
+}
+
+static int GmOffFind( const char *id )
+{
+	if ( !GmOffRead ) {
+		char line[64]; FILE *fp = fopen( GM_OFF_FILE , "r" );
+		GmOffRead = 1;
+		if ( fp ) {
+			while ( GmOffCount<8 && fgets( line , sizeof(line) , fp ) ) {
+				for ( char *q=line; *q; q++ ) if ( *q=='\r' || *q=='\n' ) *q = 0;
+				if ( line[0] ) lstrcpyn( GmOff[GmOffCount++] , line , 32 );
+			}
+			fclose( fp );
+		}
+	}
+	for ( int i=0; i<GmOffCount; i++ ) if ( !lstrcmpi( GmOff[i] , id ) ) return i;
+	return -1;
+}
+
+static void GmSwitch( rsPLAYINFO *p , int on )
+{
+	int i = GmOffFind( p->szID );
+	if ( on && i>=0 ) { GmOffCount--; if ( i!=GmOffCount ) lstrcpy( GmOff[i] , GmOff[GmOffCount] ); }
+	else if ( !on && i<0 && GmOffCount<8 ) lstrcpyn( GmOff[GmOffCount++] , p->szID , 32 );
+	else return;
+	CreateDirectory( "DataServer" , NULL );
+	CreateDirectory( "DataServer\\Auras" , NULL );
+	FILE *fp = fopen( GM_OFF_FILE , "w" );
+	if ( !fp ) return;
+	for ( i=0; i<GmOffCount; i++ ) fprintf( fp , "%s\n" , GmOff[i] );
+	fclose( fp );
 }
 
 // ---- files ------------------------------------------------------------------------------------
@@ -142,8 +192,8 @@ static int AuLoadBest( const char *file , sAU_BEST *b )
 
 static void AuSay( const char *text )
 {
-	if ( NoticeIn-NoticeOut>=8 ) return;
-	lstrcpyn( Notice[NoticeIn++ & 7] , text , 200 );
+	if ( NoticeIn-NoticeOut>=16 ) return;
+	lstrcpyn( Notice[NoticeIn++ & 15] , text , 200 );
 }
 
 static void AuSayTick()
@@ -151,13 +201,13 @@ static void AuSayTick()
 	static DWORD last = 0;
 	if ( NoticeIn==NoticeOut || ( last && GetTickCount()-last<6000 ) ) return;
 	last = GetTickCount();
-	rsSetNoticeMessage( Notice[NoticeOut++ & 7] );
+	rsSetNoticeMessage( Notice[NoticeOut++ & 15] );
 }
 
 static void AuTell( rsPLAYINFO *p , const char *text )
 {
 	char msg[260];
-	wsprintf( msg , "#PTDAILY|D|M|%s" , text );
+	wsprintf( msg , "> %s" , text );
 	SendQuickMessage2( p , msg );
 }
 
@@ -181,6 +231,10 @@ static void AuWatch( const sAU_CFG *c )
 		int cls, level; INT64 exp;
 		if ( !p->lpsmSock || !p->TransInfoFlag || !p->smCharInfo.szName[0] ) continue;
 		cls = (int)p->smCharInfo.JOB_CODE; level = p->smCharInfo.Level; exp = AuExp( p );
+		if ( Aura_IsGm( p ) ) {		// the GM never takes a player's place
+			if ( cls>=1 && cls<=AU_CLASSES && !lstrcmpi( Cand[cls].name , p->smCharInfo.szName ) ) { ZeroMemory( &Cand[cls] , sizeof(sAU_BEST) ); changed = 1; }
+			continue;
+		}
 		if ( cls<1 || cls>AU_CLASSES || level<c->minLevel ) continue;
 		if ( !lstrcmpi( Cand[cls].name , p->smCharInfo.szName ) ) {
 			if ( Cand[cls].level!=level || Cand[cls].exp!=exp ) { Cand[cls].level = level; Cand[cls].exp = exp; changed = 1; }
@@ -193,7 +247,7 @@ static void AuWatch( const sAU_CFG *c )
 }
 
 static const char *AuClass[AU_CLASSES+1] = { "?", "Lutador", "Mecanico", "Arqueira", "Pikeman", "Atalanta",
-	"Cavaleiro", "Magico", "Sacerdotisa", "Assassina", "Xama", "Mago" };
+	"Cavaleiro", "Mago", "Sacerdotisa", "Assassina", "Xama", "Artista Marcial" };
 
 // At midnight (or the first run): the candidates become the day's stars.
 static void AuStars( int today )
@@ -226,14 +280,14 @@ static int AuEarned( rsPLAYINFO *p , int *sodPlace )
 	*sodPlace = 0;
 	Torneio_ChampionTitle( p , title , sizeof(title) );
 	if ( title[0] ) mask |= 1<<1;
-	if ( AuIsStar( p ) ) mask |= 1<<2;
-	if ( p->AdminMode>=2 ) mask |= 1<<7;		// the GM account (*GM_ACCOUNT in server.ini)
+	if ( !Aura_IsGm( p ) && AuIsStar( p ) ) mask |= 1<<2;
+	if ( Aura_IsGm( p ) && GmOffFind( p->szID )<0 ) mask |= 1<<7;
 	if ( rsServerConfig.BlessCastleMode && p->dwClanCode && p->dwClanCode==rsBlessCastle.dwMasterClan ) mask |= 1<<3;
 	{
 		int clan = rsClan_OfChar( p->smCharInfo.szName , NULL );
-		if ( clan>0 )
-			for ( int a=0; a<2; a++ ) for ( int k=0; k<3; k++ )
-				if ( SodLedger_OwnerClan( a , k )==clan && ( !best || k+1<best ) ) best = k+1;
+		int flag = clan>0 ? SodLedger_ClanFlag( clan ) : 0;
+		int bel = flag & 15, ard = (flag>>4) & 15;
+		best = bel && ( !ard || bel<ard ) ? bel : ard;
 	}
 	if ( best==1 ) mask |= 1<<4;
 	else if ( best>=2 ) mask |= 1<<5;
@@ -280,7 +334,8 @@ int Aura_ExpExtra( rsPLAYINFO *p , int existing )
 	AuConfig( &c );
 	if ( !c.on ) return 0;
 	AuBonus( slot , &c , &e , &g );
-	if ( Mask[slot] & (1<<7) ) return e;		// the GM is not held by the cap
+	// the GM is not held by the cap; in a party the EXP is shared, and his bonus must not reach the players
+	if ( Mask[slot] & (1<<7) ) return p->dwPartyInfo ? 0 : e;
 	room = c.cap-existing;
 	if ( room<0 ) room = 0;
 	return e<room ? e : room;
@@ -297,7 +352,7 @@ int Aura_GoldPercent( rsPLAYINFO *p )
 	return g;
 }
 
-// Extra drop chance in percent points (only the GM aura gives it)
+// Extra items dropped, in percent (only the GM aura gives it)
 int Aura_DropPercent( rsPLAYINFO *p )
 {
 	sAU_CFG c; int slot;
@@ -305,6 +360,22 @@ int Aura_DropPercent( rsPLAYINFO *p )
 	if ( slot<0 || Said[slot][0]==0 || lstrcmpi( Said[slot] , p->smCharInfo.szName ) ) return 0;
 	AuConfig( &c );
 	return ( c.on && ( Mask[slot] & (1<<7) ) ) ? c.gmDrop : 0;
+}
+
+// Damage to a monster after every other rule (Svr_Damge.cpp). Only the GM aura changes it, never against players,
+// in the castle or in the SOD. It stops at the life left: Life is a short, and more than that could wrap it.
+int Aura_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage )
+{
+	sAU_CFG c; int slot, life; INT64 big;
+	slot = p ? AuSlot( p ) : -1;
+	if ( slot<0 || damage<=0 || !lpChar || !( Mask[slot] & (1<<7) ) || lstrcmpi( Said[slot] , p->smCharInfo.szName ) ) return damage;
+	if ( lpChar->PartyFlag==rsHARDCORE_EVENT_FLAG || p->Position.Area==rsCASTLE_FIELD ) return damage;
+	AuConfig( &c );
+	if ( !c.on ) return damage;
+	life = lpChar->smCharInfo.Life[0];
+	big = (INT64)damage*(100+c.gmDamage)/100;
+	if ( big>life ) big = life;
+	return big>damage ? (int)big : damage;
 }
 
 // The aura to draw on p (0 none): the lowest number earned.
@@ -359,9 +430,22 @@ int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( lstrcmpi( szChatCommand , "/auras_mapa" )==0 ) { AuSendMap( p ); return TRUE; }
 	if ( lstrcmpi( szChatCommand , "/aura" )==0 ) {
 		char msg[220]; int a = Aura_Of( p ), pct = Aura_ExpExtra( p , Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) );
-		if ( a ) wsprintf( msg , "Sua aura: %s. EXP extra das auras: +%d%%, ouro extra: +%d%%." , AuName[a] , pct , Aura_GoldPercent( p ) );
+		if ( a==7 ) {
+			sAU_CFG c; AuConfig( &c );
+			wsprintf( msg , "Aura %s ligada: dano +%d%%, EXP +%d%% (fora de grupo), ouro +%d%%, itens +%d%%. /aura_gm off joga como jogador comum." ,
+				AuName[7] , c.gmDamage , c.gmExp , c.gmGold , c.gmDrop );
+		}
+		else if ( a ) wsprintf( msg , "Sua aura: %s. EXP extra das auras: +%d%%, ouro extra: +%d%%." , AuName[a] , pct , Aura_GoldPercent( p ) );
 		else lstrcpy( msg , "Voce nao tem aura agora. Ganhe uma no Torneio, no Castelo, no SOD, nas Masmorras ou sendo a estrela da sua classe." );
 		AuTell( p , msg );
+		return TRUE;
+	}
+	if ( !strncmp( szChatCommand , "/aura_gm" , 8 ) ) {
+		if ( !Aura_IsGm( p ) ) return FALSE;
+		if ( strstr( szChatCommand+8 , "off" ) ) { GmSwitch( p , FALSE ); AuTell( p , "Aura de GM desligada: voce joga como jogador comum." ); }
+		else if ( strstr( szChatCommand+8 , "on" ) ) { GmSwitch( p , TRUE ); AuTell( p , "Aura de GM ligada." ); }
+		else AuTell( p , "Use /aura_gm on ou /aura_gm off." );
+		sAU_CFG c; AuConfig( &c ); AuRefresh( &c );
 		return TRUE;
 	}
 	return FALSE;

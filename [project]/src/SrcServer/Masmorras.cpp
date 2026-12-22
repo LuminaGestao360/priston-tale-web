@@ -520,7 +520,7 @@ static void RunOver( sRUN *r , const char *why )
 }
 
 // a name with accents (UTF-8) for the game's own chat, which can't show them
-static void Plain( const char *in , char *out , int max )
+void Plain( const char *in , char *out , int max )
 {
 	int n = 0;
 	static const char *base = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy";

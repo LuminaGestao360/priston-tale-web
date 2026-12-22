@@ -28,6 +28,7 @@
 #include "onserver.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+extern void Plain( const char *in , char *out , int max );		// Masmorras.cpp
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 
 #define CT_MAX 64
@@ -200,7 +201,9 @@ static void Notice( rsPLAYINFO *p , const char *text )
 	char msg[260];
 	wsprintf( msg , "#PTDAILY|K|M|%s" , text );
 	SendQuickMessage2( p , msg );
-	wsprintf( msg , "> Contrato: %s" , text );
+	char plain[200];
+	Plain( text , plain , sizeof(plain) );		// the page reads UTF-8, the game chat does not
+	wsprintf( msg , "> Contrato: %s" , plain );
 	SendQuickMessage2( p , msg );
 }
 

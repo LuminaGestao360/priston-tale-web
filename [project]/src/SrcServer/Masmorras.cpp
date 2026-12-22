@@ -133,16 +133,13 @@ static int LoadWeek( int week , sEN *out , int max )
 
 static void SaveWeek()
 {
-	char file[80], tmp[80];
+	char file[80];
 	wsprintf( file , "DataServer\\Masmorras\\semana-%d.txt" , Week );
-	wsprintf( tmp , "%s.novo" , file );
-	FILE *fp = fopen( tmp , "w" );
+	FILE *fp = fopen( file , "w" );
 	if ( !fp ) return;
 	for ( int i=0; i<EnCount; i++ )
 		fprintf( fp , "%d %d %d %d %d %d\t%s\n" , En[i].d , En[i].mode , En[i].kind , En[i].runs , En[i].best , En[i].cls , En[i].name );
 	fclose( fp );
-	remove( file );
-	rename( tmp , file );
 }
 
 // column 0: most runs (points when d is 0), column 1: best time; returns the rows found

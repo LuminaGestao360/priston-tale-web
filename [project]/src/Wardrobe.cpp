@@ -49,8 +49,23 @@ static sITEM *ArmorEntry( DWORD dwCode )
 	return NULL;
 }
 
+// Looks of the Passe do Viajante (VIP): the server sends the codes while the Passe is active (Vip.cpp, through the
+// page: PtWeb_PasseLook). They are usable while listed, whether or not the character ever wore them; when the
+// Passe ends the page clears the list and the body goes back to the armour worn. Nothing is saved: the server
+// decides each login, so a costume of the Passe is never kept for good.
+#define WR_PASSE_MAX	24
+static DWORD PasseLooks[WR_PASSE_MAX];
+static int PasseCount = 0;
+
+static int IsPasseLook( DWORD dwCode )
+{
+	for ( int i=0; i<PasseCount; i++ ) if ( PasseLooks[i]==dwCode ) return TRUE;
+	return FALSE;
+}
+
 static int IsUnlocked( DWORD dwCode )
 {
+	if ( IsPasseLook( dwCode ) ) return TRUE;
 	int k = Kind( dwCode );
 	int n = (dwCode>>8)&0xFF;
 	if ( k<0 || n>=WR_MAXNUM ) return FALSE;
@@ -108,6 +123,11 @@ static void Notify( DWORD dwUnlocked )
 	for ( int k=0; k<2; k++ )
 		for ( int n=0; n<WR_MAXNUM; n++ )
 			if ( ( WardrobeBits[k][n>>5]>>(n&31) )&1 ) Codes[count++] = ( k ? sinDA2 : sinDA1 ) | (n<<8);
+	for ( int i=0; i<PasseCount && count<2*WR_MAXNUM; i++ ) {
+		int k = Kind( PasseLooks[i] ), num = ( PasseLooks[i]>>8 )&0xFF, dup = 0;
+		if ( k>=0 && num<WR_MAXNUM && ( ( WardrobeBits[k][num>>5]>>(num&31) )&1 ) ) dup = 1;		// already listed above
+		if ( !dup ) Codes[count++] = PasseLooks[i];
+	}
 	WardrobeTell( lpCurPlayer->smCharInfo.szName, sinWornArmorCode, WardrobeLook, Codes, count, dwUnlocked );
 #endif
 }
@@ -168,5 +188,17 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Wardrobe( int code )
 {
 	if ( code==-1 ) Notify( 0 );
 	else SetLook( (DWORD)code );
+}
+#endif
+
+#ifdef PT_WEB
+// The page (from the server's #PTDAILY|V|T| line): code 0 clears the Passe looks, any other code adds one
+// (an armour or robe the item table knows). Only the server's list is trusted by the page; looks are cosmetic.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_PasseLook( int code )
+{
+	if ( code==0 ) PasseCount = 0;
+	else if ( ArmorEntry( (DWORD)code ) && !IsPasseLook( (DWORD)code ) && PasseCount<WR_PASSE_MAX ) PasseLooks[PasseCount++] = (DWORD)code;
+	if ( lpCurPlayer && lpCurPlayer->MotionInfo ) sinRefreshBodyLook();
+	Notify( 0 );
 }
 #endif

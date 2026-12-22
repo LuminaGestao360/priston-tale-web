@@ -3,8 +3,8 @@
 //
 // The server decides (SrcServer\Aura.cpp, auras.md). The game asks "/auras_mapa" when the map
 // changes and every 20 seconds, as for the titles (AutoHunt.cpp); the answer is "#PTAURA|-|"
-// and a line "#PTAURA|name|number" per wearer. A server that does not answer
-// is left alone for some minutes.
+// and a line "#PTAURA|name|number" per wearer. The first questions may go unanswered: just after
+// entering, the server does not have the character's name yet. So it asks again soon.
 
 #include <math.h>
 #include <stdlib.h>
@@ -33,8 +33,8 @@ extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near on
 #define AURA_FULL		4			// of those, how many with everything (the others: light)
 #define AURA_FAR		1000.0f		// world units: not drawn from there on
 #define AURA_ASK_MS		20000
-#define AURA_WAIT_MS	25000		// no answer in this time: a server without auras, asked again
-#define AURA_RETRY_MS	300000		// only this much later (it would show the question as chat)
+#define AURA_WAIT_MS	4000		// until the first answer, so often...
+#define AURA_TRIES		15			// ...and so many times; then every AURA_ASK_MS like the rest
 
 struct WEARER {
 	char	Name[32];
@@ -49,7 +49,7 @@ static WEARER	Wearer[AURA_MAX];
 static int		nWearer = 0;
 static int		Round = 0;
 static DWORD	dwAsked = 0;
-static int		Known = FALSE, Refused = FALSE;		// Known: this server has answered before
+static int		Known = FALSE, Tries = 0;		// Known: the server has answered since he entered
 
 void PtAura_Line( const char *szLine )		// "#PTAURA|name|number"
 {
@@ -84,15 +84,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AuraPreview( int kind )
 void PtAura_Frame()
 {
 	static int lastField = -2;
-	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = Refused = FALSE; return; }
+	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; return; }
 	DWORD now = GetCurrentTime();
 	if ( PtAura_Setting<=0 ) return;
-	if ( lastField!=-2 && !Known ) {			// asked, and no answer yet
-		if ( now-dwAsked<(DWORD)( Refused ? AURA_RETRY_MS : AURA_WAIT_MS ) ) return;
-		Refused = !Refused;
-		if ( Refused ) return;
-	}
-	if ( lpCurPlayer->OnStageField==lastField && now-dwAsked<AURA_ASK_MS ) return;
+	DWORD wait = !Known && Tries<AURA_TRIES ? AURA_WAIT_MS : AURA_ASK_MS;
+	if ( lpCurPlayer->OnStageField==lastField && now-dwAsked<wait ) return;
+	if ( !Known ) Tries++;
 	char szBuff[32] = "/auras_mapa";
 	lastField = lpCurPlayer->OnStageField;
 	dwAsked = now;

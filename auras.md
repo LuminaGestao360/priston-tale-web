@@ -37,4 +37,4 @@ O servidor decide quem tem aura e aplica o bônus. O navegador só vai desenhar 
 - Configurações do jogo > Clima > Auras: Sem auras, Leves (padrão no celular) ou Completas. Só muda o desenho; o bônus continua.
 - `Module._PtWeb_AuraPreview(n)` mostra a aura n (1 a 7) no próprio personagem, só na tela dele; 0 volta ao que o servidor manda. Serve para conferir o desenho.
 - `game.html?auratest` mostra as sete na tela de login.
-- Ordem de publicar: primeiro o servidor (VPS), depois o jogo novo no site. Um servidor antigo não conhece `/auras_mapa` e mostraria a pergunta no chat.
+- Ordem de publicar: primeiro o servidor (VPS), depois o jogo novo no site. Com um servidor antigo o jogo novo funciona, só não mostra auras.

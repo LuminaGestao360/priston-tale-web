@@ -818,6 +818,9 @@ struct smDATALOADER	{
 	int			Cancel;				//취소 요구
 };
 
+#ifdef PT_WEB
+static int PtPat_Wait( smCHAR *lpChar , scITEM *lpItem , char *szName , char *szName2 );
+#endif
 #define DATALOADER_MAX		64
 #define DATALOADER_MASK		63
 
@@ -859,6 +862,10 @@ int	AddLoaderPattern( smCHAR *lpChar , char *szName , char *szName2 )
 {
 	int cnt;
 
+#ifdef PT_WEB
+	if ( PtPat_Wait( lpChar , 0 , szName , szName2 ) ) return TRUE;		// its files are still coming
+#endif
+
 	cnt = smLoaderEnd & DATALOADER_MASK;
 
 	smLoaderEnd++;
@@ -893,6 +900,10 @@ int	AddLoaderPattern( smCHAR *lpChar , char *szName , char *szName2 )
 int	AddLoaderItem( scITEM *lpItem , char *szName )
 {
 	int cnt;
+
+#ifdef PT_WEB
+	if ( PtPat_Wait( 0 , lpItem , szName , 0 ) ) return TRUE;
+#endif
 
 	cnt = smLoaderEnd & DATALOADER_MASK;
 
@@ -1141,6 +1152,191 @@ int CreateLoaderThread()
 
 	return FALSE;
 }
+
+#ifdef PT_WEB
+//////////////////////////////////////////////////////////////////////////////
+// Models that come into view while playing (celular.md). The loader above runs on the game's own thread, and in the
+// browser each file it opens may have to come from the server first: every new NPC, monster, player or item on the
+// ground stopped the game for its five to twenty files, one after the other. Here their files are asked for first,
+// in the background, and the loader runs only when all of them are here. Until then the character is not drawn, or
+// keeps the look it had (PatLoading = PTPAT_WAITING). The player's own character, the maps and the login screens load
+// as before.
+#include <vector>
+#include <emscripten.h>
+extern "C" void PtFs_ProbeBegin();		// web\ptwin\src\ptwin_fs.cpp
+extern "C" int PtFs_ProbeEnd();
+extern "C" int PtFs_Want( const char *szPath );
+extern "C" int PtFs_BackgroundTick();
+char *smFindFile( char *szfile , char *FileExt , DWORD *lpFileLen );
+#define PTPAT_WAIT_MAX		256
+
+struct PTPATWAIT {
+	smCHAR	*lpChar;
+	scITEM	*lpItem;
+	char	szName[64] , szName2[64];
+	DWORD	dwSerial;				// the character it was asked for (the slot may be given to another)
+	int		Form;					// it had no model yet: FormSetPlayerInfo again once it has
+	int		Arrived;				// PtFs_BackgroundTick when last looked at
+	smDPAT	*lpHold[2];				// the models, held while their textures come
+};
+static std::vector<PTPATWAIT> s_PatWait;
+static int s_PatNow = 0;			// the loader is being run by PtPat_Tick: no waiting
+
+// Are the files of this model here? What is missing is asked for.
+static int PtPat_Files( char *szName , char *szSub )
+{
+	smMODELINFO Info;
+	char szFile[2][64];
+	if ( szSub ) szSub[0] = 0;
+	int Num = smPattern.FindFromCode( GetSpeedSum( szName ) );
+	if ( Num>=0 ) {
+		if ( szSub && smPattern.DinaPat[Num].lpModelInfo ) lstrcpyn( szSub , smPattern.DinaPat[Num].lpModelInfo->szSubModelFile , 64 );
+		return TRUE;
+	}
+
+	PtFs_ProbeBegin();
+	int Decoded = smModelDecode( szName , &Info );
+	if ( PtFs_ProbeEnd() ) return FALSE;
+	if ( !Decoded ) return TRUE;					// no such model: the loader says so
+	if ( szSub ) lstrcpyn( szSub , Info.szSubModelFile , 64 );
+
+	int Ready = TRUE;
+	char *lpBone[2] = { Info.szMotionFile , Info.szTalkMotionFile };
+	for ( int i=0; i<2; i++ )
+		if ( lpBone[i][0] && smBipPattern.FindFromCode( GetSpeedSum( lpBone[i] ) )<0 ) {
+			char *lpFile = smFindFile( lpBone[i] , "smb" , 0 );
+			lstrcpyn( szFile[i] , lpFile ? lpFile : lpBone[i] , 64 );
+			if ( !PtFs_Want( szFile[i] ) ) Ready = FALSE;
+		}
+	char *lpFile = smFindFile( Info.szModelFile , "smd" , 0 );
+	if ( !PtFs_Want( lpFile ? lpFile : Info.szModelFile ) ) Ready = FALSE;
+	return Ready;
+}
+
+static int PtPat_Textures( smDPAT *lpDPat )
+{
+	int Ready = TRUE;
+	if ( !lpD3DDevice || !lpDPat || !lpDPat->Pat || !lpDPat->Pat->smMaterialGroup ) return TRUE;
+	smMATERIAL_GROUP *lpGroup = lpDPat->Pat->smMaterialGroup;
+	for ( DWORD cnt=0; cnt<lpGroup->MaterialCount; cnt++ ) {
+		smMATERIAL *lpMat = &lpGroup->smMaterial[cnt];
+		if ( !lpMat->InUse ) continue;
+		for ( DWORD t=0; t<lpMat->TextureCounter+lpMat->AnimTexCounter; t++ ) {
+			smTEXTUREHANDLE *lpTex = t<lpMat->TextureCounter ? lpMat->smTexture[t] : lpMat->smAnimTexture[t-lpMat->TextureCounter];
+			if ( !lpTex || !lpTex->UseCounter || lpTex->lpD3DTexture ) continue;
+			if ( lpTex->Name[0] && !PtFs_Want( lpTex->Name ) ) Ready = FALSE;
+			if ( lpTex->NameA[0] && !PtFs_Want( lpTex->NameA ) ) Ready = FALSE;
+		}
+	}
+	return Ready;
+}
+
+// One look at one that waits: TRUE when the loader can run without waiting for any file
+static int PtPat_Ready( PTPATWAIT *lpWait )
+{
+	char szSub[64] , *lpName2 = lpWait->szName2;
+	if ( !PtPat_Files( lpWait->szName , szSub ) ) return FALSE;
+	if ( lpWait->lpItem ) lpName2 = "";
+	else if ( szSub[0] ) lpName2 = szSub;
+	if ( lpName2[0] && !PtPat_Files( lpName2 , 0 ) ) return FALSE;
+	if ( !lpWait->lpHold[0] ) lpWait->lpHold[0] = smPattern.LoadCharactor( lpWait->szName );
+	if ( !lpWait->lpHold[1] && lpName2[0] ) lpWait->lpHold[1] = smPattern.LoadCharactor( lpName2 );
+	int Ready = PtPat_Textures( lpWait->lpHold[0] );
+	return PtPat_Textures( lpWait->lpHold[1] ) && Ready;
+}
+
+static void PtPat_Release( PTPATWAIT *lpWait )
+{
+	for ( int i=0; i<2; i++ ) if ( lpWait->lpHold[i] ) { smDPAT_Delete( lpWait->lpHold[i] ); lpWait->lpHold[i] = 0; }
+}
+
+static int PtPat_Wait( smCHAR *lpChar , scITEM *lpItem , char *szName , char *szName2 )
+{
+	if ( s_PatNow || GameMode!=2 || !szName[0] ) return FALSE;
+	if ( lpChar && ( lpChar==lpCurPlayer || lpChar<chrOtherPlayer || lpChar>=chrOtherPlayer+OTHER_PLAYER_MAX ) ) return FALSE;
+
+	for ( size_t i=0; i<s_PatWait.size(); i++ )
+		if ( s_PatWait[i].lpChar==lpChar && s_PatWait[i].lpItem==lpItem ) {		// a newer look for the same one
+			PtPat_Release( &s_PatWait[i] );
+			s_PatWait.erase( s_PatWait.begin()+i );
+			break;
+		}
+	if ( s_PatWait.size()>=PTPAT_WAIT_MAX ) return FALSE;
+
+	PTPATWAIT Wait;
+	ZeroMemory( &Wait , sizeof(Wait) );
+	Wait.lpChar = lpChar;
+	Wait.lpItem = lpItem;
+	lstrcpyn( Wait.szName , szName , sizeof(Wait.szName) );
+	if ( szName2 ) lstrcpyn( Wait.szName2 , szName2 , sizeof(Wait.szName2) );
+	if ( lpChar ) { Wait.dwSerial = lpChar->dwObjectSerial; Wait.Form = !lpChar->Pattern; }
+	Wait.Arrived = -1;
+	if ( lpChar ) lpChar->PatLoading = PTPAT_WAITING;
+	else lpItem->PatLoading = PTPAT_WAITING;
+	s_PatWait.push_back( Wait );
+	return TRUE;
+}
+
+// Once a drawn frame (Winmain.cpp): takes in the files that arrived and runs the loader for at most one of those
+// that wait - reading a model takes a few hundredths of a second, and a crowd arrives together.
+void PtPat_Tick()
+{
+	int Arrived = PtFs_BackgroundTick();
+	double Start = emscripten_get_now();
+	for ( size_t i=0; i<s_PatWait.size(); ) {
+		PTPATWAIT Wait = s_PatWait[i];
+		smCHAR *lpChar = Wait.lpChar;
+		scITEM *lpItem = Wait.lpItem;
+		int Gone = lpChar ? ( !lpChar->Flag || lpChar->dwObjectSerial!=Wait.dwSerial || lpChar->PatLoading!=PTPAT_WAITING ) :
+							( !lpItem->Flag || lpItem->PatLoading!=PTPAT_WAITING );
+		if ( Gone || GameMode!=2 ) {
+			if ( lpChar && lpChar->PatLoading==PTPAT_WAITING && ( !lpChar->Flag || GameMode!=2 ) ) lpChar->PatLoading = FALSE;
+			if ( lpItem && lpItem->PatLoading==PTPAT_WAITING ) lpItem->PatLoading = FALSE;
+			PtPat_Release( &Wait );
+			s_PatWait.erase( s_PatWait.begin()+i );
+			continue;
+		}
+		if ( Wait.Arrived==Arrived ) { i++; continue; }			// nothing new since the last look
+		int Ready = PtPat_Ready( &Wait );
+		if ( !Ready ) {
+			Wait.Arrived = Arrived;
+			s_PatWait[i++] = Wait;
+			if ( emscripten_get_now()-Start>8 ) return;
+			continue;
+		}
+		s_PatWait.erase( s_PatWait.begin()+i );
+		for ( int h=0; h<2; h++ )								// the loader reads them only for a model nobody holds
+			if ( lpD3DDevice && Wait.lpHold[h] && Wait.lpHold[h]->Pat && Wait.lpHold[h]->Pat->smMaterialGroup ) {
+				Wait.lpHold[h]->Pat->smMaterialGroup->ReadTextures();
+				Wait.lpHold[h]->Pat->smMaterialGroup->CheckMatreialTextureSwap();
+			}
+		s_PatNow = TRUE;
+		if ( lpChar ) {
+			AddLoaderPattern( lpChar , Wait.szName , Wait.szName2[0] ? Wait.szName2 : 0 );
+			if ( Wait.Form && lpChar->Pattern ) lpChar->FormSetPlayerInfo();
+		}
+		else AddLoaderItem( lpItem , Wait.szName );
+		s_PatNow = FALSE;
+		PtPat_Release( &Wait );
+		return;
+	}
+}
+
+// The model of something held in a hand: 1 its files are here
+int PtPat_ToolReady( char *szName )
+{
+	if ( GameMode!=2 ) return TRUE;
+	if ( !PtPat_Files( szName , 0 ) ) return FALSE;
+	int Num = smPattern.FindFromCode( GetSpeedSum( szName ) );
+	if ( Num>=0 ) return PtPat_Textures( &smPattern.DinaPat[Num] );
+	smDPAT *lpDPat = smPattern.LoadCharactor( szName );		// to know its textures
+	if ( !lpDPat ) return TRUE;
+	int Ready = PtPat_Textures( lpDPat );
+	AddRemoveDynPattern( lpDPat );				// dropped a while later, as a weapon taken off is
+	return Ready;
+}
+#endif
+
 //모델 로더 초기화
 int InitLoader()
 {
@@ -1740,6 +1936,10 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 	if ( dwItemCode )
 		sinGetItemInfo( dwItemCode , szToolMeshName );
 
+#ifdef PT_WEB
+	// another player's weapon: not before its files are here (asked again with their next move)
+	if ( dwItemCode && this!=lpCurPlayer && !PtPat_ToolReady( szToolMeshName ) ) return FALSE;
+#endif
 	switch( hvPosi ) {
 	case hvPOSI_RHAND:
 		if ( HvRightHand.ObjBip ) {
@@ -4306,7 +4506,7 @@ int smCHAR::Main()
 
 
 
-	if ( !Pattern || PatLoading || !MotionInfo ) {
+	if ( !Pattern || PatLoading==TRUE || !MotionInfo ) {		// PTPAT_WAITING: goes on with the look it has
 		//PlayBuffCnt++;
 		return FALSE;
 	}
@@ -10085,7 +10285,7 @@ int smCHAR::FormSetPlayerInfo()
 
 	int cnt=0;
 
-	if ( !Pattern ) {
+	if ( !Pattern && PatLoading!=PTPAT_WAITING ) {
 		//패턴 오류 경고 - 로그에 기록
 		char szBuff[128];
 
@@ -10332,7 +10532,7 @@ int smCHAR::SetTransPlayerInfo( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 	memcpy( &smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
 	ResetAttackTrans();
 
-	if ( !PatLoading )
+	if ( PatLoading!=TRUE )
 		AddLoaderPattern( (smCHAR *)&Head , smCharInfo.szModelName , smCharInfo.szModelName2 );
 
 	pX = lpTransPlayerInfo->x;
@@ -10369,7 +10569,7 @@ int smCHAR::SetTransPlayerInfoQuick( smTRNAS_PLAYERINFO_QUICK *lpTransPlayerInfo
 	memcpy( &smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO )-len );
 	ResetAttackTrans();
 
-	if ( !PatLoading )
+	if ( PatLoading!=TRUE )
 		AddLoaderPattern( (smCHAR *)&Head , smCharInfo.szModelName , smCharInfo.szModelName2 );
 
 	pX = lpTransPlayerInfo->x;
@@ -17105,7 +17305,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 	}
 */
 
-	if ( !PatLoading )
+	if ( PatLoading!=TRUE )
 		AddLoaderItem( this , szModelName );
 
 	return TRUE;

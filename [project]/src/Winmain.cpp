@@ -2805,6 +2805,67 @@ int FpsTime;
 //int aMoveStep = 0;
 int dsCameraRotation = 0;			//던전시즈 카메라 회전값
 
+#ifdef PT_WEB
+// Turning the camera with a finger on the picture (site mobile.js): angle units (4096 a turn) left to turn, given by the
+// page and taken here a part per tick, so that the few finger moves a second still give an even turn.
+static int CamTurnX = 0, CamTurnY = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CamTurn( int dx , int dy )
+{
+	if ( GameMode!=2 || !lpCurPlayer ) return;
+	CamTurnX += dx;
+	CamTurnY += dy;
+	if ( CamTurnX>ANGLE_180 ) CamTurnX = ANGLE_180;
+	if ( CamTurnX<-ANGLE_180 ) CamTurnX = -ANGLE_180;
+	if ( CamTurnY>ANGLE_90 ) CamTurnY = ANGLE_90;
+	if ( CamTurnY<-ANGLE_90 ) CamTurnY = -ANGLE_90;
+}
+
+// Two fingers apart or together: nearer (negative) or farther, between the same limits as the arrow keys.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CamZoom( int d )
+{
+	if ( GameMode!=2 || !lpCurPlayer ) return;
+	if ( !CaTarDist ) CaTarDist = dist;
+	CaTarDist += d;
+	if ( CaTarDist<100 ) CaTarDist = 100;
+	if ( CaTarDist>440 ) CaTarDist = 440;
+}
+
+static int CamTurnStep( int *lpLeft )
+{
+	int step = *lpLeft/4;
+	if ( !step ) step = *lpLeft;
+	*lpLeft -= step;
+	return step;
+}
+
+// Is that point of the picture (pixels of the game's own size) the game's interface, or is a box open that takes every
+// click? Then the finger stays a mouse; elsewhere it turns the camera. StopCharMotion (sinSubMain.cpp) asks the same for
+// a click but also acts on it, so this only reads: 0 the world, 1 the interface.
+extern int haSiegeMenuFlag;		// sinSOD2.cpp
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_TouchUi( int x , int y )
+{
+	if ( GameMode!=2 || !lpCurPlayer ) return 1;
+	for ( int i=0; i<SIN_MAX_HELP_NUMBER; i++ ) if ( sSinHelp[i].KindFlag ) return 1;
+	if ( SkillNpcFlag || sinMessageBoxShowFlag || MouseItem.Flag || cTrade.OpenFlag || cCraftItem.OpenFlag || cAging.OpenFlag ||
+		 cMyShop.OpenFlag || cCharShop.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag || cMixtureReset.OpenFlag ||
+		 cWareHouse.OpenFlag || sSinWarpGate.ShowFlag || isDrawClanMenu || MyShopSendButton || PetMessageOkButtonFlag ||
+		 haSiegeMenuFlag || haMovieFlag || chaPremiumitem.UseClickPremiumItemFlag || EachTradeButton ) return 1;
+
+	POINT pt , back = pCursorPos;
+	int hit = 0;
+	pt.x = x; pt.y = y;
+	pCursorPos = pt;
+	dsMenuCursorPos( &pCursorPos , 2 );
+	pt = pCursorPos;
+	if ( ( cCharStatus.OpenFlag || cInvenTory.OpenFlag || cSkill.OpenFlag ) && pt.y>425 && pt.x>0 && pt.x<800 ) hit = 1;
+	if ( cShop.OpenFlag && pt.x>0 && pt.x<384 && pt.y>40 && pt.y<330 ) hit = 1;
+	if ( pt.y>540 && pt.x>270 ) hit = 1;
+	if ( HoStopCharMotion() ) hit = 1;
+	pCursorPos = back;
+	return hit;
+}
+#endif
+
 void PlayMain()
 {
 	int mv;
@@ -2858,6 +2919,19 @@ void PlayMain()
 
 		if ( VRKeyBuff[VK_NEXT] ) { anx -= 16; AutoCameraFlag=FALSE; }
 		if ( VRKeyBuff[VK_PRIOR] ) { anx +=16; AutoCameraFlag=FALSE; }
+#ifdef PT_WEB
+		if ( CamTurnX || CamTurnY ) {
+			mv = CamTurnStep( &CamTurnX );
+			any = ( any + ( CameraInvRot ? -mv : mv ) ) & ANGCLIP;
+			if ( CamTurnY ) {
+				mv = CamTurnStep( &CamTurnY );
+				anx += mv; whAnx = ANX_NONE;
+				if ( PlayFloor<=0 && anx>=40 && anx<ANGLE_90-48 ) ViewAnx = anx;		// at the finger's pace, not 8 a tick
+			}
+			CaMovAngle = 0;
+			AutoCameraFlag = FALSE;
+		}
+#endif
 	}
 
 #ifdef PT_WEB
@@ -3329,6 +3403,9 @@ static void PtWeb_ApplyOptions()
 }
 #endif
 
+#ifdef PT_WEB
+void PtPat_Tick();		// character.cpp
+#endif
 void PlayD3D()
 {
 	DWORD dwTime;
@@ -3384,6 +3461,7 @@ void PlayD3D()
 	PTPERF_SET( PTP_VIEWCELLS, s_WebViewCells );
 	double tLogic = PtPerf_Now(), wLogic = PtPerf_Waits();
 	int nTicks = 0;
+	if ( GameMode==2 ) PtPat_Tick();			// models whose files arrived (character.cpp)
 #endif
 	while(1) {
 		if ( FrameSkipTimer>=dwTime ) break;

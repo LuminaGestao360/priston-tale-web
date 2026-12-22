@@ -229,9 +229,121 @@ static void FetchWait()
 	else usleep( 5000 );
 }
 
+// ---- downloads in the background (celular.md) ----
+// A model that comes into view while playing must not stop the game for its files. Between PtFs_ProbeBegin and
+// PtFs_ProbeEnd (main thread) a file that is not here is not waited for: its download starts in the background, the
+// open fails as if the file did not exist, and it is counted. The caller tries again later (character.cpp PtPat_*).
+// The page downloads; PtFs_BackgroundTick, once a frame, writes what arrived. The header keeps these files off the
+// page's download bar (web\sw.js), because nobody is waiting for them.
+std::string PtFs_Resolve( const char *szPath );
+static bool s_Probe = false;
+static int s_ProbeMissing = 0, s_BgArrived = 0, s_BgOpen = 0;
+static std::set<std::string> s_BgFailed;		// abs paths the background could not bring: opened the old way
+
+EM_JS( void, PtFs_BgStart, ( const char *abs, const char *url ), {
+	var q = Module['ptBgFiles'];
+	if ( !q ) {
+		q = Module['ptBgFiles'] = {};
+		q.wait = Array(); q.done = Array(); q.open = 0;
+		q.next = function () {
+			while ( q.open < 8 && q.wait.length ) q.run( q.wait.shift() );
+		};
+		q.run = async function ( f ) {
+			q.open++;
+			f.data = null;
+			var h = {}; h['X-PT-Full'] = '1';
+			for ( var attempt = 0; attempt < 3 && !f.data; attempt++ ) {
+				var ctl = self.AbortController ? new AbortController() : null;
+				var timer = ctl ? setTimeout( function () { ctl.abort(); }, 45000 ) : 0;
+				try {
+					var o = {}; o.headers = h;
+					if ( ctl ) o.signal = ctl.signal;
+					var r = await fetch( f.url, o );
+					if ( r.status == 404 ) attempt = 3;
+					else if ( r.ok ) f.data = new Uint8Array( await r.arrayBuffer() );
+				} catch ( e ) {}
+				clearTimeout( timer );
+				if ( !f.data && attempt < 2 ) await new Promise( function ( ok ) { setTimeout( ok, 400 * ( attempt + 1 ) ); } );
+			}
+			q.open--;
+			q.done.push( f );
+			q.next();
+		};
+	}
+	var f = {}; f.abs = UTF8ToString( abs ); f.url = UTF8ToString( url );
+	q.wait.push( f );
+	q.next();
+} );
+// the first file that arrived: its size, -1 it failed, -2 none
+EM_JS( int, PtFs_BgPeek, ( char *abs, int nMax ), {
+	var q = Module['ptBgFiles'];
+	if ( !q || !q.done.length ) return -2;
+	stringToUTF8( q.done[0].abs, abs, nMax );
+	return q.done[0].data ? q.done[0].data.length : -1;
+} );
+EM_JS( void, PtFs_BgTake, ( void *p ), {
+	var f = Module['ptBgFiles'].done.shift();
+	if ( p && f.data ) HEAPU8.set( f.data, p );
+} );
+
+static void WriteFetched( const std::string &abs, const void *data, int size )
+{
+	MakeDirs( abs );
+	std::string tmp = abs + ".ptpart";
+	FILE *fp = fopen( tmp.c_str(), "wb" );
+	if ( !fp ) return;
+	if ( size ) fwrite( data, 1, size, fp );
+	fclose( fp );
+	if ( rename( tmp.c_str(), abs.c_str() )!=0 ) unlink( tmp.c_str() );
+}
+
+// Main thread. Writes the files that arrived (up to about 2 MB a call); a number that changes with each one.
+extern "C" int PtFs_BackgroundTick()
+{
+	char abs[1024];
+	for ( int nBytes = 0, size; s_BgOpen>0 && nBytes<2*1024*1024 && ( size = PtFs_BgPeek( abs, sizeof(abs) ) )!=-2; ) {
+		void *p = size>=0 ? malloc( size ? size : 1 ) : NULL;
+		PtFs_BgTake( p );
+		if ( p ) { WriteFetched( abs, p, size ); free( p ); nBytes += size; }
+		else { s_BgFailed.insert( abs ); PtWin_Log( "background fetch failed: %s", abs ); }
+		pthread_mutex_lock( &s_FetchLock );
+		s_Fetching.erase( abs );
+		pthread_mutex_unlock( &s_FetchLock );
+		s_BgOpen--;
+		s_BgArrived++;
+	}
+	return s_BgArrived;
+}
+extern "C" void PtFs_ProbeBegin() { s_Probe = true; s_ProbeMissing = 0; }
+extern "C" int PtFs_ProbeEnd() { s_Probe = false; return s_ProbeMissing; }
+// Is this file here (or not one of the server's)? If not, its download starts.
+extern "C" int PtFs_Want( const char *szPath )
+{
+	bool back = s_Probe;
+	int n = s_ProbeMissing;
+	s_Probe = true;
+	PtFs_Resolve( szPath );
+	s_Probe = back;
+	return s_ProbeMissing==n;
+}
+
 static void EnsureFetched( const std::string &abs, const std::string &rel )
 {
 	struct stat st;
+	if ( s_Probe && emscripten_is_main_runtime_thread() && !s_BgFailed.count( abs ) ) {
+		if ( stat( abs.c_str(), &st )==0 ) return;
+		s_ProbeMissing++;
+		pthread_mutex_lock( &s_FetchLock );
+		bool mine = s_Fetching.insert( abs ).second;		// else: on its way already
+		pthread_mutex_unlock( &s_FetchLock );
+		if ( mine ) {
+			char *url = PtFs_DataUrl( rel.c_str() );
+			PtFs_BgStart( abs.c_str(), url );
+			free( url );
+			s_BgOpen++;
+		}
+		return;
+	}
 	// A long load (start-up, the character screen, a map) opens file after file without
 	// ever giving the browser its turn; past a few seconds Firefox calls the page stuck
 	// ("slowing down"). Opening a file can already wait here (a download), so give it its
@@ -254,6 +366,7 @@ static void EnsureFetched( const std::string &abs, const std::string &rel )
 		if ( !s_Fetching.count( abs ) ) { s_Fetching.insert( abs ); pthread_mutex_unlock( &s_FetchLock ); break; }
 		pthread_mutex_unlock( &s_FetchLock );
 		FetchWait();
+		if ( emscripten_is_main_runtime_thread() ) PtFs_BackgroundTick();		// it may be one of the background's
 	}
 
 	char *url = PtFs_DataUrl( rel.c_str() );
@@ -262,14 +375,7 @@ static void EnsureFetched( const std::string &abs, const std::string &rel )
 		? (void *)(intptr_t)PtFs_FetchAsync( url, &size )
 		: (void *)(intptr_t)PtFs_FetchSync( url, &size );
 	if ( data ) {
-		MakeDirs( abs );
-		std::string tmp = abs + ".ptpart";
-		FILE *fp = fopen( tmp.c_str(), "wb" );
-		if ( fp ) {
-			if ( size ) fwrite( data, 1, size, fp );
-			fclose( fp );
-			if ( rename( tmp.c_str(), abs.c_str() )!=0 ) unlink( tmp.c_str() );
-		}
+		WriteFetched( abs, data, size );
 		free( data );
 	}
 	else PtWin_Log( "fetch failed: %s", url );
@@ -435,6 +541,7 @@ static std::set<std::string> s_EvictedOnce;
 // To drop when fp, just opened to read, is closed?
 static void EvictWatch( FILE *fp, const std::string &real )
 {
+	if ( s_Probe && emscripten_is_main_runtime_thread() ) return;		// a look before the real load
 	long long size = PtFs_ManifestSize( real );
 	if ( size<PT_EVICT_MIN_SIZE || IsLocal( real ) ) return;
 	pthread_mutex_lock( &s_EvictLock );

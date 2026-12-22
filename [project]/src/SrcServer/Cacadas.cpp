@@ -397,6 +397,14 @@ int Cacadas_IsBoss( smCHAR *lpChar )
 	return RunOf( lpChar , &b )!=NULL;
 }
 
+// The same, also after it fell (TrajesDrop.cpp asks when the monster drops its items).
+int Cacadas_WasBoss( smCHAR *lpChar )
+{
+	for ( int b=1; b<=CA_BANDS; b++ )
+		if ( Run[b].hunt>=0 && Run[b].boss==lpChar && Run[b].serial==lpChar->dwObjectSerial ) return TRUE;
+	return FALSE;
+}
+
 // the account's last prize: DataServer\Cacadas\<nn>\<account>.txt = slot, day of the first prize, hunts won
 static void AccFile( rsPLAYINFO *p , char *szFile )
 {

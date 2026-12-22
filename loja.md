@@ -29,6 +29,16 @@ Regra do dono: visual e conforto, nada que aumente o dano. **Exceção pedida pe
 | Viagem | Velocidade +1, regeneração +1 de vida, mana e vigor |
 | Magia | Mana por nível, regeneração de mana +2 |
 
+**Raridade (pedido do dono, 22/12/2026).** O bônus acima é o do Comum. "Por nível" vale (20 + nível) x 1, x 1,5 e x 2, e cada outro número ganha +1 e +2:
+
+| Tipo | Preço permanente | Visuais que caem | Onde cai (chance em `TrajesDrop.txt`) |
+|---|---|---|---|
+| Comum | 3900 | Escolar, Natal, Hopy, Natal Verde, três Hanbok | chefes dos mapas de nível 50+ (1 em 200), Zzangpy (1 em 100), Velho do Saco (1 em 100), Grandes Caçadas abaixo do nível 100 (1 em 50), Novo Jogo+ (1 em 500) |
+| Raro | 4500 | Mecânico, Kung Fu, Quimono, Marinha, Selva, Tropa de Choque | chefes de masmorras de nível 100+ (1 em 150), masmorras do Novo Jogo+ (1 em 500) |
+| Prime | 5900 | Casamento e os cinco estilo anime | chefes das quatro masmorras de nível 145 a 200 (campos 90 a 93, 1 em 200), Grandes Caçadas de nível 100+ (1 em 150), e um para cada campeão do Torneio, no corte da classe dele |
+
+O corte do traje que cai é sorteado. O código é `SrcServer/TrajesDrop.cpp`. O Velho do Saco é o Santa Goblin, de hora em hora em Fore-2, Ruin-1, De-1 e ice1 (`GameServer/Field/*.spm`); os ajudantes dele não contam. O chefe do Desafio conta só nos três que dão prêmio por dia.
+
 Os números e a lista de trajes de cada tipo ficam em `sinbaram/sinCostumeBonus.h` (o cliente soma em `SetItemToChar`); depois de mudar, rode `scripts/loja/gerar.py` do site, que lê as mesmas tabelas. O bônus vai pelo código do item, então vale para trajes já comprados, e conta mesmo com o traje escondido (tecla T). Os `GameServer/OpenItem/CA*.txt` continuam sem atributos. Os visuais do Passe não são itens e não dão bônus. Os trajes DA à venda são só os de festa (defesa 30). Cada visual tem quatro cortes (armadura ou robe, masculino ou feminino). Os outros trajes DA têm defesa de armadura. Na VPS: `tools/trajes/atualizar.sh`. Montaria só pela Loja, com uma exceção pedida pelo dono: o Cavalo também vem da quest dele (`montarias.md`).
 
 ## Onde fica salvo

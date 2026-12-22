@@ -1131,10 +1131,13 @@ int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
 int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Ordem.cpp
 int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
+int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
 void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
+void Masmorras_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Masmorras.cpp
+void Masmorras_Tick();
 int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Oferenda.cpp
 void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Oferenda.cpp
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
@@ -8803,15 +8806,15 @@ int srGetTotalExp( int Exp , int Level )
 {
 /*
 	if ( abs(Level)<=10 ) return Exp;					//100%
-	if ( abs(Level)<=20 ) return (Exp*90)/100;			//90%
-	if ( abs(Level)<=30 ) return (Exp*70)/100;			//70%
-	return (Exp*60)/100;
+	if ( abs(Level)<=20 ) return (int)((INT64)Exp*90/100);			//90%
+	if ( abs(Level)<=30 ) return (int)((INT64)Exp*70/100);			//70%
+	return (int)((INT64)Exp*60/100);
 */
 	if ( abs(Level)<=10 ) return Exp;					//100%
-	if ( abs(Level)<=20 ) return (Exp*85)/100;			//90%
-	if ( abs(Level)<=30 ) return (Exp*70)/100;			//70%
+	if ( abs(Level)<=20 ) return (int)((INT64)Exp*85/100);			//90%
+	if ( abs(Level)<=30 ) return (int)((INT64)Exp*70/100);			//70%
 
-	return (Exp*55)/100;
+	return (int)((INT64)Exp*55/100);
 
 
 /*
@@ -8835,10 +8838,10 @@ int srGetTotalExp( int Exp , int Level )
 int srGetTotalExp( int Exp , int Level )
 {
 	if ( Level<=7 ) return Exp;					//100%
-	if ( Level<=14 ) return (Exp*80)/100;		//80%
-	if ( Level<=20 ) return (Exp*60)/100;		//60%
+	if ( Level<=14 ) return (int)((INT64)Exp*80/100);		//80%
+	if ( Level<=20 ) return (int)((INT64)Exp*60/100);		//60%
 
-	return (Exp*40)/100;
+	return (int)((INT64)Exp*40/100);
 }
 #endif
 
@@ -9519,7 +9522,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		//배드 플레이어 등록되면 몬스터를 죽일수록 경험치 획득비율이 감소 (최하 10%)
 		cnt = lprsPlayInfo->MonsterKillCounter;
 		if ( cnt>45 ) cnt=45;
-		cnt = (lpChar->smMonsterInfo.GetExp*cnt)/50;
+		cnt = (int)((INT64)lpChar->smMonsterInfo.GetExp*cnt/50);
 		lpChar->smMonsterInfo.GetExp -= cnt;
 	}
 
@@ -9532,7 +9535,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		evPct += Mare_Percent( lpChar , 0 );		// the month's champion (Torneio.cpp)
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*evPct)/100;
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*evPct/100);
 		}
 	}
 //해외
@@ -9555,31 +9558,31 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		else
 		{
 			if(rsServerConfig.Event_ExpUp >= 100 && rsServerConfig.Event_ExpUp < 200)
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
+				lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*100/100);
 			else if(rsServerConfig.Event_ExpUp >= 200 && rsServerConfig.Event_ExpUp < 300)
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*200)/100;
+				lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*200/100);
 			else if(rsServerConfig.Event_ExpUp >= 300 && rsServerConfig.Event_ExpUp < 400)
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*300)/100;
+				lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*300/100);
 			else if(rsServerConfig.Event_ExpUp >= 400)
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*400)/100;
+				lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*400/100);
 	//		else if(rsServerConfig.Event_ExpUp >= 500)
-	//			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*500)/100;
+	//			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*500/100);
 			else
-				lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
+				lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*100/100);
 			//lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*ExpBackup)/100;//경치 이벤트시 받는 총 경치
 		}
 
 #else
 		if(rsServerConfig.Event_ExpUp >= 100 && rsServerConfig.Event_ExpUp < 200)
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*100/100);
 		else if(rsServerConfig.Event_ExpUp >= 200 && rsServerConfig.Event_ExpUp < 300)
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*200)/100;
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*200/100);
 		else if(rsServerConfig.Event_ExpUp >= 300 && rsServerConfig.Event_ExpUp < 400)
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*300)/100;
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*300/100);
 		else if(rsServerConfig.Event_ExpUp >= 400)
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*400)/100;
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*400/100);
 		else
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100;
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*100/100);
 
 #endif
 //#endif
@@ -9592,15 +9595,15 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		if(lprsPlayInfo->smCharInfo.Level <= 20)	//20레벨 이하
 		{
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*200)/100;	// 경험치 3배
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*200/100);	// 경험치 3배
 		}
 		else if(lprsPlayInfo->smCharInfo.Level > 20 && lprsPlayInfo->smCharInfo.Level <= 30) //21-30 레벨
 		{
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100; // 경험치 2배
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*100/100); // 경험치 2배
 		}
 		else if(lprsPlayInfo->smCharInfo.Level > 80 && lprsPlayInfo->smCharInfo.Level <= 90) //81-90 레벨
 		{
-			lpChar->smMonsterInfo.GetExp += (lpChar->smMonsterInfo.GetExp*100)/100; // 경험치 2배
+			lpChar->smMonsterInfo.GetExp += (int)((INT64)lpChar->smMonsterInfo.GetExp*100/100); // 경험치 2배
 		}
 		else
 		{
@@ -9665,12 +9668,12 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		//시간별 경험치 분배 ( 베트남 )
 		if ( rsServerConfig.ExpGameTimeMode ) {
-			smTransCommand.WParam = (smTransCommand.WParam*rsGetExp_GameTime( lprsPlayInfo ))/100;
+			smTransCommand.WParam = (int)((INT64)smTransCommand.WParam*rsGetExp_GameTime( lprsPlayInfo )/100);
 		}
 
 		if ( ExpUp ) {
 			//유료 아이템 사용중 또는 PC방 가맹점 ( 경험치 30% 추가 )
-			smTransCommand.WParam += (smTransCommand.WParam*ExpUp)/100;
+			smTransCommand.WParam += (int)((INT64)smTransCommand.WParam*ExpUp/100);
 		}
 		
 		smTransCommand.LParam = lpChar->dwObjectSerial;					//몬스터 고유번호
@@ -9831,6 +9834,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Oferenda_OnKill( lprsPlayInfo , lpChar );		// Oferenda / Lembrancas (Oferenda.cpp)
 					Ordem_OnKill( lprsPlayInfo , lpChar );		// class Order ranks (Ordem.cpp)
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
+					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
@@ -21365,6 +21369,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
+	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
@@ -27967,6 +27972,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			dwPlayServTime = GetCurrentTime();
 			FixedEvents_Tick();
 			Mare_Tick();
+			Masmorras_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료

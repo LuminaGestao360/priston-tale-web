@@ -608,6 +608,18 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_DailyRequest()
 	return SendChatMessageToServer( szBuff );
 }
 
+// The page's windows (site loja.js typeCommand) send their /commands here, one letter at a time and a 0 to send:
+// typing them into the chat box lost every second one, because the box stays open after a line is sent and the
+// next Enter closes it.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_CmdChar( int ch )
+{
+	static char szCmd[80]; static int len = 0;
+	if ( ch ) { if ( len<(int)sizeof(szCmd)-1 ) szCmd[len++] = (char)ch; return TRUE; }
+	szCmd[len] = 0; len = 0;
+	if ( !lpCurPlayer || GameMode!=2 || szCmd[0]!='/' ) return FALSE;
+	return SendChatMessageToServer( szCmd );
+}
+
 
 // ---------------------------------------------------------------------------------------------
 // Item Distributor window (site distribuidor.js). The server lists what waits (Boas.cpp /distribuidor_dados);

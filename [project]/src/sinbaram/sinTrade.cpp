@@ -9042,3 +9042,5 @@ int ManufactureItemResultInfo( SManufacture_ResultItemInfo_Server *pResultItemIn
 #include "sinMixBook.h"		// the recipes, for the page
 #include "sinAgingFill.h"		// aging: every sheltom with one click
 #endif
+
+#include "sinTableSave.h"		// saving while items lie on a table

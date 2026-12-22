@@ -638,6 +638,10 @@ int sinNpcChangeJob3()
 
 	if(!sinQuest_ChangeJob3.CODE)return FALSE;
 
+	// the new classes once lost their crowns here and got no weapon: the master takes them back to the crowns
+	if(sinQuest_ChangeJob3.State == 3 && sinChar->JOB_CODE >= JOBCODE_ASSASSIN && !MouseItem.Flag && !cInvenTory.SearchItemCode(0,ITEM_KIND_QUEST_WEAPON))
+		sinQuest_ChangeJob3.State = 1;
+
 	if(sinQuest_ChangeJob3.State == 1 ){ //중복체크를 막기위해  
 		for( i = 0; i < INVENTORY_MAXITEM*2 ; i++){
 			if(i<100){
@@ -1234,6 +1238,8 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			case 6:		//나이트
 			case 3:		//아쳐
 			case 5:		//아탈란타
+			case JOBCODE_ASSASSIN:
+			case JOBCODE_MARTIALARTIST:
 				if((pItem->sItemInfo.ItemAgingNum[1]+1) == Monster_CODE){
 					pItem->sItemInfo.ItemAgingCount[0]--;
 
@@ -1241,6 +1247,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			break;
 			case 7:		//매지션
 			case 8:		//프리스티스
+			case JOBCODE_SHAMAN:
 				if(pItem->sItemInfo.ItemAgingNum[0] == 1){
 					if(StageField[lpCurPlayer->OnStageField]->FieldCode == 8)  //사막 1
 						pItem->sItemInfo.ItemAgingCount[0]--;
@@ -1286,6 +1293,8 @@ int SetChangeJob3QuestItem(sITEMINFO *pItem,int Down)
 		case sinWC1:
 		case sinWP1:
 		case sinWS2:
+		case sinWD1:
+		case sinWV1:
 			if(Down){
 				//pItem->Attack_Speed -=2;
 				/*
@@ -1344,6 +1353,7 @@ int SetChangeJob3QuestItem(sITEMINFO *pItem,int Down)
 			}
 		break;
 		case sinWM1:
+		case sinWN1:
 			if(Down){
 				//pItem->Attack_Speed -=2;
 				/*
@@ -1460,6 +1470,21 @@ int CheckChangeJob_QuestItem()
 					lstrcpy(sLost_Item.szDoc,Quest3ItemName[6]);
 					sLost_Item.LostItem[0].CODE = (sinWM1 | sin09);
 					sLost_Item.LostItem[1].CODE = (sinOR2|sin04);
+				break;
+				case JOBCODE_ASSASSIN:
+					lstrcpy(sLost_Item.szDoc,"Platinum Dagger");
+					sLost_Item.LostItem[0].CODE = (sinWD1 | sin09);
+					sLost_Item.LostItem[1].CODE = (sinOR2|sin02);
+				break;
+				case JOBCODE_SHAMAN:
+					lstrcpy(sLost_Item.szDoc,"Tatanka");
+					sLost_Item.LostItem[0].CODE = (sinWN1 | sin09);
+					sLost_Item.LostItem[1].CODE = (sinOR2|sin04);
+				break;
+				case JOBCODE_MARTIALARTIST:
+					lstrcpy(sLost_Item.szDoc,"Evil Vambrace");
+					sLost_Item.LostItem[0].CODE = (sinWV1 | sin09);
+					sLost_Item.LostItem[1].CODE = (sinOR2|sin02);
 				break;
 			}
 			sinQuest_ChangeJob3.State = 6;

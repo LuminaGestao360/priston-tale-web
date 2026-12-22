@@ -4866,6 +4866,15 @@ DWORD sinWingItemQuestServer(sCRAFTITEM_SERVER *pWingItem , smCHAR_INFO *pChar_I
 			case 8:		//프리스티스
 				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWM1 | sin09);
 			break;
+			case JOBCODE_ASSASSIN:
+				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWD1 | sin09);
+			break;
+			case JOBCODE_SHAMAN:
+				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWN1 | sin09);
+			break;
+			case JOBCODE_MARTIALARTIST:
+				pWingItem->DesCraftItem.sItemInfo.CODE = (sinWV1 | sin09);
+			break;
 		}
 		//서버에서 셋팅해준다
 		pWingItem->DesCraftItem.sItemInfo.ItemKindCode = ITEM_KIND_QUEST_WEAPON;

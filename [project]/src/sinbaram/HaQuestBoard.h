@@ -66,6 +66,8 @@ int SetQuestBoard()
 			case JOBCODE_FIGHTER:
 			case JOBCODE_PIKEMAN:
 			case JOBCODE_KNIGHT:
+			case JOBCODE_ASSASSIN:
+			case JOBCODE_MARTIALARTIST:
 				cnt =5;
 				break;
 			case JOBCODE_ARCHER:
@@ -74,6 +76,7 @@ int SetQuestBoard()
 				break;
 			case JOBCODE_MAGICIAN:
 			case JOBCODE_PRIESTESS:
+			case JOBCODE_SHAMAN:
 				cnt =11;
 				break;
 		}

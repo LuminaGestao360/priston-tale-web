@@ -145,7 +145,7 @@ void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( lpChar->lpMasterPlayInfo ) return;
 	DailyLoad( lpPlayInfo , &d );
 	boss = ( lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS );
-	party = ( lpPlayInfo->PartyUserCount>1 );
+	party = ( lpPlayInfo->dwPartyInfo && lpPlayInfo->lpPartyMaster && lpPlayInfo->lpPartyMaster->PartyUserCount>1 );		// only the leader carries the count
 	near_ = ( lpChar->smCharInfo.Level + 10 >= lpPlayInfo->smCharInfo.Level );
 	if ( boss ) { if ( d.kills[1]<DailyGoal[1] ) d.kills[1]++; }
 	else {

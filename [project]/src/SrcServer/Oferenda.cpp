@@ -119,6 +119,15 @@ int Oferenda_GetLemb( const char *szID )
 	return o.lemb;
 }
 
+void Oferenda_AddLemb( const char *szID , int add )
+{
+	sOFER o;
+	if ( add<=0 ) return;
+	OferLoad( szID , &o );
+	o.lemb = o.lemb+add>LEMB_MAX ? LEMB_MAX : o.lemb+add;
+	OferSave( szID , &o );
+}
+
 // returns FALSE when there are not enough Lembrancas
 int Oferenda_SpendLemb( const char *szID , int price )
 {

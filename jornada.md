@@ -10,7 +10,7 @@ Só o servidor muda (server.exe + `Jornada.txt`). A janela é do site (`jornada.
 
 ## O arquivo `Jornada.txt` (na pasta do server.exe)
 
-Exemplo pronto em `[project]/dist/server/Jornada.txt` (capítulos 1 e 2). Em UTF-8. O servidor lê de novo a cada 5 minutos: dá para mudar sem compilar nem reiniciar. Sem o arquivo a Jornada fica desligada ("em breve").
+Exemplo pronto em `[project]/dist/server/Jornada.txt` (capítulos 1 a 8, níveis 1 a 145). Em UTF-8. O servidor lê de novo a cada 5 minutos: dá para mudar sem compilar nem reiniciar. Sem o arquivo a Jornada fica desligada ("em breve").
 
 ```
 capitulo 1 | O Despertar | Níveis 1 a 40 | história curta (até uns 200 caracteres)
@@ -23,7 +23,7 @@ premio ouro BI180 | Poção de EXP 100% (1 hora)
 
 - `mapa`: nomes do arquivo do mapa (sem pasta e sem extensão; vários separados por vírgula, como a versão antiga `o_...`), nome na janela, monstros para Bronze/Prata/Ouro, chefes para Bronze/Prata/Ouro. O primeiro nome é a chave do progresso: não troque depois de no ar.
 - `premio concluir|ouro CODIGO | TEXTO`: CODIGO = item de `GameServer\OpenItem`, ou `TITULO` (sem item). Texto `-` = item contado na linha de cima (não aparece de novo na janela).
-- Regras dos limites (capítulos 1 e 2): 1º mapa 20 / 150 + chefe / 500 + 2 chefes; resto do cap. 1 50 / 250 + chefe / 800 + 2 chefes; cap. 2 150 / 600 + chefe / 1800 + 3 chefes; mapas sem chefe ~30% mais monstros.
+- Regras dos limites (capítulos 1 a 8, níveis 1 a 145): 1º mapa 20 / 150 + chefe / 500 + 2 chefes; resto do cap. 1 50 / 250 + chefe / 800 + 2 chefes; cap. 2 150 / 600 + chefe / 1800 + 3 chefes; mapas sem chefe ~30% mais monstros.
 
 ## Progresso e janela
 

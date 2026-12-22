@@ -6,9 +6,9 @@ masmorra 3 | 90 | 166 | 171-184 | 203977 | 46310 | Salões dos Heróis Esquecido
 masmorra 4 | 91 | 180 | 185-200 | 203977 | 79973 | Trono de Eragon | Eragon | 0 12 | Eragon guarda a última memória do continente. Samsara quer apagá-la, e o dragão já não sabe quem é amigo.
 // Do 20 ao 139: mapas que ja existiam. O Mural e separado por faixa (linhas "faixa").
 masmorra 11 | 6 | 20 | 20-39 | 3976 | 19645 | Vila Ruinen | Grave Shakins | 1 13 19 22 | Ruinen foi a primeira vila que a Maré levou. Os moradores ainda andam pelas ruas, sem saber que morreram.
-masmorra 12 | 13 | 40 | 40-59 | -15384 | -24310 | Prisão Antiga | Vega Demitri | 2 14 15 16 17 19 | Aqui os reis trancavam quem falava da névoa. A Maré abriu as celas, mas ninguém lembrou o caminho de casa.
+masmorra 12 | 13 | 40 | 40-59 | -15990 | -25293 | Prisão Antiga | Vega Demitri | 2 14 15 16 17 19 | Aqui os reis trancavam quem falava da névoa. A Maré abriu as celas, mas ninguém lembrou o caminho de casa.
 masmorra 13 | 26 | 60 | 60-79 | 158814 | 20070 | Santuário Sombrio | Dark Stalker | 0 3 6 9 12 15 18 21 | Os monges apagaram as velas para se esconder da Maré. Ela aprendeu a caçar no escuro.
-masmorra 14 | 23 | 80 | 80-99 | -3675 | -36597 | Templo dos Caídos | Omicronos | 0 3 6 9 12 15 18 21 | Oito heróis, um de cada classe, vieram deter a Maré antes de você. Foram os primeiros. Não os últimos.
+masmorra 14 | 23 | 80 | 80-99 | -2934 | -35881 | Templo dos Caídos | Omicronos | 0 3 6 9 12 15 18 21 | Oito heróis, um de cada classe, vieram deter a Maré antes de você. Foram os primeiros. Não os últimos.
 masmorra 15 | 35 | 100 | 100-119 | 36264 | 40182 | Santuário Congelado | Turtle Dragon | 0 2 4 6 8 10 12 14 16 18 20 22 | O gelo guarda memórias melhor que os livros. Por isso a Maré mandou um dragão quebrá-lo.
 masmorra 16 | 72 | 120 | 120-139 | 18006 | -34740 | Mina de Gelo | Tulla | 3 8 13 18 23 | Os mineiros cavaram fundo atrás de cristal e acharam o mar embaixo da terra. Era a Maré, subindo.
 

@@ -22,9 +22,9 @@ mapa 2 De-4,o_De-4 | Terra Proibida
 mapa 2 dun-1,o_dun-1 | Prisao Antiga 1
 mapa 2 dun-2,o_dun-2 | Prisao Antiga 2
 mapa 2 dun-3,o_dun-3 | Prisao Antiga 3
-mapa 3 dun-4 | Prisao Antiga 4
-mapa 3 dun-5 | Prisao Antiga 5
-mapa 3 iron-1 | Trilhos do Caos 1
-mapa 3 iron-2 | Trilhos do Caos 2
-mapa 3 ice1 | Montanha de Gelo
+mapa 3 dun-4 | Templo Maldito 1
+mapa 3 dun-5 | Templo Maldito 2
+mapa 3 iron-1 | Trilhos do Caos
+mapa 3 iron-2 | Coracao de Perum
+mapa 3 ice1 | Vale de Gallubia
 mapa 3 Greedy | Lago da Ganancia

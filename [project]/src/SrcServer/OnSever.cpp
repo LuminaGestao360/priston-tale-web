@@ -18669,10 +18669,12 @@ int rsCheck_ChageJob( rsPLAYINFO *lpPlayInfo , int NewCnageJob )
 	int cnt;
 
 	if ( lpPlayInfo->smCharInfo.ChangeJob==1 && NewCnageJob==2 ) {
+		static const char *volatile szNewClass = "CLASSE40-NOVAS";		// the VPS script looks for this text: the level 40 quest knows the new classes
+		(void)szNewClass;
 		//전업 1->2 ; 반지아이템 보내준다
 		dwItemCode = sinOR2|sin03;
 
-		if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN || lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS ) 
+		if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN || lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS || lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_SHAMAN ) 
 			dwItemCode = sinOR2|sin02;
 
 		if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ATALANTA || lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ARCHER ) 

@@ -1042,6 +1042,15 @@ InitGuideHelp();
 									case 8:		//프리스티스
 										TempItem.CODE = (sinWM1 | sin09);
 									break;
+									case JOBCODE_ASSASSIN:
+										TempItem.CODE = (sinWD1 | sin09);
+									break;
+									case JOBCODE_SHAMAN:
+										TempItem.CODE = (sinWN1 | sin09);
+									break;
+									case JOBCODE_MARTIALARTIST:
+										TempItem.CODE = (sinWV1 | sin09);
+									break;
 								}
 								//퀘스트창이 열려있을경우 창을 정리한다
 								cInvenTory.ChangeSpecialItem(2); //퀘스트아이템을 정리한다

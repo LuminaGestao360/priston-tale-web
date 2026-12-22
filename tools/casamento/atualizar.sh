@@ -1,5 +1,5 @@
 #!/bin/bash
-# Liga o Casamento na VPS: server.exe novo, Casamento.txt e o Sacerdote do Templo em Ricarten e Pillai. Ver casamento.md.
+# Liga o Casamento na VPS: server.exe novo, Casamento.txt, Vip.txt (Passe) e o Sacerdote do Templo em Ricarten e Pillai. Ver casamento.md.
 #
 # Na VPS, como root:
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/casamento/atualizar.sh -o /root/casamento.sh && bash /root/casamento.sh
@@ -23,6 +23,7 @@ DS=$(ls -d [Dd]ata[Ss]erver 2>/dev/null | head -1); [ -n "$DS" ] || falhou "Nao 
 echo "1/4 Baixando..."
 curl -fsSL -o "$T/server.exe" $U/server.exe && curl -fsSL -o "$T/SDL2.dll" $U/SDL2.dll \
   && curl -fsSL -o "$T/Casamento.txt" $M/%5Bproject%5D/dist/server/Casamento.txt \
+  && curl -fsSL -o "$T/Vip.txt" $M/%5Bproject%5D/dist/server/Vip.txt \
   && curl -fsSL -o "$T/npc_teste.py" $M/tools/npc-teste/npc_teste.py \
   && curl -fsSL -o "$T/npc_casamento.py" $M/tools/casamento/npc_casamento.py || falhou "FALHOU O DOWNLOAD"
 grep -aq '/casar_aceitar' "$T/server.exe" || falhou "O programa novo ainda nao ficou pronto, tente em 10 minutos"
@@ -44,6 +45,8 @@ if ! python3 "$T/npc_casamento.py" ligar $DIR "$BK/mapas"; then
 fi
 cp -f "$T/server.exe" server.exe; cp -f "$T/SDL2.dll" SDL2.dll
 [ -f Casamento.txt ] || cp -f "$T/Casamento.txt" Casamento.txt
+# o server.exe novo ja traz os visuais do Passe do Viajante; o Vip.txt so entra se ainda nao existir
+[ -f Vip.txt ] || cp -f "$T/Vip.txt" Vip.txt
 
 echo "4/4 Ligando o servidor (ate 2 minutos)..."
 if ligar; then rm -rf "$T"; echo "PRONTO! Servidor no ar com o Casamento."; exit 0; fi

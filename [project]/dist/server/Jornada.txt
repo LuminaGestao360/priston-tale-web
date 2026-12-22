@@ -60,4 +60,99 @@ premio concluir PM103 | -
 premio concluir PM103 | -
 premio concluir PM103 | -
 premio ouro TITULO | Título: Senhor das Areias Esquecidas
-premio ouro BI113 | Poção de EXP (1 dia)
+premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro BI180 | -
+premio ouro BI180 | -
+
+// Capitulos 3 a 8: 300 / 1000 + chefe / 3000 + 3 chefes (mapa sem chefe: 390 / 1300 / 3900).
+// O ultimo mapa de cada capitulo guarda o chefe de fechamento: 1 / 3 / 6 chefes.
+
+capitulo 3 | Os Nomes no Escuro | Níveis 70 a 95 | Sob o deserto, o Templo Maldito guarda os nomes que a Maré levou. Oito heróis desceram antes de você e nenhum voltou. No fundo, Fury queima o que sobrou deles.
+mapa Dun-4 | Templo Maldito 1 | 300 1000 3000 | 0 1 3
+mapa Greedy | Lago da Ganância | 390 1300 3900 | 0 0 0
+mapa Dun-5 | Templo Maldito 2 | 300 1000 3000 | 0 1 3
+mapa Dun-6a | Templo Maldito 3 | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Voz no Escuro
+premio concluir BI179 | 3 Poções de EXP (1 hora cada)
+premio concluir BI179 | -
+premio concluir BI179 | -
+premio concluir BI108 | 1 Teleport Core
+premio ouro TITULO | Título: Guardião dos Nomes
+premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro BI180 | -
+premio ouro BI180 | -
+
+capitulo 4 | O Ferro que Não Dorme | Níveis 80 a 110 | Em Perum, as máquinas ainda obedecem a ordens de quem ninguém lembra. A torre sobe sem fim, e no coração de ferro Babel repete a última ordem: apagar.
+mapa dun-7 | Torre Sem Fim 1 | 390 1300 3900 | 0 0 0
+mapa dun-8 | Torre Sem Fim 2 | 390 1300 3900 | 0 0 0
+mapa iron-1 | Trilhos do Caos | 300 1000 3000 | 0 1 3
+mapa iron-2 | Coração de Perum | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Quebrador de Engrenagens
+premio concluir BI179 | 3 Poções de EXP (1 hora cada)
+premio concluir BI179 | -
+premio concluir BI179 | -
+premio concluir BI108 | 1 Teleport Core
+premio ouro TITULO | Título: Senhor do Ferro
+premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro BI180 | -
+premio ouro BI180 | -
+
+capitulo 5 | O Gelo que Lembra | Níveis 90 a 115 | O gelo de Eura guarda cada rosto que a Maré tentou levar. Por isso ela mandou Valento, o Dragão Tartaruga e, atrás do último portão, Kelvezu.
+mapa ice1 | Vale de Gallubia | 300 1000 3000 | 0 1 3
+mapa ice_2 | Santuário Congelado | 300 1000 3000 | 0 1 3
+mapa Boss | Covil de Kelvezu | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Memória do Gelo
+premio concluir BI179 | 3 Poções de EXP (1 hora cada)
+premio concluir BI179 | -
+premio concluir BI179 | -
+premio concluir BI108 | 1 Teleport Core
+premio ouro TITULO | Título: Algoz de Kelvezu
+premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro BI180 | -
+premio ouro BI180 | -
+
+capitulo 6 | A Ilha que Sumiu do Mapa | Níveis 100 a 120 | Os marinheiros juram que a ilha não existe. Quem desembarca encontra um templo sem deus e a rainha Mokova, que troca lembranças por mais um dia de vida.
+mapa lostisland | Ilha Perdida | 300 1000 3000 | 0 1 3
+mapa dun-9 | Torre Sem Fim 3 | 300 1000 3000 | 0 1 3
+mapa endless_4 | Torre Sem Fim 4 | 300 1000 3000 | 0 1 3
+mapa lost_temple | Templo Perdido | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Náufrago da Névoa
+premio concluir BI179 | 3 Poções de EXP (1 hora cada)
+premio concluir BI179 | -
+premio concluir BI179 | -
+premio concluir BI108 | 1 Teleport Core
+premio ouro TITULO | Título: Algoz de Mokova
+premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro BI180 | -
+premio ouro BI180 | -
+
+capitulo 7 | O Mar Embaixo da Terra | Níveis 110 a 132 | A Maré não vem do mar: ela sobe do fundo. Desça pela mina, atravesse o Abismo e encontre Midranda, que canta o nome de Samsara como quem chama uma irmã.
+mapa Slab | Laboratório Secreto | 300 1000 3000 | 0 1 3
+mapa AncientW | Arma Ancestral | 300 1000 3000 | 0 1 3
+mapa mine-1 | Mina de Gelo | 300 1000 3000 | 0 1 3
+mapa SeaA | Mar do Abismo | 300 1000 3000 | 0 1 3
+mapa Stemple | Templo do Abismo | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Caminhante do Fundo
+premio concluir BI179 | 3 Poções de EXP (1 hora cada)
+premio concluir BI179 | -
+premio concluir BI179 | -
+premio concluir BI108 | 1 Teleport Core
+premio ouro TITULO | Título: Silêncio de Midranda
+premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro BI180 | -
+premio ouro BI180 | -
+
+capitulo 8 | A Praia do Esquecimento | Níveis 126 a 145 | Além do fogo e do cristal fica a praia onde tudo começou. Samsara foi a primeira a pedir para esquecer. Agora ela espera alguém que lembre o seu nome.
+mapa HeartOfFire | Coração de Fogo | 300 1000 3000 | 0 1 3
+mapa CrystalNest | Ninho de Cristal | 300 1000 3000 | 0 1 3
+mapa LandofNurwn | Terra de Nurwn | 300 1000 3000 | 0 1 3
+mapa Oblivion | Praia do Esquecimento | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Aquele que Lembra
+premio concluir BI179 | 3 Poções de EXP (1 hora cada)
+premio concluir BI179 | -
+premio concluir BI179 | -
+premio concluir BI108 | 1 Teleport Core
+premio ouro TITULO | Título: Fim da Maré
+premio ouro BI180 | 3 Poções de EXP 100% (1 hora cada)
+premio ouro BI180 | -
+premio ouro BI180 | -

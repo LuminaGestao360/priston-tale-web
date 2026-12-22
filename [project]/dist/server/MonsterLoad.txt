@@ -323,6 +323,12 @@ stingray.inf
 strider.inf
 TowerGolem.inf
 Turtledragon.inf
+HUNT_28_OlhodaNevoa.inf
+HUNT_32_ReisemCoroa.inf
+HUNT_56_TitadasAreias.inf
+HUNT_62_AlgozsemNome.inf
+HUNT_94_ColossodePerum.inf
+HUNT_100_OlhardaNevasca.inf
 MS_28_GraveKeeper.inf
 MS_52_PrisonWarden.inf
 MS_74_ShadeStalker.inf

@@ -1,0 +1,43 @@
+//Colosso de Perum - level 94. Grandes Cacadas (cacadas.md, tools/cacadas/chefes.py).
+*두목
+*모델크기		1.8
+*속성			적
+*모양파일		"char\monster\Golem\Golem.ini"
+*이름		"Colosso de Perum"
+*Name		"Colosso de Perum"
+*레벨		94
+*활동시간		제한없음
+*조직			1
+*지능			8
+*품성			Evil
+*시야			450
+*생명력		30000
+*공격력		180 230
+*흡수율		24
+*블럭율			9
+*방어력		820
+*공격속도		7
+*명중력		1450
+*특수공격률		20
+*크기			대형
+*공격범위		85
+*생체			50
+*번개			20
+*얼음			50
+*불			100
+*독			100
+*매직			25
+*몬스터종족		뮤턴트
+*이동속도		4
+*이동타입		0
+*물약보유수		0
+*물약보유률		0
+*효과음			GOLEM
+*경험치		200000
+*기술공격력		220 280
+*아이템카운터		4
+*아이템		1500	돈	20000	28571
+*아이템		3000	da115 da215 wa114 wc114 wh115 wm115 wp115 ws116 ws216 wt115 wd115 wv115 wn115 om115 db114 ds114 dg114 oa214 or115 oa115
+*아이템		1400	da116 da216 wa115 wc115 wh116 wm116 wp116 ws117 ws217 wt116 wd116 wv116 wn116 om116 db115 ds115 dg115 oa215 or116 oa116
+*아이템		400	da117 da217 wa116 wc116 wh117 wm117 wp117 ws118 ws218 wt117 wd117 wv117 wn117 om117 db116 ds116 dg116 oa216 or117 oa117
+*아이템		900	os108 os109

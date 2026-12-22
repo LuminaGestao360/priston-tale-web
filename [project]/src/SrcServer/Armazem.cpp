@@ -46,7 +46,7 @@ int	rsFindInvenItem( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , DWOR
 
 struct sARM_JOURNAL {
 	DWORD	dwMagic;
-	DWORD	dwSaveTime;			// GameSaveInfo.SaveTime of the character written with this tab
+	DWORD	dwCharSum;			// ArmCharSum of the character written with this tab
 	int		Tab;
 	char	szID[64];
 	char	szName[64];
@@ -427,6 +427,19 @@ static int ArmMatches( rsPLAYINFO *p , int tab , sARM_REC *rec , int recs )
 	return TRUE;
 }
 
+// The character's own data and items (not GameSaveInfo: the file's copy gets the potions of the moment).
+static DWORD ArmCharSum( TRANS_RECORD_DATA *r )
+{
+	DWORD sum = 0x811C9DC5;
+	BYTE *q = (BYTE *)&r->smCharInfo;
+	int cnt , size = r->DataSize;
+	for ( cnt=0; cnt<(int)sizeof(r->smCharInfo); cnt++ ) sum = ( sum^q[cnt] )*16777619;
+	if ( size<0 || size>(int)sizeof(r->Data) ) size = sizeof(r->Data);
+	q = (BYTE *)&r->Data;
+	for ( cnt=0; cnt<size; cnt++ ) sum = ( sum^q[cnt] )*16777619;
+	return sum;
+}
+
 static void ArmJournalFile( char *szID , int tab , char *szFile )
 {
 	wsprintf( szFile , "DataServer\\ArmazemDiario\\%s_%d.dat" , szID , tab );
@@ -464,7 +477,7 @@ int Armazem_Commit( rsPLAYINFO *p )
 			sARM_JOURNAL j;
 			ZeroMemory( &j , sizeof(j) );
 			j.dwMagic = ARM_MAGIC; j.Tab = tab;
-			j.dwSaveTime = (DWORD)r->GameSaveInfo.SaveTime;
+			j.dwCharSum = ArmCharSum( r );
 			lstrcpyn( j.szID , p->szID , sizeof(j.szID) );
 			lstrcpyn( j.szName , r->smCharInfo.szName , sizeof(j.szName) );
 			ArmJournalFile( p->szID , tab , szFile );
@@ -515,7 +528,7 @@ int Armazem_Recover()
 			fp = fopen( szChar , "rb" );
 			if ( fp ) { fread( &r , 1 , sizeof(r) , fp ); fclose( fp ); }
 			// the character on disk is the one of this change: the tab follows it. Else neither was written.
-			if ( r.size>0 && (DWORD)r.GameSaveInfo.SaveTime==j.dwSaveTime ) {
+			if ( r.size>0 && ArmCharSum( &r )==j.dwCharSum ) {
 				if ( !rsSaveWareHouseData( j.szID , &t , j.Tab ) ) continue;		// try again at the next start
 				n++;
 				wsprintf( msg , "recuperado depois de queda do servidor: conta=%s personagem=%s aba=%d" , j.szID , j.szName , j.Tab );

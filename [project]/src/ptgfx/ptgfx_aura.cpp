@@ -522,6 +522,7 @@ void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n )
 		Build( w );
 	}
 	if ( !s_nVerts ) return;
+	PtGfx_Flush();
 
 	glBindVertexArray( s_VAO );
 	PtGfx_ScissorToViewport();

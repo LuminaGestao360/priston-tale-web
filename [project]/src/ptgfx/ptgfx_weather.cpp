@@ -230,6 +230,7 @@ void PtGfx_WeatherLook( const float tint[3], const float fog[3], float density )
 	PtWeatherState &W = g_PtWeather;
 	BOOL look = density>1e-6f || fabsf( tint[0]-1 )>0.004f || fabsf( tint[1]-1 )>0.004f || fabsf( tint[2]-1 )>0.004f;
 	if ( !look && !W.bLook ) return;
+	PtGfx_Flush();
 	for ( int i=0; i<3; i++ ) { W.Tint[i] = tint[i]; W.Fog[i] = fog[i]; }
 	W.Density = density;
 	W.bLook = look;
@@ -352,6 +353,7 @@ void PtGfx_WeatherVolume( const PtFogVolume *v )
 {
 	PtWeatherState &W = g_PtWeather;
 	BOOL on = v && ( v->Bank[0]>1e-6f || v->Ground[0]>1e-6f || v->Still[0]>1e-6f || v->Lying>1e-3f );
+	if ( on ) PtGfx_Flush();
 	if ( on && !W.NoiseTex ) {
 		W.NoiseTex = MakeFogNoise();
 		glGenTextures( 1, &W.HeightTex );
@@ -490,6 +492,7 @@ void PtGfx_WeatherDraw( const PtWeatherScene *s )
 	if ( !s || !rt || ( s->Rain<=0.002f && s->Snow<=0.002f && !s->nSplashes ) ) return;
 	if ( s->ProjW==0 || s->ProjH==0 || s->CenterX<=0 || s->CenterY<=0 ) return;
 	if ( !Init() ) return;
+	PtGfx_Flush();
 
 	glBindVertexArray( g_PtWeather.VAO );
 	PtGfx_ScissorToViewport();
@@ -534,6 +537,7 @@ void PtGfx_SkyOvercast( const PtWeatherScene *s, const float color[3], float amo
 	PtSurface *rt = g_PtGL.pRenderTarget;
 	if ( !s || !rt || amount<0.004f || s->CenterY<=0 ) return;
 	if ( !Init() || !s_OvercastProg ) return;
+	PtGfx_Flush();
 
 	glBindVertexArray( g_PtWeather.VAO );
 	PtGfx_ScissorToViewport();
@@ -562,6 +566,7 @@ void PtGfx_SkyLights( const PtWeatherScene *s, const PtSkyLight *sun, const PtSk
 	if ( !s || !rt || !( bSun || bMoon ) ) return;
 	if ( s->ProjW==0 || s->ProjH==0 || s->CenterX<=0 || s->CenterY<=0 ) return;
 	if ( !Init() || !g_PtWeather.SkyProg ) return;
+	PtGfx_Flush();
 
 	glBindVertexArray( g_PtWeather.VAO );
 	PtGfx_ScissorToViewport();

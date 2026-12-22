@@ -1,0 +1,65 @@
+//Golden Wolverine - level 160. Masmorras de Laxe Lore (masmorras.md, tools/masmorras/gerar.py).
+*모델크기		1.2
+*속성			적
+*모양파일		"char\monster\G_Wolverin\Wolverin_A.ini"
+
+*이름			"Golden Wolverine"
+*Name			"Golden Wolverine"
+
+*레벨			160
+*활동시간		제한없음
+*조직			1 1
+*지능			9
+*품성			Evil
+*시야			450
+
+*생명력			30000
+
+*기술공격률		45
+*기술공격거리		350
+*기술공격범위		200
+*기술공격력		1810	1910
+*공격력			1760	1860
+
+*흡수율			95
+*블럭율			46
+*스턴율			31
+*방어력			3600
+*공격속도		9
+*명중력			4560
+*특수공격률		45
+
+*크기			중대형
+*공격범위		150
+
+*생체			90
+*번개			85
+*얼음			90
+*불			90
+*독			90
+*매직			5
+
+*몬스터종족		뮤턴트
+*이동속도		4
+*이동타입		0
+
+*물약보유수	3
+*물약보유률		100
+
+*경험치			26071206
+
+*아이템카운터		1
+*아이템 	22973	없음
+*아이템 	11000	돈 38000	43000
+*아이템 	8414	ps104 ps104 ps104 pm104
+*아이템 	1500	os110 os111 os112 gp144 fo112 fo113 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	1000	fo131 gp141 fo131 gp141
+*아이템 	1200	os113 os114 se101 ec105 ec106 ec107
+*아이템 	1000	os115 os116 os117 se101 se105 ec105 ec106 ec107 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	300		pr503 pr506 pr509 pr512 pr515 pr503 pr506 pr509 pr512 pr515 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266
+*아이템  50		sp261 sp262 sp263 sp264 sp265 sp266
+*아이템 	60		da309 da409 dg136 ds138 oa242 wa137 wc136 wd136 wh138 wm138 wn136 wp137 ws138 ws240 wt137 wv136
+*아이템 	30		da310 da410 dg137 ds139 oa243 wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+//CONJUNTOS-150-200
+*아이템 	50		da312 da412 wa175 wc175 wd175 wh175 wm175 wn175 wp175 ws175 ws275 wt175 wv175 ds175 db175 dg175 oa175 oa275 or175 om175
+*아이템 	6		da313 da413 wa176 wc176 wd176 wh176 wm176 wn176 wp176 ws176 ws276 wt176 wv176 ds176 db176 dg176 oa176 oa276 or176 om176

@@ -1,0 +1,65 @@
+//Jade Guardian - level 185. Masmorras de Laxe Lore (masmorras.md, tools/masmorras/gerar.py).
+*모델크기		1.2
+*속성			적
+*모양파일		"char\monster\Duardian\Guardian.ini"
+
+*이름			"Jade Guardian"
+*Name			"Jade Guardian"
+
+*레벨			185
+*활동시간		제한없음
+*조직			1 1
+*지능			9
+*품성			Evil
+*시야			450
+
+*생명력			30000
+
+*기술공격률		45
+*기술공격거리		350
+*기술공격범위		200
+*기술공격력		2185	2285
+*공격력			2135	2235
+
+*흡수율			95
+*블럭율			46
+*스턴율			31
+*방어력			4225
+*공격속도		9
+*명중력			5435
+*특수공격률		45
+
+*크기			중대형
+*공격범위		150
+
+*생체			92
+*번개			90
+*얼음			90
+*불			92
+*독			95
+*매직			5
+
+*몬스터종족		메카닉
+*이동속도		4
+*이동타입		0
+
+*물약보유수	3
+*물약보유률		100
+
+*경험치			111894247
+
+*아이템카운터		1
+*아이템 	22973	없음
+*아이템 	11000	돈 50500	55500
+*아이템 	8414	ps104 ps104 ps104 pm104
+*아이템 	1500	os110 os111 os112 gp144 fo112 fo113 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	1000	fo131 gp141 fo131 gp141
+*아이템 	1200	os113 os114 se101 ec105 ec106 ec107
+*아이템 	1000	os115 os116 os117 se101 se105 ec105 ec106 ec107 ec105 ec106 ec107 ec105 ec106 ec107
+*아이템 	300		pr503 pr506 pr509 pr512 pr515 pr503 pr506 pr509 pr512 pr515 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266
+*아이템  50		sp261 sp262 sp263 sp264 sp265 sp266
+*아이템 	60		da309 da409 dg136 ds138 oa242 wa137 wc136 wd136 wh138 wm138 wn136 wp137 ws138 ws240 wt137 wv136
+*아이템 	30		da310 da410 dg137 ds139 oa243 wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+//CONJUNTOS-150-200
+*아이템 	40		da315 da415 wa178 wc178 wd178 wh178 wm178 wn178 wp178 ws178 ws278 wt178 wv178 ds178 db178 dg178 oa178 oa278 or178 om178
+*아이템 	2		da316 da416 wa179 wc179 wd179 wh179 wm179 wn179 wp179 ws179 ws279 wt179 wv179 ds179 db179 dg179 oa179 oa279 or179 om179

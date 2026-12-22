@@ -1,0 +1,62 @@
+//Eragon - level 200. Masmorras de Laxe Lore (masmorras.md, tools/masmorras/gerar.py).
+*모델크기		2
+*보스
+*속성			적
+*모양파일		"char\monster\Eragon\Eragon.ini"
+
+*이름			"Eragon"
+*Name			"Eragon"
+
+*레벨			200
+*활동시간		제한없음
+*조직			1 1
+*지능			9
+*품성			Evil
+*시야			450
+
+*생명력			30000
+
+*기술공격률		50
+*기술공격거리		70
+*기술공격범위		400
+*기술공격력		3408	3708
+*공격력			3208	3508
+
+*흡수율			97
+*블럭율			44
+*스턴율			25
+*방어력			4200
+*공격속도		9
+*명중력			5860
+*특수공격률		50
+
+*크기			대형
+*공격범위		300
+
+*생체			92
+*번개			90
+*얼음			90
+*불			92
+*독			95
+*매직			50
+
+*몬스터종족		디먼
+*이동속도		5
+*이동타입		0
+
+*물약보유수		18
+*물약보유률		100
+
+*경험치			390974930
+
+*아이템카운터		6
+*아이템 	120		os111 os112 os113 os114 se101 se101 se105 se105 se105 se105 se105
+*아이템 	100		os115 os116 os117 se101 se101 se101 se101 se105 se105 se105 se105 se105
+*아이템 	15		os119
+*아이템 	700		pr503 pr506 pr509 pr512 pr515 pr503 pr506 pr509 pr512 pr515 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266 sp266
+*아이템  50		sp261 sp262 sp263 sp264 sp265 sp266 sp261 sp262 sp263 sp264 sp265 sp266
+*아이템 	80		da309 da409 dg136 ds138 oa242 wa137 wc136 wd136 wh138 wm138 wn136 wp137 ws138 ws240 wt137 wv136
+*아이템 	80		da310 da410 dg137 ds139 oa243 wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+//CONJUNTOS-150-200
+*아이템 	100		da315 da415 wa178 wc178 wd178 wh178 wm178 wn178 wp178 ws178 ws278 wt178 wv178 ds178 db178 dg178 oa178 oa278 or178 om178
+*아이템 	40		da316 da416 wa179 wc179 wd179 wh179 wm179 wn179 wp179 ws179 ws279 wt179 wv179 ds179 db179 dg179 oa179 oa279 or179 om179

@@ -1,0 +1,17 @@
+//몬스터 출현 비율
+//Laxe Dungeon 1 (171-184) - masmorras.md
+
+*최대동시출현수		200
+*출현간격		5	5
+*출현수			2
+
+*출연자		"Forgotten Fighter"		18
+*출연자		"Forgotten Mecanician"		17
+*출연자		"Forgotten Archer"		16
+*출연자		"Forgotten Pikeman"		15
+*출연자		"Forgotten Atalanta"		14
+*출연자		"Forgotten Knight"		13
+*출연자		"Forgotten Magician"		12
+*출연자		"Forgotten Priestess"		11
+
+*출연자두목	"Witch of Oblivion"		"Forgotten Priestess"		2		4 12 20

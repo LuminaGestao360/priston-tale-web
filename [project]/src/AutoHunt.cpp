@@ -631,6 +631,17 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_CmdChar( int ch )
 	return SendChatMessageToServer( szCmd );
 }
 
+// The same for the GM commands this game runs by itself (site gm.js): the line runs in the game's own loop.
+int PtGm_QueueLine( const char *szLine );		// sinInterFace.cpp
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GmLineChar( int ch )
+{
+	static char szLine[80]; static int len = 0;
+	if ( ch ) { if ( len<(int)sizeof(szLine)-1 ) szLine[len++] = (char)ch; return TRUE; }
+	szLine[len] = 0; len = 0;
+	if ( !lpCurPlayer || GameMode!=2 ) return FALSE;
+	return PtGm_QueueLine( szLine );
+}
+
 
 // ---------------------------------------------------------------------------------------------
 // Item Distributor window (site distribuidor.js). The server lists what waits (Boas.cpp /distribuidor_dados);

@@ -11,7 +11,9 @@ Com `*GM_ACCOUNT`, só o(s) ID(s) de conta listado(s) conseguem virar admin. Sem
    ```
 3. Reinicie o servidor. Só quem entra com o ID `lostangelgm` consegue usar comandos de GM.
 4. Só depois disso apague `*GM_CHEATS` e `*DISABLE_BLACKLIST` do server.ini e reinicie de novo.
-   (Com `*GM_CHEATS`, quem for GM vira nível 4 automaticamente; por isso a sua conta mantém os comandos.)
+   (Com `*GM_CHEATS`, o GM usa os comandos de teste, como ouro, nível e itens, sem senha.)
+   As contas de `*GM_ACCOUNT` também usam sem senha: /dargemas, /darvip, /near, /call, /where, /kick, /kill,
+   /AgingSetting, /set_absorb e o próprio armazém (`RecvCommand`, OnSever.cpp). /load, /insert e /shutdown pedem a senha.
 5. Crie a conta entrando uma vez com `lostangelgm` e a sua senha (o servidor cria na primeira entrada).
 
 ## Compilar no Windows (resumo)

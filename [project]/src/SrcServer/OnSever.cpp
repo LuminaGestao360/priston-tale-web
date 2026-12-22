@@ -1128,6 +1128,7 @@ int Torneio_ExpPercent( rsPLAYINFO *p );
 int Torneio_PkMode( rsPLAYINFO *p );
 void Torneio_Tick();
 int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Aura.cpp
+int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Asas.cpp
 int Aura_ExpExtra( rsPLAYINFO *p , int existing );
 int Aura_GoldPercent( rsPLAYINFO *p );
 int Aura_DropPercent( rsPLAYINFO *p );
@@ -20195,6 +20196,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	// use the Loja, the Passe, the missions... Each one checks the GM level of its own GM commands.
 	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
+	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp

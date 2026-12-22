@@ -3,7 +3,8 @@
 //
 // The server decides (SrcServer\Aura.cpp, auras.md). The game asks "/auras_mapa" when the map
 // changes and every 20 seconds, as for the titles (AutoHunt.cpp); the answer is "#PTAURA|-|"
-// and a line "#PTAURA|name|number" per wearer. The first questions may go unanswered: just after
+// and a line "#PTAURA|name|aura|wings" per wearer (0: none of that one). The wings (SrcServer\Asas.cpp,
+// asas.md) sit on the back: smCHAR::Draw tells where it is in this picture (PtAura_Body). The first questions may go unanswered: just after
 // entering, the server does not have the character's name yet. So it asks again soon.
 
 #include <math.h>
@@ -39,8 +40,10 @@ extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near on
 struct WEARER {
 	char	Name[32];
 	int		Kind;
+	int		Wing;
 	int		Round;					// the answer it last came in
 	float	Fade;					// 0..1, comes and goes softly
+	float	Fold;					// 0..1, wings swept back
 	// the ground round the feet, looked up again when he has walked a little
 	int		HaveGround, GroundX, GroundY, GroundZ;
 	float	Heights[PTAURA_GRID*PTAURA_GRID];
@@ -51,18 +54,23 @@ static int		Round = 0;
 static DWORD	dwAsked = 0;
 static int		Known = FALSE, Tries = 0;		// Known: the server has answered since he entered
 
-void PtAura_Line( const char *szLine )		// "#PTAURA|name|number"
+void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings"
 {
 	const char *p = szLine+8, *bar = strchr( p , '|' );
 	char name[32];
 	if ( !bar || bar==p || bar-p>=(int)sizeof(name) ) return;
 	memcpy( name , p , bar-p ); name[bar-p] = 0;
 	if ( name[0]=='-' && !name[1] ) { Known = TRUE; Round++; return; }
-	int kind = atoi( bar+1 );
-	if ( kind<1 || kind>AURA_KINDS ) return;
+	int kind = atoi( bar+1 ), wing = 0;
+	const char *bar2 = strchr( bar+1 , '|' );
+	if ( bar2 ) wing = atoi( bar2+1 );				// a server from before the wings does not send it
+	if ( kind<0 || kind>AURA_KINDS ) kind = 0;
+	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
+	if ( !kind && !wing ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {
 			if ( Wearer[i].Kind!=kind ) { Wearer[i].Kind = kind; Wearer[i].Fade = 0; }
+			if ( Wearer[i].Wing!=wing ) { Wearer[i].Wing = wing; Wearer[i].Fold = 1; }		// the new ones open; the aura stays lit
 			Wearer[i].Round = Round;
 			return;
 		}
@@ -71,6 +79,7 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|number"
 	memset( w , 0 , sizeof(*w) );
 	lstrcpy( w->Name , name );
 	w->Kind = kind;
+	w->Wing = wing;
 	w->Round = Round;
 }
 
@@ -79,6 +88,66 @@ static int		Preview = 0;
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AuraPreview( int kind )
 {
 	Preview = kind>=1 && kind<=AURA_KINDS ? kind : 0;
+}
+// The same for wings; the Guarda-roupa shows them so before the player has them
+static int		WingPreview = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_WingPreview( int wing )
+{
+	WingPreview = wing>=1 && wing<=PTWING_KINDS ? wing : 0;
+}
+
+// ---- where the backs are ----
+struct BODY {
+	smCHAR	*c;
+	float	Back[3], Side[3], Spine[3], Behind[3];
+};
+static BODY		Body[AURA_MAX];
+static int		nBody = 0;
+
+static int WearsWings( smCHAR *c )
+{
+	if ( c==lpCurPlayer && WingPreview ) return TRUE;
+	for ( int i=0; i<nWearer; i++ )
+		if ( Wearer[i].Wing && !lstrcmpi( Wearer[i].Name , c->smCharInfo.szName ) ) return TRUE;
+	return FALSE;
+}
+
+static int BonePos( smPAT3D *skel, const char *name, float *out )		// relative to the feet, x y z of the world
+{
+	smOBJ3D *o = skel->GetObjectFromName( (char *)name );
+	if ( !o ) return FALSE;
+	out[0] = (float)o->mWorld._41/fONE; out[1] = (float)o->mWorld._43/fONE; out[2] = (float)o->mWorld._42/fONE;
+	return TRUE;
+}
+
+static float Unit( float *v )
+{
+	float l = sqrtf( v[0]*v[0] + v[1]*v[1] + v[2]*v[2] );
+	if ( l>1e-4f ) { v[0] /= l; v[1] /= l; v[2] /= l; }
+	return l;
+}
+
+// From smCHAR::Draw, right after the body: its bones are posed for this picture (also in the saddle)
+void PtAura_Body( smCHAR *c, smPAT3D *skel )
+{
+	if ( PtAura_Setting<=0 || ( !nWearer && !WingPreview ) || !skel || nBody>=AURA_MAX || !WearsWings( c ) ) return;
+	float hip[3], neck[3], l[3], r[3];
+	if ( !BonePos( skel, "Bip01 Pelvis", hip ) || !BonePos( skel, "Bip01 Neck", neck ) ||
+		!BonePos( skel, "Bip01 L UpperArm", l ) || !BonePos( skel, "Bip01 R UpperArm", r ) ) return;
+	BODY *b = &Body[nBody];
+	for ( int i=0; i<3; i++ ) { b->Spine[i] = neck[i]-hip[i]; b->Side[i] = r[i]-l[i]; }
+	float len = Unit( b->Spine );
+	if ( len<4 || len>80 || Unit( b->Side )<1 ) return;			// not a body standing in front of us
+	float d = b->Side[0]*b->Spine[0] + b->Side[1]*b->Spine[1] + b->Side[2]*b->Spine[2];
+	for ( int i=0; i<3; i++ ) b->Side[i] -= b->Spine[i]*d;
+	if ( Unit( b->Side )<0.1f ) return;
+	// out of the back: x to the right, y up, z ahead in this world
+	b->Behind[0] = b->Side[2]*b->Spine[1] - b->Side[1]*b->Spine[2];
+	b->Behind[1] = b->Side[0]*b->Spine[2] - b->Side[2]*b->Spine[0];
+	b->Behind[2] = b->Side[1]*b->Spine[0] - b->Side[0]*b->Spine[1];
+	for ( int i=0; i<3; i++ ) b->Back[i] = hip[i] + ( neck[i]-hip[i] )*0.78f;
+	b->c = c;
+	nBody++;
 }
 
 void PtAura_Frame()
@@ -127,11 +196,14 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 	float dt = ( now-dwLast )/1000.0f;
 	dwLast = now;
 	if ( dt>0.1f ) dt = 0.1f;
-	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview ) ) return;
+	int bodies = nBody;
+	nBody = 0;							// for the next picture
+	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview ) ) return;
 
 	// who is here and seen, nearest first
 	struct SEEN { WEARER *w; smCHAR *c; float d; } seen[AURA_DRAWN];
 	int n = 0;
+	WEARER *mine = NULL;
 	for ( int i=0; i<nWearer; i++ ) {
 		WEARER *w = &Wearer[i];
 		int gone = w->Round!=Round;					// not in the last answer: fades out, then forgotten
@@ -150,14 +222,16 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE;
 		float d = sqrtf( dx*dx + dz*dz );
 		if ( d>=AURA_FAR || ( DispCharLimitMode && d>=640 ) ) continue;
-		if ( Preview && c==lpCurPlayer ) continue;
+		if ( ( Preview || WingPreview ) && c==lpCurPlayer ) { mine = w; continue; }
 		int at = n<AURA_DRAWN ? n++ : AURA_DRAWN;
 		while ( at>0 && seen[at-1].d>d ) { if ( at<AURA_DRAWN ) seen[at] = seen[at-1]; at--; }
 		if ( at<AURA_DRAWN ) { seen[at].w = w; seen[at].c = c; seen[at].d = d; }
 	}
-	if ( Preview ) {
+	if ( Preview || WingPreview ) {
 		static WEARER self;
-		self.Kind = Preview; self.Fade = 1;
+		self.Kind = Preview ? Preview : mine ? mine->Kind : 0;
+		self.Wing = WingPreview ? WingPreview : mine ? mine->Wing : 0;
+		self.Fade = 1;
 		if ( n<AURA_DRAWN ) n++;
 		for ( int i=n-1; i>0; i-- ) seen[i] = seen[i-1];
 		seen[0].w = &self; seen[0].c = lpCurPlayer; seen[0].d = 0;
@@ -170,6 +244,20 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		int lift = Mount_Lift( c );
 		int riding = ( c==lpCurPlayer ) ? Mount_Riding()>=0 : c->MountIdx>0;
 		a->Kind = w->Kind;
+		a->Wing = 0;
+		if ( w->Wing )
+			for ( int k=0; k<bodies; k++ ) if ( Body[k].c==c ) {
+				memcpy( a->Back, Body[k].Back, sizeof(a->Back) );
+				memcpy( a->Side, Body[k].Side, sizeof(a->Side) );
+				memcpy( a->Spine, Body[k].Spine, sizeof(a->Spine) );
+				memcpy( a->Behind, Body[k].Behind, sizeof(a->Behind) );
+				a->Wing = w->Wing;
+				break;
+			}
+		int state = c->MotionInfo->State;
+		float fold = state==CHRMOTION_STATE_RUN ? 1.0f : state==CHRMOTION_STATE_WALK ? 0.4f : 0.0f;
+		w->Fold += ( fold-w->Fold )*( dt*6<1 ? dt*6 : 1 );
+		a->Fold = w->Fold;
 		a->Class = (int)c->smCharInfo.JOB_CODE;
 		a->Pos[0] = (double)c->pX/fONE; a->Pos[1] = (double)c->pY/fONE; a->Pos[2] = (double)c->pZ/fONE;
 		a->Scale = 1;
@@ -179,7 +267,7 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		a->Alpha = w->Fade*( seen[i].d>AURA_FAR*0.75f ? ( AURA_FAR-seen[i].d )/( AURA_FAR*0.25f ) : 1 );
 		a->bLight = PtAura_Setting==1 || i>=AURA_FULL;
 		a->Phase = (float)( ( w->Name[0]*7 + w->Name[1]*13 )%50 );		// two of the same do not move as one
-		if ( !w->HaveGround || abs( c->pX-w->GroundX )>3*fONE || abs( c->pZ-w->GroundZ )>3*fONE || abs( c->pY-w->GroundY )>2*fONE ) {
+		if ( a->Kind && ( !w->HaveGround || abs( c->pX-w->GroundX )>3*fONE || abs( c->pZ-w->GroundZ )>3*fONE || abs( c->pY-w->GroundY )>2*fONE ) ) {
 			LookGround( w->Heights, ground0, ground1, c->pX, c->pY, c->pZ, PTAURA_GROUND*a->Wide );
 			w->HaveGround = TRUE; w->GroundX = c->pX; w->GroundY = c->pY; w->GroundZ = c->pZ;
 		}
@@ -226,5 +314,6 @@ int PtAura_Setting = 0;
 void PtAura_Line( const char * ) {}
 void PtAura_Frame() {}
 void PtAura_Draw( smSTAGE3D *, smSTAGE3D * ) {}
+void PtAura_Body( smCHAR *, smPAT3D * ) {}
 void PtAura_DrawTest( smSTAGE3D * ) {}
 #endif

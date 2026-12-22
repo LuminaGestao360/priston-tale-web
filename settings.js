@@ -303,7 +303,7 @@
 		'<p class="note" id="setWeatherN"></p>' +
 		'<div class="pt-row"><label>Auras</label><div class="ctl"><span class="pt-seg" id="setAuras">' +
 			'<button type="button" data-v="0">No auras</button><button type="button" data-v="1">Light auras</button><button type="button" data-v="2">Full auras</button></span></div></div>' +
-		'<p class="note">The light round champions and leaders. Light: fewer sparks, for phones and weak computers. No auras: none are drawn; the bonuses stay. Changes straight away.</p>' +
+		'<p class="note">The light round champions and leaders, and the wings on the back. Light: fewer pieces, for phones and weak computers. No auras: neither is drawn; the bonuses stay. Changes straight away.</p>' +
 		'<div class="pt-row"><label>Falling snow</label><div class="ctl"><span class="pt-seg" id="setFlakes">' +
 			'<button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div></div>' +
 		'<p class="note">Off: no snowflakes in the air (the snow on the ground stays). For players who find them distracting. Changes straight away.</p>' +

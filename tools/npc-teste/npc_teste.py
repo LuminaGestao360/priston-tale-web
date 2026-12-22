@@ -11,7 +11,7 @@ Os NPCs ficam nos arquivos .spc das cidades (GameServer/Field): 100 registros de
 (smTRNAS_PLAYERINFO). Um NPC de teste e reconhecido pelo arquivo GameServer\npc\teste-*.npc.
 As posicoes foram tiradas do relevo dos mapas (chao plano, longe de casas e arvores).
 """
-import os, sys, struct, shutil, urllib.request, urllib.parse
+import os, sys, struct, shutil, subprocess, urllib.parse
 
 RAW = "https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/%5Bproject%5D/dist/server/GameServer/"
 REC, NREC = 504, 100
@@ -719,15 +719,18 @@ def find_all(base, *parts):
     return cur
 
 
-def fetch(url, dest):
-    with urllib.request.urlopen(url, timeout=30) as r:
-        data = r.read()
-    if not data:
-        raise RuntimeError("vazio: " + url)
-    tmp = dest + ".baixando"
-    with open(tmp, "wb") as f:
-        f.write(data)
-    os.replace(tmp, dest)
+def fetch(pares):
+    """Baixa [(endereco, destino)] pelo curl: na VPS ele passa pelo espelho do repositorio (espelho.md)."""
+    for i in range(0, len(pares), 100):
+        lote = pares[i:i + 100]
+        args = ["curl", "-fsSL", "--fail-early", "--retry", "3", "--connect-timeout", "30"]
+        for url, dest in lote:
+            args += ["-o", dest + ".baixando", url]
+        subprocess.run(args, check=True)
+        for url, dest in lote:
+            if not os.path.getsize(dest + ".baixando"):
+                raise RuntimeError("vazio: " + url)
+            os.replace(dest + ".baixando", dest)
 
 
 def preparar(base):
@@ -735,18 +738,19 @@ def preparar(base):
     itemdir = find(base, "GameServer", "OpenItem")
     if not npcdirs or not itemdir:
         sys.exit("ERRO: nao achei GameServer/NPC ou GameServer/OpenItem em " + base)
+    pares = []
     for npcdir in npcdirs:
         for f, _, _ in NPCS:
-            fetch(RAW + "NPC/" + f + ".npc", os.path.join(npcdir, f + ".npc"))
-    for npcdir in npcdirs:
+            pares.append((RAW + "NPC/" + f + ".npc", os.path.join(npcdir, f + ".npc")))
         for f in ("ricarden-store.NPC", "phillay-store.npc"):   # vendedoras de pocao (agora com mana)
-            fetch(RAW + "NPC/" + f, os.path.join(npcdir, f))
+            pares.append((RAW + "NPC/" + f, os.path.join(npcdir, f)))
     have = {n.lower() for n in os.listdir(itemdir)}
     novos = 0
     for code, fn in ITEMS.items():
         if True:   # sempre baixa de novo: os precos (Cores 1k, lojas de teste a 0) mudam
-            fetch(RAW + "OpenItem/" + urllib.parse.quote(fn), os.path.join(itemdir, fn))
+            pares.append((RAW + "OpenItem/" + urllib.parse.quote(fn), os.path.join(itemdir, fn)))
             novos += 1
+    fetch(pares)
     print("Lojas baixadas: %d NPCs, %d itens novos no OpenItem" % (len(NPCS), novos))
 
 

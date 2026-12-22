@@ -1,0 +1,16 @@
+//몬스터 출현 비율
+//Laxe Dungeon 2 (185-200) - masmorras.md
+
+*최대동시출현수		200
+*출현간격		5	5
+*출현수			2
+
+*출연자		"Jade Guardian"		17
+*출연자		"Shadow Lancer"		16
+*출연자		"Bronze Colossus"		15
+*출연자		"Iron Colossus"		14
+*출연자		"Venom Colossus"		13
+*출연자		"Blood Colossus"		12
+*출연자		"Scoron"		11
+
+*출연자두목	"Eragon"		"Scoron"		2		0 12

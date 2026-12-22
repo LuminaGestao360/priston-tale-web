@@ -1,0 +1,15 @@
+//몬스터 출현 비율
+//Laxe Cave 1 (145-157) - masmorras.md
+
+*최대동시출현수		200
+*출현간격		5	5
+*출현수			2
+
+*출연자		"Laxe Scout"		16
+*출연자		"Laxe Champion"		15
+*출연자		"Laxe Doctor"		14
+*출연자		"Laxe Elder"		13
+*출연자		"Laxe Bigmama"		12
+*출연자		"Laxe Warlord"		11
+
+*출연자두목	"Najan the Devourer"		"Laxe Warlord"		2		2 8 14 20

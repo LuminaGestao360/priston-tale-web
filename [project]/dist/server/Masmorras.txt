@@ -1,0 +1,6 @@
+// Janela Masmorras (Masmorras.cpp, masmorras.md). UTF-8, lido de novo a cada 5 minutos (nao precisa reiniciar).
+// masmorra ID | CAMPO | NIVEL MINIMO | NIVEIS DOS MONSTROS | X | Z | NOME | CHEFE | HORAS DO CHEFE (hora do jogo) | TEXTO
+masmorra 1 | 92 | 140 | 145-157 | 198231 | 100331 | Ninho dos Lagartos | Najan the Devourer | 2 8 14 20 | Uma caverna estreita onde o povo lagarto se escondeu da Maré. Najan devora quem passa do fundo.
+masmorra 2 | 93 | 153 | 158-170 | 200555 | 137501 | Covil das Feras | Hellbeast | 3 9 15 21 | Lobos, tigres de gelo e feras sem nome dividem as galerias. A Fera do Inferno não divide nada.
+masmorra 3 | 90 | 166 | 171-184 | 203977 | 46310 | Salões dos Heróis Esquecidos | Witch of Oblivion | 4 12 20 | Heróis de todas as classes entraram aqui e a Maré apagou seus nomes. A Bruxa do Esquecimento os comanda.
+masmorra 4 | 91 | 180 | 185-200 | 203977 | 79973 | Trono de Eragon | Eragon | 0 12 | Colossos de bronze, ferro, veneno e sangue guardam o último dragão do continente.

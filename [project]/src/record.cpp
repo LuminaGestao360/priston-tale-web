@@ -32,6 +32,8 @@ char	*szRecordUserDataDir = "userdata";
 char	*szRecordUserBackupDataDir = "userdata_backup";
 char	*szRecordUserInfoDir = "userinfo";
 char	*szRecordWareHouseDir = "warehouse";
+char	*szRecordWareHouseDir2 = "warehouse2";			// tabs 2 and 3 (Armazem.cpp)
+char	*szRecordWareHouseDir3 = "warehouse3";
 char	*szRecordDeleteDir = "deleted";
 char	*szPostBoxDir = "PostBox";
 
@@ -414,7 +416,7 @@ static BOOL WebCheckCharFile( char *szName , char *szFile )
 }
 #endif
 
-static int GetWareHouseFile( char *szName , char *szFileName )
+static int GetWareHouseFile( char *szName , char *szFileName , char *szDir=szRecordWareHouseDir )
 {
 	//wsprintf( szFileName , "%s\\%s.war" , szRecordWareHouseDir , szName );
 
@@ -424,7 +426,7 @@ static int GetWareHouseFile( char *szName , char *szFileName )
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
 		((szID[0]=='l' || szID[0]=='L') && (szID[1]=='p' || szID[1]=='P') && (szID[2]=='t' || szID[2]=='T')) ) 
 		) {
- 		wsprintf( szFileName , "DataServer\\%s\\%d\\\243\243%s.dat" , szRecordWareHouseDir , GetUserCode(szID) , szID );
+ 		wsprintf( szFileName , "DataServer\\%s\\%d\\\243\243%s.dat" , szDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
@@ -432,13 +434,19 @@ static int GetWareHouseFile( char *szName , char *szFileName )
 		((szID[0]=='p' || szID[0]=='P') && (szID[1]=='r' || szID[1]=='R') && (szID[2]=='n' || szID[2]=='N')) ||
 		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='n' || szID[2]=='N')) 
 		) {
- 		wsprintf( szFileName , "DataServer\\%s\\%d\\\243\243%s.dat" , szRecordWareHouseDir , GetUserCode(szID) , szID );
+ 		wsprintf( szFileName , "DataServer\\%s\\%d\\\243\243%s.dat" , szDir , GetUserCode(szID) , szID );
 		return TRUE;
 	}
 
-	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.war" , szRecordWareHouseDir , GetUserCode(szName) , szName );
+	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.war" , szDir , GetUserCode(szName) , szName );
 
 	return TRUE;
+}
+
+// The file of a warehouse tab: 1 = the warehouse every account always had
+int rsWareHouseFile( char *szID , int Tab , char *szFileName )
+{
+	return GetWareHouseFile( szID , szFileName , Tab==2 ? szRecordWareHouseDir2 : Tab==3 ? szRecordWareHouseDir3 : szRecordWareHouseDir );
 }
 
 static int GetUserDataFile_BackupDay( char *szName , char *szFileName , int Day )
@@ -493,6 +501,10 @@ int CreateDataServerDirectory()
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
 	wsprintf( szBuff , "DataServer\\%s" , szRecordUserDataDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
+	wsprintf( szBuff , "DataServer\\%s" , szRecordWareHouseDir2 );
+	CreateDirectory( szBuff , NULL );
+	wsprintf( szBuff , "DataServer\\%s" , szRecordWareHouseDir3 );
+	CreateDirectory( szBuff , NULL );
 	wsprintf( szBuff , "DataServer\\%s" , szRecordWareHouseDir );
 	CreateDirectory( szBuff , NULL );				//디렉토리 생성
 	wsprintf( szBuff , "DataServer\\%s" , szRecordUserBackupDataDir );
@@ -510,6 +522,10 @@ int CreateDataServerDirectory()
 		CreateDirectory( szBuff , NULL );			//디렉토리 생성
 	}
 	for( cnt=0;cnt<256;cnt++ ) {
+		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordWareHouseDir2 , cnt );
+		CreateDirectory( szBuff , NULL );
+		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordWareHouseDir3 , cnt );
+		CreateDirectory( szBuff , NULL );
 		wsprintf( szBuff , "DataServer\\%s\\%d" , szRecordWareHouseDir , cnt );
 		CreateDirectory( szBuff , NULL );			//디렉토리 생성
 	}
@@ -3879,26 +3895,17 @@ int rsRECORD_DBASE::SaveThrowData( char *szName , sTHROW_ITEM_INFO *lpThrowItemL
 */
 
 //창고 데이타 저장
-int rsSaveWareHouseData( char *szID , TRANS_WAREHOUSE *lpTransWareHouse )
+int rsSaveWareHouseData( char *szID , TRANS_WAREHOUSE *lpTransWareHouse , int Tab )
 {
-	char szFileName[128];
-	FILE	*fp;
+	char szFileName[160];
 
-	GetWareHouseFile( szID , szFileName );
-
-	//CreateDirectory( szRecordWareHouseDir , NULL );			//디렉토리 생성
-
-	fp = fopen( szFileName , "wb" );
-	if ( !fp ) return FALSE;
-	fwrite( lpTransWareHouse , lpTransWareHouse->size , 1 , fp );
-	fclose(fp);
-
-	return TRUE;
+	rsWareHouseFile( szID , Tab , szFileName );
+	return Armazem_WriteFile( szFileName , lpTransWareHouse , lpTransWareHouse->size , 0 , 0 );
 }
 
 //창고 데이타 송출
 //int rsLoadWareHouseData( char *szID , smWINSOCK *lpsmSock )
-int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo )
+int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo , int Tab )
 {
 	char szFileName[128];
 	TRANS_WAREHOUSE TransWareHouse;

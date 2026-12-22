@@ -55,4 +55,10 @@ O Cavalo continua à venda na Loja. Para ele vir só da quest, tire a linha `Mon
 curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/montarias/atualizar.sh -o /root/montarias.sh && bash /root/montarias.sh
 ```
 
+O script copia antes as contas e os personagens (`contas.tgz`) e tudo que troca para `/opt/priston/backup-montarias-<data>`. Se o servidor não abrir em 2 minutos, volta tudo sozinho. Para voltar depois, sem mexer nas contas:
+
+```
+bash /root/montarias.sh voltar
+```
+
 Depois, o site precisa apontar para o commit novo (`GAME_COMMIT` e `GAME_BUILD`).

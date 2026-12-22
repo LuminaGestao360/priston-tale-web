@@ -24,3 +24,6 @@ Marca ao lado do nome, trajes de Passe no Guarda-roupa (site/cliente) e o armaz�
 
 ## Na VPS
 Compilar o server.exe (Actions), e acrescentar as linhas `Passe|...` ao `Loja.txt` (já estão em `[project]/dist/server/Loja.txt`).
+
+## Visuais só do Passe (ligados)
+`Vip.txt` traz três conjuntos: **Vampiro** (CA510, CA512, CA610, CA612), **Romântico** (CA518, CA520, CA618, CA620) e **Black Tie** (CA507, CA508, CA607, CA608). Eles saem da Loja (as versões de 7 e 30 dias) e só aparecem no Guarda-roupa com o Passe ativo. Quem já tem o item continua com ele. O `tools/armazem/atualizar.sh` acrescenta essas linhas no `Vip.txt` que já existe na VPS (sem apagar as suas) e tira os trajes da `Loja.txt`, mesmo que ela já tenha as abas do armazém.

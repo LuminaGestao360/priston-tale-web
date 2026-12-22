@@ -1,0 +1,13 @@
+*속성		NPC
+*모양파일	"char\npc\TN-011\TN-011.ini"
+*계급		100
+
+*이름		"Baruk, o Minerador"
+*Name		"Baruk, o Minerador"
+
+*방어구판매	PR101 PR102 PR103 PR104 PR105 PR106 PR107 PR108
+
+*대화		"Shhh! Se a guarda souber que tem veio aqui embaixo, acabou meu negocio."
+*대화		"Minerio bom nao se compra na cidade. Se compra de quem tem a mao suja."
+*대화		"Na Prisao Antiga 3 tem coisa escrita na parede. Eu li. Nao gostei."
+*대화		"Amanha ja estou em outro lugar. Pedra parada cria musgo."

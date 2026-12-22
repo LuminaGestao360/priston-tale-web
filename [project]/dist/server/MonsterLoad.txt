@@ -479,3 +479,5 @@ LL_193_VenomColossus.inf
 LL_195_BloodColossus.inf
 LL_198_Scoron.inf
 LL_200_Eragon.inf
+RARO_Morif.inf
+RARO_HopyDourado.inf

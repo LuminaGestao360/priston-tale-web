@@ -72,6 +72,7 @@ extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYI
 int rsSetNoticeMessage( char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int rsRecordCharDamage( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Damage );		// Svr_Damge.cpp
+int Segredos_Damage( smCHAR *c , int damage );		// Segredos.cpp: a rare creature
 void Chefes_Send( rsPLAYINFO *p );		// Chefes.cpp: the bosses of the map
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 
@@ -373,7 +374,7 @@ int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 int Cacadas_Damage( smCHAR *lpChar , int damage )
 {
 	int b, most; sCA_RUN *r = RunOf( lpChar , &b );
-	if ( !r || damage<=0 ) return damage;
+	if ( !r || damage<=0 ) return Segredos_Damage( lpChar , damage );
 	most = lpChar->smCharInfo.Life[1]*CA_MAXHIT/1000;
 	if ( damage>most ) damage = most;
 	if ( r->hunters>1 ) damage = damage*100/( 100+CA_CROWD*( r->hunters-1 ) );
@@ -384,7 +385,7 @@ int Cacadas_Damage( smCHAR *lpChar , int damage )
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage )
 {
 	int b; rsPLAYINFO *p = lpPet->lpMasterPlayInfo;
-	if ( damage<=0 || !RunOf( lpChar , &b ) ) return damage;
+	if ( damage<=0 || !RunOf( lpChar , &b ) ) return Segredos_Damage( lpChar , damage );
 	if ( !p || !p->lpsmSock || !Cacadas_CanHit( p , lpChar ) ) return 0;
 	damage = Cacadas_Damage( lpChar , damage );
 	rsRecordCharDamage( p , lpChar , damage );

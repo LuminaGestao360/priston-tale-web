@@ -1,6 +1,6 @@
 // Titulo.cpp - the title shown under a character's name (small, in gold), seen by everyone on the map.
-// See titulo.md. Titles come from the Jornada (chapter concluded / mastered), the Torneio (champion)
-// and the marriage (Casamento.cpp), among others.
+// See titulo.md. Titles come from the Jornada (chapter concluded / mastered), the Torneio (champion),
+// the marriage (Casamento.cpp) and the secrets (Segredos.cpp), among others.
 // The player picks which one to show in the page's "Meus titulos" window; the choice is a small file
 // DataServer\Titulo\<hash>\<character>.txt: empty/absent = the newest earned title, "-" = none, otherwise the title.
 //
@@ -24,7 +24,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 
-#define TIT_MAX		24
+#define TIT_MAX		40
 #define TIT_CACHE	512
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -33,6 +33,7 @@ int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max );		
 void Ordem_Title( rsPLAYINFO *p , char *out , int size );		// Ordem.cpp
 void Masmorras_Title( rsPLAYINFO *p , char *out , int size );		// Masmorras.cpp
 void Casamento_Title( rsPLAYINFO *p , char *out , int size );		// Casamento.cpp
+int Segredos_Titles( rsPLAYINFO *p , char out[][48] , int max );	// Segredos.cpp
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );					// Torneio.cpp
 
 struct sTIT_CACHE { char name[32]; char text[48]; DWORD dwTime; };
@@ -44,6 +45,7 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	int n = 0;
 	Casamento_Title( p , list[0] , 48 );		// first, so a newer conquest still wins in "automatic"
 	if ( list[0][0] ) n = 1;
+	n += Segredos_Titles( p , list+n , 12 );
 	n += Jornada_EarnedTitles( p , list+n , TIT_MAX-1-n );
 	char champ[48];
 	Torneio_ChampionTitle( p , champ , sizeof(champ) );

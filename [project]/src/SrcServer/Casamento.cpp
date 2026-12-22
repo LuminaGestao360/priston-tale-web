@@ -172,6 +172,13 @@ static sCASAL *Couple( const char *szName , const char *szID , int *me )
 }
 static sCASAL *CoupleOf( rsPLAYINFO *p , int *me ) { return Couple( p->smCharInfo.szName , p->szID , me ); }
 
+rsPLAYINFO *Casamento_Spouse( rsPLAYINFO *p )		// the spouse of this player, when online (Segredos.cpp)
+{
+	int me; sCASAL *c = CoupleOf( p , &me );
+	rsPLAYINFO *o = c ? FindUserFromName( c->who[1-me].name ) : NULL;
+	return o && !lstrcmpi( o->szID , c->who[1-me].id ) ? o : NULL;
+}
+
 static sCASPES *Person( const char *szName , const char *szID , int create )
 {
 	Load();

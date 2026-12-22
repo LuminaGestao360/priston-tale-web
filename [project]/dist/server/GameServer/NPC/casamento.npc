@@ -1,0 +1,11 @@
+*속성		NPC
+*모양파일	"char\npc\MN-006\MN-006.INI"
+*레벨		100
+
+*이름		"Sacerdote do Templo"
+*Name		"Sacerdote do Templo"
+
+*대화		"Dois nomes, uma so memoria. Tragam a oferenda e eu celebro a uniao."
+
+// Abre a janela Casamento (Casamento.cpp, casamento.md): *텔레포트 10 = o servidor avisa a pagina, sem mudar o jogo.
+*텔레포트	10

@@ -670,7 +670,11 @@ if ( lpPlayInfo->AdminMode>2 )
 							lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 						}
 
-						if ( lpChar->smMonsterInfo.TelePortNpc ) {
+						if ( lpChar->smMonsterInfo.TelePortNpc == 10 ) {		// the Sacerdote do Templo
+							extern void Casamento_OnPriest( rsPLAYINFO *p );		// Casamento.cpp
+							Casamento_OnPriest( lpPlayInfo );
+						}
+						else if ( lpChar->smMonsterInfo.TelePortNpc ) {
 							int temp = 0;							
 							if( lpChar->smMonsterInfo.TelePortNpc == 3 || lpChar->smMonsterInfo.TelePortNpc == 9 || lpChar->smMonsterInfo.TelePortNpc >= 21 )		// 21.. = NPC with contracts (Contratos.cpp) // pluto 밀터가 던전으로 워프메세지 나올때 윙퀘스트 메세지 출력 안하게 하려고 땜빵ㅋㅋㅋ
 							{

@@ -4986,7 +4986,7 @@ int cAGING::AgingItem(int MakeItemFlag)
 	DWORD CheckSheltomCODE2[12] = {0,};
 
 
-	DWORD ItemCode[] = {sinOA1,sinOR1,sinOS1}; // 박재원 - 에이징 아이템 추가(장갑, 부츠, 암릿)
+	DWORD ItemCode[] = {sinOA1,sinOR1,sinOS1,0}; // 박재원 - 에이징 아이템 추가(장갑, 부츠, 암릿)
 	int Cnt = 0;
 	while(1){
 		if(!ItemCode[Cnt])break;

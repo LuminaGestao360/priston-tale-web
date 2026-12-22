@@ -364,9 +364,11 @@ int Aura_DropPercent( rsPLAYINFO *p )
 
 // Damage to a monster after every other rule (Svr_Damge.cpp). Only the GM aura changes it, never against players,
 // in the castle or in the SOD. It stops at the life left: Life is a short, and more than that could wrap it.
+int Cacadas_Damage( smCHAR *lpChar , int damage );		// Cacadas.cpp
 int Aura_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage )
 {
 	sAU_CFG c; int slot, life; INT64 big;
+	damage = Cacadas_Damage( lpChar , damage );
 	slot = p ? AuSlot( p ) : -1;
 	if ( slot<0 || damage<=0 || !lpChar || !( Mask[slot] & (1<<7) ) || lstrcmpi( Said[slot] , p->smCharInfo.szName ) ) return damage;
 	if ( lpChar->PartyFlag==rsHARDCORE_EVENT_FLAG || p->Position.Area==rsCASTLE_FIELD ) return damage;

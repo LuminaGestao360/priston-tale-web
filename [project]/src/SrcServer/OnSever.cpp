@@ -1150,6 +1150,7 @@ void Mare_Tick();
 void Cacadas_Tick();							// Cacadas.cpp
 void Cacadas_OnDeath( smCHAR *lpChar );
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
+int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );
 void Masmorras_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Masmorras.cpp
 int Masmorras_ExpPercent( rsPLAYINFO *p );
 void Masmorras_Tick();
@@ -33602,6 +33603,7 @@ smCHAR *rsSkillDamage_AroundMonster( smCHAR *lpChar )
 					else {
 						pw = pow;
 						pw -= (pow*lpTargetChar->smCharInfo.Absorption)/100;
+						pw = Cacadas_PetDamage( lpChar , lpTargetChar , pw );
 					}
 
 					if ( pw>0 ) {

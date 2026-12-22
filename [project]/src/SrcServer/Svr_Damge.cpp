@@ -110,6 +110,7 @@ static rsPLAYINFO *KS_GroupHead( rsPLAYINFO *lpPlayInfo )
 }
 
 int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar );		// Cacadas.cpp
+int Cacadas_Damage( smCHAR *lpChar , int damage );
 int rsKS_CanHit( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
 	if ( !Cacadas_CanHit( lpPlayInfo , lpChar ) ) return FALSE;
@@ -2098,6 +2099,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
 							pow = Aura_Damage( lpPlayInfo , lpChar , pow ); lpChar->smCharInfo.Life[0] -= pow;
+							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );
 						}
 
 						if ( lpChar->smCharInfo.Life[0]<=0 ) {
@@ -2348,7 +2350,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							life = (lpChar->smCharInfo.Life[1]*pow)/100;
+							life = Cacadas_Damage( lpChar , (lpChar->smCharInfo.Life[1]*pow)/100 );
 							lpChar->smCharInfo.Life[0] -= life;
 							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , life );	//받은공격 기억하는 몹
 							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];

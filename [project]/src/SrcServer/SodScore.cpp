@@ -606,10 +606,12 @@ static void SodAddStat( SOD_PSTAT &s , int Score , int Kills , int Prize , int C
 	}
 }
 
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
 void SodLedger_PlayerResult( int Arena , DWORD dwRunCode , rsPLAYINFO *lpPlayInfo , int Score , int Kills ,
 	int Round , int KnockedOut , int Prize , int Tax )
 {
 	if ( Arena<0 || Arena>1 || !lpPlayInfo || !lpPlayInfo->smCharInfo.szName[0] ) return;
+	if ( Aura_IsGm( lpPlayInfo ) ) return;		// GM accounts score for nobody (Aura.cpp)
 	SodLedger_Init();
 	SOD_LEDGER *L = &Ledger[Arena];
 

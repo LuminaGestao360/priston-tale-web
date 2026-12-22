@@ -560,7 +560,7 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 
 				if ( ExpUp ) {
 					//유료 아이템 사용중 또는 PC방 ( 경험치 30% + 20% 추가 )
-					smTransCommand.WParam += (int)((INT64)smTransCommand.WParam*ExpUp/100);
+					smTransCommand.WParam = rsExpCap( (INT64)smTransCommand.WParam*(100+ExpUp)/100 );
 				}
 
 				lpPartyPlayers[cnt]->spEXP_Out += smTransCommand.WParam;		//나간 경험치 기록

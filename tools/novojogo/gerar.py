@@ -6,10 +6,12 @@ niveis 150 a 200. Ver novojogo.md.
 Cada monstro e uma copia mais forte do que ja vive no mapa normal (mesmo modelo, som e jeito de atacar): so
 mudam nome, nivel, forca, EXP e drops. Os pontos de nascimento (.spp) dos mapas ja existiam.
 """
-import glob, os, re
+import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRV = os.path.join(ROOT, '[project]', 'dist', 'server')
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'curva'))
+from curva import chefe as curva_chefe, comum as curva_comum      # noqa: E402
 MON, FLD = os.path.join(SRV, 'GameServer', 'Monster'), os.path.join(SRV, 'GameServer', 'Field')
 # mapa, primeiro nivel, ultimo nivel (o do chefe), nome dos monstros. Nivel para entrar: NovoJogo em field.cpp
 MAPAS = [
@@ -54,14 +56,12 @@ def campo(t, nome):
 
 def inf(t, nome, lv, chefe):
     d = lv - 144
-    if chefe:       # um pouco abaixo dos chefes das masmorras
-        at, sk = (1950 + 16 * d, 2200 + 16 * d), (2100 + 16 * d, 2400 + 16 * d)
-        vida, df, ab, acc, sun = 30000, 2800 + 25 * d, 96, 3900 + 35 * d, 50
-        exp, extra, drops = int(12700000 * 1.06 ** (lv - 145)), '*보스\n', CHEFE
-    else:           # 4/5 da forca, da vida e da EXP dos monstros das masmorras: mapa de UP e para matar muitos
-        at, sk = (1230 + 12 * d, 1310 + 12 * d), (1270 + 12 * d, 1350 + 12 * d)
-        vida, df, ab, acc, sun = 24000, 3200 + 25 * d, 95, 4000 + 35 * d, 31
-        exp, extra, drops = int(2560000 * 1.06 ** (lv - 124)), '', DROPS.format(g0=24000 + 400 * d, g1=28000 + 400 * d)
+    c = (curva_chefe if chefe else curva_comum)(lv, False)      # forca, vida, defesa e EXP: tools/curva/curva.py
+    at, sk, vida, df, ab, exp = c['at'], c['sk'], int(c['vida']), c['df'], c['ab'], c['exp']
+    if chefe:
+        acc, sun, extra, drops = 3900 + 35 * d, 50, '*보스\n', CHEFE
+    else:
+        acc, sun, extra, drops = 4000 + 35 * d, 31, '', DROPS.format(g0=24000 + 400 * d, g1=28000 + 400 * d)
     copia = ''
     for k, v in COPIA:
         v = campo(t, k) or v
@@ -85,7 +85,7 @@ def inf(t, nome, lv, chefe):
 *스턴율			{sun}
 *방어력			{df}
 *명중력			{acc}
-{copia}*물약보유수		3
+{copia}*물약보유수		{c['pocoes']}
 *물약보유률		100
 *경험치			{exp}
 

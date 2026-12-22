@@ -978,8 +978,14 @@ DWORD dwPuzzleOkTime = 0;
 int ReversEffectFlag = 0;
 DWORD dwForceOrbTime = 0;
 int   ForceOrbEffectIndex = 0;
+#ifdef PT_WEB
+static void BagSortMain();		// sinBagSort.h
+#endif
 void cINVENTORY::Main()
 {		
+#ifdef PT_WEB
+	BagSortMain();
+#endif
 	dwForceOrbTime++; 
 	if(dwForceOrbTime > 8){   
 		dwForceOrbTime = 0;
@@ -11279,3 +11285,7 @@ int cINVENTORY::SendFindinvestigatorTaleEtoEventItem()
 	sWingItem_Send.DocIndex = 2; //auto셋팅!!
 	return TRUE;
 }
+
+#ifdef PT_WEB
+#include "sinBagSort.h"		// the bag organizer, for the page
+#endif

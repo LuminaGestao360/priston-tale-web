@@ -17006,6 +17006,7 @@ int rsSendAGameServer_PrimeItem4( smWINSOCK *lpsmSock , void *szData )
 
 
 //보낸 경험치를 돈을 주기적으로 다시 받아서 맞는지 확인
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: nobody when server.ini has no *GM_ACCOUNT
 int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTotalExpMoney )
 {
 	//int Money , Exp;
@@ -17041,7 +17042,7 @@ int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTo
 	// Only more than the server gave is cheating. Less is normal: a kill still on its way, or a monster already gone
 	// from the player's screen, whose EXP the game drops. The GM aura gives so much that these can add up to half of
 	// the 32 bits and look like more, so its accounts are left out.
-	if ( !rsGmAccountAllowed( lpPlayInfo ) && rsExpAhead( TransTotalExpMoney->sServerExp.InputExp , lpPlayInfo->spEXP_Out )>0 ) ErrorFlag++;
+	if ( !Aura_IsGm( lpPlayInfo ) && rsExpAhead( TransTotalExpMoney->sServerExp.InputExp , lpPlayInfo->spEXP_Out )>0 ) ErrorFlag++;
 
 	if ( ErrorFlag ) {
 		//군서버로 경유 데이타 전송

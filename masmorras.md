@@ -69,8 +69,7 @@ vizinhos de mapa. Os modelos são os dos "Cursed" do castelo, que não apareciam
 
 ## Por que assim
 
-- A tabela de EXP cresce 6% por nível, então a EXP dos monstros também (3,2 milhões x 1,06^(nível-124)): o número de
-  monstros por nível fica igual ao dos mapas anteriores.
+- Força, vida e EXP dos monstros: `curva.md` (a EXP acompanha a tabela de níveis, que cresce 6% por nível).
 - As contas de porcentagem de EXP (eventos, poções, grupo) passaram para 64 bits: com 32 bits elas estouravam a
   partir do nível 157.
 - O sheltom Louver (OS119) não caía em lugar nenhum; agora cai só dos quatro chefes.

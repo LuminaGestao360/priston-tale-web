@@ -12,6 +12,8 @@ import math, os, shutil, struct, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRV = os.path.join(ROOT, '[project]', 'dist', 'server')
 sys.path.insert(0, os.path.join(ROOT, '[project]', 'src', 'web'))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'curva'))
+from curva import chefe as curva_chefe, comum as curva_comum      # noqa: E402
 from port_old_maps import I, MATGRP_SIZE, MAT_SIZE, ST_MATGRP, ST_NF, ST_NV      # noqa: E402
 
 RES = {'lagarto': (85, 70, 60, 85, 95), 'fera': (90, 85, 90, 90, 90), 'morto': (95, 85, 90, 60, 95), 'pedra': (92, 90, 90, 92, 95)}
@@ -94,21 +96,18 @@ MARCA = '//CONJUNTOS'
 
 def inf(row, boss):
     name, model, lv, scale, race, res, sound = row
-    d = lv - 144                                    # continua de Domina (144) e Samsara (145), com subida mais suave
+    d = lv - 144
+    c = (curva_chefe if boss else curva_comum)(lv, True)        # forca, vida, defesa e EXP: tools/curva/curva.py
+    at, sk, df, ab, exp = c['at'], c['sk'], c['df'], c['ab'], c['exp']
     if boss:
-        at, sk = (2200 + 18 * d, 2500 + 18 * d), (2400 + 18 * d, 2700 + 18 * d)
-        df, ab, acc, blk = 2800 + 25 * d, 97, 3900 + 35 * d, 44
-        exp = int(15860845 * 1.06 ** (lv - 145))
+        acc, blk = 3900 + 35 * d, 44
         size, drops, speed, extra = '대형', BOSS_DROPS, 5, '*보스\n'
         skill, rng, sun, sp, mag = '*기술공격률\t\t50\n*기술공격거리\t\t70\n*기술공격범위\t\t400\n', 300, 25, 50, 50
-        pot = '*물약보유수\t\t18\n*물약보유률\t\t100\n'
     else:
-        at, sk = (1520 + 15 * d, 1620 + 15 * d), (1570 + 15 * d, 1670 + 15 * d)
-        df, ab, acc, blk = 3200 + 25 * d, 95, 4000 + 35 * d, 46
-        exp = int(3200000 * 1.06 ** (lv - 124))     # a tabela de niveis sobe 6% por nivel: o numero de abates fica igual
+        acc, blk = 4000 + 35 * d, 46
         size, drops, speed, extra = '중대형', NORMAL_DROPS.format(g0=30000 + 500 * d, g1=35000 + 500 * d), 4, ''
         skill, rng, sun, sp, mag = '*기술공격률\t\t45\n*기술공격거리\t\t350\n*기술공격범위\t\t200\n', 150, 31, 45, 5
-        pot = '*물약보유수\t3\n*물약보유률\t\t100\n'
+    pot = '*물약보유수\t\t%d\n*물약보유률\t\t100\n' % c['pocoes']
     r = RES[res]
     snd = '*효과음\t\t\t%s\n' % sound if sound else ''
     return f"""//{name} - level {lv}. Masmorras de Laxe Lore (masmorras.md, tools/masmorras/gerar.py).
@@ -126,7 +125,7 @@ def inf(row, boss):
 *품성			Evil
 *시야			450
 
-*생명력			30000
+*생명력			{int(c['vida'])}
 
 {skill}*기술공격력		{sk[0]}	{sk[1]}
 *공격력			{at[0]}	{at[1]}

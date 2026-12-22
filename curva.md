@@ -1,6 +1,6 @@
-# Curva dos monstros do nível 139 ao 200
+# Curva dos monstros do nível 117 ao 200
 
-Uma conta só para a Praia do Esquecimento (139 a 145), o Novo Jogo+ e as masmorras de Laxe. Está em `tools/curva/curva.py`,
+Uma conta só para os monstros comuns e chefes dos mapas do 117 ao 145, o Novo Jogo+ e as masmorras de Laxe. Está em `tools/curva/curva.py`,
 que troca força, vida, defesa, absorção, poções e EXP dos `Monster/*.inf` sem mexer nos drops. Os geradores
 `tools/masmorras/gerar.py` e `tools/novojogo/gerar.py` usam a mesma conta.
 
@@ -35,4 +35,14 @@ Contas feitas com as fórmulas do jogo e o melhor conjunto de cada nível (arque
   morte não mudou.
 - `rsExpCap` (servidor) segura a EXP de uma morte em 2 bilhões. Sem isso, um chefe 200 no domingo de EXP com poção de 100%
   passava do limite do número e virava EXP negativa. O texto `EXP-TETO-2B` no server.exe diz aos atualizadores que ele tem isso.
-- Os níveis 100 a 138 não mudaram.
+- Os níveis 100 a 116 não mudaram e continuam duros (50 a 100 golpes por monstro).
+
+## Do 117 ao 138
+
+- 52 monstros comuns e 8 chefes de mapa, mais o Elder Tulla do Desafio 120, usam a mesma conta. EXP dos comuns: 2,5 vezes a antiga.
+  Chefes ficam com a maior entre a EXP antiga e a da conta.
+- Na Slab, três monstros (`117_IBomber`, `118_LGuardian`, `120_IElite`) tinham 3 de vida e defesa 17 a 20: morriam num golpe e
+  davam 1,3 a 3,6 milhões de EXP. Agora são monstros normais.
+- Fora da conta: Kelvezu, Mokova, Gorgon Titan, Ouroboros e as versões de castelo, evento e SOD.
+- Os números antigos estão em `tools/curva/antes.txt`. Para devolver uma faixa: `python3 tools/curva/curva.py --voltar 117 138`,
+  depois refaça as somas de `arquivos.txt`. Rodar `curva.py` sem opção põe a curva de novo.

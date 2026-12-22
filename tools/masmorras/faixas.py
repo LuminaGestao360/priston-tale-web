@@ -3,12 +3,16 @@
 
   python3 tools/masmorras/faixas.py       # mostra tambem os niveis dos equipamentos que cada chefe solta
 """
-import os, re
+import os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRV = os.path.join(ROOT, '[project]', 'dist', 'server')
 GS = os.path.join(SRV, 'GameServer')
 MON = os.path.join(GS, 'Monster')
+
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'curva'))
+from curva import chefe as curva_chefe      # noqa: E402
+TULLA = curva_chefe(126, True)      # do nivel 117 para cima vale a curva (curva.md)
 
 # nome, modelo de origem, nivel, vida, ataque, ataque da tecnica, defesa, absorcao, mira, exp, tamanho,
 # (tier: peso) dos equipamentos (tier = os dois ultimos digitos do codigo, 1xx), sheltoms, itens por morte
@@ -18,7 +22,7 @@ CHEFES = [
     ('Shade Stalker', '90_DarkStalker.inf', 74, 5500, (100, 120), (170, 200), 650, 20, 1050, 60000, 1.8, {12: 4000, 13: 1800, 14: 450}, 'os107 os108', 3),
     ('Fallen Captain', 'M_c_guard.inf', 92, 11000, (170, 220), (210, 270), 820, 28, 1450, 180000, 0.8, {14: 3000, 15: 1200, 16: 350}, 'os108 os109', 3),
     ('Frozen Dragon', 'Turtledragon.inf', 109, 29000, (340, 450), (370, 480), 1200, 70, 1800, 700000, 1.4, {18: 2000, 20: 600, 21: 120}, 'os109 os110', 3),
-    ('Elder Tulla', '130_Tulla.inf', 126, 30000, (900, 1150), (1000, 1300), 1600, 95, 2800, 4300000, 1.3, {21: 900, 22: 300, 23: 80}, 'os110 os111', 4),
+    ('Elder Tulla', '130_Tulla.inf', 126, TULLA['vida'], TULLA['at'], TULLA['sk'], TULLA['df'], TULLA['ab'], 2800, TULLA['exp'], 1.3, {21: 900, 22: 300, 23: 80}, 'os110 os111', 4),
 ]
 # os oito que tentaram deter a Mare antes de todos: um de cada classe
 HEROIS = [('Fallen Fighter', 'fi', 82), ('Fallen Mecanician', 'meca', 83), ('Fallen Archer', 'ar', 84), ('Fallen Pikeman', 'pa', 85),
@@ -74,6 +78,8 @@ def main():
     files = []
     for nome, origem, lv, vida, atk, tec, df, ab, mira, exp, esc, tiers, shel, itens in CHEFES:
         t = '*두목\n' + comum(base(origem), nome, lv, vida, atk, tec, df, ab, mira, exp, esc)
+        if lv >= 117:
+            t = campo(t, '물약보유수', TULLA['pocoes'])
         drops = '*아이템카운터\t\t%d\n*아이템\t\t1500\t돈\t%d\t%d\n' % (itens, exp // 10 if lv < 100 else 40000, exp // 7 if lv < 100 else 55000)
         for k, w in tiers.items():
             drops += '*아이템\t\t%d\t%s\n' % (w, ' '.join(tier(k)))

@@ -212,8 +212,11 @@ static void ThreadUnref( PtThread *t )
 	if ( n==0 ) delete t;
 }
 
+void PtWin_SenderIdle();		// ptwin_user.cpp
+
 static void ThreadFinish( PtThread *t, DWORD code )
 {
+	PtWin_SenderIdle();
 	pthread_mutex_lock( &t->lock );
 	t->exitCode = code;
 	t->done = TRUE;
@@ -297,10 +300,12 @@ static PtThread *ThreadOf( HANDLE h )
 	return PtObj<PtThread>( h, PTOBJ_THREAD );
 }
 
+
 DWORD WINAPI SuspendThread( HANDLE h )
 {
 	PtThread *t = ThreadOf( h );
 	if ( !t ) return (DWORD)-1;
+	if ( t==t_Self ) PtWin_SenderIdle();
 	pthread_mutex_lock( &t->lock );
 	DWORD prev = (DWORD)t->suspend++;
 	if ( t==t_Self ) while ( t->suspend>0 ) pthread_cond_wait( &t->cond, &t->lock );

@@ -2,8 +2,9 @@
 
 Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pix entra depois.
 
+- **Valor da gema: R$ 1 = 100 gemas.** Os preços seguem a loja oficial brasileira (Zenit, Z$ 1.000 = R$ 1): preço oficial dividido por 10, arredondado. Montarias, trajes permanentes e Passe não existem lá: preço nosso (R$ 15 a 60, R$ 30 a 35, R$ 3 e 9). Fontes: https://zenit.games/priston/loja/creditos.php e https://zenit.games/priston/loja/index.php
 - Cada **conta** tem um saldo de gemas (vale para todos os personagens dela).
-- A janela **Loja** abre pela gema ◆ do Hub (site, `loja.js`). Abas: Montarias, Trajes, Conforto.
+- A janela **Loja** abre pela gema ◆ do Hub (site, `loja.js`). As abas e a ordem delas estão em `TABS` do `loja.js`.
 - Comprou: o item vai para o **Distribuidor de Itens** da cidade e as gemas saem do saldo. Se o Distribuidor estiver cheio, nada é cobrado.
 - No chat: `/gemas` mostra o saldo.
 - GM: `/dargemas <conta> <quantidade>` dá gemas (número negativo tira). Funciona com a conta desligada.
@@ -12,8 +13,8 @@ Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pi
 
 ```
 Montarias|SP180|1500|Cavalo
-Trajes|DA132|1200|Traje de Festa (30 dias) modelo 1
-Conforto|BI113|400|Poção EXP +30% (1 dia)
+Trajes|DA132|170|Traje de Festa (armadura masculina)
+Premium|BI113|40|Poção de EXP +30% (1 dia)
 ```
 
 `aba|CÓDIGO|preço em gemas|nome`. CÓDIGO = item de `GameServer\OpenItem`. O nome é o que a janela mostra. A ordem das linhas é a da janela. Não edite o arquivo: ele sai de `scripts/loja/gerar.py` do projeto do site. Prazo e corte no fim do nome (`(7 dias)`, `(robe feminino)`) viram opções de um cartão só. Na compra o servidor confere o número e o código do item; se o arquivo mudou com a janela aberta, ele recusa e pede para abrir a Loja de novo. Mudanças valem na hora, sem reiniciar. Codificação UTF-8. Não use `|` nem `;` no nome.
@@ -43,4 +44,7 @@ Baixa o server.exe da release `server64-latest` e o `Loja.txt`, faz backup em `/
 
 - Pix (Mercado Pago pelo site) creditando gemas sozinho.
 - Itens da Loja marcados como não trocáveis.
-- Pacotes (vários itens numa compra) e promoções.
+
+## De fora, de propósito
+
+Equipamentos, sheltoms, runas, minérios e ouro (são o que os jogadores vendem nas lojinhas), Vida Eterna, pergaminhos do Bless Castle, Gorro de Natal (cai de monstro), asas (vêm de conquistas) e os trajes só do Passe. A aba Mestres só termina na hora o amadurecimento do aging e o treino das habilidades: não sobe nível de aging nem dá pontos.

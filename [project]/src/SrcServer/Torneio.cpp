@@ -937,6 +937,13 @@ static void TorCrownCommand( rsPLAYINFO *gm , char *args )
 	SendQuickMessage2( gm , msg );
 }
 
+// Who may run the GM commands: level 2 up, or the plain level 1 of a server that names its GM
+// accounts (*GM_ACCOUNT) or is a test server (*GM_CHEATS). Without either, anybody can be level 1.
+static int TorGm( rsPLAYINFO *p )
+{
+	return p->AdminMode>=2 || ( p->AdminMode>=1 && ( rsServerConfig.GmAccountCount>0 || rsServerConfig.GmCheats ) );
+}
+
 int Torneio_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	if ( !p || !p->szID[0] ) return FALSE;
@@ -946,14 +953,14 @@ int Torneio_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		if ( !strncmp( c , "entrar" , 6 ) ) { TorEnter( p ); return TRUE; }
 		if ( !strncmp( c , "sair" , 4 ) ) { TorLeave( p ); return TRUE; }
 		if ( !strncmp( c , "chaves" , 6 ) ) { SendBracket( p ); return TRUE; }
-		if ( p->AdminMode<2 ) return FALSE;
+		if ( !TorGm( p ) ) return FALSE;
 		if ( !strncmp( c , "ensaio" , 6 ) ) { FinalOpen( TRUE , 60 ); return TRUE; }
 		if ( !strncmp( c , "final" , 5 ) ) { FinalOpen( FALSE , 60 ); return TRUE; }
 		if ( !strncmp( c , "parar" , 5 ) ) { FinalStop(); return TRUE; }
 		return FALSE;
 	}
 	if ( !strncmp( szChatCommand , "/coroar" , 7 ) && ( szChatCommand[7]==' ' || !szChatCommand[7] ) ) {
-		if ( p->AdminMode<2 ) return FALSE;
+		if ( !TorGm( p ) ) return FALSE;
 		TorCrownCommand( p , szChatCommand+7 );
 		return TRUE;
 	}

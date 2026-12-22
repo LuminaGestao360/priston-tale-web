@@ -92,6 +92,7 @@ static const DWORD sinCostumeFit[][3] = {
 	{ sinCA6|0x3200 , 2 , 1 },	// CA634
 	{ sinCA6|0x3F00 , 1 , 1 },	// CA647
 	{ sinCA6|0x4000 , 2 , 1 },	// CA648
+#include "sinItem_CostumeNewFit.h"	// CA549..CA568, CA649..CA668 (tools/trajes/novos.py)
 	{ 0, 0, 0 }
 };
 

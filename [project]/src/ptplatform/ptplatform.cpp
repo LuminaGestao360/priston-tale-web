@@ -555,6 +555,8 @@ void PtPlat_PumpEvents()
 		TranslateMessage( &msg );
 		DispatchMessageA( &msg );
 	}
+	void PtWin_DrainSent( double maxMs );
+	PtWin_DrainSent( 40 );		// reconexao.md: every packet that has arrived, not one per frame
 #endif
 }
 

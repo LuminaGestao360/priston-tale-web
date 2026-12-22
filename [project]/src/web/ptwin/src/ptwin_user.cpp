@@ -137,6 +137,10 @@ struct SDL_Window *PtPlat_GetSDLWindow();
 // thread itself would change game state in the middle of a frame.
 struct PtSentMsg { HWND h; UINT msg; WPARAM wp; LPARAM lp; LRESULT result; bool done; };
 static std::deque<PtSentMsg *>	s_Sent;
+// reconexao.md: threads whose message was answered and that haven't yet sent the
+// next one or gone to sleep (they may be about to hand over the next packet)
+static int						s_Senders = 0;
+static thread_local bool		t_Sender = false;
 
 static void ProcessSentMessages()
 {
@@ -150,9 +154,47 @@ static void ProcessSentMessages()
 		pthread_mutex_lock( &s_QueueLock );
 		m->result = r;
 		m->done = true;
+		s_Senders++;
 		pthread_cond_broadcast( &s_QueueCond );
 	}
 	pthread_mutex_unlock( &s_QueueLock );
+}
+
+// The calling thread has nothing to hand over for now (it is about to sleep)
+void PtWin_SenderIdle()
+{
+	if ( !t_Sender ) return;
+	t_Sender = false;
+	pthread_mutex_lock( &s_QueueLock );
+	s_Senders--;
+	pthread_cond_broadcast( &s_QueueCond );
+	pthread_mutex_unlock( &s_QueueLock );
+}
+
+// reconexao.md: a socket thread hands over one packet per SendMessage and waits
+// for the answer. Looking at the messages once a frame let through about one
+// packet per frame: at 5 fps the queue grew until the game took the server for
+// dead. While a socket thread still has packets, take them in this frame, in
+// their order, for at most maxMs.
+void PtWin_DrainSent( double maxMs )
+{
+	double end = emscripten_get_now() + maxMs;
+	for ( ;; ) {
+		ProcessSentMessages();
+		double now = emscripten_get_now();
+		if ( now>=end ) return;
+		double wait = std::min( 3.0, end-now );			// a sender busy elsewhere isn't worth more
+		struct timespec ts;
+		clock_gettime( CLOCK_REALTIME, &ts );
+		ts.tv_nsec += (long)( wait*1000000 );
+		if ( ts.tv_nsec>=1000000000 ) { ts.tv_sec++; ts.tv_nsec -= 1000000000; }
+		pthread_mutex_lock( &s_QueueLock );
+		int err = 0;
+		while ( s_Sent.empty() && s_Senders>0 && !err ) err = pthread_cond_timedwait( &s_QueueCond, &s_QueueLock, &ts );
+		bool more = !s_Sent.empty();
+		pthread_mutex_unlock( &s_QueueLock );
+		if ( !more ) return;
+	}
 }
 
 // fpsfix.md: the frame loop just gave the browser its turn (PtPlat_PumpEvents)
@@ -230,9 +272,11 @@ LRESULT WINAPI SendMessageA( HWND h, UINT msg, WPARAM wp, LPARAM lp )
 	if ( emscripten_is_main_runtime_thread() ) return w->proc( h, msg, wp, lp );
 	PtSentMsg m = { h, msg, wp, lp, 0, false };		// another thread: the main thread runs it
 	pthread_mutex_lock( &s_QueueLock );
+	if ( t_Sender ) { t_Sender = false; s_Senders--; }
 	s_Sent.push_back( &m );
 	pthread_cond_broadcast( &s_QueueCond );
 	while ( !m.done ) pthread_cond_wait( &s_QueueCond, &s_QueueLock );
+	t_Sender = true;									// counted in s_Senders by the main thread
 	pthread_mutex_unlock( &s_QueueLock );
 	return m.result;
 }

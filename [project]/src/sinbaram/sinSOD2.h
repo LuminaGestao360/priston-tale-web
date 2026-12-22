@@ -143,6 +143,10 @@ public:
 	///////
 	void ShowSod2MessageBox(); //메세지 박스 보여주기
 
+	void CheckButton(int x , int y);	// ButtonIndex = the button at x,y
+	int  CloseKey();	// Esc or space: closes the window. TRUE if it did
+	int  RankEmpty;		// the ranking page has no clan yet
+
 	void CloseSod2MessageBox(); //메세지 박스 닫기
 
 	void RecvWebDaTa();

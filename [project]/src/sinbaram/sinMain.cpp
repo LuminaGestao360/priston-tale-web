@@ -66,6 +66,41 @@ void sinInit()
 /*----------------------------------------------------------------------------*
 *							 게임 메인(70프레임)							  *
 *-----------------------------------------------------------------------------*/	
+// Is screen point x,y over an open window that is drawn from the top left corner (dsARRAY_TOP),
+// in a part of it that dsMenuCursorPos would take for the docked HUD (y over 400, x from 600)?
+int sinTopWindowAt( int x , int y )
+{
+	int i;
+
+	// Karina's pages (Bellatra)
+	if ( sinMessageBox_New.Flag &&
+		x>=sinMessageBox_New.PosiX && x<sinMessageBox_New.PosiX+sinMessageBox_New.SizeW &&
+		y>=sinMessageBox_New.PosiY && y<sinMessageBox_New.PosiY+sinMessageBox_New.SizeH ) return TRUE;
+
+	// question boxes: two of them (warp to the event maps) open lower, with the buttons at y 395
+	for ( i=0; i<20; i++ )
+		if ( sMessageBox2[i].Flag && x>=sMessageBox2[i].x && x<sMessageBox2[i].x+180 &&
+			y>=sMessageBox2[i].y && y<sMessageBox2[i].y+128 ) return TRUE;
+	for ( i=0; i<MESSAGE3_MAX; i++ )
+		if ( sMessageBox3[i].Flag && x>=sMessageBox3[i].x && x<sMessageBox3[i].x+180 &&
+			y>=sMessageBox3[i].y && y<sMessageBox3[i].y+128 ) return TRUE;
+
+	// help and quest pages: the help page's scroll bar is at x 598 to 614
+	for ( i=0; i<SIN_MAX_HELP_NUMBER; i++ ) {
+		if ( !sSinHelp[i].KindFlag ) continue;
+		if ( sSinHelp[i].ScrollMouseDownFlag ) return TRUE;
+		if ( x>=sSinHelp[i].PosiX && x<sSinHelp[i].PosiX+(sSinHelp[i].SizeW+2)*32 &&
+			y>=sSinHelp[i].PosiY && y<sSinHelp[i].ButtonPosi.y+27 ) return TRUE;
+	}
+
+	// the skill master's "change job" button (sinInterFace.cpp draws it at 240,380, 44x44)
+	if ( SkillMasterFlag && ( sinChangeJobButtonShow || sinChangeJobButtonShow2 || sinChangeJobButtonShow3 ||
+		sinChangeJobButtonShow4 || sinChangeJobButtonShow5 ) &&
+		x>=240 && x<240+44 && y>=380 && y<380+44 ) return TRUE;
+
+	return FALSE;
+}
+
 DWORD dwSinTime = 0;
 void sinMain()
 {
@@ -328,7 +363,10 @@ void sinProc(int Message)
 		if(sinbaram_Stop)return; 
 		cInvenTory.CheckMousePotionNumForm();               //마우스 물약을체크하고
 		cMessageBox.LButtonDown(pCursorPos.x,pCursorPos.y); //메세지 박스
-		cSinSod2.LButtonDown(pCursorPos.x,pCursorPos.y);    //신바람 Sod2
+		if(sinMessageBox_New.Flag){	// Karina's window takes the whole click, also the one that closes it
+			cSinSod2.LButtonDown(pCursorPos.x,pCursorPos.y);
+			return;
+		}
 		if(sinMessageBoxShowFlag && !MyShopExpBox && !nName )return;   //홍보문구 입력때문에 날치기 땜빵 ㅠ.ㅠ 크흑 // 장별 - 입력창
 		cInterFace.LButtonDown(pCursorPos.x,pCursorPos.y);  //인터페이스 
 		cCharStatus.LButtonDown(pCursorPos.x,pCursorPos.y); //캐릭터 스테이터스 
@@ -411,6 +449,7 @@ void sinProc(int Message)
 	
 	case SINKEYDOWN:
 		if(sinbaram_Stop)return;
+		if(cSinSod2.CloseKey())return;	// Esc / space close Karina's window (first: cMessageBox.KeyDown uses up Esc)
 		cMessageBox.KeyDown();   //메세지 박스 
 		if(sinMessageBoxShowFlag)return;
 

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Um comando so para por na VPS tudo o que entrou na main: server.exe, Masmorras (niveis 20 a 200), Grandes Cacadas,
-# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, montarias e, no fim, os trajes (tools/trajes/atualizar.sh).
+# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, montarias e, no fim, os trajes (tools/trajes/atualizar.sh)
+# e as telas de carregamento em portugues (tools/telas-pt/atualizar.sh). Rodar ANTES do Publish no Lovable.
 #
 # Na VPS, como root:
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/noite/atualizar.sh -o /root/noite.sh && bash /root/noite.sh
@@ -89,5 +90,6 @@ rm -rf "$T"
 echo "Servidor no ar com Masmorras, Cacadas, Missoes e Jornada. Agora os trajes..."
 
 curl -fsSL -o /root/trajes.sh $M/tools/trajes/atualizar.sh && bash /root/trajes.sh || echo "Os trajes nao entraram, o resto entrou. Mande um print para o Claude."
+curl -fsSL -o /root/telas.sh $M/tools/telas-pt/atualizar.sh && bash /root/telas.sh || echo "As telas de carregamento nao entraram, o resto entrou. Mande um print para o Claude."
 if ss -ltn | grep -q ':10017'; then echo "TUDO PRONTO! Servidor no ar. Agora aperte Publish no Lovable."
 else echo "O servidor nao esta no ar. Mande um print para o Claude."; fi

@@ -13,7 +13,7 @@
 //   cacada N | mapa[,outro] | NOME DO MAPA | CHEFE (*Name of the .inf) | NOME NA TELA | HISTORIA
 //
 // Page lines (few '|' fields, so that an older missions window ignores them):
-//   #PTDAILY|H|S|state;minutes;next hour;length;lembrancas       state 0 = closed (next hour), 1 = opens within 10 minutes, 2 = open
+//   #PTDAILY|H|S|state;minutes;next hour;length;lembrancas;your level       state 0 = closed (next hour), 1 = opens within 10 minutes, 2 = open
 //   #PTDAILY|H|H|range;min;max;field;x;z;boss;life;map;name      boss 0 = still to appear, 1 = alive (life in %), 2 = defeated
 //   #PTDAILY|H|T|range;story        #PTDAILY|H|Z                 end: the window draws
 //   #PTDAILY|H|W|name;lembrancas;first of the day                this player's prize
@@ -410,7 +410,7 @@ static void SendData( rsPLAYINFO *p )
 	Load();
 	if ( !Cfg.huntCount ) return;
 	state = HuntState( &minutes , &slot , &hour , &index , &day );
-	wsprintf( msg , "#PTDAILY|H|S|%d;%d;%d;%d;%d" , state , minutes , hour , Cfg.length , Cfg.lemb );
+	wsprintf( msg , "#PTDAILY|H|S|%d;%d;%d;%d;%d;%d" , state , minutes , hour , Cfg.length , Cfg.lemb , p->smCharInfo.Level );
 	SendQuickMessage2( p , msg );
 	for ( int b=1; b<=CA_BANDS; b++ ) {
 		int open = state==2 && RunSlot==slot, i = open ? Run[b].hunt : PickHunt( b , day , index ), life = 100, boss = 0, x = 0, z = 0;

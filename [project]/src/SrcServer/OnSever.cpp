@@ -12283,6 +12283,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	ZeroMemory( rsPlayInfo[cnt].dwSendFrames , CONNECTMAX*sizeof(DWORD) );
 	ZeroMemory( rsPlayInfo[cnt].InvenItemInfo , INVEN_ITEM_INFO_MAX*sizeof(sTHROW_ITEM_INFO) );
 	rsPlayInfo[cnt].OpenWarehouseInfoFlag = 0;
+	Armazem_Reset( &rsPlayInfo[cnt] );
 	rsPlayInfo[cnt].TradePotionInfoCount = 0;
 	rsPlayInfo[cnt].MyShopListCount = 0;
 	rsPlayInfo[cnt].dwMyShopTradeTime = 0;
@@ -12636,6 +12637,7 @@ int	rsFindInvenItem( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , DWOR
 			}
 		}
 	}
+	if ( Armazem_FindInfo( lpPlayInfo , dwCode , dwHead , dwChkSum , FALSE ) ) return INVEN_ITEM_INFO_MAX;		// warehouse tabs 2 and 3
 
 	return -1;
 }
@@ -12666,6 +12668,7 @@ int	rsCheckInvenItem( rsPLAYINFO *lpPlayInfo , DWORD dwCode )
 			}
 		}
 	}
+	if ( Armazem_FindInfo( lpPlayInfo , dwCode , 0 , 0 , FALSE ) ) return INVEN_ITEM_INFO_MAX;
 
 	return -1;
 }
@@ -12704,6 +12707,7 @@ int	rsDeleteInvenItem( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , DW
 			}
 		}
 	}
+	if ( Armazem_FindInfo( lpPlayInfo , dwCode , dwHead , dwChkSum , TRUE ) ) return INVEN_ITEM_INFO_MAX;
 
 
 	return -1;
@@ -12771,6 +12775,8 @@ int	rsAddInvenItem( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , DWORD
 			}
 		}
 	}
+
+	if ( Armazem_FindInfo( lpPlayInfo , dwCode , dwHead , dwChkSum , FALSE ) ) return INVEN_ITEM_INFO_MAX;
 
 	if ( Empty>=0 ) {
 		lpPlayInfo->InvenItemInfo[Empty].dwCode = dwCode;
@@ -13278,7 +13284,7 @@ int SendSkillMenu( smWINSOCK *lpsmSock , smCHAR *lpChar , int Mode )
 }
 
 //창고 데이타 송출
-int SendWareHouseToClient( rsPLAYINFO *lpPlayInfo )
+int SendWareHouseToClient( rsPLAYINFO *lpPlayInfo , int Tab=1 )
 {
 
 	if ( (lpPlayInfo->dwDataError&rsDATA_ERROR_WAREHOUSE)!=0 )
@@ -13286,7 +13292,7 @@ int SendWareHouseToClient( rsPLAYINFO *lpPlayInfo )
 
 	if ( lpPlayInfo->szID[0] && !lpPlayInfo->szServerID[0] && ((TRANS_RECORD_DATA *)lpPlayInfo->lpRecordDataBuff)->size>0 ) {
 		//창고 데이타 송출
-		return rsLoadWareHouseData( lpPlayInfo );
+		return rsLoadWareHouseData( lpPlayInfo , Tab );
 	}
 
 	return FALSE;
@@ -23504,6 +23510,8 @@ pRetry:
 				lpPlayInfo->smCharInfo.ChangeJob = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.ChangeJob;
 			}
 
+			Armazem_Commit( lpPlayInfo );		// a warehouse tab that waited for this character: both go to disk now
+
 			//접속한 캐릭과 저장되는 캐릭의 이름이 다른 경우 ( 운영자 모드 거나 치트한 경우 )
 			//if ( lpPlayInfo->AdminMode>1 && lstrcmpi( lpPlayInfo->szName , lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.szName )!=0 ) {
 			if ( lpPlayInfo->AdminMode>1 ) {
@@ -25770,8 +25778,11 @@ pRetry:
 				rsPlayInfo[cnt].lpsmSock->acc_sin.sin_addr.S_un.S_addr==lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr	) {
 
 				lpBuff = lpPlayInfo->lpRecordDataBuff;
+				Armazem_Reset( lpPlayInfo );
 				memcpy( lpPlayInfo , &rsPlayInfo[cnt] , sizeof( rsPLAYINFO ) );
 				lpPlayInfo->lpRecordDataBuff = lpBuff;
+				ZeroMemory( rsPlayInfo[cnt].lpWarePend , sizeof(rsPlayInfo[cnt].lpWarePend) );		// the warehouse tabs that wait for the character moved here
+				lpPlayInfo->lpRecordBase = 0;		// a half received character stays with (and goes away with) the old connection; the client sends it again
 
 				if ( lpPlayInfo->lpRecordDataBuff && rsPlayInfo[cnt].lpRecordDataBuff ) {
 					memcpy( lpPlayInfo->lpRecordDataBuff , rsPlayInfo[cnt].lpRecordDataBuff , srRECORD_MEMORY_SIZE );
@@ -26156,16 +26167,16 @@ pRetry:
 				break;
 			}
 
-			if ( lpPlayInfo->OpenWarehouseInfoFlag ) {
-				rsSaveWareHouseData( lpPlayInfo->szID , (TRANS_WAREHOUSE *)SockInfo->Buff );
-				lpPlayInfo->dwRecordDataTime = 1;			//창고 저장시 실제 저장도 같은 시기에 하도록 ( 창고 복템 문제땜 )
-			}
+			// checked and kept; written together with the character that comes right after it (Armazem.cpp)
+			Armazem_Receive( lpPlayInfo , (TRANS_WAREHOUSE *)SockInfo->Buff );
 			break;
 
 		case smTRANSCODE_OPEN_WAREHOUSE:
 			//창고 데이타 요구
+			// WParam: the tab, 1 to 3 (0 = 1, a client from before the tabs)
+			cnt = (int)((smTRANS_COMMAND *)SockInfo->Buff)->WParam;
 			if ( !lpPlayInfo->dwFuncChkErrorFlag )
-				SendWareHouseToClient( lpPlayInfo );
+				SendWareHouseToClient( lpPlayInfo , cnt==2 || cnt==3 ? cnt : 1 );
 			break;
 
 		case smTRANSCODE_COLLECTMONEY:
@@ -29181,6 +29192,7 @@ int rsLogAccount( rsPLAYINFO *lpPlayInfo , char *szID , char *szPassword )
 		SetThreadPriority( hLogAccountThread , THREAD_PRIORITY_ABOVE_NORMAL );
 
 		CreateDataServerDirectory();		//데이타 저장서버 디렉토리 생성
+		Armazem_Recover();					// a warehouse tab left half way by a server crash (Armazem.cpp)
 /*
 		LoadUsrLoginDLL();
 

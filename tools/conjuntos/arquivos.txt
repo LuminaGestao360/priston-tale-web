@@ -1019,3 +1019,7 @@ b2a75fef9464ce22  data/Field/old/forest/o_fore-3.smd
 e71ab9ca7aa017f7  data/Field/old/forever-fall/o_forever-fall-02.smd
 2294c9e7859f1372  data/Field/old/forever-fall/o_forever-fall-03.smd
 30f747520a0681f4  data/Field/old/forever-fall/o_forever-fall-04.smd
+7d1f84c16734cc12  [project]/dist/server/GameServer/Field/o_village-1.ase.spc
+bf48c273095dc273  [project]/dist/server/GameServer/Field/o_village-1.ase.spm
+496e0af7f83a73c0  [project]/dist/server/GameServer/Field/o_village-1.ase.spp
+5bc116cb86090a54  data/Field/old/forest/o_village-1.smd

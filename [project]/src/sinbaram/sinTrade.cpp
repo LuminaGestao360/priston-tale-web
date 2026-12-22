@@ -804,6 +804,7 @@ void cTRADE::Draw()
 	DrawSprite(231-(256+128-sinMoveKindInter[SIN_WAREHOUSE]) , 243+sinInterHeight2, cShop.lpGoldEdit ,0,0, 99 , 24);
 	DrawSprite(231-(256+128-sinMoveKindInter[SIN_WAREHOUSE]) , 241+sinInterHeight2, cShop.lpWeightEdit ,0,0, 20 , 20);
 	DrawSprite(243-(256+128-sinMoveKindInter[SIN_WAREHOUSE]) , 100, cShop.lpTitle_WareHouse ,0,0, 79 ,40);
+	cWareHouse.DrawTabs();
 	//DrawSprite(225-(256+128-sinMoveKindInter[SIN_WAREHOUSE]) , 98+sinInterHeight2, cShop.lpTitle_WareHouse ,0,0, 111 , 32);
 
 	//////에이징이 될수있으면 불이 들어온다 
@@ -1319,8 +1320,14 @@ void cTRADE::LButtonDown(int x , int y)
 		cWareHouse.CloseWareHouse();
 
 	}
+	if(cWareHouse.OpenFlag && cWareHouse.TabAt(pCursorPos.x,pCursorPos.y)){
+		cWareHouse.ChangeTab(cWareHouse.TabAt(pCursorPos.x,pCursorPos.y));
+		return;
+	}
 	if(cWareHouse.OpenFlag){
 		if(MouseItem.Flag){
+			if(TradeColorIndex == NOT_SETTING_COLOR && !cWareHouse.TabCanPut(&MouseItem))
+				AddChatBuff((char *)"> Armazem: esta aba esta so para retirada. Libere na Loja, aba Passe." , 0);
 		
 			cInvenTory.CheckRequireItemToSet(&MouseItem); //셋팅될수있는 아이템인지 값을 넣어준다 
 			if(TradeColorIndex == NO_BOX_COLOR || TradeColorIndex == NOT_SETTING_COLOR)return; //셋팅될수없으면 리턴한다 
@@ -1331,7 +1338,8 @@ void cTRADE::LButtonDown(int x , int y)
 		else
 			cWareHouse.PickUpWareHouseItem(pCursorPos.x,pCursorPos.y,1);//아이템을 집는다
 	
-		if(pCursorPos.x >= 231 && pCursorPos.x <= 231+20 &&
+		if(cWareHouse.Tab <= 1 &&				// gold only in tab 1
+			pCursorPos.x >= 231 && pCursorPos.x <= 231+20 &&
 			pCursorPos.y >= 213+sinInterHeight2 && pCursorPos.y <= 213+20+sinInterHeight2){
 				cMessageBox.ShowMessage2(MESSAGE_MOVE_MONEY_RECV);
 		}
@@ -2202,6 +2210,7 @@ void cTRADE::DrawTradeText()
 	if(cWareHouse.OpenFlag){ //창고 
 		memset(strBuff,0,sizeof(strBuff));
 		NumLineComa(sWareHouse.Money-2023,strBuff);
+		if(cWareHouse.Tab > 1) lstrcpy(strBuff,"Ouro: aba 1");
 		//wsprintf(strBuff,"%d",sWareHouse.Money-2023); //창고 돈 
 		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[0][0],ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_WAREHOUSE]),ShopGoldEdit[0][1],
 				strBuff,lstrlen(strBuff));
@@ -2210,6 +2219,7 @@ void cTRADE::DrawTradeText()
 		wsprintf(strBuff,"%d/%d",sWareHouse.Weight[0]-197,sWareHouse.Weight[1]-196); //무게
 		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[1][0],ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_WAREHOUSE]),ShopGoldEdit[1][1],
 					strBuff,lstrlen(strBuff));
+		cWareHouse.DrawTabText(hdc);
 		
 		for(i=0;i<100;i++){
 			if(sWareHouse.WareHouseItem[i].Flag){
@@ -3167,6 +3177,10 @@ int cWAREHOUSE::SetWareHouseItemAreaCheck(sITEM *pItem)
 					TradeColorIndex = NOT_SETTING_COLOR;
 					return FALSE;
 				}
+				if(!TabCanPut(pItem)){			// this tab only gives out
+					TradeColorIndex = NOT_SETTING_COLOR;
+					return FALSE;
+				}
 				int kk =0;
 				//등록된 아이템은 창고에 넣을수없다
 				for(kk = 0 ; kk < NotSet_Item_CODECnt ; kk++){
@@ -3298,6 +3312,110 @@ int cWAREHOUSE::CloseWareHouse()
 }
 
 
+
+/////////////////////////////// the three tabs (armazem.md) ///////////////////////////////
+// Tab 1 is the warehouse as it always was; 2 and 3 take deposits while the server says so and always give
+// out. One tab is open at a time: changing closes (and saves) it, the server sends the other. The server
+// checks everything again; what is here only shows it.
+#define WARETAB_X	232
+#define WARETAB_Y	93
+#define WARETAB_W	30
+#define WARETAB_H	19
+#define WARETAB_GAP	34
+
+int SendOpenWareHouseTab(int Tab);		// netplay.cpp
+
+int cWAREHOUSE::SetTab(int nTab, int Flags, int End2, int End3, int Now)
+{
+	TabNow = Now;
+	Tab = nTab;
+	TabFlags = Flags;
+	TabEnd[2] = End2;
+	TabEnd[3] = End3;
+	dwTabWait = 0;
+	for(int i=0;i<100;i++){
+		sITEM *p = &sWareHouse.WareHouseItem[i];
+		TabItem[i][0] = p->Flag ? p->sItemInfo.CODE : 0;
+		TabItem[i][1] = p->sItemInfo.ItemHeader.Head;
+		TabItem[i][2] = p->sItemInfo.ItemHeader.dwChkSum;
+	}
+	return TRUE;
+}
+
+int cWAREHOUSE::TabCanPut(sITEM *pItem)
+{
+	if(!(TabFlags&1) || (TabFlags&(1<<Tab))) return TRUE;
+	for(int i=0;i<100;i++)
+		if(TabItem[i][0] && TabItem[i][0]==pItem->sItemInfo.CODE &&
+			TabItem[i][1]==pItem->sItemInfo.ItemHeader.Head && TabItem[i][2]==pItem->sItemInfo.ItemHeader.dwChkSum) return TRUE;
+	return FALSE;
+}
+
+int cWAREHOUSE::TabAt(int x, int y)
+{
+	if(!(TabFlags&1) || y<WARETAB_Y || y>=WARETAB_Y+WARETAB_H) return 0;
+	for(int n=1;n<=3;n++)
+		if(x>=WARETAB_X+(n-1)*WARETAB_GAP && x<WARETAB_X+(n-1)*WARETAB_GAP+WARETAB_W) return n;
+	return 0;
+}
+
+int cWAREHOUSE::TabWaiting()
+{
+	return !OpenFlag && dwTabWait && dwPlayTime-dwTabWait<3000;
+}
+
+int cWAREHOUSE::ChangeTab(int nTab)
+{
+	if(nTab==Tab || nTab<1 || nTab>3 || TabWaiting()) return FALSE;
+	if(MouseItem.Flag) return FALSE;			// an item in the hand: put it down first
+	if(sMessageBox3[MESSAGE_MOVE_MONEY_RECV].Flag || sMessageBox3[MESSAGE_MOVE_MONEY_MOVE].Flag) return FALSE;
+	if(!CloseWareHouse()) return FALSE;			// not saved: the window closed and the bag went back, as always
+	dwTabWait = dwPlayTime|1;
+	SendOpenWareHouseTab(nTab);
+	return TRUE;
+}
+
+void cWAREHOUSE::DrawTabs()
+{
+	int dx = 256+128-sinMoveKindInter[SIN_WAREHOUSE];
+	if(!(TabFlags&1)) return;
+	for(int n=1;n<=3;n++){
+		int x = WARETAB_X+(n-1)*WARETAB_GAP-dx;
+		int put = TabFlags&(1<<n);
+		dsDrawColorBox(n==Tab ? RGBA_MAKE(255,214,120,255) : RGBA_MAKE(20,12,6,255), x-1, WARETAB_Y-1, WARETAB_W+2, WARETAB_H+2);
+		dsDrawColorBox(n==Tab ? RGBA_MAKE(122,74,26,255) : put ? RGBA_MAKE(70,46,26,255) : RGBA_MAKE(52,48,46,255), x, WARETAB_Y, WARETAB_W, WARETAB_H);
+	}
+	dsDrawColorBox(RGBA_MAKE(20,12,6,190), WARETAB_X-1-dx, WARETAB_Y+WARETAB_H+4, WARETAB_GAP*2+WARETAB_W+2, 34);
+}
+
+void cWAREHOUSE::DrawTabText(HDC hdc)
+{
+	int dx = 256+128-sinMoveKindInter[SIN_WAREHOUSE];
+	int left = WARETAB_X, right = WARETAB_X+WARETAB_GAP*2+WARETAB_W, y = WARETAB_Y+WARETAB_H+7;
+	char szLine[64];
+	if(!(TabFlags&1)) return;
+	for(int n=1;n<=3;n++){
+		int x = WARETAB_X+(n-1)*WARETAB_GAP;
+		wsprintf(szLine,"%d",n);
+		SetTextColor(hdc, n==Tab ? RGB(255,240,200) : (TabFlags&(1<<n)) ? RGB(214,190,150) : RGB(150,146,142));
+		dsTextLineOut(hdc,CheckEditSize(x,x+WARETAB_W,szLine)-dx,WARETAB_Y+4,szLine,lstrlen(szLine));
+	}
+	SetTextColor(hdc,RGB(255,255,255));
+	wsprintf(szLine,"Aba %d",Tab);
+	dsTextLineOut(hdc,CheckEditSize(left,right,szLine)-dx,y,szLine,lstrlen(szLine));
+	if(!(TabFlags&(1<<Tab))){
+		SetTextColor(hdc,RGB(255,170,90));
+		lstrcpy(szLine,"So retirada");
+	}
+	else if(Tab<=1 || TabEnd[Tab]==-1) lstrcpy(szLine,"Liberada");
+	else{
+		int days = (int)(((DWORD)TabEnd[Tab]-(DWORD)TabNow+86399)/86400);
+		if((DWORD)TabEnd[Tab]<=(DWORD)TabNow) days = 0;
+		wsprintf(szLine, days>1 ? "%d dias" : "Ultimo dia", days);
+	}
+	dsTextLineOut(hdc,CheckEditSize(left,right,szLine)-dx,y+14,szLine,lstrlen(szLine));
+	SetTextColor(hdc,RGB(255,255,255));
+}
 
 //아이템을 집는다 
 int cWAREHOUSE::PickUpWareHouseItem(int x , int y , int PickUpFlag)
@@ -3480,10 +3598,11 @@ int cWAREHOUSE::LoadWareHouseItemIamge()
 int cWAREHOUSE::BackUpInvenItem() 
 {
 
-	BackUpInvenItem2 = 0;
-	BackUpInvenTempItem2 = 0;
-	BackUpsInven = 0;
-	
+	// a window closed without changes leaves its copy behind: 150 KB each time, and changing tabs does it often
+	if(BackUpInvenItem2) delete [] BackUpInvenItem2;
+	if(BackUpInvenTempItem2) delete [] BackUpInvenTempItem2;
+	if(BackUpsInven) delete [] BackUpsInven;
+
 	BackUpInvenItem2 = new sITEM[100];
 	BackUpInvenTempItem2 = new sITEM[100];
 	BackUpsInven = new sINVENTORY[INVENTORY_MAX_POS];

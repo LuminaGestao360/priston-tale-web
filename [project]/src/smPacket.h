@@ -1160,6 +1160,15 @@ public:
 
 	sTHROW_ITEM_INFO	InvenItemInfo[INVEN_ITEM_INFO_MAX+16];			//인벤토리 아이템 정보
 	sTHROW_ITEM_INFO	WareHouseItemInfo[120];						//창고 아이템 정보
+	// the warehouse's tabs 2 and 3, and the tabs waiting for the character (Armazem.cpp)
+	sTHROW_ITEM_INFO	WareTabItemInfo[2][100];
+	int				WareTabInfoFlag[2];								// the list above is filled (tab opened in this session)
+	int				WareTabError;									// bit n: the file of tab n is damaged
+	int				WareTabNow;										// tab open in the client, 0 = none, -1 = a GM looking at another account
+	int				WareTabGrant;									// it took deposits when it opened
+	DWORD			dwWareTabTime;									// when it opened
+	char			*lpWarePend[3];									// TRANS_WAREHOUSE per tab, not written yet
+	int				WarePendSaves[3];
 	int				OpenWarehouseInfoFlag;								//창고 아이템 정보 유무
 	//sTHROW_ITEM_INFO	*lpWareHouseItemInfo;						//창고 아이템 내용 정보
 

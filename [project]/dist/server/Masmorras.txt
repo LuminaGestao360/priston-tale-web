@@ -35,10 +35,10 @@ faixa 15 | 3 | 119 | 10
 faixa 16 | 3 | 139 | 15
 
 // drops ID | O QUE PODE CAIR
-drops 1 | Equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: sheltom Louver
-drops 2 | Equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: sheltom Louver
-drops 3 | Equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: sheltom Louver
-drops 4 | Equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: sheltom Louver
+drops 1 | Conjunto Solaris (150), equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: conjunto Rubrion (160) e sheltom Louver
+drops 2 | Conjuntos Rubrion (160) e Azuron (170), equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: mais chance dos conjuntos e sheltom Louver
+drops 3 | Conjuntos Azuron (170) e Violeth (180), equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: mais chance dos conjuntos e sheltom Louver
+drops 4 | Conjuntos Nocturne (190) e Eternal (200), equipamentos de 136 a 145, sheltoms Gemma, Purus e Veritas. No chefe: mais chance dos conjuntos e sheltom Louver
 
 // memoria ID | TEXTO QUE O JOGADOR RECUPERA AO VENCER O DESAFIO
 memoria 1 | "Laxe tinha um porto. Havia crianças correndo no cais quando a primeira onda de névoa chegou."

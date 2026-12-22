@@ -16,7 +16,7 @@
 #define T_CHECK_POSI			4
 #define T_CLOSE_POSI			5
 // 에이징에 관한 디파인 //성근추가
-#define MAX_SHELTOM				14	//에이징에 필요한 쉘텀의 최대치 // 박재원 - 에이징 설정 변경(19차, 20차 추가)
+#define MAX_SHELTOM				18	// sheltoms aging and mixing know: Lucidy (1) .. Louver (18); above Ordo (14) only the 150..200 sets
 #define MAX_AGING				25	// was 20 (+21..+25 added 2026-11-12)	//에이징의 마지막 차수 // 박재원 - 에이징 설정 변경(19차, 20차 추가)
 #define MAX_RUNE				14	// pluto 제련, 제작 룬 // 장별 - 제련 추가 // 장별 - 대장장이의 혼
 #define MAX_RECIPE_KIND			11	// pluto 레시피 종류 // 장별 - 제작 // 장별 - 대장장이의 혼( 10 -> 11 )
@@ -50,7 +50,7 @@ struct sWAREHOUSE{
 //////아이템 조합 구조체 
 struct sCRAFTITEM{
 	sITEM CraftItem[15];	//조합될 아이템 
-	int   SheltomIndex[12];
+	int   SheltomIndex[MAX_SHELTOM];
 
 };
 
@@ -74,7 +74,7 @@ struct sCRAFTITEM_SERVER{
 ///// 크래프트 아이템 
 struct sCRAFTITEM_INFO{
 	DWORD MainItemCode[8];	//조합할 아이템 코드 
-	int AddItem[9];			//추가할 아이템 (쉘텀)
+	int AddItem[MAX_SHELTOM];			//추가할 아이템 (쉘텀)
 	int PlusElementCode[8];	//추가될 요인 
 	float AddElement[8];	//추가된 수치 
 	int ElementKind[8];		//수치의 기준 (+ % 소수)
@@ -559,6 +559,11 @@ extern SManufactureItem_Server g_sManufactureItem_Recv; // pluto 제련 서버�
 extern SManufacture_Rune g_sManufacture_Rune[MAX_RECIPE_KIND];
 //extern SManufacture_ResultItemInfo_Server g_Item_Recv;
 extern sCRAFTITEM sCraftItem;
+// the level 150..200 sets (sinGear200.h)
+extern int sinGear200Tier( DWORD CODE );				// 1..6 (Solaris .. Eternal), 0 other items
+extern int sinGear200Damage( int Tier , int Aging );	// weapon damage +Aging adds in all
+extern int sinAgingSheltom( sITEMINFO *pItem , int n );	// n-th sheltom of the next aging, 0 none
+
 extern sCRAFTITEM_INFO sCraftItem_Info[MAX_CRAFTITEM_INFO]; //아이템 조합 공식
 
 extern sCRAFTITEM_SERVER sCraftItem_Send; //서버로 보내질 아이템 

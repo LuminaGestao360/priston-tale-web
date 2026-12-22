@@ -4893,7 +4893,15 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 				}
 				if ( ReStartOptionIndex ) {
 
-					if ( OnStageField>=0 && ReStartOptionIndex==RESTART_FEILD ) {
+					int PkField = OnStageField>=0 && IsPkField();		// the tournament's arena: back up at once, whole and at no cost
+					if ( PkField && ReStartOptionIndex==RESTART_FEILD ) {
+						sFIELD *lpPkField = StageField[OnStageField];
+						int Point = lpPkField->StartPointCnt ? rand()%lpPkField->StartPointCnt : 0;
+						WarpFieldNearPos( lpPkField->FieldCode , lpPkField->StartPoint[Point].x*fONE , lpPkField->StartPoint[Point].y*fONE , &x, &z );
+						PlayUsed_Resurrection = 0;
+						RestartPlayCount = 700;
+					}
+					else if ( OnStageField>=0 && ReStartOptionIndex==RESTART_FEILD ) {
 						//필드에서 재시작
 						if ( rsIsSodField(StageField[OnStageField]->FieldCode) ) 
 							WarpFieldNearPos( rsSodVillageOfField(StageField[OnStageField]->FieldCode) , pX, pZ , &x, &z );
@@ -4972,7 +4980,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 
 					CheckCharForm();
 					//플레이어 죽음
-					sinSetLife( smCharInfo.Life[1]/2 );
+					sinSetLife( PkField ? smCharInfo.Life[1] : smCharInfo.Life[1]/2 );
 					ResetEnergyGraph( 0 );						//에너지 그래프 첵크 초기화
 					ReformCharForm();					//캐릭터 정보 인증
 					MoveFlag = FALSE;
@@ -10642,15 +10650,18 @@ int smCHAR::RecvPlayData2( char *lpData )
 		if ( lpCurPlayer->OnStageField>=0 && 
 			(
 			(StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_CASTLE && CastleBattleZone_LineZ>lpCurPlayer->pZ) ||
-			(StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode && PK_FieldState.dwPlay_FieldTime>dwPlayTime && !PartyFlag ) 
+			(StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode && PK_FieldState.dwPlay_FieldTime>dwPlayTime &&
+				( PK_FieldState.dwTarget ? PK_FieldState.dwTarget==dwObjectSerial : !PartyFlag ) ) 
 			)	) {
 
 			//주인공 공성 모드
+			// (the opponent of a duel is one even from the same party or clan)
+			int Duel = PK_FieldState.dwTarget==dwObjectSerial && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode;
 			if ( PkMode_CharState==0 && smCharInfo.State==smCHAR_STATE_USER && 
-				(smCharInfo.ClassClan==0 || smCharInfo.ClassClan!=lpCurPlayer->smCharInfo.ClassClan )) 
+				(Duel || smCharInfo.ClassClan==0 || smCharInfo.ClassClan!=lpCurPlayer->smCharInfo.ClassClan )) 
 			{
 
-				if ( StageField[ lpCurPlayer->OnStageField ]->FieldCode!=PK_FieldState.FieldCode || !PartyFlag ) {
+				if ( Duel || StageField[ lpCurPlayer->OnStageField ]->FieldCode!=PK_FieldState.FieldCode || !PartyFlag ) {
 					PkMode_CharState = smCharInfo.State;
 					smCharInfo.State = smCHAR_STATE_ENEMY;
 				}

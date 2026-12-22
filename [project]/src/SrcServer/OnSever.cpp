@@ -1124,6 +1124,8 @@ int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cp
 int Torneio_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Torneio.cpp
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );		// Torneio.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );
+int Torneio_PkMode( rsPLAYINFO *p );
+void Torneio_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
@@ -10539,14 +10541,15 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 	}
 	else
 	{
-		if ( lpPlayInfo->Position.Area==rsServerConfig.Enable_PKField && rsServerConfig.Enable_PKField>=0 && StageArea[rsServerConfig.Enable_PKField].dwActiveMode ) {
+		// The arena of the Torneio dos Campeoes (Torneio.cpp): who this player may fight there now.
+		if ( rsServerConfig.Enable_PKField>=0 && lpPlayInfo->Position.Area==rsServerConfig.Enable_PKField ) {
 			lpTransCommand = (smTRANS_COMMAND *)lpTransBuff;
 			lpTransCommand->code = smTRANSCODE_PLAY_COMMAND;
 			lpTransCommand->size = sizeof(smTRANS_COMMAND);
 			lpTransCommand->WParam = lpPlayInfo->dwObjectSerial;
 			lpTransCommand->LParam = smCOMMAND_PLAY_PK_FIELD;
 			lpTransCommand->SParam = rsServerConfig.Enable_PKField;
-			lpTransCommand->EParam = 0;
+			lpTransCommand->EParam = Torneio_PkMode( lpPlayInfo );		// 0 = everybody, -1 = nobody, else the only opponent (a duel)
 			lpTransBuff +=sizeof( smTRANS_COMMAND );
 		}
 	}
@@ -19552,6 +19555,24 @@ static const struct { const char *szName; const char *szCodes; } GmSetEffects[] 
 	{ "Titoum gauntlets + boots + armlet [Hope of the Future]",	"DG135 DB148 OA241" },
 	{ "Verus amulet + 2 rings [Verus Jewels]",			"OA129 OR129 OR129" },
 	{ "Boss items [Evidence of a Strong Person]",			"DG150 OA251 OA252 OR249" },
+	{ "Solaris weapon + armor [Solaris Might]",	"WA174 WC174 WD174 WH174 WM174 WN174 WP174 WS174 WS274 WT174 WV174 DA311 DA411" },
+	{ "Solaris gauntlets + boots + armlet [Solaris Guard]",	"DG174 DB174 OA274" },
+	{ "Solaris amulet + 2 rings [Solaris Jewels]",	"OA174 OR174 OR174" },
+	{ "Rubrion weapon + armor [Rubrion Might]",	"WA175 WC175 WD175 WH175 WM175 WN175 WP175 WS175 WS275 WT175 WV175 DA312 DA412" },
+	{ "Rubrion gauntlets + boots + armlet [Rubrion Guard]",	"DG175 DB175 OA275" },
+	{ "Rubrion amulet + 2 rings [Rubrion Jewels]",	"OA175 OR175 OR175" },
+	{ "Azuron weapon + armor [Azuron Might]",	"WA176 WC176 WD176 WH176 WM176 WN176 WP176 WS176 WS276 WT176 WV176 DA313 DA413" },
+	{ "Azuron gauntlets + boots + armlet [Azuron Guard]",	"DG176 DB176 OA276" },
+	{ "Azuron amulet + 2 rings [Azuron Jewels]",	"OA176 OR176 OR176" },
+	{ "Violeth weapon + armor [Violeth Might]",	"WA177 WC177 WD177 WH177 WM177 WN177 WP177 WS177 WS277 WT177 WV177 DA314 DA414" },
+	{ "Violeth gauntlets + boots + armlet [Violeth Guard]",	"DG177 DB177 OA277" },
+	{ "Violeth amulet + 2 rings [Violeth Jewels]",	"OA177 OR177 OR177" },
+	{ "Nocturne weapon + armor [Nocturne Might]",	"WA178 WC178 WD178 WH178 WM178 WN178 WP178 WS178 WS278 WT178 WV178 DA315 DA415" },
+	{ "Nocturne gauntlets + boots + armlet [Nocturne Guard]",	"DG178 DB178 OA278" },
+	{ "Nocturne amulet + 2 rings [Nocturne Jewels]",	"OA178 OR178 OR178" },
+	{ "Eternal weapon + armor [Eternal Might]",	"WA179 WC179 WD179 WH179 WM179 WN179 WP179 WS179 WS279 WT179 WV179 DA316 DA416" },
+	{ "Eternal gauntlets + boots + armlet [Eternal Guard]",	"DG179 DB179 OA279" },
+	{ "Eternal amulet + 2 rings [Eternal Jewels]",	"OA179 OR179 OR179" },
 };
 #define GM_SET_EFFECT_COUNT	(int)(sizeof(GmSetEffects)/sizeof(GmSetEffects[0]))
 
@@ -26165,6 +26186,7 @@ pRetry:
 
 			// 장별 - PK 로그
 			lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
+			if ( !lpPlayInfo2 ) break;		// the killer left already
 			Torneio_OnPK( lpPlayInfo , lpPlayInfo2 );		// Torneio dos Campeoes (Torneio.cpp)
 			HANDLE hFile;
 					char szFileName[255];
@@ -27974,6 +27996,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			dwPlayServTime = GetCurrentTime();
 			FixedEvents_Tick();
 			Mare_Tick();
+			Torneio_Tick();
 			Masmorras_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {

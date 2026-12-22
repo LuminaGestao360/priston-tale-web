@@ -698,6 +698,21 @@ static void SetOldField( sFIELD *lpField , int Origin , int OffsetX , int Offset
 	lpField->AddStartPoint( x , z );
 }
 
+// Novo Jogo+ (novojogo.md): the old-client copies of the hunting maps are their hard versions, with
+// monsters of level 150 to 200 (tools/novojogo/gerar.py). { field, level to enter }
+static const int NovoJogo[][2] = {
+	{ 46,145 }, { 64,145 }, { 45,149 }, { 63,149 }, { 44,154 }, { 62,154 }, { 48,159 }, { 61,159 },
+	{ 49,163 }, { 50,168 }, { 51,173 }, { 52,177 }, { 54,181 }, { 55,185 }, { 56,189 },
+};
+
+// level to enter field f as a Novo Jogo+ map, 0 = not one of them
+static int NovoJogoLevel( int f )
+{
+	for( int i=0; i<(int)( sizeof(NovoJogo)/sizeof(NovoJogo[0]) ); i++ )
+		if ( NovoJogo[i][0]==f ) return NovoJogo[i][1];
+	return 0;
+}
+
 // The field whose stage file name ends with szStage (no case), or NULL
 static sFIELD *FindFieldByStage( const char *szStage )
 {
@@ -2609,13 +2624,18 @@ cnt++;
 	// Link the old maps the way today's versions of them are linked: each gate of
 	// the map's origin field, moved by the offset, to the old version of the gate's
 	// field that sits in the same moved world (same offset).
+	// Only the Novo Jogo+ maps are joined: the server doesn't load the other old maps (StageSkip.txt).
 	for( int f=OldFieldFirst; f<cnt; f++ ) {
 		int org = sField[f].OriginField;
-		if ( org<0 ) continue;
+		int lvl = NovoJogoLevel( f );
+		if ( org<0 || !lvl ) continue;
+		sField[f].LimitLevel = lvl;
+		FieldLimitLevel_Table[f] = lvl;
+		lstrcpy( sField[f].szNameTitle , sField[org].szNameTitle );		// the old title images are in Korean
 		for( int g=0; g<sField[org].GateCount; g++ ) {
 			sFGATE *lpGate = &sField[org].FieldGate[g];
 			for( int t=OldFieldFirst; t<cnt; t++ ) {
-				if ( t!=f && sField[t].OriginField>=0 && &sField[sField[t].OriginField]==lpGate->lpsField &&
+				if ( t!=f && NovoJogoLevel( t ) && sField[t].OriginField>=0 && &sField[sField[t].OriginField]==lpGate->lpsField &&
 					sField[t].OffsetX==sField[f].OffsetX && sField[t].OffsetZ==sField[f].OffsetZ ) {
 					sField[f].AddGate2( &sField[t] , lpGate->x+sField[f].OffsetX , lpGate->z+sField[f].OffsetZ , lpGate->y );
 					break;
@@ -2782,7 +2802,13 @@ cnt++;
 	sField[cnt].BackMusicCode	= BGM_CODE_FOREST;
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_EXTEND;
 	sField[cnt].SetCenterPos( 44958 , -23980 );
-	sField[cnt].AddStartPoint( 44958 , -23980 );
+	sField[cnt].AddStartPoint( 44976 , -24000 );		// flat ground spread over the map (Torneio.cpp Spots)
+	sField[cnt].AddStartPoint( 44928 , -20400 );
+	sField[cnt].AddStartPoint( 44928 , -27696 );
+	sField[cnt].AddStartPoint( 42816 , -24000 );
+	sField[cnt].AddStartPoint( 46992 , -24000 );
+	sField[cnt].AddStartPoint( 41520 , -21696 );
+	sField[cnt].AddStartPoint( 48384 , -21696 );
 	cnt++;
 
 #ifdef PT_WEB

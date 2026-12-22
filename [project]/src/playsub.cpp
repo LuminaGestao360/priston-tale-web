@@ -798,6 +798,7 @@ int CheckOftenMeshTextureSwap()
 *	The body model of the armour and robes past Highlander/Archangel (the gear
 *	of levels 103-145): by their item key, as their codes do not follow the old
 *	"byte, or byte-17" rule. DA126..DA129 / DA226..DA229 -> model 025..028,
+*	DA311..DA316 / DA411..DA416 (levels 150-200) -> 041..044, 039, 040.
 *	DA301..DA310 / DA401..DA410 -> 029..038 (KPT's numbering: a025 is Magic Armor,
 *	a026 Cronus). Index into szArmorNumFile (playmodel.h), or -1 for the old rule.
 *-----------------------------------------------------------------------------*/
@@ -810,6 +811,8 @@ static int NewArmorModel( DWORD dwCode )
 		int num = atoi( k+3 ), model = 0;
 		if ( (k[2]=='1' || k[2]=='2') && num>=26 && num<=29 ) model = num-1;
 		else if ( (k[2]=='3' || k[2]=='4') && num>=1 && num<=10 ) model = 28+num;
+		else if ( (k[2]=='3' || k[2]=='4') && num>=11 && num<=14 ) model = 30+num;
+		else if ( (k[2]=='3' || k[2]=='4') && num>=15 && num<=16 ) model = 24+num;
 		if ( !model ) return -1;
 		return 54 + (model-25);			// "X025.ini" is entry 54
 	}
@@ -1531,6 +1534,7 @@ InvenItem[sInven[2].ItemIndex-1] //갑옷
 				//믹스 아이템 색상 점멸 이펙트
 				if ( lpItemInfo->ItemKindCode==ITEM_KIND_CRAFT ) {
 					cnt = lpItemInfo->ItemAgingNum[0];
+					if ( cnt>10 ) cnt = 10;		// mixed with Inferna .. Louver (the 150..200 sets)
 					if ( cnt>=6 && cnt<=10 ) {
 						cnt -= 5;
 					}
@@ -1598,6 +1602,7 @@ InvenItem[sInven[2].ItemIndex-1] //갑옷
 					}
 					*/
 					cnt = lpItemInfo->ItemAgingNum[0];
+					if ( cnt>10 ) cnt = 10;		// mixed with Inferna .. Louver (the 150..200 sets)
 					if ( cnt>=6 && cnt<=10 ) {
 						cnt -= 5;
 					}

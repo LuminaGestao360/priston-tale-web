@@ -16,7 +16,7 @@ cHaPremiumItem  chaPremiumitem;
 
 
 // 장별 - 텔레포트 코어 필드 추가
-#define  TELEPORT_FIELDMAX 43
+#define  TELEPORT_FIELDMAX 58
 int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	// (Number, FieldNum, FieldLevel)
 
@@ -32,7 +32,10 @@ int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	// Page4 -> 끝없는탑1층, 끝없는탑2층, 끝없는탑3층
 	{30,40,100}, {31,41,100}, {32,43,102}, {33,72,111}, {34,74,113}, {35,71,115}, {36,76,119}, {37,77,126}, {38,78,129}, {39,79,134},
 	// Page5 -> Beach of Oblivion, Temple of Abyss, Endless Tower 4 (the web build's extra pages; levels = the maps' monsters)
-	{40,80,139}, {41,81,122}, {42,82,109}
+	{40,80,139}, {41,81,122}, {42,82,109},
+	// Page6, Page7 -> Novo Jogo+: hard versions of the hunting maps (novojogo.md; levels as in field.cpp)
+	{50,46,145}, {51,64,145}, {52,45,149}, {53,63,149}, {54,44,154}, {55,62,154}, {56,48,159}, {57,61,159}, {58,49,163}, {59,50,168},
+	{60,51,173}, {61,52,177}, {62,54,181}, {63,55,185}, {64,56,189}
 };
 
 
@@ -43,6 +46,8 @@ char *haTeleport_Field[] = {
 	"image\\Sinimage\\help\\haTeleport_Field[3].sin",
 	"image\\Sinimage\\help\\haTeleport_Field[4].sin",
 	"image\\Sinimage\\help\\haTeleport_Field[5].sin",
+	"image\\Sinimage\\help\\haTeleport_Field[6].sin",
+	"image\\Sinimage\\help\\haTeleport_Field[7].sin",
 };
 /*----------------------------------------------------------------------------*
 *					  생성자		
@@ -692,7 +697,7 @@ void cHaPremiumItem::LButtonDown(int x,int y)
 {
 	//텔레포트 코어 버튼 처리 // 장별 - 텔레포트코어
 	if(TelePortCore.PageButtonFlag[1]){
-		if( TelePortCore.PageIndex < 4 )
+		if( TelePortCore.PageIndex < 6 )
 			TelePortCore.PageIndex++;
 		cSinHelp.sinShowHelp(SIN_HELP_KIND_TELEPORT_SCROLL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),haTeleport_Field[TelePortCore.PageIndex]);  																
 	}

@@ -2381,7 +2381,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 				lpRecorder->ResotrRecordData( &lpCurPlayer->smCharInfo , cInvenTory.InvenItem ,cInvenTory.InvenItemTemp , &MouseItem );
 
-				if ( smConfig.DebugMode ) AddChatBuff( lpRecorder->TransRecordData.GameSaveInfo.szMasterID );
+				if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( lpRecorder->TransRecordData.GameSaveInfo.szMasterID );
 
 				delete lpRecorder;
 				lpRecorder = 0;

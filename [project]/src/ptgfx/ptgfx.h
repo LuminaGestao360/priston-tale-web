@@ -164,10 +164,14 @@ struct PtAura {
 	int		Wing;					// 1..PTWING_KINDS: wings on the back (SrcServer\Asas.cpp), 0 none
 	float	Back[3];				// between the shoulders, relative to Pos
 	float	Side[3], Spine[3], Behind[3];	// the body's right, the way up its back, out of its back (length 1)
+	float	Light[3];				// falling on the wings (0..1), as on the body
 	float	Fold;					// 0 standing (open) .. 1 running (swept back)
+	int		WingLevel, AuraLevel;	// how much each has been strengthened (SrcServer\Asas.cpp), 0..PTWING_LEVELS
 };
-#define PTWING_KINDS	9
+#define PTWING_KINDS	14
+#define PTWING_LEVELS	5
 void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n );		// scene: the camera and Time only
+void PtGfx_WingShadow( const PtWeatherScene *s, const PtAura *a );		// while the characters are drawn: these wings cast with them
 
 // widescreen.md: change the screen's back buffer while the game runs - the game size
 // (gw x gh: what the game draws in and gets mouse coordinates in) and the GPU size it is

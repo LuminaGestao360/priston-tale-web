@@ -649,6 +649,14 @@ static void Finish( sRUN *r )
 	r->on = 0;
 }
 
+// Is this the boss of someone's Desafio? Ask before Masmorras_OnKill, which ends the run (TrajesDrop.cpp).
+int Masmorras_IsBoss( smCHAR *lpChar )
+{
+	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ )
+		if ( r->on && r->boss==lpChar && r->bossSerial==lpChar->dwObjectSerial ) return TRUE;
+	return FALSE;
+}
+
 // Call where the kill is credited (OnSever.cpp, beside Contratos_OnKill).
 void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 {

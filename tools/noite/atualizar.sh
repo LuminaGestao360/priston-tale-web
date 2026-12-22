@@ -17,7 +17,7 @@ M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
 R=$M/%5Bproject%5D/dist/server
 T=$(mktemp -d /tmp/noite.XXXXXX)
 BK=$DIR/backup-noite-$(date +%Y%m%d-%H%M%S)
-TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt"
+TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt TrajesDrop.txt Asas.txt"
 
 parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
 falhou() { echo "FALHOU O DOWNLOAD ($1), nada mudou. Rode de novo."; rm -rf "$T"; exit 1; }
@@ -37,7 +37,7 @@ MON=$(ls -d "$G"/[Mm]onster | head -1); FLD=$(ls -d "$G"/[Ff]ield | head -1)
 echo "1/4 Baixando (ate 120 MB na primeira vez)..."
 mkdir -p "$T/novo/$MON" "$T/novo/$FLD"
 curl -fsSL --retry 3 -o "$T/novo/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/novo/SDL2.dll" $U/SDL2.dll || falhou "programa"
-grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
+grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF '#PTDAILY|SN|' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
 for f in $TXT; do curl -fsSL --retry 3 -o "$T/novo/$f" "$R/$f" || falhou "$f"; done
 # armas da missao de classe do nivel 40 da Assassina, do Xama e do Artista Marcial (so as que faltam)
 OI=$(ls -d "$G"/[Oo]pen[Ii]tem 2>/dev/null | head -1); [ -n "$OI" ] || falhou "pasta dos itens"
@@ -54,6 +54,14 @@ curl -fsSL --retry 3 -o "$T/s1.txt" $M/tools/masmorras/arquivos-servidor.txt && 
 cat "$T/s1.txt" "$T/s2.txt" | grep '^GameServer/' | sort -u > "$T/s.txt"
 baixar "$T/s.txt" "$R" "$T/srv" || falhou "monstros"
 cp -f "$T"/srv/GameServer/Monster/* "$T/novo/$MON"/ && cp -f "$T"/srv/GameServer/Field/* "$T/novo/$FLD"/ || falhou "monstros"
+# Velho do Saco: de hora em hora em tres mapas, e o nome dele (os arquivos com o nome que ja tem na VPS)
+trocar() { # $1 pasta no servidor, $2 caminho no repositorio, $3 arquivo
+  D=$(find "$1" -maxdepth 1 -iname "$3" 2>/dev/null | head -1); [ -n "$D" ] || D="$1/$3"
+  curl -fsSL --retry 3 --create-dirs -o "$T/novo/$D" "$R/GameServer/$2/$3" || falhou "$3"
+}
+MN=$(ls -d "$MON"/[Nn]ame 2>/dev/null | head -1); [ -n "$MN" ] || MN=$MON/name
+for f in Fore-2 Ruin-1 De-1; do trocar "$FLD" Field "$f.ase.spm"; done
+for f in A B C D; do trocar "$MN" Monster/name "Santagoblin-$f.zhoon"; done
 # modelos: o servidor le de $DIR/char, a pagina de $DIR/data/char. So o que falta em um dos dois
 while read -r f; do [ -s "$f" ] && { [ ! -d data/char/monster ] || [ -s "data/$f" ]; } || echo "$f"; done < "$T/m1.txt" > "$T/m.txt"
 baixar "$T/m.txt" "$M/data" "$T/mod" || falhou "modelos"

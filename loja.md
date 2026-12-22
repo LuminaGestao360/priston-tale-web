@@ -2,7 +2,7 @@
 
 Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pix entra depois.
 
-- **Valor da gema: R$ 1 = 100 gemas.** Os preços seguem a loja oficial brasileira (Zenit, Z$ 1.000 = R$ 1): preço oficial dividido por 10, arredondado. Montarias, trajes permanentes e Passe não existem lá: preço nosso (R$ 15 a 60, R$ 30 a 35, R$ 3 e 9). Fontes: https://zenit.games/priston/loja/creditos.php e https://zenit.games/priston/loja/index.php
+- **Valor da gema: R$ 1 = 100 gemas.** Base: preço da loja oficial brasileira (Zenit, Z$ 1.000 = R$ 1) dividido por 10. Preço de venda = base x 2 (minutos, horas e 1 dia), x 1,5 (7 dias e materiais) ou x 1,3 (30 dias), a pedido do dono (22/12/2026: "tá muito barato"). Preço nosso, sem base oficial: montarias (R$ 25 a 99), trajes permanentes (R$ 39 e 45) e Passe (R$ 6,90 e 19,90). Fontes: https://zenit.games/priston/loja/creditos.php e https://zenit.games/priston/loja/index.php
 - Cada **conta** tem um saldo de gemas (vale para todos os personagens dela).
 - A janela **Loja** abre pela gema ◆ do Hub (site, `loja.js`). As abas e a ordem delas estão em `TABS` do `loja.js`.
 - Comprou: o item vai para o **Distribuidor de Itens** da cidade e as gemas saem do saldo. Se o Distribuidor estiver cheio, nada é cobrado.
@@ -12,9 +12,9 @@ Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pi
 ## Catálogo: `Loja.txt` (ao lado do server.exe)
 
 ```
-Montarias|SP180|1500|Cavalo
-Trajes|DA132|170|Traje de Festa (armadura masculina)
-Premium|BI113|40|Poção de EXP +30% (1 dia)
+Montarias|SP180|2500|Cavalo
+Trajes|DA132|220|Traje de Festa (armadura masculina)
+Premium|BI113|80|Poção de EXP +30% (1 dia)
 ```
 
 `aba|CÓDIGO|preço em gemas|nome`. CÓDIGO = item de `GameServer\OpenItem`. O nome é o que a janela mostra. A ordem das linhas é a da janela. Não edite o arquivo: ele sai de `scripts/loja/gerar.py` do projeto do site. Prazo e corte no fim do nome (`(7 dias)`, `(robe feminino)`) viram opções de um cartão só. Na compra o servidor confere o número e o código do item; se o arquivo mudou com a janela aberta, ele recusa e pede para abrir a Loja de novo. Mudanças valem na hora, sem reiniciar. Codificação UTF-8. Não use `|` nem `;` no nome.

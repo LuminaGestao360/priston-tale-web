@@ -97,6 +97,8 @@ int rsProcessAttack_SkillHolyReflection( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar
 smCHAR *rsFindAroundMonster( smCHAR *lpChar , int RoundDist);
 //주변 몬스터를 찾아 데미지 공격
 smCHAR *rsSkillDamage_AroundMonster( smCHAR *lpChar );
+int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );		// SrcServer\Cacadas.cpp
+int Cacadas_IsBoss( smCHAR *lpChar );
 //주변 몬스터를 찾아 스킬 ( 라투 주변 몬스터 스턴제거 )
 smCHAR *rsSkillMonster_AroundMonster( smCHAR *lpChar , int RoundDist );
 
@@ -5862,7 +5864,7 @@ Skip_5:
 								smCharInfo.dwCharSoundCode==snCHAR_SOUND_MOKOVA ) 
 							{		//보스
 								cnt *= 8;
-								if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_KELVEZU ) {
+								if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_KELVEZU && !Cacadas_IsBoss( lpTargetChar ) ) {
 									lpTargetChar->smCharInfo.Life[0] = 0;
 									cnt = 1;
 								}
@@ -5870,7 +5872,7 @@ Skip_5:
 
 
 							if ( lpTargetChar )
-								cnt -= (cnt*lpTargetChar->smCharInfo.Absorption)/100;
+								cnt = Cacadas_PetDamage( this , lpTargetChar , cnt-(cnt*lpTargetChar->smCharInfo.Absorption)/100 );
 							else
 								cnt = 0;
 
@@ -5961,7 +5963,7 @@ Skip_5:
 				}
 				if ( lpTargetChar && MotionInfo->State==CHRMOTION_STATE_DEAD ) {
 					if ( FrameCounter==16 && lpTargetChar->MotionInfo->State!=CHRMOTION_STATE_DEAD && lpTargetChar->smCharInfo.Life[0]>0 ) {
-						lpTargetChar->smCharInfo.Life[0] -= GetRandomPos( smMonsterInfo.SkillDamage[0] , smMonsterInfo.SkillDamage[1] ) * 2;
+						lpTargetChar->smCharInfo.Life[0] -= Cacadas_PetDamage( this , lpTargetChar , GetRandomPos( smMonsterInfo.SkillDamage[0] , smMonsterInfo.SkillDamage[1] ) * 2 );
 						if ( lpTargetChar->smCharInfo.Life[0]<=0 ) {
 							lpTargetChar->smCharInfo.Life[0]  = 0;
 							lpTargetChar->SetMotionFromCode(CHRMOTION_STATE_DEAD);

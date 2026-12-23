@@ -368,12 +368,18 @@ int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 	return FALSE;
 }
 
+int Pvp_IsBoss( smCHAR *lpChar );		// Pvp.cpp
+
 // The damage a hit really does (Aura_Damage, Aura.cpp, and Svr_Damge.cpp). Life is a short, so a boss for a crowd can not
 // simply have more of it: each hunter after the first makes the hits weaker, and no single hit takes much, so that the
 // strongest of the range does not end the hunt before the others get there.
 int Cacadas_Damage( smCHAR *lpChar , int damage )
 {
 	int b, most; sCA_RUN *r = RunOf( lpChar , &b );
+	if ( !r && damage>0 && Pvp_IsBoss( lpChar ) ) {		// the boss of the Zona de Guerra: no single hit takes much (Pvp.cpp)
+		most = lpChar->smCharInfo.Life[1]*CA_MAXHIT/1000;
+		return damage>most ? most : damage;
+	}
 	if ( !r || damage<=0 ) return Segredos_Damage( lpChar , damage );
 	most = lpChar->smCharInfo.Life[1]*CA_MAXHIT/1000;
 	if ( damage>most ) damage = most;

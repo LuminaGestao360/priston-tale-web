@@ -4901,7 +4901,8 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 					if ( PkField && ReStartOptionIndex==RESTART_FEILD ) {
 						sFIELD *lpPkField = StageField[OnStageField];
 						int Point = lpPkField->StartPointCnt ? rand()%lpPkField->StartPointCnt : 0;
-						WarpFieldNearPos( lpPkField->FieldCode , lpPkField->StartPoint[Point].x*fONE , lpPkField->StartPoint[Point].y*fONE , &x, &z );
+						if ( lpPkField->FieldCode==PVP_FIELD_ARENA && PK_FieldState.WarpX ) { x = PK_FieldState.WarpX; z = PK_FieldState.WarpZ; }		// on his own side
+						else WarpFieldNearPos( lpPkField->FieldCode , lpPkField->StartPoint[Point].x*fONE , lpPkField->StartPoint[Point].y*fONE , &x, &z );
 						PlayUsed_Resurrection = 0;
 						RestartPlayCount = 700;
 					}
@@ -10652,12 +10653,12 @@ int smCHAR::RecvPlayData2( char *lpData )
 			(
 			(StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_CASTLE && CastleBattleZone_LineZ>lpCurPlayer->pZ) ||
 			(StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode && PK_FieldState.dwPlay_FieldTime>dwPlayTime &&
-				( PK_FieldState.dwTarget ? PK_FieldState.dwTarget==dwObjectSerial : !PartyFlag ) ) 
+				( PK_FieldState.dwTarget ? IsPkTarget( dwObjectSerial ) : !PartyFlag ) ) 
 			)	) {
 
 			//주인공 공성 모드
 			// (the opponent of a duel is one even from the same party or clan)
-			int Duel = PK_FieldState.dwTarget==dwObjectSerial && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode;
+			int Duel = IsPkTarget( dwObjectSerial ) && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode;
 			if ( PkMode_CharState==0 && smCharInfo.State==smCHAR_STATE_USER && 
 				(Duel || smCharInfo.ClassClan==0 || smCharInfo.ClassClan!=lpCurPlayer->smCharInfo.ClassClan )) 
 			{

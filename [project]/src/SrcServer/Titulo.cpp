@@ -35,6 +35,8 @@ void Masmorras_Title( rsPLAYINFO *p , char *out , int size );		// Masmorras.cpp
 void Casamento_Title( rsPLAYINFO *p , char *out , int size );		// Casamento.cpp
 int Segredos_Titles( rsPLAYINFO *p , char out[][48] , int max );	// Segredos.cpp
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );					// Torneio.cpp
+void Pvp_Title( rsPLAYINFO *p , char *out , int size );		// Pvp.cpp
+int Pvp_Wanted( rsPLAYINFO *p );
 
 struct sTIT_CACHE { char name[32]; char text[48]; DWORD dwTime; };
 static sTIT_CACHE Cache[TIT_CACHE];
@@ -55,6 +57,9 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	char dung[48];
 	Masmorras_Title( p , dung , sizeof(dung) );
 	if ( dung[0] && n<TIT_MAX ) lstrcpy( list[n++] , dung );
+	char pvp[48];
+	Pvp_Title( p , pvp , sizeof(pvp) );
+	if ( pvp[0] && n<TIT_MAX ) lstrcpy( list[n++] , pvp );
 	if ( champ[0] && n<TIT_MAX ) lstrcpy( list[n++] , champ );		// the champion's title goes last: it is the newest
 	return n;
 }
@@ -110,6 +115,7 @@ static void CacheSet( rsPLAYINFO *p )
 {
 	char text[48]; int i;
 	Effective( p , text );
+	if ( Pvp_Wanted( p ) ) lstrcpy( text , "PROCURADO" );		// whatever title he chose
 	for ( i=0; i<TIT_CACHE; i++ ) if ( !lstrcmpi( Cache[i].name , p->smCharInfo.szName ) ) break;
 	if ( i==TIT_CACHE ) { i = CacheNext++ % TIT_CACHE; lstrcpyn( Cache[i].name , p->smCharInfo.szName , sizeof(Cache[i].name) ); }
 	lstrcpy( Cache[i].text , text );

@@ -1,0 +1,15 @@
+GameServer/Monster/GUERRA_CarrascoSombrio.inf
+GameServer/Monster/GUERRA_CavaleiroPerdido.inf
+GameServer/Monster/GUERRA_EscudeirodoReiMorto.inf
+GameServer/Monster/GUERRA_GuardadoReiMorto.inf
+GameServer/Monster/GUERRA_LanceirodoReiMorto.inf
+GameServer/Monster/GUERRA_MagodoReiMorto.inf
+GameServer/Monster/GUERRA_MoradorEsquecido.inf
+GameServer/Monster/GUERRA_ReiSemNome.inf
+GameServer/Monster/GUERRA_SoldadoEsquecido.inf
+GameServer/Monster/GUERRA_VigiadaRuina.inf
+GameServer/Field/o_castle.ase.spm
+GameServer/Field/o_castle.ase.spp
+GameServer/Field/o_village-2f.ase.spm
+GameServer/Field/o_village-2f.ase.spp
+GameServer/Field/o_village-2f.ase.spc

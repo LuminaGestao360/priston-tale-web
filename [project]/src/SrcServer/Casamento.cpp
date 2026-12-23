@@ -39,6 +39,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "../pvpfield.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern int rsSetNoticeMessage( char *szMessage );
@@ -357,7 +358,7 @@ static int Closed( STG_AREA *a )		// castle, arenas and rooms are entered and le
 {
 	if ( !a || !a->lpField ) return TRUE;
 	int f = a->lpField->FieldCode, s = a->lpField->State;
-	return s==FIELD_STATE_CASTLE || s==FIELD_STATE_ROOM || s==FIELD_STATE_ACTION || f==rsCASTLE_FIELD || f==QUEST_ARENA_FIELD || rsIsSodField( f ) ||
+	return s==FIELD_STATE_CASTLE || s==FIELD_STATE_ROOM || s==FIELD_STATE_ACTION || f==rsCASTLE_FIELD || f==QUEST_ARENA_FIELD || PVP_IS_FIELD( f ) || rsIsSodField( f ) ||
 		( rsServerConfig.Enable_PKField && f==rsServerConfig.Enable_PKField );
 }
 static int TravelWait( const sCASAL *c , int me )		// seconds

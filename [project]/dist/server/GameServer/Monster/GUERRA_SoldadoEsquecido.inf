@@ -1,0 +1,40 @@
+//Soldado Esquecido. Zona de Guerra (pvp.md, tools/pvp/gerar.py).
+*속성			적
+*모양파일		"char\monster\MonSGuard\Monhauntguard.INI"
+*화면보정		0	20
+*이름		"Soldado Esquecido"
+*Name		"Soldado Esquecido"
+*레벨			55
+*활동시간		제한없음
+*조직			1 2
+*지능			8
+*품성			Evil
+*시야			360
+*생명력			1300
+*공격력			66 84
+*흡수율			15
+*블럭율			0
+*방어력			560
+*공격속도		8
+*명중력			840
+*특수공격률		0
+*크기			중대형
+*공격범위		70
+*생체			75
+*번개			0
+*얼음			10
+*불			10
+*독			90
+*매직			5
+*몬스터종족		언데드
+*이동속도		5
+*이동타입		0
+*효과음			DarkKnight
+*경험치			17600
+*아이템카운터		1
+*아이템		3600	돈	1200	1800
+*아이템		2000	pl104 ps104 pl103
+*아이템		600	wa109 wc109 wh110 wm110 wp110 ws111 ws211 wt110 wd110 wv110 wn110 da111 da211 om110 db109 ds109 dg109 oa209 or109 oa109 ec102
+*아이템		500	wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 da112 da212 om111 db110 ds110 dg110 oa210 or110 oa110 ec102 ec105
+*아이템		200	wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 da113 da213 om112 db111 ds111 dg111 oa211 or111 oa111 os105 os105 gp111 os125 ec106 ec107
+*아이템		50	wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 da114 da214 om113 db112 ds112 dg112 oa212 or112 oa112 ec102 os106 os106 gp110 os126

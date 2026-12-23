@@ -2593,6 +2593,18 @@ cnt++;
 
 	sField[cnt].SetName( "old\\castle\\o_castle.ase" , "o_castle" );				//67
 	SetOldField( &sField[cnt] , 33 , -131072 , 0 , -93992 , -30427 );
+	// The Zona de Guerra (pvp.md): a hunting ground with no gate, in and out by the PVP window (SrcServer\Pvp.cpp).
+	sField[cnt].State = FIELD_STATE_FOREST;
+	lstrcpy( sField[cnt].szNameTitle , sField[33].szNameTitle );		// the old title image is in Korean
+	sField[cnt].StartPointCnt = 0;
+	sField[cnt].AddStartPoint( -95736 , -21960 );
+	sField[cnt].AddStartPoint( -98904 , -28920 );
+	sField[cnt].AddStartPoint( -95880 , -26088 );
+	sField[cnt].AddStartPoint( -97080 , -32616 );
+	sField[cnt].AddStartPoint( -96408 , -29688 );
+	sField[cnt].AddStartPoint( -94440 , -24072 );
+	sField[cnt].AddStartPoint( -97560 , -23592 );
+	sField[cnt].AddStartPoint( -97176 , -27720 );
 	cnt++;
 
 	sField[cnt].SetName( "old\\SeaA\\o_SeaA.ase" , "o_SeaA" );				//68
@@ -2615,6 +2627,18 @@ cnt++;
 
 	sField[cnt].SetName( "old\\forest\\o_village-2f.ase" , "o_village-2f" );				//70
 	SetOldField( &sField[cnt] , 3 , -131072 , 0 , -128020 , -17355 );
+	// The Zona de Guerra (pvp.md): a hunting ground with no gate, in and out by the PVP window (SrcServer\Pvp.cpp).
+	sField[cnt].State = FIELD_STATE_FOREST;
+	lstrcpy( sField[cnt].szNameTitle , sField[3].szNameTitle );		// the old title image is in Korean
+	sField[cnt].StartPointCnt = 0;
+	sField[cnt].AddStartPoint( -131112 , -16584 );
+	sField[cnt].AddStartPoint( -128856 , -15096 );
+	sField[cnt].AddStartPoint( -130008 , -18264 );
+	sField[cnt].AddStartPoint( -129288 , -17016 );
+	sField[cnt].AddStartPoint( -128472 , -16104 );
+	sField[cnt].AddStartPoint( -128184 , -15432 );
+	sField[cnt].AddStartPoint( -129816 , -17592 );
+	sField[cnt].AddStartPoint( -129288 , -15576 );
 	sField[cnt].AddStageObject( "old\\forest\\v_ani01.ASE" );
 	sField[cnt].AddStageObject( "old\\forest\\v_ani02.ASE" );
 	sField[cnt].AddStageObject( "old\\forest\\v_ani03.ASE" );
@@ -2958,6 +2982,24 @@ cnt++;
 	printf( "[field] Laxe Lore maps are %d..%d\n", LaxeLoreFirst, cnt-1 );
 #endif
 	}
+
+	sField[cnt].SetName( "R_Ground\\R_Ground2.ASE" , "R_Ground" );				//94 the PVP arena: Rival Ground moved (tools/pvp/arena.py, pvp.md)
+	sField[cnt].State			= FIELD_STATE_FOREST;
+	sField[cnt].BackImageCode[0]= FIELD_BACKIMAGE_DAY;
+	sField[cnt].BackImageCode[1]= FIELD_BACKIMAGE_GLOWDAY;
+	sField[cnt].BackImageCode[2]= FIELD_BACKIMAGE_NIGHT;
+	sField[cnt].BackMusicCode	= BGM_CODE_FOREST;
+	sField[cnt].ServerCode		= PLAY_SERVER_CODE_EXTEND;
+	sField[cnt].SetCenterPos( 176030 , -23980 );
+	sField[cnt].AddStartPoint( 173904 , -23856 );
+	sField[cnt].AddStartPoint( 177888 , -23904 );
+	sField[cnt].AddStartPoint( 175920 , -21360 );
+	sField[cnt].AddStartPoint( 176112 , -27120 );
+	sField[cnt].AddStartPoint( 175920 , -24048 );
+	sField[cnt].AddStartPoint( 172992 , -25920 );
+	sField[cnt].AddStartPoint( 179040 , -25824 );
+	sField[cnt].AddStartPoint( 172944 , -22128 );
+	cnt++;
 	// ---- end of Laxe Lore maps ----
 
 	//////////////////////// 확장 테스트용 ////////////////////

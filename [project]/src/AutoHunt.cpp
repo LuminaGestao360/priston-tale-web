@@ -342,9 +342,9 @@ static int AhSkillN = 0;
 
 // Cast on the spot, hitting around the character (OpenPlaySkill, SkillSub.cpp)
 static DWORD dwAhAreaSelf[] = { SKILL_PIKE_WIND, SKILL_GROUND_PIKE, SKILL_VENOM_SPEAR, SKILL_ROAR, SKILL_DIASTROPHISM,
-	SKILL_EXTINCTION, SKILL_CYCLONE_STRIKE, SKILL_COMPULSION, SKILL_DISTORTION, SKILL_DIVINE_LIGHTNING, 0 };
+	SKILL_EXTINCTION, SKILL_COMPULSION, SKILL_DISTORTION, SKILL_DIVINE_LIGHTNING, 0 };
 // Cast on a monster, hitting others too (PlaySkillAttack, and the events of the motion in character.cpp)
-static DWORD dwAhAreaTarget[] = { SKILL_GREAT_SMASH, SKILL_MECHANIC_BOMB, SKILL_SPARK, SKILL_EXPANSION, SKILL_TORNADO,
+static DWORD dwAhAreaTarget[] = { SKILL_GREAT_SMASH, SKILL_CYCLONE_STRIKE, SKILL_MECHANIC_BOMB, SKILL_SPARK, SKILL_EXPANSION, SKILL_TORNADO,
 	SKILL_ELEMENTAL_SHOT, SKILL_BOMB_SHOT, SKILL_PERFORATION, SKILL_ARROW_OF_RAGE, SKILL_PHOENIX_SHOT, SKILL_SWORD_BLAST,
 	SKILL_BRANDISH, SKILL_PIERCING, SKILL_SWORD_OF_JUSTICE, SKILL_SHIELD_STRIKE, SKILL_SOUL_SUCKER,
 	SKILL_LIGHTNING_JAVELIN, SKILL_STORM_JAVELIN, SKILL_FIRE_BALL, SKILL_WATORNADO, SKILL_M_METEO, SKILL_FLAME_WAVE,
@@ -357,7 +357,7 @@ static DWORD dwAhBuff[] = { SKILL_EXTREME_SHIELD, SKILL_PHYSICAL_ABSORB, SKILL_S
 	SKILL_HOLY_REFLECTION, SKILL_VIRTUAL_LIFE, SKILL_AGONY, SKILL_ZENITH, SKILL_ENCHANT_WEAPON, SKILL_ENERGY_SHIELD,
 	SKILL_SPIRIT_ELEMENTAL, SKILL_DANCING_SWORD, SKILL_MAGNETIC_SPHERE, SKILL_METAL_GOLEM, SKILL_BERSERKER,
 	SKILL_BLOODY_BERSERKER, SKILL_HYPER_SONIC, SKILL_POWER_ENHANCEMENT, SKILL_AMPLIFIED, SKILL_HOLY_BENEDIC, SKILL_TALARIA,
-	SKILL_SUMMON_ARCUDA, SKILL_SUMMON_RAMIEL, SKILL_BLESSING_KRISHNA, SKILL_THIRD_ANIMA, SKILL_ASSASSIN_EYE, SKILL_VAGUE,
+	SKILL_SUMMON_ARCUDA, SKILL_SUMMON_RAMIEL, SKILL_BLESSING_KRISHNA, SKILL_THIRD_ANIMA, SKILL_VAGUE,
 	SKILL_RECALL_WOLVERIN, SKILL_FORCE_OF_NATURE, SKILL_GODLY_SHIELD, SKILL_GOD_BLESS, SKILL_HALL_OF_VALHALLA,
 	SKILL_FROST_JAVELIN, SKILL_REGENERATION_FIELD, SKILL_SUMMON_MUSPELL, SKILL_FIRE_ELEMENTAL, 0 };
 
@@ -396,6 +396,26 @@ static sSKILL *LearnedSkill( DWORD CODE )
 	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ )
 		if ( sinSkill.UseSkill[i].Flag && sinSkill.UseSkill[i].CODE==CODE ) return &sinSkill.UseSkill[i];
 	return 0;
+}
+
+// The game lets only one buff of each line of this table be active: casting one drops the other (SwitchSkill,
+// Tempskron.cpp). The line, from 1, or 0.
+extern DWORD sinSkillswitchCODE[10][10];
+static int SwitchLine( DWORD CODE )
+{
+	for ( int i=0; i<10; i++ ) for ( int j=0; j<10; j++ )
+		if ( sinSkillswitchCODE[i][j]==CODE ) return i+1;
+	return 0;
+}
+static int SwitchedByAnother( DWORD CODE )
+{
+	int line = SwitchLine( CODE );
+	if ( !line ) return FALSE;
+	for ( int j=0; j<10; j++ ) {
+		DWORD other = sinSkillswitchCODE[line-1][j];
+		if ( other && other!=CODE && cSkill.SearchContiueSkill( other ) ) return TRUE;
+	}
+	return FALSE;
 }
 
 // Charged, with the mana, stamina and weapon it asks for
@@ -437,6 +457,7 @@ static sAH_SKILL *SelfCastDue( sSKILL **lplpSkill )
 				continue;
 			}
 			if ( AhSkill[i].dwNext>dwPlayTime ) continue;
+			if ( pass==AH_SKILL_BUFF && SwitchedByAnother( lpSkill->CODE ) ) continue;
 			if ( pass==AH_SKILL_HEAL && ( sinChar->Life[1]<=0 || sinGetLife()*100>=sinChar->Life[1]*AutoHunt.HealPct ) ) continue;
 			if ( pass==AH_SKILL_AREA && ( !AutoHunt.UseSkill || !SkillManaOk() || MonstersAround( lpCurPlayer )<AutoHunt.AreaMin ) ) continue;
 			if ( !SkillReady( lpSkill ) ) continue;
@@ -573,7 +594,12 @@ void AutoHunt_Frame()
 	if ( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_VILLAGE ) return;
 	if ( cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ) return;
 	if ( lpCurPlayer->PlayStunCount ) return;
-	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;
+	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) {
+		// one blow follows the other without a pause: this one is the last when there is something to cast
+		sSKILL *lpSkill = 0;
+		if ( AttAutoCont && SelfCastDue( &lpSkill ) ) AttAutoCont = FALSE;
+		return;
+	}
 	// the chosen buffs, heals and areas around the character, between one blow and the next
 	{
 		sSKILL *lpSkill = 0;
@@ -747,8 +773,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntOpt( int id, int value )
 
 std::string PtFs_DataName( const char *szRel );		// web/ptwin/src/ptwin_fs.cpp
 
-// The skills the character learned that the hunt can use: Module.ptAutoHuntSkills = [{ code, name, kind, point, on }],
-// kind AH_SKILL_*; file is the button's picture in the game data. How many.
+// The skills the character learned that the hunt can use: Module.ptAutoHuntSkills = [{ code, name, kind, point, on, file, line }],
+// kind AH_SKILL_*; line: buffs of the same line drop each other, 0 none; file is the button's picture in the game data. How many.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AutoHuntSkills()
 {
 	static const char *szDir[] = { "Mecha", "Fighter", "Pikeman", "Archer", "Knight", "Atalanta", "Priestess", "Magician" };
@@ -768,9 +794,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AutoHuntSkills()
 		wsprintf( szFile, "Image/SinImage/Skill/%s/Button/%s.bmp", szClass, lpSkill->FileName );
 		EM_ASM( {
 			var latin = function ( p ) { var s = ''; for ( ; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] ); return s; };
-			var o = {}; o.code = $0>>>0; o.name = latin( $1 ); o.kind = $2; o.point = $3; o.on = $4; o.file = latin( $5 );
+			var o = {}; o.code = $0>>>0; o.name = latin( $1 ); o.kind = $2; o.point = $3; o.on = $4; o.file = latin( $5 ); o.line = $6;
 			Module['ptAutoHuntSkills'].push( o );
-		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, kind, lpSkill->Point, on, PtFs_DataName( szFile ).c_str() );
+		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, kind, lpSkill->Point, on, PtFs_DataName( szFile ).c_str(), kind==AH_SKILL_BUFF ? SwitchLine( lpSkill->CODE ) : 0 );
 		n++;
 	}
 	return n;

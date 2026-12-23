@@ -3187,7 +3187,10 @@ static void PtWeb_PollDisplay()
 		smScreenWidth = gw; smScreenHeight = gh;
 		D3DRect.x2 = gw; D3DRect.y2 = gh;
 		PtPlat_SetGameWindowSize( gw, gh );
-		if ( !PtGfx_ResizeBackBuffer( gw, gh, pw, ph ) ) printf( "[web] display: back buffer resize to %dx%d failed\n", gw, gh );
+		EnterCriticalSection( &cDrawSection );		// the loading screen draws from its own thread
+		BOOL bResized = PtGfx_ResizeBackBuffer( gw, gh, pw, ph );
+		LeaveCriticalSection( &cDrawSection );
+		if ( !bResized ) printf( "[web] display: back buffer resize to %dx%d failed\n", gw, gh );
 		if ( lpD3DViewport ) {
 			D3DVIEWPORT2 vp;
 			ZeroMemory( &vp, sizeof(vp) );

@@ -23122,6 +23122,7 @@ pRetry:
 			if ( lpPlayInfo->sLimitDamage[0]<5 ) lpPlayInfo->sLimitDamage[0]=5;
 			if ( lpPlayInfo->sLimitDamage[1]<10 ) lpPlayInfo->sLimitDamage[1]=10;
 			if ( lpPlayInfo->sLimitCritical[0]<3 ) lpPlayInfo->sLimitCritical[0]=3;
+			Seg_LimitDamage( lpPlayInfo );
 		}
 
 		//lpPlayInfo->dwClanCode = lpPlayInfo->smCharInfo.ClassClan/100;		//클랜코드 등록
@@ -23232,6 +23233,7 @@ pRetry:
 			if ( lpPlayInfo->sLimitDamage[0]<5 ) lpPlayInfo->sLimitDamage[0]=5;
 			if ( lpPlayInfo->sLimitDamage[1]<10 ) lpPlayInfo->sLimitDamage[1]=10;
 			if ( lpPlayInfo->sLimitCritical[0]<3 ) lpPlayInfo->sLimitCritical[0]=3;
+			Seg_LimitDamage( lpPlayInfo );
 		}
 
 		//lpPlayInfo->dwClanCode = lpPlayInfo->smCharInfo.ClassClan/100;		//클랜코드 등록
@@ -27110,6 +27112,9 @@ pRetry:
 					lpPlayInfo->sLimitDamage[0] = (lpTransCommand->LParam*120)/100;
 					lpPlayInfo->sLimitDamage[1] = (lpTransCommand->SParam*120)/100;
 					lpPlayInfo->sLimitCritical[0] = (lpTransCommand->EParam*120)/100;
+					if ( lpTransCommand->SParam>=27000 ) lpPlayInfo->sLimitDamage[1] = 32767;
+					if ( lpTransCommand->LParam>=27000 ) lpPlayInfo->sLimitDamage[0] = 32767;
+					Seg_LimitDamage( lpPlayInfo );
 				}
 			}
 			else {

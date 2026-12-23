@@ -379,6 +379,35 @@ static int SegBeforeLogin( DWORD dwCode )
 	return FALSE;
 }
 
+// ---- level and damage ----
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
+
+// The highest level this character can have by now: what it came with plus the EXP this server gave.
+static int SegLevelMax( rsPLAYINFO *p )
+{
+	int level = GetLevelFromExp( p->spExp_Start+p->spEXP_Sent );
+	if ( level<p->spLevel_Start ) level = p->spLevel_Start;
+	return level<CHAR_LEVEL_MAX ? level+1 : CHAR_LEVEL_MAX;		// one more: the last kill may still be on its way
+}
+
+static int SegLevel( rsPLAYINFO *p , int level )
+{
+	if ( level>=0 && ( level<=SegLevelMax( p ) || p->AdminMode || Aura_IsGm( p ) ) ) return level;
+	Seg_Log( p , "level above the EXP given" , SegLevelMax( p ) , level );
+	return level<0 ? 1 : SegLevelMax( p );
+}
+
+// The game says how hard its character hits and the server only holds each blow to that. This holds what it says
+// to about twice what the best weapon of the level gives with everything else counted in.
+void Seg_LimitDamage( rsPLAYINFO *p )
+{
+	int cap = 150+SegLevelMax( p )*30 , said = p->sLimitDamage[1];
+	if ( p->AdminMode || Aura_IsGm( p ) ) return;
+	if ( p->sLimitDamage[0]<0 || p->sLimitDamage[0]>cap ) p->sLimitDamage[0] = (short)cap;
+	if ( p->sLimitDamage[1]<0 || p->sLimitDamage[1]>cap ) p->sLimitDamage[1] = (short)cap;
+	if ( said<0 || said>cap ) Seg_Log( p , "damage above the level" , cap , said );
+}
+
 int Seg_Packet( rsPLAYINFO *p , char *Buff , int BuffSize , int RecvLen )
 {
 	int size = ((int *)Buff)[0];
@@ -475,6 +504,11 @@ int Seg_Packet( rsPLAYINFO *p , char *Buff , int BuffSize , int RecvLen )
 		}
 		break;
 
+	case smTRANSCODE_UPDATE_CINFO:
+		if ( size<(int)sizeof(smTRANS_COMMAND) ) return FALSE;
+		((smTRANS_COMMAND *)Buff)->LParam = SegLevel( p , (int)((smTRANS_COMMAND *)Buff)->LParam );
+		break;
+
 	case smTRANSCODE_SAVETHROWITEMS:
 		if ( (unsigned)((TRANS_THROW_ITEMS *)Buff)->ThrowItemCount>THROW_ITEMS_MAX ) return FALSE;
 		break;
@@ -492,6 +526,7 @@ int Seg_Packet( rsPLAYINFO *p , char *Buff , int BuffSize , int RecvLen )
 				Seg_Log( p , "another character's name" , (int)dwCode , 0 );
 				lstrcpyn( lpInfo->szName , p->szName , sizeof(lpInfo->szName) );
 			}
+			lpInfo->Level = SegLevel( p , (int)lpInfo->Level );
 			lpInfo->szModelName[sizeof(lpInfo->szModelName)-1] = 0;
 			lpInfo->szModelName2[sizeof(lpInfo->szModelName2)-1] = 0;
 		}

@@ -202,6 +202,7 @@
     <ClCompile Include="SrcServer\TrajesDrop.cpp" />
     <ClCompile Include="SrcServer\Loja.cpp" />
     <ClCompile Include="SrcServer\Armazem.cpp" />
+    <ClCompile Include="SrcServer\Lojinha.cpp" />
     <ClCompile Include="SrcServer\Oferenda.cpp" />
     <ClCompile Include="SrcServer\Aura.cpp" />
     <ClCompile Include="SrcServer\Vip.cpp" />

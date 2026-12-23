@@ -44,10 +44,10 @@ while read -r t; do
 done < <(sed -n 's/^marca //p' "$T/arquivos.txt")
 grep -E '^(\[project\]/dist/server|data)/' "$T/arquivos.txt" > "$T/lista.txt"
 [ -s "$T/lista.txt" ] || { echo "A lista de arquivos veio vazia, nada mudou. Rode de novo."; exit 1; }
-sed 's/\[/%5B/; s/\]/%5D/' "$T/lista.txt" | xargs -P 8 -I{} curl -fsSL --retry 3 --create-dirs -o "$T/baixado/{}" "$R/{}" || { echo "FALHOU O DOWNLOAD DOS ARQUIVOS, nada mudou. Rode de novo."; exit 1; }
+sed 's/\[/%5B/; s/\]/%5D/; s/ /%20/g' "$T/lista.txt" | xargs -P 8 -I{} curl -fsSL --retry 3 --create-dirs -o "$T/baixado/{}" "$R/{}" || { echo "FALHOU O DOWNLOAD DOS ARQUIVOS, nada mudou. Rode de novo."; exit 1; }
 # so fica em $T/novo o que e diferente do que a VPS ja tem
 while read -r f; do
-  o="$T/baixado/$(echo "$f" | sed 's/\[/%5B/; s/\]/%5D/')"; d=$(real "${f#\[project\]/dist/server/}")
+  o="$T/baixado/$(echo "$f" | sed 's/\[/%5B/; s/\]/%5D/; s/ /%20/g')"; d=$(real "${f#\[project\]/dist/server/}")
   [ -s "$o" ] || { echo "FALTOU $f, nada mudou. Rode de novo."; exit 1; }
   cmp -s "$o" "$d" || { mkdir -p "$T/novo/$(dirname "$d")" && cp -f "$o" "$T/novo/$d"; }
 done < "$T/lista.txt"

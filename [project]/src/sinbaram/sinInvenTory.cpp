@@ -7,6 +7,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "sinItemWant.h"
 #include "..\\Mount.h"
 
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
@@ -2980,6 +2981,8 @@ int cINVENTORY::LoadItemInfo() //아이템정보를 로드한후 저장한다
 	int cnt=0;
 
 
+	for( i=0;i<INVENTORY_MAXITEM ; i++) if(InvenItem[i].Flag) sinWantItemImage( InvenItem[i].sItemInfo.CODE );
+	for( i=0;i<84 ; i++) if(InvenItemTemp[i].Flag) sinWantItemImage( InvenItemTemp[i].sItemInfo.CODE );
 	for( i=0;i<INVENTORY_MAXITEM ; i++){ //인벤 토리 아이템 
 		if(InvenItemTemp[i].Flag){
 			sinSetSpecialItemCode(&InvenItemTemp[i].sItemInfo);//Temp도 확인해준다
@@ -11380,4 +11383,5 @@ int cINVENTORY::SendFindinvestigatorTaleEtoEventItem()
 
 #ifdef PT_WEB
 #include "sinBagSort.h"		// the bag organizer, for the page
+#include "sinTouchBag.h"	// the bag under a finger, for the page
 #endif

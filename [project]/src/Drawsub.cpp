@@ -77,6 +77,11 @@ int dsMenuCursorPos( POINT *lpCursorPos , int Mode )
 		BackCursorPos.x = lpCursorPos->x;
 		BackCursorPos.y = lpCursorPos->y;
 
+		// widescreen.md round 6: over a window drawn from the top left corner (dsARRAY_TOP) the
+		// cursor is already right. The lines below are for the docked HUD: they cleared the clicks
+		// on that window's buttons between y 400 and 420 (Karina's "OK", with no way out)
+		if ( ( Mode==1 || Mode==2 ) && sinTopWindowAt( lpCursorPos->x , lpCursorPos->y ) ) return TRUE;
+
 		x = WinSizeX-800;
 		y = WinSizeY-600;
 

@@ -1,6 +1,7 @@
 // ptwin_mm.cpp - winmm for the web build: multimedia file I/O (mmio, used to
 // stream background music .wav files) and multimedia timers (timeSetEvent, which
 // drives the music streamer from its own thread, as on Windows).
+#include <emscripten/threading.h>
 #include "ptwin_internal.h"
 #include <mmsystem.h>
 #include <unistd.h>
@@ -236,6 +237,14 @@ MMRESULT WINAPI timeKillEvent( UINT id )
 	if ( t ) s_MmTimers.erase( it );
 	pthread_mutex_unlock( &s_TimerLock );
 	if ( !t ) return MMSYSERR_INVALPARAM;
+	// The main thread does not wait here: a join blocks the whole page, and the music's callback may be in the middle
+	// of a download. Who needs the callback to be over waits for it (LSStopBackground: m_lInTimer), giving the browser
+	// its turn. The thread deletes the timer; after "stop" it may already be gone.
+	if ( emscripten_is_main_runtime_thread() ) {
+		t->selfDelete = true;
+		t->stop = true;
+		return 0;
+	}
 	t->stop = true;
 	// From the timer's own callback (the music streamer stops itself at the end of a track):
 	// a thread cannot wait for itself - it was deleted here while still running, and went on

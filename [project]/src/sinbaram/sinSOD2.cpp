@@ -173,7 +173,7 @@ void cSINSOD2::Draw()
 			case 1: //일반유저 
 			//운영클랜 클랜마크 박스
 			DrawSprite(97,284 , lpbltr_clanB,0,0,49,49);       
-			DrawSprite(105,292 , ClanMark_32,0,0,32,32);    
+			if(ClanMark_32)DrawSprite(105,292 , ClanMark_32,0,0,32,32);    
 			break;
 			case 2:
 				dsDrawTexImage( Matbltr_Paper291_Text , 95, 255 , 256, 128 , 255 );   
@@ -189,7 +189,7 @@ void cSINSOD2::Draw()
 			case 4:
 				//운영클랜 클랜마크 박스
 				DrawSprite(97,284 , lpbltr_clanB,0,0,49,49);       
-				DrawSprite(105,292 , ClanMark_32,0,0,32,32);    
+				if(ClanMark_32)DrawSprite(105,292 , ClanMark_32,0,0,32,32);    
 
 				//상금찾기 박스
 				DrawSprite(189,393 , lpbltr_ButtonBox,0,0,68,23);    
@@ -234,7 +234,7 @@ void cSINSOD2::Draw()
 		DrawSprite(199,399 , lpbltr_Button_OK_G,0,0,47,12);   
 
 		for(int t = 0; t < 10 ; t++){      
-			if(ClanMarkIndex[t] >= 0){
+			if(ClanMarkIndex[t] >= 0 && ClanMark[t]){
 				DrawSprite(103,174+(t*20) , ClanMark[t],0,0,16,16);
 			}
 		}
@@ -410,6 +410,11 @@ void cSINSOD2::DrawText()
 	char szTempBuff2[128];
 	memset(&szTempBuff2,0,sizeof(szTempBuff2));
 	if(BoxIndex == 2){       
+		if(RankEmpty){
+			SelectObject( hdc, sinFont); 
+			SetTextColor( hdc, RGB(255,255,255) );
+			dsTextLineOut(hdc,103,197,SodMessage_Etc[5] , lstrlen(SodMessage_Etc[5]));
+		}
 		while(j != sinClanRank.size()){
 			if((j%4)!=0){
 				SelectObject( hdc, sinBoldFont);
@@ -449,39 +454,46 @@ void cSINSOD2::DrawText()
 *						Main
 *-----------------------------------------------------------------------------*/	
 DWORD ClanRankFlagTime = 0;
+
+// which button is at x,y (0: none)
+void cSINSOD2::CheckButton(int x , int y)
+{
+	sinMessageBox_New.ButtonIndex = 0;
+	for(int i = 0 ; i < 3 ; i++){
+		if (  sinMessageBox_New.ButtonRect[i].left< x  && sinMessageBox_New.ButtonRect[i].right > x  && 
+			sinMessageBox_New.ButtonRect[i].top < y  && sinMessageBox_New.ButtonRect[i].bottom > y  ){
+			if(ClanMasterMessageBoxFlag)break;
+			if(BoxIndex == 1){
+				if((UserType == 3 || UserType == 4 || UserType == 6)){
+					sinMessageBox_New.ButtonIndex = i+1;
+				}
+				else{
+					if(i ==1)continue;
+					sinMessageBox_New.ButtonIndex = i+1;
+
+				}
+			}
+			if(BoxIndex == 2){
+				if(i != 1)continue;
+				sinMessageBox_New.ButtonIndex = i+1;
+			}
+		}
+	}
+}
+
 void cSINSOD2::Main()
 {
 
 	if(sinMessageBox_New.Flag){        
 		sinMessageBoxShowFlag = 1; //메세지 박스때문에 일케한다
-		sinMessageBox_New.ButtonIndex = 0;
-		for(int i = 0 ; i < 3 ; i++){
-			if (  sinMessageBox_New.ButtonRect[i].left< pCursorPos.x  && sinMessageBox_New.ButtonRect[i].right > pCursorPos.x  && 
-				sinMessageBox_New.ButtonRect[i].top < pCursorPos.y  && sinMessageBox_New.ButtonRect[i].bottom > pCursorPos.y  ){
-				if(ClanMasterMessageBoxFlag)break;
-				if(BoxIndex == 1){
-					if((UserType == 3 || UserType == 4 || UserType == 6)){
-						sinMessageBox_New.ButtonIndex = i+1;
-					}
-					else{
-						if(i ==1)continue;
-						sinMessageBox_New.ButtonIndex = i+1;
-
-					}
-				}
-				if(BoxIndex == 2){
-					if(i != 1)continue;
-					sinMessageBox_New.ButtonIndex = i+1;
-				}
-			}
-		}
+		CheckButton(pCursorPos.x , pCursorPos.y);
 		if(BoxIndex == 1){
-			if(!ClanMark_32){
+			if(!ClanMark_32 && ClanImageNum){
 				ClanMark_32Time++;
 				if(ClanMark_32Time >= 70*3){
 					ClanMark_32Time = 0;     
 					ClanMark_32Index = ReadClanInfo_32X32(ClanImageNum);
-					ClanMark_32 = ClanInfo[ClanMark_32Index].hClanMark32;
+					if(ClanMark_32Index >= 0)ClanMark_32 = ClanInfo[ClanMark_32Index].hClanMark32;
 				}
 			}
 			if(ClanRankFlag){
@@ -493,12 +505,12 @@ void cSINSOD2::Main()
 		}
 		if(BoxIndex == 2){ 
 			for(int t = 0; t < 10 ; t++){ 
-				if(!ClanMark[t] ){
+				if(!ClanMark[t] && ClanMarkNum[t] != -1){
 					ClanMarkLoadTime[t]++;
 					if(ClanMarkLoadTime[t] >= 70*3){
 		 				ClanMarkLoadTime[t] = 0;
 						ClanMarkIndex[t] = ReadClanInfo( ClanMarkNum[t]);
-						if(ClanInfo[ClanMarkIndex[t]].hClanMark){
+						if(ClanMarkIndex[t] >= 0 && ClanInfo[ClanMarkIndex[t]].hClanMark){
 							ClanMark[t] = ClanInfo[ClanMarkIndex[t]].hClanMark;
 						}
 					}
@@ -521,6 +533,7 @@ void cSINSOD2::LButtonDown(int x , int y)
 {
 
 	if(sinMessageBox_New.Flag){  
+		CheckButton(x , y);	// a tap can bring the cursor and the press in one frame, before Main looks
 		if(sinMessageBox_New.ButtonIndex){
 			if(BoxIndex == 1){
 				switch(sinMessageBox_New.ButtonIndex){
@@ -593,6 +606,21 @@ void cSINSOD2::RButtonUp(int x, int y)
 void cSINSOD2::KeyDown()
 {
 
+}
+
+int cSINSOD2::CloseKey()
+{
+	if(!sinMessageBox_New.Flag || !BoxIndex || ClanMasterMessageBoxFlag)return FALSE;
+	if(sinGetKeyClick(VK_ESCAPE)){
+		ExitButtonClick = 0;	// Winmain.cpp opens the exit menu with the same key
+		CloseSod2MessageBox();
+		return TRUE;
+	}
+	if(sinGetKeyClick(VK_SPACE)){
+		CloseSod2MessageBox();
+		return TRUE;
+	}
+	return FALSE;
 }
 /*----------------------------------------------------------------------------*
 *						Sod2박스를 닫는다
@@ -698,6 +726,8 @@ vector<string> cSINSOD2::Split_ClanRankDaTa(const string& s)
 	//요기서 초기화
 	for(int p = 0; p < 10 ; p++){
 		ClanMarkNum[p] = -1;
+		ClanMarkIndex[p] = -1;
+		ClanMark[p] = 0;
 	}
 
 	i = 0; //앞부분에는 CODE가 있다
@@ -745,69 +775,28 @@ vector<string> cSINSOD2::Split_ClanRankDaTa(const string& s)
 // 분할될 스트링의 길이를 기준으로 분할한다
 vector<string> cSINSOD2::Split_ClanMessage(const string& s , const int Len[])
 {
+	// Lines of at most Len[0], Len[1]... characters (0 ends the list), cut at a space.
+	// A word longer than its line is cut inside. '|' ends the text.
+	vector<string> ret;
+	string::size_type End = s.find('|');
+	if(End == string::npos)End = s.size();
+	string::size_type i = 0;
 
-	vector<string> ret;  
-	typedef string::size_type string_size; 
-	string_size i = 0;
-	string_size j = 0;
-	int LenCnt = 0;
-	while(i < s.size()){
-		if(s[i] & 0x80)i += 2;  //한글
-		else i++;
-		if( (int)i-(int)j >= Len[LenCnt]){
-			if(Len[LenCnt+1] == 0){
-				ret.push_back(s.substr(j,i-j));
-				break;
-			}
-			ret.push_back(s.substr(j,i-j));
-			j = i;
-			LenCnt++;
+	for(int LenCnt = 0 ; Len[LenCnt] ; LenCnt++){
+		while(i < End && s[i] == ' ')i++;
+		if(i >= End)break;
+
+		string::size_type Cut = i + Len[LenCnt];
+		if(Cut >= End)Cut = End;
+		else if(s[Cut] != ' '){
+			string::size_type Space = s.rfind(' ',Cut);
+			if(Space != string::npos && Space > i)Cut = Space;
 		}
-		if(s[i] == '|'){
-			ret.push_back(s.substr(j,i-j));
-			break;
-		}
+		string::size_type Last = Cut;
+		while(Last > i && s[Last-1] == ' ')Last--;
+		ret.push_back(s.substr(i,Last-i));
+		i = Cut;
 	}
-
-	/*
-	int LenCnt = 0;  
-	vector<string> ret; 
-	typedef string::size_type string_size; 
-	string_size i = 0;
-	string_size j = 0;
-	string_size k = 0;
-	while(i < s.size()){ 
-		if(s[i] & 0x80){
-			i +=2;
-			if(i == s.size()){
-				ret.push_back(s.substr(j,i-j));
-				break;
-			}
-			continue;
-		}
-		else{
-			if( (int)i-(int)j >= Len[LenCnt]){
-				if(isspace(s[i])){
-					if(Len[LenCnt+1] == 0){
-						i = s.size(); //짜투리 글씨는 다찍어준다
-						ret.push_back(s.substr(j,i-j));
-						break;
-					}
-					ret.push_back(s.substr(j,i-j));
-					++i; 
-					j = i;
-					LenCnt++;
-				}
-			}
-			++i;
-			if(i == s.size()){
-				ret.push_back(s.substr(j,i-j));
-				break;
-			}
-
-		}
-	}
-	*/
 	return ret;		
 }
 
@@ -907,8 +896,10 @@ vector<string> cSINSOD2::Split_Sod2DaTa(const string& s)
 				}
 				if(Temp == "CIMG"){
 					ClanImageNum = atoi(Temp2.c_str());
-					ClanMark_32Index = ReadClanInfo_32X32(ClanImageNum);
-					ClanMark_32 = ClanInfo[ClanMark_32Index].hClanMark32;
+					ClanMark_32 = 0;	// not the picture of the page opened before
+					ClanMark_32Index = -1;
+					if(ClanImageNum)ClanMark_32Index = ReadClanInfo_32X32(ClanImageNum);
+					if(ClanMark_32Index >= 0)ClanMark_32 = ClanInfo[ClanMark_32Index].hClanMark32;
 
 				}
 				if(Temp == "TotalEMoney"){
@@ -932,6 +923,13 @@ vector<string> cSINSOD2::Split_Sod2DaTa(const string& s)
 			k++;
 		}
 		i++;
+	}
+
+	// the server's words for an arena without an owner (ClanInGame.cpp), in the player's language
+	if(!lstrcmp(szClanName,"(no owner yet)")){
+		int LineLen[] = {28,22,26,0};
+		lstrcpy(szClanName,SodMessage_Etc[3]);
+		sinClanMessage = Split_ClanMessage(SodMessage_Etc[4] , LineLen);
 	}
 
 	return ret;		
@@ -958,7 +956,10 @@ int cSINSOD2::RecvWebData(int Index , const string& s)
 		else if(Index == 3){
 			//ClanRankFlag = 1;
 			sinClanRank = Split_ClanRankDaTa(s);
-			if(sinClanRank.size() <= 0)return FALSE;
+			// "Code=0": no clan has points yet. The page still opens and says so (the button looked dead)
+			RankEmpty = sinClanRank.size() <= 0 && s.compare(0,6,"Code=0") == 0;
+			if(sinClanRank.size() <= 0 && !RankEmpty)return FALSE;
+			if(!sinMessageBox_New.Flag)return FALSE;	// closed before the answer came
 			BoxIndex = 2;
 			//ShowSinMessageBox_New(62,78,381-62,426-78 ,SodButtonRect );
 		}

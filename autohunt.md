@@ -12,7 +12,10 @@ Código: `[project]/src/AutoHunt.cpp` e `AutoHunt.h`. É chamado uma vez por qua
 
 ## Prioridades (a cada quadro, quando está livre)
 
-1. Monstro colado no personagem e atacando: luta com ele primeiro.
+1. Monstro perto do personagem (até 160) que está batendo nele: luta com ele primeiro. Quem foi
+   visto batendo fica lembrado por 4 s, porque o golpe aparece só por um instante. Se algum bate
+   enquanto a caça vai pegar um item ou corre para outro monstro, ela larga e revida primeiro;
+   o item fica para depois.
 2. Coleta: só com a vida acima do limite da poção (luta e bebe primeiro), dentro do raio.
 3. O monstro vivo mais perto.
 

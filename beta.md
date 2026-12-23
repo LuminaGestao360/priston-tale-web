@@ -7,7 +7,7 @@ Fica ligado até o GM encerrar. Só o servidor muda: o programa do jogo é o mes
 | EXP dos monstros | 300% (o triplo), sozinho ou em grupo. Poção de EXP, pets e eventos da semana continuam somando |
 | Drop dos monstros | 300%: o triplo de sorteios (no máximo 20 a mais por monstro), e o triplo da chance dos itens extras, trajes e especialidades do mapa. O ouro que cai entra junto |
 | Ouro | 10.000.000, uma vez por conta, no Distribuidor de Itens. Antes do nível 20 a bolsa não comporta tudo: o saco espera lá |
-| Gemas | 10.000, uma vez por conta, direto no saldo |
+| Gemas | 30.000 por conta, direto no saldo. Quem já tinha recebido os 10.000 do começo ganha os 20.000 que faltam, uma vez, ao entrar no jogo |
 | HP e MP máximos | +100, e +5 por nível |
 | Recuperação | 3% do HP e do MP a cada 6 segundos (fora do castelo e só para quem está vivo) |
 | Poções da Loja | Presa de Vampiro e Recarga de Mana valem para todos, ao acertar monstros |
@@ -27,7 +27,8 @@ dela já estão nos 300%). Dá para comprar essas na Loja com as gemas do evento
 - `BetaTesters.txt` guarda `conta;data;personagem` de cada conta que entrou com o evento ligado, para o presente de beta tester.
 - Ele e o `BetaEstado.txt` ficam **fora** da pasta `DataServer`: limpar as contas não apaga a lista nem religa o evento. Quem fizer a
   limpeza deve encerrar o evento antes e não tocar nesses dois arquivos.
-- As marcas de quem já ganhou ouro e gemas ficam em `DataServer\Beta`.
+- As marcas de quem já ganhou ouro e gemas ficam em `DataServer\Beta`. A das gemas guarda o total recebido: aumentar o `gemas_conta` do
+  `Beta.txt` dá a diferença a cada conta.
 
 ## Por dentro
 

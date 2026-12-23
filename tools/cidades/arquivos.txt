@@ -327,6 +327,7 @@ marca da sua classe esta no Distribuidor
 [project]/dist/server/KitNivel.txt
 # Evento do beta (beta.md). O BetaEstado.txt e o BetaTesters.txt sao da VPS: nunca entram aqui
 marca #PTDAILY|BETA|
+marca gemas_conta
 [project]/dist/server/Beta.txt
 # monstros dos cristais e das magias que invocam (MonsterLoad.txt)
 [project]/dist/server/MonsterLimit.txt

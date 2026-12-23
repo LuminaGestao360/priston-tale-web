@@ -7,7 +7,8 @@
 //   exp 300            percent of the normal EXP (300 = three times)
 //   drop 300           the same for the items and gold monsters drop
 //   ouro 10000000      once per account, one bag in the Item Distributor
-//   gemas 10000        once per account, straight to the balance
+//   gemas_conta 30000  what each account gets in all, straight to the balance: raising it gives the difference to who
+//                      already got less
 //   vida 100 5         extra maximum HP: 100 + 5 for each level
 //   mana 100 5         the same for MP
 //   restaura 3 6       3% of the HP and of the MP, every 6 seconds
@@ -17,7 +18,8 @@
 //                                       DataServer, so wiping the accounts at the end of the beta does not turn it on again
 //   BetaTesters.txt                     account;date;character of who played the beta: also outside DataServer, for the
 //                                       beta tester's gift
-//   DataServer\Beta\<nn>\<conta>.ouro   the account got the gold (.gemas: the gems)
+//   DataServer\Beta\<nn>\<conta>.ouro   the account got the gold (.gemas: how many gems it got, one line per gift;
+//                                       "1" is from when the gift was 10000)
 // Chat: /beta (anybody: is it on?), /beta_ligar and /beta_encerrar (accounts of *GM_ACCOUNT only).
 // Page: #PTDAILY|BETA|on|exp|drop with the missions request (/diarias_dados) and when it is turned on or off.
 #include <windows.h>
@@ -70,7 +72,7 @@ static void Load()
 		else if ( !lstrcmpi( k , "exp" ) ) Cfg.exp = Beta_Limit( a , 100 , 500 );
 		else if ( !lstrcmpi( k , "drop" ) ) Cfg.drop = Beta_Limit( a , 100 , 500 );
 		else if ( !lstrcmpi( k , "ouro" ) ) Cfg.gold = Beta_Limit( a , 0 , 100000000 );
-		else if ( !lstrcmpi( k , "gemas" ) ) Cfg.gems = Beta_Limit( a , 0 , 100000 );
+		else if ( !lstrcmpi( k , "gemas_conta" ) ) Cfg.gems = Beta_Limit( a , 0 , 100000 );
 		else if ( !lstrcmpi( k , "vida" ) ) { Cfg.hp = Beta_Limit( a , 0 , 2000 ); Cfg.hpLevel = Beta_Limit( b , 0 , 20 ); }
 		else if ( !lstrcmpi( k , "mana" ) ) { Cfg.mp = Beta_Limit( a , 0 , 2000 ); Cfg.mpLevel = Beta_Limit( b , 0 , 20 ); }
 		else if ( !lstrcmpi( k , "restaura" ) ) { Cfg.back = Beta_Limit( a , 0 , 20 ); Cfg.backSecs = Beta_Limit( b , 2 , 60 ); }
@@ -128,15 +130,21 @@ static void SafeId( const char *szID , char *id , unsigned *hash )
 	id[n] = 0; *hash = h;
 }
 
-// TRUE the first time only. The mark is written before the prize: a server that falls in between must not give it twice.
-static int MarkOnce( rsPLAYINFO *p , const char *kind )
+static void MarkFile( rsPLAYINFO *p , const char *kind , char *file )
 {
-	char id[80], file[160]; unsigned h; FILE *fp;
+	char id[80]; unsigned h;
 	SafeId( p->szID , id , &h );
 	CreateDirectory( "DataServer\\Beta" , NULL );
 	wsprintf( file , "DataServer\\Beta\\%02d" , (int)( h%100 ) );
 	CreateDirectory( file , NULL );
 	wsprintf( file , "DataServer\\Beta\\%02d\\%s.%s" , (int)( h%100 ) , id , kind );
+}
+
+// TRUE the first time only. The mark is written before the prize: a server that falls in between must not give it twice.
+static int MarkOnce( rsPLAYINFO *p , const char *kind )
+{
+	char file[160]; FILE *fp;
+	MarkFile( p , kind , file );
 	fp = fopen( file , "r" );
 	if ( fp ) { fclose( fp ); return FALSE; }
 	fp = fopen( file , "w" );
@@ -146,12 +154,32 @@ static int MarkOnce( rsPLAYINFO *p , const char *kind )
 	return ok;
 }
 
+// How many gems are still owed to the account, already written down as given
+static int GemsDue( rsPLAYINFO *p )
+{
+	char file[160], line[32]; FILE *fp; int got = 0, n;
+	if ( Cfg.gems<1 ) return 0;
+	MarkFile( p , "gemas" , file );
+	fp = fopen( file , "r" );
+	if ( fp ) {
+		got = 10000;		// "1", or a mark cut short by a crash
+		while ( fgets( line , sizeof(line) , fp ) ) if ( sscanf( line , "%d" , &n )==1 && n>got ) got = n;
+		fclose( fp );
+	}
+	if ( got>=Cfg.gems ) return 0;
+	fp = fopen( file , "a" );		// never emptied: what was written before stays
+	if ( !fp ) return 0;
+	int ok = fprintf( fp , "%d\n" , Cfg.gems )>0;
+	if ( fclose( fp ) ) ok = FALSE;
+	return ok ? Cfg.gems-got : 0;
+}
+
 static void Gifts( rsPLAYINFO *p )
 {
-	char msg[160];
-	if ( Cfg.gems>0 && MarkOnce( p , "gemas" ) ) {
-		Loja_AddGems( p->szID , Cfg.gems );
-		wsprintf( msg , "> Evento do beta: %d gemas para testar a Loja. Ja estao no seu saldo!" , Cfg.gems );
+	char msg[160]; int gems = GemsDue( p );
+	if ( gems>0 ) {
+		Loja_AddGems( p->szID , gems );
+		wsprintf( msg , "> Evento do beta: +%d gemas para testar a Loja. Ja estao no seu saldo!" , gems );
 		SendQuickMessage2( p , msg );
 	}
 	if ( Cfg.gold>0 && rsPostBoxFree( p )>0 && MarkOnce( p , "ouro" ) ) {

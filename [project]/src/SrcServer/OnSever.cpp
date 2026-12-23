@@ -1163,6 +1163,13 @@ int Pets_ExpPercent( rsPLAYINFO *p );
 int Pets_GoldPercent( rsPLAYINFO *p );
 void Pets_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
+int Pvp_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Pvp.cpp
+int Pvp_Targets( rsPLAYINFO *p , int *field , int *who );
+int Pvp_WarPercent( smCHAR *lpChar , int kind );
+void Pvp_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );
+void Pvp_OnDeath( smCHAR *lpChar );
+void Pvp_BetPaid( rsPLAYINFO *p , int gold , int id );
+void Pvp_Tick();
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
 int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
@@ -9479,6 +9486,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		FallRandom += FixedEvents_DropPercent();							// weekly fixed events
 		FallRandom += Mare_Percent( lpChar , 1 );							// A Mare do Esquecimento (Mare.cpp)
+		FallRandom += Pvp_WarPercent( lpChar , 1 );							// the Zona de Guerra (Pvp.cpp)
 		FallRandom += rsBeginnerBuff_DropUp( lprsPlayInfo );				// the helper NPCs' blessing
 
 		if ( FallRandom && (rand()%100)<FallRandom )
@@ -9508,7 +9516,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	//몬스터 아이템 떨어짐
 		if ( srGetMonsterItem( lprsPlayInfo , lpChar , lpsItem )==TRUE ) {
 			if ( lpsItem->ItemInfo.CODE==(sinGG1|sin01) && lpsItem->ItemInfo.Money>0 ) {		// champion's gold bonus (Torneio.cpp)
-				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo ) + Pets_GoldPercent( lprsPlayInfo );
+				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Pvp_WarPercent( lpChar , 2 ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo ) + Pets_GoldPercent( lprsPlayInfo );
 				if ( gp>0 ) { INT64 mo = (INT64)lpsItem->ItemInfo.Money*(100+gp)/100; lpsItem->ItemInfo.Money = mo>100000000 ? 100000000 : (int)mo; ReformItem( &lpsItem->ItemInfo ); }
 			}
 			
@@ -9598,6 +9606,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		int evPct = FixedEvents_ExpPercent();
 		evPct += Torneio_ExpPercent( lprsPlayInfo );		// the month's champion (Torneio.cpp)
 		evPct += Mare_Percent( lpChar , 0 );		// A Mare do Esquecimento (Mare.cpp)
+		evPct += Pvp_WarPercent( lpChar , 0 );		// the Zona de Guerra (Pvp.cpp)
 		evPct += Masmorras_ExpPercent( lprsPlayInfo );	// yesterday's dungeon champions (Masmorras.cpp)
 		evPct += Casamento_ExpPercent( lprsPlayInfo );		// a couple hunting together (Casamento.cpp)
 		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) + Casamento_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
@@ -9867,6 +9876,7 @@ int srAutoCharMain( smCHAR *lpChar )
 		if ( lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) {
 
 			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
+			Pvp_OnDeath( lpChar );			// the boss of the Zona de Guerra (Pvp.cpp)
 			Jornada_OnDeath( lpChar );		// everyone who hit the boss of a map (Jornada.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억
@@ -10623,6 +10633,23 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 			lpTransCommand->SParam = rsServerConfig.Enable_PKField;
 			lpTransCommand->EParam = Torneio_PkMode( lpPlayInfo );		// 0 = everybody, -1 = nobody, else the only opponent (a duel)
 			lpTransBuff +=sizeof( smTRANS_COMMAND );
+		}
+		else {
+			// The PVP maps (Pvp.cpp): the same, with up to three opponents
+			int PvpField, PvpWho[3];
+			if ( Pvp_Targets( lpPlayInfo , &PvpField , PvpWho ) ) {
+				smTRANS_COMMAND_EX *lpPvp = (smTRANS_COMMAND_EX *)lpTransBuff;
+				ZeroMemory( lpPvp , sizeof(smTRANS_COMMAND_EX) );
+				lpPvp->code = smTRANSCODE_PLAY_COMMAND;
+				lpPvp->size = sizeof(smTRANS_COMMAND_EX);
+				lpPvp->WParam = lpPlayInfo->dwObjectSerial;
+				lpPvp->LParam = smCOMMAND_PLAY_PK_FIELD;
+				lpPvp->SParam = PvpField;
+				lpPvp->EParam = PvpWho[0];
+				lpPvp->LxParam = PvpWho[1];
+				lpPvp->WxParam = PvpWho[2];
+				lpTransBuff += sizeof( smTRANS_COMMAND_EX );
+			}
 		}
 	}
 
@@ -20238,6 +20265,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
+	if ( Pvp_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pvp.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
 	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
@@ -26300,6 +26328,7 @@ pRetry:
 			lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
 			if ( !lpPlayInfo2 ) break;		// the killer left already
 			Torneio_OnPK( lpPlayInfo , lpPlayInfo2 );		// Torneio dos Campeoes (Torneio.cpp)
+			Pvp_OnPK( lpPlayInfo , lpPlayInfo2 );			// duel, Arena, Zona de Guerra (Pvp.cpp)
 			HANDLE hFile;
 					char szFileName[255];
 					char szLog[500];
@@ -28131,6 +28160,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Cacadas_Tick();
 			Chefes_Tick();
 			Torneio_Tick();
+			Pvp_Tick();
 			Lojinha_Tick();
 			Masmorras_Tick();
 			Aura_Tick();
@@ -34610,6 +34640,11 @@ int rsRecvGiveMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand )
 {
 
 	TRANS_CHATMESSAGE	TransChatMessage;
+
+	if ( lpTransCommand->LParam>0 ) {		// the bet of a duel (Pvp.cpp), not a gift
+		Pvp_BetPaid( lpPlayInfo , lpTransCommand->WParam , lpTransCommand->LParam );
+		return TRUE;
+	}
 
 	//임시 테스트용 처리
 	if ( lpTransCommand->WParam>0 ) {

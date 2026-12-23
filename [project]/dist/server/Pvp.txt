@@ -1,0 +1,42 @@
+// PVP: Duelo, Arena e Zona de Guerra (pvp.md). O servidor le de novo a cada minuto, sem reiniciar.
+// Linhas que comecam com // nao valem nada. Se este arquivo faltar, valem estes mesmos numeros.
+
+// Duelo: 1 = aberto, 0 = fechado. Nivel minimo e aposta maxima de cada um, em gold.
+duelo 1
+duelo_nivel 10
+aposta_max 1000000
+
+// Arena: 1 = aberta. Cada faixa so luta com ela mesma: nivel minimo e maximo.
+arena 1
+faixa 40 59
+faixa 60 79
+faixa 80 99
+faixa 100 119
+faixa 120 139
+faixa 140 999
+
+// Lembrancas no fim da temporada (o mes), para quem fez 5 partidas: 1 Bronze, 2 Prata, 3 Ouro, 4 Campeao.
+premio 1 30
+premio 2 100
+premio 3 250
+premio 4 500
+
+// Zona de Guerra: 1 = aberta nas horas abaixo (hora do servidor), por tantos minutos (5 a 55).
+guerra 1
+guerra_horas 18 23
+guerra_duracao 40
+// quem entra em cada mapa: 1 Ricarten Esquecida, 2 Castelo Esquecido
+guerra_nivel 1 40 99
+guerra_nivel 2 100 999
+// a mais la dentro, em %: EXP, drops e gold
+guerra_bonus 40 50 30
+// Lembrancas para cada um que lutou com o chefe
+chefe 30
+// Procurado: Lembrancas por derrubar um, mais por vitoria seguida alem de 5, e o maximo
+recompensa 50 10 150
+
+// Forca dos golpes entre jogadores, em % (vale tambem no Torneio). 100 = como sempre foi.
+dano 100
+// Por classe: numero, ataque %, defesa %. Com 120 de defesa a classe recebe menos dano. Sem a linha, 100 e 100.
+// 1 Lutador, 2 Mecanico, 3 Arqueira, 4 Pikeman, 5 Atalanta, 6 Cavaleiro, 7 Mago, 8 Sacerdotisa, 9 Assassina, 10 Xama, 11 Artista Marcial
+//classe 1 100 100

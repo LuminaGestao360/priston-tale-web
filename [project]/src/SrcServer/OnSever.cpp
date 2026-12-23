@@ -1977,6 +1977,11 @@ int ConvertMonsterNames()
 }
 
 
+#include "Seguranca.h"
+
+// what the shops sell: marked when each NPC is opened (srLinkNpcItem)
+static BYTE rsShopItem[DEF_ITEM_MAX];
+
 char *szUserModelPath = "char\\tmABCD";
 
 //파일이 존재하는지 확인
@@ -2365,6 +2370,7 @@ int srLinkNpcItem( smCHAR *lpChar )
 		for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
 			if ( !DefaultItems[cnt2].Item.UniqueItem && dwCode==DefaultItems[cnt2].Item.CODE ) {
 				lpChar->smMonsterInfo.SellAttackItem[cnt] = &DefaultItems[cnt2];
+				rsShopItem[cnt2] = TRUE;
 				break;
 			}
 		}
@@ -2376,6 +2382,7 @@ int srLinkNpcItem( smCHAR *lpChar )
 		for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
 			if ( !DefaultItems[cnt2].Item.UniqueItem && dwCode==DefaultItems[cnt2].Item.CODE ) {
 				lpChar->smMonsterInfo.SellDefenceItem[cnt] = &DefaultItems[cnt2];
+				rsShopItem[cnt2] = TRUE;
 				break;
 			}
 		}
@@ -2387,6 +2394,7 @@ int srLinkNpcItem( smCHAR *lpChar )
 		for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
 			if ( !DefaultItems[cnt2].Item.UniqueItem && dwCode==DefaultItems[cnt2].Item.CODE ) {
 				lpChar->smMonsterInfo.SellEtcItem[cnt] = &DefaultItems[cnt2];
+				rsShopItem[cnt2] = TRUE;
 				break;
 			}
 		}
@@ -11971,7 +11979,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	if ( cnt==CONNECTMAX ) return FALSE;
 
 	//같은 IP에서 32개 이상 접속한 경우
-	if ( SameIPCount>32 ) {
+	if ( SameIPCount>32 && ( dwMyIP&0xFF )!=127 ) {		// every player of the site comes from 127.0.0.1 (ptwsbridge.cpp counts them)
 		//시스템 IP 확인
 		if ( rsCheckSystemIP( dwMyIP )==FALSE ) {
 			//과다 연결 IP
@@ -12020,6 +12028,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 #endif
 
 	rsPlayInfo[cnt].lpsmSock = lpsmSock;
+	Seg_Connect( &rsPlayInfo[cnt] );
 	rsPlayInfo[cnt].ChatBuffCnt = ChatBuffCnt;
 	rsPlayInfo[cnt].SendListCnt = 0;
 	rsPlayInfo[cnt].Position.Area = 0xFFFFFFFF;
@@ -13141,8 +13150,12 @@ int	rsTradeInvenItem( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , TRANS_T
 	int	PotionCount;
 
 	if ( !lpPlayInfo || !lpPlayInfo2 ) return FALSE;
-	
-	//트레이드 코드 구하여 확인
+	if ( lpPlayInfo==lpPlayInfo2 ) return FALSE;
+	if ( lpTransTradeItemKey->Money && ( lpTransTradeItemKey->Money<193 || lpTransTradeItemKey->Money-193>lpPlayInfo->ServerMoney ) ) {
+		Seg_Log( lpPlayInfo , "trades gold he does not have" , 0 , lpTransTradeItemKey->Money );
+		return FALSE;
+	}
+
 	dwTradeCode = ( lpTransTradeItemKey->Money * lpPlayInfo->dwObjectSerial + lpPlayInfo2->dwObjectSerial );
 	for( cnt=0;cnt<MAX_TRADE_ITEM;cnt++) {
 		if ( lpTransTradeItemKey->dwItemCode[cnt] ) {
@@ -16536,6 +16549,9 @@ int	rsRegist_ItemSecCode( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND_EX *lpTransCo
 	lpTransCommandEx->SxParam = dwSeCode[2] ^ (XOR_ITEM_SeCode_2^rsRegist_EnterKey(Key^lpPlayInfo->dwObjectSerial,2));
 	lpTransCommandEx->ExParam = dwSeCode[3];
 
+	DWORD	dwIssued[4] = { (DWORD)lpTransCommandEx->WxParam , (DWORD)lpTransCommandEx->LxParam , (DWORD)lpTransCommandEx->SxParam , (DWORD)lpTransCommandEx->ExParam };
+	Seg_ItemIssued( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam , dwIssued );
+
 	lpPlayInfo->SndItemSecCodeCount ++;
 
 	return TRUE;
@@ -16584,6 +16600,8 @@ int	rsRegist_ItemSecCode( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemIn
 	lpTransItemInfo->dwSeCode[1] ^= (XOR_ITEM_SeCode_1^rsRegist_EnterKey(Key^lpPlayInfo->dwObjectSerial,1));
 	lpTransItemInfo->dwSeCode[2] ^= (XOR_ITEM_SeCode_2^rsRegist_EnterKey(Key^lpPlayInfo->dwObjectSerial,2));
 
+	Seg_ItemIssued( lpPlayInfo , lpTransItemInfo->Item.CODE , lpTransItemInfo->Item.ItemHeader.Head , lpTransItemInfo->Item.ItemHeader.dwChkSum , lpTransItemInfo->dwSeCode );
+
 	lpPlayInfo->SndItemSecCodeCount ++;
 
 	return TRUE;
@@ -16606,6 +16624,9 @@ int	rsCheck_ItemSecCode( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , 
 	//	8020
 
 	if ( !rsServerConfig.ServerInventoryMode ) return 1;
+
+	DWORD	dwArrived[4] = { dwSeCode_0 , dwSeCode_1 , dwSeCode_2 , dwSeCode_3 };
+	if ( !Seg_ItemTake( lpPlayInfo , dwCode , dwHead , dwChkSum , dwArrived ) ) return NULL;
 
 	Key = dwSeCode_3;
 
@@ -16734,6 +16755,33 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 		lpPlayInfo->ServerMoney = 90000000;
 	}
 
+	// the item, its strength and its price are the ones of this server; the game only says which one it wants
+	{
+		sITEMINFO	*lpBuyItem = &lpTransBuyShopItem->sItem.sItemInfo;
+		int		IsPotion = (lpBuyItem->CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1);
+		int		Def;
+		for( Def=0;Def<DefaultItemCount;Def++ ) {
+			if ( rsShopItem[Def] && DefaultItems[Def].Item.CODE==lpBuyItem->CODE ) break;
+		}
+		if ( Def>=DefaultItemCount || CheckItemForm( lpBuyItem )==FALSE ) {
+			Seg_Log( lpPlayInfo , "buys what no shop sells" , (int)lpBuyItem->CODE , lpBuyItem->Price );
+			return FALSE;
+		}
+		ZeroMemory( lpBuyItem , sizeof(sITEMINFO) );
+		DecodeCompress( (BYTE *)DefaultItems[Def].DefCompressData , (BYTE *)lpBuyItem , sizeof(sITEMINFO) );
+		if ( lpBuyItem->Price<0 ) return FALSE;
+		if ( IsPotion ) {
+			if ( lpTransBuyShopItem->ItemCount<=0 ) lpTransBuyShopItem->ItemCount = 1;
+			if ( lpTransBuyShopItem->ItemCount>10000 ||
+				(INT64)lpBuyItem->Price*lpTransBuyShopItem->ItemCount>(INT64)lpPlayInfo->ServerMoney ) {
+				Seg_Log( lpPlayInfo , "potions without the gold" , (int)lpBuyItem->CODE , lpTransBuyShopItem->ItemCount );
+				return FALSE;
+			}
+		}
+		lpTransBuyShopItem->size = sizeof(TRANS_BUY_SHOPITEM);
+		ReformItem( lpBuyItem );
+	}
+
 	//기력약 못사도록 금지 ( 테섭제외)
 	if ( !rsServerConfig.TestSeverMode ) {
 		if ( (lpTransBuyShopItem->sItem.sItemInfo.CODE&sinITEM_MASK2)==sinPM1 ) return FALSE;
@@ -16843,6 +16891,17 @@ int rsRecvSellShopItem( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemInfo
 		//내구력을 고려하여 가격 산정
 		Dur[0] = lpTransItemInfo->Item.Durability[0];
 		Dur[1] = lpTransItemInfo->Item.Durability[1];
+		for( int Def=0;Def<DefaultItemCount;Def++ ) {
+			if ( DefaultItems[Def].Item.CODE==lpTransItemInfo->Item.CODE ) {		// never more than the item is worth
+				if ( lpTransItemInfo->Item.Price>DefaultItems[Def].Item.Price ) {
+					Seg_Log( lpPlayInfo , "sells for more than the price" , (int)lpTransItemInfo->Item.CODE , lpTransItemInfo->Item.Price );
+					lpTransItemInfo->Item.Price = DefaultItems[Def].Item.Price;
+				}
+				break;
+			}
+		}
+		if ( lpTransItemInfo->Item.Price<0 ) lpTransItemInfo->Item.Price = 0;
+		if ( lpTransItemInfo->Item.Durability[0]>lpTransItemInfo->Item.Durability[1] ) Dur[0] = Dur[1];
 		Price  = (float)lpTransItemInfo->Item.Price;
 
 		if(Dur[0] == 0)Dur[0] = 1; //값이 0이되는것을 보정한다 
@@ -16998,6 +17057,7 @@ int rsSendDataServer( smWINSOCK *lpsmSock , void *szData )
 	size = ((smTRANS_COMMAND *)szData)->size;
 
 	if ( size>4096 || size<0 ) return FALSE;
+	Seg_Relay( lpsmSock , szData );
 
 	memcpy( TransSendDataServer.szBuff , szData , size );
 	TransSendDataServer.code = smTRANSCODE_SEND_DATASERVER;
@@ -17018,6 +17078,7 @@ int rsSendGameServer( smWINSOCK *lpsmSock , void *szData )
 	size = ((smTRANS_COMMAND *)szData)->size;
 
 	if ( size>4096 || size<0 ) return FALSE;
+	Seg_Relay( lpsmSock , szData );
 
 	memcpy( TransSendDataServer.szBuff , szData , size );
 	TransSendDataServer.code = smTRANSCODE_SEND_GAMESERVER;
@@ -17038,6 +17099,7 @@ int rsSendAreaServer( smWINSOCK *lpsmSock , void *szData )
 	size = ((smTRANS_COMMAND *)szData)->size;
 
 	if ( size>4096 || size<0 ) return FALSE;
+	Seg_Relay( lpsmSock , szData );
 
 	memcpy( TransSendDataServer.szBuff , szData , size );
 	TransSendDataServer.code = smTRANSCODE_SEND_AREASERVER;
@@ -17059,6 +17121,7 @@ int rsSendAGameServer( smWINSOCK *lpsmSock , void *szData )
 	size = ((smTRANS_COMMAND *)szData)->size;
 
 	if ( size>4096 || size<0 ) return FALSE;
+	Seg_Relay( lpsmSock , szData );
 
 	memcpy( TransSendDataServer.szBuff , szData , size );
 	TransSendDataServer.code = smTRANSCODE_SEND_AGAME_SERVER;
@@ -17080,6 +17143,7 @@ int rsSendAGameServer_PrimeItem2( smWINSOCK *lpsmSock , void *szData )
 	size = ((smTRANS_COMMAND *)szData)->size;
 
 	if ( size>4096 || size<0 ) return FALSE;
+	Seg_Relay( lpsmSock , szData );
 
 	memcpy( TransSendDataServer.szBuff , szData , size );
 	TransSendDataServer.code = smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA2;
@@ -17101,6 +17165,7 @@ int rsSendAGameServer_PrimeItem3( smWINSOCK *lpsmSock , void *szData )
 	size = ((smTRANS_COMMAND *)szData)->size;
 
 	if ( size>4096 || size<0 ) return FALSE;
+	Seg_Relay( lpsmSock , szData );
 
 	memcpy( TransSendDataServer.szBuff , szData , size );
 	TransSendDataServer.code = smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA3;
@@ -17123,6 +17188,7 @@ int rsSendAGameServer_PrimeItem4( smWINSOCK *lpsmSock , void *szData )
 	size = ((smTRANS_COMMAND *)szData)->size;
 
 	if ( size>4096 || size<0 ) return FALSE;
+	Seg_Relay( lpsmSock , szData );
 
 	memcpy( TransSendDataServer.szBuff , szData , size );
 	TransSendDataServer.code = smTRANSCODE_SEND_AGAME_PRIMEITEM_DATA4;
@@ -22590,6 +22656,10 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	// rsTRANS_SERVER::RecvMessage, found there by the AddressSanitizer test page)
 	smTHREADSOCK smEncData;
 
+	// an encoded packet has 16 bytes at least, and says the size it came with
+	if ( SockInfo->RecvLen<8 || ( ( IPData[1]&0xFF000000 )>=( smTRANSCODE_ENCODE_PACKET&0xFF000000 ) && ( SockInfo->RecvLen<16 || (int)IPData[0]!=SockInfo->RecvLen ) ) )
+		goto quit;
+
 pRetry:
 
 	if ( dwPacketCode==smTRANSCODE_ENCODE_PACKET || ( lpPlayInfo && dwPacketCode==lpPlayInfo->dwDecPacketCode ) ) {
@@ -22636,6 +22706,8 @@ pRetry:
 			goto quit;
 
 	}
+
+	if ( !Seg_Packet( lpPlayInfo , SockInfo->Buff , sizeof(SockInfo->Buff) , SockInfo->RecvLen ) ) goto quit;		// Seguranca.cpp
 
 	dwTransCode = IPData[1];
 	dwTransSize = IPData[0];
@@ -24344,6 +24416,7 @@ pRetry:
 		if ( rsServerConfig.OfflineMode && !lpTransCharCommand2->szId[0] )
 			lstrcpy( lpTransCharCommand2->szId , "player" );
 
+		if ( !Seg_LoginStart( lpPlayInfo ) ) break;
 		lstrcpy( lpPlayInfo->szID , lpTransCharCommand2->szId );
 		lpPlayInfo->dwCode_ID  = GetSpeedSum(lpPlayInfo->szID);			//코드 작성
 
@@ -24736,6 +24809,9 @@ pRetry:
 				smTransCommand.EParam = lpTransItemInfo->Item.ItemHeader.dwChkSum;
 
 				rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );
+				Seg_Log( lpPlayInfo , "throws an item that was changed" , lpTransItemInfo->Item.CODE , 0 );
+				delete lpsItem;		// whoever picked it up would be taken for a cheater
+				break;
 			}
 
 			lpStgItem = lpStgArea->AddItem( lpsItem , 
@@ -25468,7 +25544,7 @@ pRetry:
 
 			if ( rsServerConfig.ServerInventoryMode ) {
 				if ( lpTransCommandEx->WParam==(sinGG1|sin01) ) {
-					if ( lpPlayInfo->ServerMoney>=lpTransCommandEx->ExParam ) {
+					if ( lpTransCommandEx->ExParam>=0 && lpPlayInfo->ServerMoney>=lpTransCommandEx->ExParam ) {
 						lpPlayInfo->SubServerMoney( lpTransCommandEx->ExParam , WHERE_THROW_ITEM );
 					}
 					else {
@@ -25948,6 +26024,9 @@ pRetry:
 				&rsPlayInfo[cnt]!=lpPlayInfo && rsPlayInfo[cnt].TransInfoFlag &&
 				rsPlayInfo[cnt].lpsmSock->acc_sin.sin_addr.S_un.S_addr==lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr	) {
 
+				if ( lpPlayInfo->Seg.Logged || !Seg_MayContinue( lpPlayInfo , &rsPlayInfo[cnt] , dwTime ) ) { cnt = CONNECTMAX; break; }
+				sSEG_INFO	SegOwn = lpPlayInfo->Seg;
+
 				lpBuff = lpPlayInfo->lpRecordDataBuff;
 				Armazem_Reset( lpPlayInfo );
 				memcpy( lpPlayInfo , &rsPlayInfo[cnt] , sizeof( rsPLAYINFO ) );
@@ -25962,6 +26041,7 @@ pRetry:
 
 				lpPlayInfo->dwObjectSerial = lpTransCommand->WParam;
 				lpPlayInfo->lpsmSock = lpsmSock;
+				Seg_Continued( lpPlayInfo , &SegOwn );
 
 				if ( lpPlayInfo->dwPartyInfo && lpPlayInfo->lpPartyMaster ) {
 					lpPlayInfo->lpPartyMaster->ChangePartyPlayer( &rsPlayInfo[cnt] , lpPlayInfo );		//파티관련 복구
@@ -26757,7 +26837,10 @@ pRetry:
 				(lpTransCommandEx->WParam&sinITEM_MASK2)!=sinCH1 ) {
 
 				//인벤 아이템 제거
-				rsDeleteInvenItem( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam );
+				if ( rsDeleteInvenItem( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam )<0 ) {
+					Seg_Log( lpPlayInfo , "uses what he does not have" , lpTransCommandEx->WParam , 0 );
+					break;
+				}
 				SaveThrowItem( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam );
 
 				if ( (lpTransCommandEx->WParam&sinITEM_MASK2)==sinGP1 || 
@@ -28860,7 +28943,7 @@ static void OfflinePasswordHash( const char *szID , const char *szPassword , cha
 	wsprintf( szOut , "%08X%08X" , (DWORD)(h>>32) , (DWORD)h );
 }
 
-static BOOL OfflinePasswordOk( const char *szID , const char *szPassword )
+static BOOL OfflinePasswordOk( rsPLAYINFO *lpPlayInfo , const char *szID , const char *szPassword )
 {
 	char szFile[128], szHash[32], szStored[32];
 	if ( !szID[0] || strpbrk( szID , "\\/:*?\"<>|." ) ) return FALSE;
@@ -28870,6 +28953,7 @@ static BOOL OfflinePasswordOk( const char *szID , const char *szPassword )
 	OfflinePasswordHash( szID , szPassword , szHash );
 	FILE *fp = fopen( szFile , "rb" );
 	if ( !fp ) {									// new ID: this password is its password
+		if ( !Seg_LoginNew( lpPlayInfo , szID ) ) return FALSE;
 		fp = fopen( szFile , "wb" );
 		if ( !fp ) return FALSE;
 		fwrite( szHash , lstrlen( szHash ) , 1 , fp );
@@ -29026,7 +29110,9 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 			szGPCode[0] = 0;
 			GpCode = 0;
 			val = TRUE;
-			if ( rsServerConfig.OfflinePasswords && !OfflinePasswordOk( LogAccount->szID , LogAccount->szPassword ) )
+			if ( !Seg_LoginAllowed( LogAccount->lpPlayInfo , LogAccount->szID ) )
+				val = -17;								// "wait a moment"
+			else if ( rsServerConfig.OfflinePasswords && !OfflinePasswordOk( LogAccount->lpPlayInfo , LogAccount->szID , LogAccount->szPassword ) )
 				val = -2;								// "Please re-enter your password"
 			goto skip1;
 		}
@@ -29301,6 +29387,10 @@ skip1:
 					}
 
 					//인증 성공
+					lstrcpy( LogAccount->lpPlayInfo->szID , LogAccount->szID );		// the account of this password, whatever was asked since
+					LogAccount->lpPlayInfo->dwCode_ID = GetSpeedSum( LogAccount->lpPlayInfo->szID );
+					Seg_LoginResult( LogAccount->lpPlayInfo , LogAccount->szID , TRUE );
+
 					lpRecordBase = new rsRECORD_DBASE;
 
 					if ( szServerID[0] )
@@ -29330,6 +29420,8 @@ skip1:
 					LogAccount->lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 					LogAccount->lpPlayInfo->dwTime_Disconnect = GetCurrentTime();
 					LogAccount->lpPlayInfo->szID[0] = 0;
+					if ( val==-2 ) Seg_LoginResult( LogAccount->lpPlayInfo , LogAccount->szID , FALSE );
+					LogAccount->lpPlayInfo->Seg.Logged = FALSE;
 				}
 			}
 		}

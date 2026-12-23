@@ -1,7 +1,8 @@
 # GM por conta (`*GM_ACCOUNT`)
 
 Atrás do site, todo jogador chega ao server.exe como 127.0.0.1, então GM por IP não funciona.
-Com `*GM_ACCOUNT`, só o(s) ID(s) de conta listado(s) conseguem virar admin. Sem nenhuma linha, nada muda (comportamento antigo).
+Com `*GM_ACCOUNT`, só o(s) ID(s) de conta listado(s) conseguem virar admin. **Quem chega pelo site só é GM se a conta dele estiver em `*GM_ACCOUNT`; sem nenhuma linha, ninguém é.**
+No servidor de teste do próprio computador (sem o Caddy na frente) nada muda: a conta entra sem precisar da linha.
 
 ## Como usar
 1. Compile o server.exe (passo a passo em `BUILDING.md`; resumo abaixo) e troque o da VPS/PC.

@@ -15,7 +15,7 @@ fazia o jogo parar até o download terminar. Agora quem precisa do arquivo **ped
   (`preload.js`) baixa esses arquivos com calma, 8 s depois de chegar, e a troca de mapa quase não espera.
 
 - **Efeitos das habilidades**: o efeito abria seus arquivos na hora do golpe e o jogo parava. Agora, ao entrar no
-  mundo, `PtFs_WarmTick` (`ptwin_fs.cpp`) pede por trás os roteiros e as formas de todos os efeitos (uns 10 MB, que
+  mundo, `PtFs_WarmTick` (`ptwin_fs.cpp`) pede por trás os roteiros e as formas de todos os efeitos (uns 15 MB, que
   o efeito não pode dispensar). Uma figura de efeito que ainda não chegou fica transparente e entra quando chega
   (`smTexture.cpp`, `PtTex_Later`). O site (`preload.js`, `SKILL_DIRS`) guarda figuras e sons no aparelho, com calma.
   Medido: 172 habilidades seguidas sem esperar nenhum arquivo.

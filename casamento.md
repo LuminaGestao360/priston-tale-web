@@ -1,6 +1,6 @@
 # Casamento
 
-Dois personagens de sexo diferente se casam. Dá laço e visual: **nunca** EXP, ouro, drop, dano nem defesa (regra do dono: não quebrar a economia).
+Dois personagens de sexo diferente se casam. Dá laço, visual e um bônus de **EXP** enquanto os dois jogam juntos (pedido do Paulo, 23/12/2026). **Nunca** ouro, drop, dano nem defesa.
 
 - **Sexo**: vem da classe, a mesma divisão dos trajes. Homens: Lutador, Mecânico, Pikeman, Cavaleiro, Mago, Xamã. Mulheres: Arqueira, Atalanta, Sacerdotisa, Assassina, Artista Marcial.
 - **Como casar**: os dois online, solteiros, no nível mínimo, em Ricarten ou Pillai e perto um do outro. Um pede, o outro tem 1 minuto para aceitar. Cada um paga a oferenda em Lembranças (o servidor controla esse saldo; o ouro não).
@@ -9,9 +9,17 @@ Dois personagens de sexo diferente se casam. Dá laço e visual: **nunca** EXP, 
 - **Personagem apagado**: o casamento acaba junto.
 - **Contra abuso**: a mesma conta não casa consigo. Um pedido por vez; recusado ou cancelado, só pode repetir para a mesma pessoa depois de 10 minutos; dá para bloquear pedidos.
 
+## Juntos
+
+- **Quando vale**: os dois perto (o mesmo mapa, a menos de 1152 unidades), casados e tendo se mexido nos últimos 5 minutos.
+- **Bodas**: Papel, Cristal, Prata, Ouro e Diamante, com 0, 10, 40, 120 e 300 horas juntos. As horas só contam fora das cidades. Dão 5, 6, 7, 8 e 10% de EXP para cada um, dentro do teto de 40% das auras. Bodas nova é anunciada para o servidor todo. Divórcio zera as horas.
+- **Efeito**: pétalas, corações e um fio de luz entre os dois, na cor das Bodas (`Love()` em `ptgfx/ptgfx_aura.cpp`). Cada um pode desligar o seu, sem perder o bônus.
+- **Ir até o par**: a cada 30 minutos. O servidor recusa se alguém estiver morto, numa arena ou masmorra, ou se o mapa for de nível maior.
+- **Casais**: os que têm mais horas juntos, na janela.
+
 ## Ajustes: `Casamento.txt` (ao lado do server.exe, lido de novo a cada 5 minutos)
 
-`ligado 0|1`, `nivel 40`, `oferenda 480`, `espera 7` (dias).
+`ligado 0|1`, `nivel 40`, `oferenda 480`, `espera 7` (dias), `exp 5 6 7 8 10` (% de cada Bodas), `horas 10 40 120 300` (para chegar em cada uma), `viagem 30` (minutos). Um arquivo antigo, sem as três últimas, usa esses mesmos valores.
 
 ## Onde fica
 
@@ -21,7 +29,7 @@ Dois personagens de sexo diferente se casam. Dá laço e visual: **nunca** EXP, 
 - **Sacerdote do Templo**: `GameServer/NPC/casamento.npc`, com `*텔레포트 10`. O servidor (`Svr_Damge.cpp`) manda `#PTDAILY|W|A` e a página abre a janela, por isso o game.wasm não muda. Ele entra nas cidades por `tools/casamento/npc_casamento.py`: em Ricarten, no alto da ponte estreita; em Pillai, perto da fonte (`npc-cidades.md`).
 - Janela: `casamento.js`, no site.
 
-No chat: `/casar <nome>`, `/casar_aceitar`, `/casar_recusar`, `/casar_cancelar`, `/casar_bloquear 0|1`, `/divorciar sim`.
+No chat: `/casar <nome>`, `/casar_aceitar`, `/casar_recusar`, `/casar_cancelar`, `/casar_bloquear 0|1`, `/divorciar sim`, `/casar_ir`, `/casar_efeito 0|1`, `/casamento_casais`.
 
 ## Atualizar a VPS
 

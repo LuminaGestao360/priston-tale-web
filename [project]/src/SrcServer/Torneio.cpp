@@ -273,6 +273,13 @@ int Torneio_GoldPercent( rsPLAYINFO *p )
 	return c.gold;
 }
 
+// The last day of his 30 as champion (YYYYMMDD), 0 if he is not one now (Aura.cpp)
+int Torneio_ChampionUntil( rsPLAYINFO *p )
+{
+	sTOR_CHAMP *c = p ? TorChampOf( p ) : NULL;
+	return c ? c->until : 0;
+}
+
 // The champion's title for Titulo.cpp ("Campeao de Mago"), empty if p is not a champion now.
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size )
 {

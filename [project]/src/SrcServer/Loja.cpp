@@ -48,6 +48,7 @@ struct sLOJA_ITEM {
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromID( char *szID );
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: an account of *GM_ACCOUNT
+int Aura_IsGmId( const char *szID );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int Oferenda_GetLemb( const char *szID );		// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
@@ -82,6 +83,7 @@ static void LojaFile( const char *szID , char *szFile )
 static int LojaGetGems( const char *szID )
 {
 	char szFile[128]; FILE *fp; int gems = 0;
+	if ( Aura_IsGmId( szID ) ) return LOJA_MAX_GEMS;		// a GM never runs out, whatever he spends
 	if ( !LojaSafeID( szID ) ) return 0;
 	LojaFile( szID , szFile );
 	fp = fopen( szFile , "r" );

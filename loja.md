@@ -7,6 +7,7 @@ Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pi
 - A janela **Loja** abre pela gema ◆ do Hub (site, `loja.js`). As abas e a ordem delas estão em `TABS` do `loja.js`.
 - Comprou: o item vai para o **Distribuidor de Itens** da cidade e as gemas saem do saldo. Se o Distribuidor estiver cheio, nada é cobrado.
 - No chat: `/gemas` mostra o saldo.
+- Conta de GM (`*GM_ACCOUNT`): o saldo é sempre o máximo (10.000.000), gaste o que gastar.
 - GM: `/dargemas <conta> <quantidade>` dá gemas (número negativo tira). Funciona com a conta desligada. No lugar da conta: `.` é a própria conta do GM e `@Personagem` a conta de quem está online com esse nome.
 
 ## Catálogo: `Loja.txt` (ao lado do server.exe)

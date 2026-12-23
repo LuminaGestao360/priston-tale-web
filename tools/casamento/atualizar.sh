@@ -26,7 +26,7 @@ curl -fsSL -o "$T/server.exe" $U/server.exe && curl -fsSL -o "$T/SDL2.dll" $U/SD
   && curl -fsSL -o "$T/Vip.txt" $M/%5Bproject%5D/dist/server/Vip.txt \
   && curl -fsSL -o "$T/npc_teste.py" $M/tools/npc-teste/npc_teste.py \
   && curl -fsSL -o "$T/npc_casamento.py" $M/tools/casamento/npc_casamento.py || falhou "FALHOU O DOWNLOAD"
-grep -aq '/casar_aceitar' "$T/server.exe" || falhou "O programa novo ainda nao ficou pronto, tente em 10 minutos"
+grep -aq '/casamento_casais' "$T/server.exe" || falhou "O programa novo ainda nao ficou pronto, tente em 10 minutos"
 grep -q '^oferenda ' "$T/Casamento.txt" || falhou "Casamento.txt veio estranho"
 # so baixa o casamento.npc e as duas lojas de pocao; os mapas so mudam com o servidor parado
 python3 "$T/npc_casamento.py" preparar $DIR || falhou "FALHOU AO BAIXAR O NPC"

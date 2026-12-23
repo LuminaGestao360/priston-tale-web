@@ -63,18 +63,6 @@ Pacotes|BI223|110|Pacote Superior (3 horas)
 Pacotes|BI224|220|Pacote Superior (1 dia)
 Pacotes|BI225|720|Pacote Superior (7 dias)
 
-Pets|BI169|200|Terry (mascote, 1 dia)
-Pets|BI165|750|Terry (mascote, 7 dias)
-Pets|BI152|1950|Terry (mascote, 30 dias)
-Pets|BI170|200|Nepsys (mascote, 1 dia)
-Pets|BI166|750|Nepsys (mascote, 7 dias)
-Pets|BI153|1950|Nepsys (mascote, 30 dias)
-Pets|BI171|200|Io (mascote, 1 dia)
-Pets|BI167|750|Io (mascote, 7 dias)
-Pets|BI154|1950|Io (mascote, 30 dias)
-Pets|BI172|200|Mute (mascote, 1 dia)
-Pets|BI168|750|Mute (mascote, 7 dias)
-Pets|BI155|1950|Mute (mascote, 30 dias)
 
 Montarias|SP180|2500|Cavalo
 Montarias|SP187|2500|Galinha

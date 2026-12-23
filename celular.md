@@ -14,6 +14,14 @@ fazia o jogo parar até o download terminar. Agora quem precisa do arquivo **ped
 - **Mapas vizinhos**: `Module.ptField.near` traz os arquivos dos mapas ligados ao atual. O site
   (`preload.js`) baixa esses arquivos com calma, 8 s depois de chegar, e a troca de mapa quase não espera.
 
+- **Efeitos das habilidades**: o efeito abria seus arquivos na hora do golpe e o jogo parava. Agora, ao entrar no
+  mundo, `PtFs_WarmTick` (`ptwin_fs.cpp`) pede por trás os roteiros e as formas de todos os efeitos (uns 15 MB, que
+  o efeito não pode dispensar). Uma figura de efeito que ainda não chegou fica transparente e entra quando chega
+  (`smTexture.cpp`, `PtTex_Later`). O site (`preload.js`, `SKILL_DIRS`) guarda figuras e sons no aparelho, com calma.
+  Medido: 172 habilidades seguidas sem esperar nenhum arquivo.
+- **Shaders** das auras e do clima: montados na tela de carregamento (`PtGfx_AuraPrepare`, `PtGfx_WeatherPrepare`),
+  e não quando a primeira aura aparece.
+
 Medido com 60 ms de atraso: um monstro novo parava o jogo 4,7 s; agora nada. Chegar num mapa parava
 7,1 s; com os vizinhos já baixados, 0,5 s. A primeira entrada no jogo ainda precisa baixar o mapa.
 
@@ -25,6 +33,8 @@ justamente quem a música espera. Agora só avisa a thread para parar (`web/ptwi
 - `Module._PtWeb_BagInfo()` escreve em `Module.ptBagInfo` a página e o conjunto de armas abertos.
 - `Module._PtWeb_BagItem(x, y, perto)` acha o item naquele ponto da tela de 800x600.
 - Dois toques seguidos usam o item (montaria, poção, globo) ou equipam.
+- Com a loja de um NPC aberta, um toque mostra o botão Vender e dois toques vendem. No computador, o botão direito vende.
+  O jogo diz isso em `ptBagInfo.shop` e `ptBagItem.sell`. Itens valiosos (envelhecidos, nível 41 ou mais, cristais) perguntam antes.
 
 ## Habilidades nos botões F1 a F8 (`AutoHunt.cpp`, site `botoes.js` e `mobile.js`)
 

@@ -1023,12 +1023,16 @@ static int ExpressRoom( DWORD dwCode )
 	return cTrade.TradeCheckEmptyArea( &it ) ? 1 : -1;
 }
 
-// 1 asked, 0 failed, -1 no room in the bag, -2 item unknown to this game (it stays in the Distributor)
-extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_ExpressTake( int code )
+// 1 asked, 0 failed, -1 no room in the bag, -3 too much gold for the bag (amount: how much this one is), -2 item unknown to this game (it stays in the Distributor)
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_ExpressTake( int code , int amount )
 {
 	if ( !lpCurPlayer || GameMode!=2 || !code ) return 0;
-	int room = ExpressRoom( (DWORD)code );
-	if ( room!=1 ) return room;
+	if ( (DWORD)code==(sinGG1|sin01) ) {
+		if ( sinChar->Money>sinMoneyLimit()-amount ) return -3;
+	} else if ( (DWORD)code!=(sinGG1|sin02) ) {		// EXP takes no room
+		int room = ExpressRoom( (DWORD)code );
+		if ( room!=1 ) return room;
+	}
 	if ( !SendItemExpress( (DWORD)code ) ) return 0;
 	PtExpressWait++; PtExpressTime = dwPlayTime;
 	return 1;
@@ -1038,7 +1042,6 @@ int PtWeb_ExpressReply( DWORD dwItemCode )
 {
 	if ( PtExpressWait>0 && dwPlayTime-PtExpressTime>8000 ) PtExpressWait = 0;
 	if ( PtExpressWait>0 ) { PtExpressWait--; return TRUE; }
-	if ( !dwItemCode || dwItemCode==(sinGG1|sin01) || dwItemCode==(sinGG1|sin02) ) return FALSE;		// nothing waiting, or money/exp: the old box
 	EM_ASM({ if ( Module.ptOpenDistribuidor ) Module.ptOpenDistribuidor(); });
 	return TRUE;
 }
@@ -1711,6 +1714,14 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MapMark( int i, int field, int x, int
 {
 	if ( i<0 || i>=MAPMARK_MAX ) return;
 	MapMarks[i].field = field; MapMarks[i].x = x; MapMarks[i].z = z; MapMarks[i].kind = kind;
+}
+
+// How far the character is from mark i, in map units; -1 = no such mark on this map.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_MapMarkDist( int i )
+{
+	if ( i<0 || i>=MAPMARK_MAX || !MapMarks[i].kind || !lpCurPlayer || GameMode!=2 || MapMarks[i].field!=CurFieldIdx() ) return -1;
+	double x = MapMarks[i].x-(lpCurPlayer->pX>>FLOATNS), z = MapMarks[i].z-(lpCurPlayer->pZ>>FLOATNS);
+	return (int)sqrt( x*x+z*z );
 }
 
 // Debug: Module.ptGoDebug = what the walk is doing.

@@ -38,6 +38,7 @@ Asas nas costas do personagem. Dão um **bônus leve** (nunca dano) e podem ser 
 
 - `ptgfx/ptgfx_aura.cpp`: desenho original, só por código, na mesma chamada de desenho das auras e com os mesmos limites (os 12 mais próximos; os 4 primeiros completos).
 - `auravisual.cpp`, `PtAura_Body`: chamada por `smCHAR::Draw` logo depois do corpo, lê os ossos do quadro (quadril, pescoço e braços), por isso as asas acompanham andar, correr, atacar e montaria. Correndo, elas se fecham para trás. Morto ou invisível não mostra asas.
+- **O bater não pode saltar**: a fase da batida é somada quadro a quadro (`WEARER.Flap`), nunca calculada como relógio x velocidade. A velocidade muda quando o personagem começa a andar, e o produto pulava dezenas de batidas de uma vez: era o tremor das asas. Pelo mesmo motivo a direção dos ombros e da coluna passa por um filtro (`Steady`), para as asas não chacoalharem a cada passo.
 - Configurações > Auras vale para as duas: Sem auras, Leves ou Completas.
 - `Module._PtWeb_WingPreview(n)` mostra as asas n só na tela do próprio jogador (o "experimentar" do Guarda-roupa); 0 volta às reais.
 - As asas recebem a luz do mapa (hora do dia, clima, luzes perto), a névoa e fazem sombra no chão. `Module._PtWeb_LookLevel(n)` escolhe o brilho do que está sendo experimentado; -1 volta ao real.

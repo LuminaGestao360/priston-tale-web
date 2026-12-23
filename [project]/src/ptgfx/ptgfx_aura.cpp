@@ -352,6 +352,9 @@ static BOOL Init()
 	PtGL_Log( "auras: ready" );
 	return TRUE;
 }
+// At the loading screen (Winmain.cpp SetGameMode): building the shader takes the browser a moment, which stopped the
+// game when the first aura came into view
+void PtGfx_AuraPrepare() { if ( g_PtGL.bContext ) Init(); }
 
 // ---- the quads ----
 struct V3 { float x, y, z; };
@@ -812,7 +815,7 @@ static void ButterflyWing( const WingLook &k, const float *main, const float *co
 
 static void OneWing( const PtAura *w, const WingLook &k, float side, const float *main, const float *cover, float size, float tilt, float alpha )
 {
-	const float deg = 0.01745f, ph = A.T*k.Speed*6.2832f*( 1 + 0.9f*w->Fold );
+	const float deg = 0.01745f, ph = ( w->Flap + w->Phase )*k.Speed*6.2832f;
 	float beat = ( sinf( ph ) + 0.18f*sinf( ph*2 + 0.6f ) )*k.Beat*( 1 - 0.35f*w->Fold );
 	float turn = ( 26 + 34*w->Fold + beat )*deg;			// how far the sheet is turned out of the back
 	W.S = size*A.S;

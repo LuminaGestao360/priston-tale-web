@@ -1165,6 +1165,9 @@ int CreateLoaderThread()
 // as before.
 #include <vector>
 #include <emscripten.h>
+#include "modelload.h"
+smPAT3D *smReadModel( char *file , char *szModelName );		// smRead3d.cpp
+int smPAT3D_LoadSome( smPAT3D *pat , char *szFile , PTMODELFILE **lplpFile , double Milliseconds );	// smObj3d.cpp
 extern "C" void PtFs_ProbeBegin();		// web\ptwin\src\ptwin_fs.cpp
 extern "C" int PtFs_ProbeEnd();
 extern "C" int PtFs_Want( const char *szPath );
@@ -1215,11 +1218,10 @@ static int PtPat_Files( char *szName , char *szSub )
 	return Ready;
 }
 
-static int PtPat_Textures( smDPAT *lpDPat )
+static int PtPat_GroupTextures( smMATERIAL_GROUP *lpGroup )
 {
 	int Ready = TRUE;
-	if ( !lpD3DDevice || !lpDPat || !lpDPat->Pat || !lpDPat->Pat->smMaterialGroup ) return TRUE;
-	smMATERIAL_GROUP *lpGroup = lpDPat->Pat->smMaterialGroup;
+	if ( !lpD3DDevice || !lpGroup ) return TRUE;
 	for ( DWORD cnt=0; cnt<lpGroup->MaterialCount; cnt++ ) {
 		smMATERIAL *lpMat = &lpGroup->smMaterial[cnt];
 		if ( !lpMat->InUse ) continue;
@@ -1231,6 +1233,11 @@ static int PtPat_Textures( smDPAT *lpDPat )
 		}
 	}
 	return Ready;
+}
+
+static int PtPat_Textures( smDPAT *lpDPat )
+{
+	return !lpDPat || !lpDPat->Pat || PtPat_GroupTextures( lpDPat->Pat->smMaterialGroup );
 }
 
 // One look at one that waits: TRUE when the loader can run without waiting for any file
@@ -1279,12 +1286,92 @@ static int PtPat_Wait( smCHAR *lpChar , scITEM *lpItem , char *szName , char *sz
 	return TRUE;
 }
 
+// ---- the pets' and the mounts' models, a piece in each picture (modelload.h) ----
+int new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle , int MipMap );		// smTexture.cpp
+void PtPet_LoadTick();					// Pet.cpp
+void Mount_LoadTick();					// Mount.cpp
+
+int PtModel_Here( const char *szFile ) { return PtFs_Want( szFile ); }
+
+// Reads the next picture of the model that is not on the video card; FALSE when there is none
+static int PtModel_NextTexture( smMATERIAL_GROUP *lpGroup , int *lpNext )
+{
+	int n = 0;
+	for ( DWORD cnt=0; cnt<lpGroup->MaterialCount; cnt++ ) {
+		smMATERIAL *lpMat = &lpGroup->smMaterial[cnt];
+		if ( !lpMat->InUse ) continue;
+		for ( DWORD t=0; t<lpMat->TextureCounter+lpMat->AnimTexCounter; t++ ) {
+			if ( n++<*lpNext ) continue;
+			*lpNext = n;
+			smTEXTUREHANDLE *lpTex = t<lpMat->TextureCounter ? lpMat->smTexture[t] : lpMat->smAnimTexture[t-lpMat->TextureCounter];
+			if ( !lpTex || !lpTex->UseCounter || lpTex->lpD3DTexture ) continue;
+			smEnterTextureCriticalSection();
+			new_smCreateTexture( lpTex , 0 );
+			smLeaveTextureCriticalSection();
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+// A skeleton, 6 ms of it in each picture: 0 while there is more, -1 when it cannot be read
+static int PtModel_Bone( PTMODELLOAD *lpLoad , smPAT3D **lplpPat , char *szFile )
+{
+	if ( !szFile[0] ) return 1;
+	if ( !*lplpPat ) *lplpPat = new smPAT3D;
+	int Done = smPAT3D_LoadSome( *lplpPat , szFile , &lpLoad->File , 6 );
+	if ( Done<0 ) { delete *lplpPat; *lplpPat = 0; }
+	return Done;
+}
+
+int PtModel_Step( PTMODELLOAD *lpLoad )
+{
+	int Done;
+	switch ( lpLoad->Step ) {
+	case 0: {
+		int Bone = !lpLoad->szBone[0] || PtFs_Want( lpLoad->szBone );		// all asked for at once
+		int Mesh = PtFs_Want( lpLoad->szMesh );
+		int Other = !lpLoad->szOther[0] || PtFs_Want( lpLoad->szOther );
+		if ( !Bone || !Mesh || !Other ) return 0;
+		break;
+	}
+	case 1:
+		if ( ( Done = PtModel_Bone( lpLoad , &lpLoad->Bone , lpLoad->szBone ) )<=0 ) return Done;
+		break;
+	case 2: {
+		smPAT3D *lpOldPhysique = smASE_GetPhysique();
+		smASE_SetPhysique( lpLoad->Bone );
+		lpLoad->Mesh = smReadModel( lpLoad->szMesh , 0 );
+		smASE_SetPhysique( lpOldPhysique );
+		if ( !lpLoad->Mesh ) return -1;
+		break;
+	}
+	case 3:
+		if ( ( Done = PtModel_Bone( lpLoad , &lpLoad->Other , lpLoad->szOther ) )<=0 ) return Done;
+		break;
+	case 4:
+		if ( !PtPat_GroupTextures( lpLoad->Mesh->smMaterialGroup ) ) return 0;
+		break;
+	case 5:
+		if ( lpD3DDevice && lpLoad->Mesh->smMaterialGroup && PtModel_NextTexture( lpLoad->Mesh->smMaterialGroup , &lpLoad->Texture ) ) return 0;
+		if ( lpD3DDevice && lpLoad->Mesh->smMaterialGroup ) lpLoad->Mesh->smMaterialGroup->CheckMatreialTextureSwap();
+		break;
+	default:
+		return 1;
+	}
+	lpLoad->Step++;
+	return lpLoad->Step>5;
+}
+
 // Once a drawn frame (Winmain.cpp): takes in the files that arrived and runs the loader for at most one of those
 // that wait - reading a model takes a few hundredths of a second, and a crowd arrives together.
 void PtPat_Tick()
 {
 	int Arrived = PtFs_BackgroundTick();
 	double Start = emscripten_get_now();
+	PtPet_LoadTick();
+	Mount_LoadTick();
+	if ( emscripten_get_now()-Start>8 ) return;
 	for ( size_t i=0; i<s_PatWait.size(); ) {
 		PTPATWAIT Wait = s_PatWait[i];
 		smCHAR *lpChar = Wait.lpChar;
@@ -13566,7 +13653,7 @@ int smCHAR::EventSkill_Monster()
 			AssaParticleClanMonsterHit1( this );
 			/*
 			if ( smConfig.DebugMode ) {
-				AddChatBuff( "Guardian Power" , 0 );
+				AddChatBuff( "Poder do Guardiao" , 0 );
 			}
 			*/
 			break;

@@ -1,6 +1,5 @@
-*E_NAME		"Cave Guard"
+//tmcave-keeper.npc
 
-*E_CHAT		"This is the entrance to the MushroomCave leading to the Santuary of     Darkness. Creatures in the cave weretransformed into monsters by an evilspirit in the Santuary of Darkness."
-*E_CHAT		"You can go to the Beehive Cave in   the land of Morion, which is also   linked to the Santuary of Darkness."
-*E_CHAT		"Only level 55 or higher level can   pass in here."
-*E_CHAT		"You should concentrate while in the Santuary of Darkness because the    evil can absorb your power."
+*E_NAME		"Guarda da Caverna"
+
+*E_CHAT		"Esta caverna desce até o Santuário  Sombrio. Cuidado!"

@@ -1,10 +1,5 @@
-*E_NAME		"Good boy, Longbo"
+//ricarden-civilian1.npc
 
-*E_CHAT		"Everything has changed in one night.My legs got longer. My face became  different. Besides, the whole town  changed. OK, OK... That's fine, but what about the statue here before?  It feels so empty here without it."
-*E_CHAT		"There used be a huge statue here. I would take a nap leaning on it...   Those were the days." 
-*E_CHAT		"Have you heard of the Sanctary of   Darkness? It is located between     Beehive Cave and Mushroom Cave.     Horrible monsters appear there!"
-*E_CHAT		"I heard there is the Cursed Temple in the middle of desert. I've never  been there before myself. You would not dream of going there either     because only the strongest can pass the temple."
-*E_CHAT		"There is a city called Navisko wherecivilians turn into monsters at     night. The city is cursed by an evilspirit. Strangely, they, themselves don't even know they transform into monsters." 
-*E_CHAT		"Do you know about the Warp Gate? An inventor made it for teleportation. It's an incredible device to take   you from one place to other place inno time. What a wonderful world..."
-*E_CHAT		"I heard that war match called SOD is held in Navisko. Once you pass the designated round, you'll get paid some prize money. You seem strong enough. Why don't you join in SOD match?"
-*E_CHAT		"I became a good boy, but people usedto call me Longbo the obnoxious.    People got terrified of me. If you  bug me too much, I'll get back to myformer self. So, don't you dare, ok?"
+*E_NAME		"Longbo, o Bom Garoto"
+
+*E_CHAT		"Tinha uma estátua enorme aqui! Só eulembro dela."

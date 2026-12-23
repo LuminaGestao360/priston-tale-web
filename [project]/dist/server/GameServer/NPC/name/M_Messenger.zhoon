@@ -1,8 +1,5 @@
-//M_Messenger.npc
+//M_Messenger.NPC
 
-*E_NAME		"Messenger Rucia"
+*E_NAME		"Mensageira Rucia"
 
-*E_CHAT		"How are you? I'm the messenger of Morion, Rusia."
-*E_CHAT		"I deliver urgent messages to the continent."
-*E_CHAT		"Currently, all the kingdoms in Priston are under suppressing monsters."
-*E_CHAT		"There are many powerful monster out of the village, so be careful."
+*E_CHAT		"As mensagens de Morion não podem    parar. Você abre o caminho?"

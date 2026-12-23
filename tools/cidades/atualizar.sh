@@ -12,7 +12,7 @@
 DIR=/opt/priston
 cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
 [ -s server.exe ] || { echo "ERRO: nao achei o server.exe, nada mudou"; exit 1; }
-if pgrep -f '^bash /root/(noite|conjuntos|trajes|telas|npc-teste|masmorras|casamento|armazem|queda|loja|ordens-npc)\.sh' >/dev/null; then
+if pgrep -f '^bash /root/(noite|conjuntos|trajes|telas|npc-teste|masmorras|casamento|armazem|queda|loja|ordens-npc|nivel)\.sh' >/dev/null; then
   echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode de novo."; exit 1
 fi
 U=https://github.com/LuminaGestao360/priston-tale-web/releases/download/server64-latest

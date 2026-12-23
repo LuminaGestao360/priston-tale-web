@@ -70,6 +70,9 @@ int						new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle, int MipMap = 0 );
 void PtGfx_TextureLoaded( LPDIRECTDRAWSURFACE4 lpSurface );		// ptgfx_surface.cpp
 #endif
 
+#ifdef PT_WEB
+static int PtTex_Later( smTEXTUREHANDLE *lpTexHandle );		// below
+#endif
 int						new_LoadDib( char *Filename );
 int						new_LoadTga( char *Filename );
 int						New_DrawSurfaceFromTga( LPDIRECTDRAWSURFACE4 lpDDSurface );
@@ -4480,8 +4483,92 @@ int CloseAnimBG()
 
 //######################################################################################
 //작 성 자 : 오 영 석
+#ifdef PT_WEB
+// Skill effects open their pictures at the moment of the blow, and the game stopped for each one that was not here yet
+// (celular.md). While playing, such a picture is asked for and a see-through one stands in for it; PtTex_LaterTick,
+// once a frame, puts the real one in its place.
+#include <vector>
+#include <emscripten/threading.h>
+extern "C" int PtFs_Want( const char *szPath );		// web\ptwin\src\ptwin_fs.cpp
+extern int GameMode;
+struct PTTEXLATER { smTEXTUREHANDLE *lpTex; LPDIRECTDRAWSURFACE4 lpBlank; };
+static std::vector<PTTEXLATER> s_TexLater;
+static bool s_TexNow = false;
+
+static int PtTex_IsEffect( const char *szName )
+{
+	static const char *szDir[] = { "effect\\", "image\\sinimage\\effect\\", "image\\sinimage\\assaeffect\\" };
+	char szPath[32];
+	int n = 0;
+	for ( ; n<31 && szName[n]; n++ ) szPath[n] = szName[n]=='/' ? '\\' : (char)tolower( (BYTE)szName[n] );
+	szPath[n] = 0;
+	if ( !strncmp( szPath, "effect\\sky\\", 11 ) ) return FALSE;
+	for ( int i=0; i<3; i++ ) if ( !strncmp( szPath, szDir[i], strlen( szDir[i] ) ) ) return TRUE;
+	return FALSE;
+}
+
+static int PtTex_Later( smTEXTUREHANDLE *lpTexHandle )
+{
+	if ( s_TexNow || GameMode!=2 || !emscripten_is_main_runtime_thread() || !PtTex_IsEffect( lpTexHandle->Name ) ) return FALSE;
+	if ( PtFs_Want( lpTexHandle->Name ) ) return FALSE;
+
+	DDSURFACEDESC2 ddsd;
+	ZeroMemory( &ddsd, sizeof(ddsd) );
+	ddsd.dwSize = sizeof(ddsd);
+	ddsd.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PIXELFORMAT;
+	ddsd.dwWidth = ddsd.dwHeight = 4;
+	memcpy( &ddsd.ddpfPixelFormat, &ddTextureFormat, sizeof(DDPIXELFORMAT) );
+	ddsd.ddsCaps.dwCaps = DDSCAPS_TEXTURE;
+	LPDIRECTDRAWSURFACE4 lpBlank;
+	if ( lpDD->CreateSurface( &ddsd, &lpBlank, NULL )!=DD_OK ) return FALSE;
+	ZeroMemory( &ddsd, sizeof(ddsd) );
+	ddsd.dwSize = sizeof(ddsd);
+	if ( lpBlank->Lock( NULL, &ddsd, DDLOCK_WAIT, NULL )==DD_OK ) {
+		ZeroMemory( ddsd.lpSurface, ddsd.lPitch*4 );
+		lpBlank->Unlock( NULL );
+	}
+	LPDIRECT3DTEXTURE2 lpD3DTexture;
+	if ( lpBlank->QueryInterface( IID_IDirect3DTexture2, (LPVOID*)&lpD3DTexture )!=D3D_OK ) { lpBlank->Release(); return FALSE; }
+
+	lpTexHandle->Width = lpTexHandle->Height = 4;
+	lpTexHandle->lpDDSurface = lpBlank;
+	lpTexHandle->lpDDSSysMemory = NULL;
+	lpTexHandle->lpD3DTexture = lpD3DTexture;
+	lpTexHandle->MapOpacity = TRUE;					// see-through in every way of drawing
+	VramTotal += 4*4*2;
+	PTTEXLATER Later = { lpTexHandle, lpBlank };
+	s_TexLater.push_back( Later );
+	return TRUE;
+}
+
+// Once a frame (PlayD3D): some of those whose file arrived, a few milliseconds of them
+void PtTex_LaterTick()
+{
+	double Start = emscripten_get_now();
+	for ( size_t i=0; i<s_TexLater.size(); ) {
+		smTEXTUREHANDLE *lpTex = s_TexLater[i].lpTex;
+		if ( !lpTex->UseCounter || lpTex->lpDDSurface!=s_TexLater[i].lpBlank ) { s_TexLater.erase( s_TexLater.begin()+i ); continue; }
+		if ( !PtFs_Want( lpTex->Name ) ) { i++; continue; }
+		s_TexLater.erase( s_TexLater.begin()+i );
+		smEnterTextureCriticalSection();
+		lpTex->lpDDSurface->Release();
+		lpTex->lpD3DTexture->Release();
+		lpTex->lpDDSurface = NULL;
+		lpTex->lpD3DTexture = NULL;
+		s_TexNow = true;
+		new_smCreateTexture( lpTex );
+		s_TexNow = false;
+		smLeaveTextureCriticalSection();
+		if ( emscripten_get_now()-Start>4 ) return;
+	}
+}
+#endif
+
 int new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle, int MipMap )
 {
+#ifdef PT_WEB
+	if ( PtTex_Later( lpTexHandle ) ) return TRUE;
+#endif
 	//
 	MipMapCount = 0;
 	::ZeroMemory( MipMapFileBuff, sizeof(MipMapFileBuff) );

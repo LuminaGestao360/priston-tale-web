@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "..\\PaginaChat.h"
 #include "sinItemWant.h"
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
@@ -549,9 +550,9 @@ int sinGM_TesterSpendStats()
 	{
 		char szMsg[160];
 		if ( shortBy )
-			wsprintf( szMsg , "GM: tester: %d stat points put where the gear needs them, %d short; %d left." , spent , shortBy , sinChar->StatePoint );
+			wsprintf( szMsg , "GM: teste: %d pontos usados no que o equipamento pede, faltaram %d; sobram %d." , spent , shortBy , sinChar->StatePoint );
 		else
-			wsprintf( szMsg , "GM: tester ready: %d stat points put where the gear needs them, %d left to spend." , spent , sinChar->StatePoint );
+			wsprintf( szMsg , "GM: teste pronto: %d pontos usados no que o equipamento pede, sobram %d." , spent , sinChar->StatePoint );
 		AddChatBuff( szMsg );
 	}
 	return TRUE;
@@ -2722,6 +2723,7 @@ int ShowParty()
 {
 	int ls;
 	
+	if ( PtPage_Call( PT_PAGE_GROUP , "ptGrupoToggle" , "" ) ) return TRUE;		// PaginaChat.cpp
 	
 
 	if ( InterfaceParty.PartyPosState==PARTY_START || InterfaceParty.PartyPosState==PARTY_END ) 

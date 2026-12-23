@@ -9,3 +9,6 @@
 
 
 *연결파일	"name\ruiden-civilian1.zhoon"
+
+// Contratos.txt, npc 43: o servidor manda a pagina abrir a janela de contratos (npc-cidades.md).
+*텔레포트	43

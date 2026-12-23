@@ -166,6 +166,7 @@ struct PtAura {
 	float	Side[3], Spine[3], Behind[3];	// the body's right, the way up its back, out of its back (length 1)
 	float	Light[3];				// falling on the wings (0..1), as on the body
 	float	Fold;					// 0 standing (open) .. 1 running (swept back)
+	float	Flap;					// seconds they have been beating, 0..100 (faster when swept back; adding it up here keeps the beat even when that changes)
 	int		WingLevel, AuraLevel;	// how much each has been strengthened (SrcServer\Asas.cpp), 0..PTWING_LEVELS
 	int		Couple;					// 1..5: married (SrcServer\Casamento.cpp), petals and hearts round both while they are close; 0 no
 	float	Love;					// 0..1, how much of that shows: comes and goes softly

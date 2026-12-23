@@ -670,49 +670,8 @@ void cMESSAGEBOX::LButtonDown(int x , int y)
 				if( i == MESSAGE_MOVE_MONEY_RECV){
 					if(sWareHouse.Money-2023 < sMessageBox2[i].Count)
 						sMessageBox2[i].Count = sWareHouse.Money-2023;
-					if(sinChar->Level <= 10){
-						if(sinChar->Money+sMessageBox2[i].Count > 200000){
-							sMessageBox2[i].Count = 200000 - sinChar->Money;
-							if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-
-						}
-					}
-					else{
-						switch(sinChar->ChangeJob){
-							case 0:
-								if((sinChar->Money + sMessageBox2[i].Count) > (sinChar->Level*200000)-1800000){
-									sMessageBox2[i].Count = (sinChar->Level*200000)-1800000 - sinChar->Money;
-									if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-
-								}
-							break;
-
-							case 1:
-								if( ( sinChar->Money + sMessageBox2[i].Count) > 10000000 ){
-									sMessageBox2[i].Count = 10000000 - sinChar->Money;
-									if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-								}
-							break;
-							case 2:
-								if( ( sinChar->Money + sMessageBox2[i].Count) > 50000000 ){
-									sMessageBox2[i].Count = 50000000 - sinChar->Money;
-									if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-								}
-							break;
-							//4차전업(임시)
-							case 3:
-							case 4:		// tier 5: the fifth rank
-								if( ( sinChar->Money + sMessageBox2[i].Count) > 100000000 ){
-									sMessageBox2[i].Count = 100000000 - sinChar->Money;
-									if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-								}
-
-
-							break;
-
-
-						}
-					}
+					if ( sMessageBox2[i].Count>sinMoneyLimit()-sinChar->Money ) sMessageBox2[i].Count = sinMoneyLimit()-sinChar->Money;
+					if ( sMessageBox2[i].Count<0 ) sMessageBox2[i].Count = 0;
 
 				}
 				
@@ -974,46 +933,8 @@ void cMESSAGEBOX::KeyDown()
 						sMessageBox2[i].Count = atoi(sMessageBox2[i].szCount);
 						if(sWareHouse.Money-2023 < sMessageBox2[i].Count)
 							sMessageBox2[i].Count = sWareHouse.Money-2023;
-						if(sinChar->Level <= 10){
-							if(sinChar->Money+sMessageBox2[i].Count > 200000){
-								sMessageBox2[i].Count = 200000 - sinChar->Money;
-								if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-
-							}
-						}
-						else{
-							switch(sinChar->ChangeJob){
-								case 0:
-									if((sinChar->Money + sMessageBox2[i].Count) > (sinChar->Level*200000)-1800000){
-										sMessageBox2[i].Count = (sinChar->Level*200000)-1800000 - sinChar->Money;
-										if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-
-									}
-								break;
-								case 1:
-									if( ( sinChar->Money + sMessageBox2[i].Count) > 10000000 ){
-										sMessageBox2[i].Count = 10000000 - sinChar->Money;
-										if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-									}
-								break;
-								case 2:
-									if( ( sinChar->Money + sMessageBox2[i].Count) > 50000000 ){
-										sMessageBox2[i].Count = 50000000 - sinChar->Money;
-										if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-									}
-								break;
-								//4차전업(임시)
-								case 3:
-								case 4:		// tier 5: the fifth rank
-									if( ( sinChar->Money + sMessageBox2[i].Count) > 100000000 ){
-										sMessageBox2[i].Count = 100000000 - sinChar->Money;
-										if(sMessageBox2[i].Count < 0 ) sMessageBox2[i].Count = 0;
-									}
-								break;
-
-							}
-
-						}
+						if ( sMessageBox2[i].Count>sinMoneyLimit()-sinChar->Money ) sMessageBox2[i].Count = sinMoneyLimit()-sinChar->Money;
+						if ( sMessageBox2[i].Count<0 ) sMessageBox2[i].Count = 0;
 
 					}
 					
@@ -1112,6 +1033,13 @@ void cMESSAGEBOX::KeyDown()
 /*----------------------------------------------------------------------------*
 *				이벤트시 메세지를 보여준다  
 *-----------------------------------------------------------------------------*/	
+#ifdef PT_WEB
+#define MESSAGE_TOP		190		// under the page's menu and tracker, which cover the top of the picture
+#define MESSAGE_MID		( WinSizeX/2 )
+#else
+#define MESSAGE_TOP		5
+#define MESSAGE_MID		400
+#endif
 int cMESSAGEBOX::ShowMessageEvent(char *Msg)
 { 
 	for(int i = 0 ; i < 49 ; i++){ //이벤트 관련 메세지를 제외하곤 다지워준다
@@ -1119,11 +1047,12 @@ int cMESSAGEBOX::ShowMessageEvent(char *Msg)
 			sMessageBox[i].Flag = 0;
 	}
 
+	MessageTimeCount = 0;		// its whole 3 seconds
 	sMessageBox[49].Flag = 1; //플랙을 준다 
 	lstrcpy(sMessageBox[49].MessageDoc,Msg);
 	sMessageBox[49].len = lstrlen(Msg);
-	sMessageBox[49].x = 400-((sMessageBox[49].len*10)/2)+40; 
-	sMessageBox[49].y = 5; 
+	sMessageBox[49].x = MESSAGE_MID-((sMessageBox[49].len*10)/2)+40; 
+	sMessageBox[49].y = MESSAGE_TOP; 
 	sMessageBox[49].Line = (sMessageBox[49].len*10/16)-6;
 #ifdef _LANGUAGE_ENGLISH
 	sMessageBox[49].Line = (sMessageBox[49].len*10/16)-3;
@@ -1142,6 +1071,7 @@ int cMESSAGEBOX::ShowMessage(int Kind)
 		if(sMessageBox[i].Flag)
 			sMessageBox[i].Flag = 0;
 	}
+	MessageTimeCount = 0;		// its whole 3 seconds
 	sMessageBox[Kind].Flag = 1; //플랙을 준다 
 	if(Kind == MESSAGE_100LVITEM_OK){
 		//이벤트 메세지에 아이템 이름을 넣기위한 TempBuff사용
@@ -1163,9 +1093,9 @@ int cMESSAGEBOX::ShowMessage(int Kind)
 #endif
 	}
 	else{
-		sMessageBox[Kind].x = 400-((sMessageBox[Kind].len*10)/2)+40; 
+		sMessageBox[Kind].x = MESSAGE_MID-((sMessageBox[Kind].len*10)/2)+40; 
 		//sMessageBox[Kind].y = 300-(64/2); 
-		sMessageBox[Kind].y = 5; 
+		sMessageBox[Kind].y = MESSAGE_TOP; 
 		sMessageBox[Kind].Line = (sMessageBox[Kind].len*10/16)-6;
 #ifdef _LANGUAGE_ENGLISH
 		sMessageBox[Kind].Line = (sMessageBox[Kind].len*10/16)-3;

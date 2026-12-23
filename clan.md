@@ -14,6 +14,20 @@ Every change and the reason for it goes in this file.
 
 ---
 
+## A nova janela e o clã por nível (2026-12-23)
+
+A janela do clã agora é `cla.js` do site (o `web\clan.js` daqui saiu da página). O servidor continua em `ClanInGame.cpp`.
+
+- Fundar o clã pela janela, com o gold cobrado pelo jogo de quem funda; também pelo Mestre de Clã, como antes.
+- Convidar pelo nome, de qualquer lugar: o convite aparece na tela de quem recebe por 60 segundos.
+- Recrutamento: o líder abre com nível mínimo e recado, os jogadores pedem para entrar na lista de clãs, e os líderes
+  aceitam ou recusam, mesmo com a pessoa fora do jogo.
+- Aviso do clã, que todos leem ao entrar, e lema.
+- O clã sobe do nível 1 ao 10 quando os membros caçam. Cada membro tem a sua contribuição e a data em que foi visto.
+- Ranking dos clãs.
+
+Os pedidos da janela (`Module.ptClanUiReq`) e a resposta estão no começo de `cla.js`. O texto abaixo é o histórico.
+
 ## How clans worked originally (findings, 2026-12-02)
 
 - The client's clan menu is `[project]\src\TJBOY\clanmenu\` (`tjclan.cpp`, `cE_Cmake.cpp` = make clan,

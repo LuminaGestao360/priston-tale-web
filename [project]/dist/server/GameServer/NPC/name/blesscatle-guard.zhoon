@@ -1,8 +1,5 @@
-*E_NAME		"Bless Castle Guard"
+//blesscatle-guard.npc
 
-*E_CHAT			"I have just joined a militia. How   could they order me around  like a  guard! It doesn't make sense!"
-*E_CHAT			"When Bless Castle opens, many       warriors do a battle here."
-*E_CHAT			"You cannot enter this castle right  now!"
-*E_CHAT			"Don't bother me, or I'll call the   royal guards to remove you."
-*E_CHAT			"Hey yo! Don't point your weapon at  me like that."
-*E_CHAT			"If you see my Cecillia, please tell her I am fine." 
+*E_NAME		"Guarda do Castelo"
+
+*E_CHAT		"Entrei na milícia ontem e já me     puseram na porta do Castelo!"

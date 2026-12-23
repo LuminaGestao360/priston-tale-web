@@ -1,6 +1,5 @@
-*E_NAME		"Navisko Guard"
+//navisko-dragoman.npc
 
-*E_CHAT		"There is rumour about a bunch of    monsters wandering in the village,  but I've never seen any of them.    How strange..!"
-*E_CHAT		"I think I saw a bunch of Bargons    last night. I forgot what happened  after. Something must be wrong here."  
-*E_CHAT		"Many people come in and out to visitthe SOD amphitheater. It's not easy to guard the city all by myself."
-*E_CHAT		"People coming through the Warp Gate gives me a headache. I can't controlthem unless they pass the official  gateway."  
+*E_NAME		"Guarda de Navisko"
+
+*E_CHAT		"Dizem que tem monstro na vila à     noite. Eu nunca vi nenhum."

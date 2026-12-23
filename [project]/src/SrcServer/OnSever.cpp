@@ -3,6 +3,7 @@
 
 #include <windows.h>
 #include <io.h>
+#include "PlayersOnline.h"
 #include <stdio.h>         /* for sprintf                           */
 #include <string.h>        /* for strlen                            */
 #include <memory.h>
@@ -3199,6 +3200,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
 	static const char *volatile szOrders = "ORDEM-2"; (void)szOrders;		// and for the Sede, trials and week of the Orders (Ordem.cpp)
 	static const char *volatile szContracts = "CONTRATOS-48";	// and for the NPCs with contracts above the old limit of 16 (Contratos.cpp)
+	static const char *volatile szSeals = "FORCA-SELOS-1"; (void)szSeals;		// and for the strength of the seals and the EXP of the first levels (Jornada.cpp, Aventura.cpp)
 	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
 	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szContracts; (void)szLetters;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
@@ -9738,6 +9740,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		smTransCommand.code = smTRANSCODE_ADDEXP;
 		smTransCommand.size = sizeof( smTRANS_COMMAND );
 		smTransCommand.WParam = srGetTotalExp( lpChar->smMonsterInfo.GetExp , lpChar->smCharInfo.Level-lprsPlayInfo->smCharInfo.Level );			//획득 경험치
+		smTransCommand.WParam = Aventura_StartExp( smTransCommand.WParam , lprsPlayInfo->smCharInfo.Level );
 
 		int ExpUp = 0;
 
@@ -23689,8 +23692,10 @@ pRetry:
 				Server_DebugCount = 501;
 			}
 
-#ifdef PT_WEB
-			if ( TRUE ) {		// browser: the tab can close any time - write every save to the file
+#if defined(PT_WEB) || defined(PT_SERVER_EXE)
+			// browser: the tab can close any time. VPS: an update or a crash kills the process
+			static const char *volatile szSaves = "SALVA-SEMPRE-1"; (void)szSaves;		// mark in server.exe (tools/cidades/arquivos.txt)
+			if ( TRUE ) {		// write every save to the file
 #else
 			if ( abs(dwTime-lpPlayInfo->dwRecordDataTime)>30*60*1000 ) {
 #endif
@@ -28102,6 +28107,34 @@ int RecordShutdownLog( int LogCode , int LParam , int SParam )
 
 
 
+#if defined(_W_SERVER) && !defined(__EMSCRIPTEN__)
+// Only aggregate presence leaves this process. No account IDs or character names.
+static void PtExportPlayersOnline()
+{
+	static DWORD last = 0;
+	static bool measured = false;
+	DWORD now = GetTickCount();
+	if (measured && (DWORD)(now - last) < 15000) return;
+	measured = true;
+	last = now;
+	if (!rsPlayInfo) return;
+	EnterCriticalSection(&cSerSection);
+	int online = PtCountPlayersOnline(rsPlayInfo, CONNECTMAX, (uint32_t)dwPlayServTime);
+	time_t at = time(NULL);
+	LeaveCriticalSection(&cSerSection);
+	if (at <= 0) return;
+	const char *tmp = "DataServer\\players-online.json.tmp";
+	const char *out = "DataServer\\players-online.json";
+	FILE *f = fopen(tmp, "wb");
+	if (!f) return;
+	int written = fprintf(f, "{\"at\":%lld,\"online\":%d}\n", (long long)at, online);
+	int closed = fclose(f);
+	if (written > 0 && closed == 0) {
+		if (!MoveFileExA(tmp, out, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) remove(tmp);
+	} else remove(tmp);
+}
+#endif
+
 DWORD dwTimeCounter = 0;
 
 static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam)
@@ -28253,6 +28286,10 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			}
 
 			srPlayMain();
+
+#if defined(_W_SERVER) && !defined(__EMSCRIPTEN__)
+			PtExportPlayersOnline();
+#endif
 
 			rsClanWeb_Tick();		// in-game clans: removes clans under *CLAN_MIN_COUNT too long (once a minute)
 

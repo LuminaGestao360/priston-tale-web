@@ -55,3 +55,16 @@ curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/ma
 ```
 
 Baixa o server.exe da release `server64-latest` e o `Jornada.txt`, faz backup em `/opt/priston/backup-jornada-<data>` e, se a porta 10017 não abrir em 2 minutos, volta tudo sozinho.
+
+## Força dos Selos
+
+Cada mapa vale até 6 de força: Bronze 1, Prata mais 2, Ouro mais 3 (64 mapas, 384 no total). A soma dá 20 graus, com os
+limites em `GradeNeed` (`SrcServer/Jornada.cpp`): 3, 8, 15, 23, 32, 42, 53, 65, 78, 92, 107, 123, 140, 158, 177, 197, 218,
+240, 265 e 300. Cada grau dá 5 pontos de status e 15 de vida; a cada dois graus, 1 ponto de habilidade (`SELO_*`,
+`sinbaram/sinQuest.h`). No grau 20: 100 de status, 300 de vida e 10 de habilidade. Não se compra: só vem de jogar.
+
+- O grau fica nos bits 16 a 20 de `dwLevelQuestLog`, que já é salvo com o personagem. Quem manda é o servidor: ele calcula
+  pelos selos na entrada, impõe o valor a cada gravação (`record.cpp`, `rsPLAYINFO.SealGrade`) e avisa o jogo quando sobe
+  (`smTRANSCODE_SEAL_GRADE`). Quem já tem selos recebe na próxima entrada. Um grau ganho não volta atrás.
+- Os pontos e a vida precisam do programa novo do jogo e do server.exe novo; um sem o outro não quebra nada.
+- A janela da Jornada recebe a linha `#PTDAILY|J|G|`.

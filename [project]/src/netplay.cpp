@@ -2694,6 +2694,23 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			}
 			break;
 
+		case smTRANSCODE_SEAL_GRADE:
+			// a new grade of the seals of the Jornada: stat points, skill points and life (Jornada.cpp)
+			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
+			if ( lpCurPlayer && lpTransCommand->WParam>SELO_GRAU( sinQuest_levelLog ) && lpTransCommand->WParam<=SELO_GRAU_MAX ) {
+				int had = GetSkillPoint_LevelQuest( lpCurPlayer->smCharInfo.Level , sinQuest_levelLog );
+				CheckCharForm();
+				sinQuest_levelLog = ( sinQuest_levelLog&~SELO_GRAU_MASK )|( lpTransCommand->WParam<<16 );
+				ReformCharStatePoint( &lpCurPlayer->smCharInfo , sinQuest_levelLog );
+				ReformCharForm();
+				if ( lpCurPlayer->smCharInfo.Level>=10 )
+					sinSkill.SkillPoint += GetSkillPoint_LevelQuest( lpCurPlayer->smCharInfo.Level , sinQuest_levelLog )-had;
+				cInvenTory.SetItemToChar();
+				StartEffect( lpCurPlayer->pX , lpCurPlayer->pY+32*fONE , lpCurPlayer->pZ , EFFECT_LEVELUP1 );
+				esPlaySound( 7 , 400 );
+			}
+			break;
+
 		case smTRANSCODE_ADVENTURE_EXP:
 			// missions, dungeons, hunts, contracts, seals (Aventura.cpp)
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;

@@ -25,3 +25,21 @@ com `AddExp64`. A EXP entra em `spEXP_Sent`, que confere o salvamento, e não em
 server.exe diz ao atualizador que ele tem isso.
 
 Arquivos para a VPS: `Aventura.txt` e `Contratos.txt`. Sem o `Aventura.txt` valem os números da tabela.
+
+## EXP a mais do nível 1 ao 110
+
+Linhas `comeco NIVEL PORCENTAGEM` de `Aventura.txt` (`Aventura_StartExp`): 500% a mais até o nível 10 (6 vezes), 450% no 20,
+400% do 30 ao 40, 350% no 50, 300% no 60, 250% no 70, 200% no 80, 120% no 90, 40% no 100 e nada a partir do 110. Entre dois
+pontos muda aos poucos. Vale para cada personagem pelo próprio nível, sozinho ou em grupo, e multiplica com os outros bônus
+(o evento do beta triplica por cima, e a poção de EXP por cima dos dois). O arquivo é relido sem reiniciar.
+
+Monstros até chegar ao nível, sozinho e sem poção (contas com as tabelas do jogo):
+
+| Até o nível | Sem nada | Só o extra | Extra e evento do beta |
+|---|---|---|---|
+| 10 | 199 | 33 | 11 |
+| 20 | 1.194 | 206 | 69 |
+| 40 | 6.256 | 1.199 | 400 |
+| 60 | 23.227 | 5.052 | 1.684 |
+| 80 | 81.224 | 22.066 | 7.355 |
+| 100 | 208.156 | 83.452 | 27.817 |

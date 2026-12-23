@@ -5,6 +5,9 @@
 - Tudo fica em `[project]/src/Mount.cpp`, uma linha por montaria na tabela `MountList`.
 - **Atacar ou usar skill faz descer.** Os outros jogadores também veem assim.
 - **Montado, correr não gasta vigor.**
+- **Atalho**: Alt + X no computador e o botão da ferradura no celular montam e desmontam a montaria escolhida na janela Montaria (`montarias.js` no site; segurar o botão do celular abre a janela). A escolha vai com a conta. Só funciona com uma montaria no inventário.
+- Página e jogo: `Module._PtWeb_Mount(n)` monta (-1 desce, -2 a última, -3 alterna), `_PtWeb_MountPick(n)` escolhe sem montar, `Module.ptMount` = `{ riding, chosen, owned }` (`owned` em bits) e `Module.ptMountChanged()` avisa quando muda.
+- O modelo é lido aos pedaços (`modelload.h`): a primeira montada não para mais o jogo nem o som.
 - O item ocupa 1 casa no inventário (antes 4). Ícones de 22x22 em `data/image/Sinimage/Items/Event/`.
 
 ## O que cada uma faz

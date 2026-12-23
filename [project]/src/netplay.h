@@ -268,12 +268,17 @@ extern	DWORD	dwLastRecvGameServerTime4;		//최근 서버로 부터 패킷을 입
 
 
 //////////////// PK 필드 정보 //////////////////
+#include "pvpfield.h"
+
 struct	PK_FIELD_STATE {
 	DWORD	dwPlay_FieldTime;
 	int		FieldCode;
 	DWORD	dwTarget;		// the only one to fight (a duel of the tournament), 0 = everybody but party and clan, 0xFFFFFFFF = nobody
+	DWORD	dwTarget2[2];	// the other two of a 3 against 3 (Pvp.cpp), 0 = none
+	int		WarpX, WarpZ;	// where the server last put this player: he gets up there in the PVP arena
 };
-int IsPkField();			// lpCurPlayer is on the PK field (the tournament's arena)
+int IsPkField();			// lpCurPlayer is on the PK field (the tournament's arena) or on a PVP map (pvpfield.h)
+int IsPkTarget( DWORD dwObjectSerial );		// one of the opponents above
 extern PK_FIELD_STATE	PK_FieldState;		//Pk 필드 구조 정보체
 
 
@@ -436,7 +441,7 @@ int SendClanYahooMotion();
 //별 포인트 정보를 서버에 보낸다
 int	SendStarPointToServer( int Price , int Cash );
 //기부한돈을 서버에 보낸다
-int	SendGiveMoneyToServer( int Money );
+int	SendGiveMoneyToServer( int Money , int Match=0 );
 
 
 #define	CLANMONEY_KIND_SOD		0

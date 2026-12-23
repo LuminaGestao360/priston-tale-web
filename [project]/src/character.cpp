@@ -1,5 +1,6 @@
 ﻿#include <map>
 #include "smlib3d\\smd3d.h"
+#include "sinbaram\sinItemWant.h"
 #ifdef PT_GFX_GL
 #include "ptgfx\\ptgfx.h"			// real-time shadows replace the round ones (DrawShadow)
 #endif
@@ -8,6 +9,8 @@
 #include "character.h"
 #include "Mount.h"
 #include "auravisual.h"
+#include "Veteranos.h"
+#include "Pet.h"
 #include "srcsound\\dxwav.h"
 #include "particle.h"
 #include "fileread.h"
@@ -713,7 +716,7 @@ smDPAT *smPATTERN::LoadCharactor( char *szFileName )
 			// say which model is missing (admin mode: in the chat; always in the browser console)
 			char	szErrorMsg[160];
 			wsprintf( szErrorMsg , "Loading Error , model info ( %s )" , szFileName );
-			if ( smConfig.DebugMode ) AddChatBuff( szErrorMsg );
+			if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( szErrorMsg );
 			printf( "[model] %s\n" , szErrorMsg );
 #endif
 			return NULL;
@@ -754,7 +757,7 @@ smDPAT *smPATTERN::LoadCharactor( char *szFileName )
 
 		DinaPat[Num].Pat = smASE_Read( modelInfo.szModelFile );// , modelInfo.szModelName );
 		if ( !DinaPat[Num].Pat ) {
-			if ( smConfig.DebugMode ) {
+			if ( smConfig.DebugMode && DisplayDebug ) {
 				//로딩 에러 메세지 출력
 				char	szErrorMsg[128];
 				wsprintf( szErrorMsg , "Loading Error , ( %s )" , modelInfo.szModelFile );
@@ -818,6 +821,9 @@ struct smDATALOADER	{
 	int			Cancel;				//취소 요구
 };
 
+#ifdef PT_WEB
+static int PtPat_Wait( smCHAR *lpChar , scITEM *lpItem , char *szName , char *szName2 );
+#endif
 #define DATALOADER_MAX		64
 #define DATALOADER_MASK		63
 
@@ -859,6 +865,10 @@ int	AddLoaderPattern( smCHAR *lpChar , char *szName , char *szName2 )
 {
 	int cnt;
 
+#ifdef PT_WEB
+	if ( PtPat_Wait( lpChar , 0 , szName , szName2 ) ) return TRUE;		// its files are still coming
+#endif
+
 	cnt = smLoaderEnd & DATALOADER_MASK;
 
 	smLoaderEnd++;
@@ -893,6 +903,10 @@ int	AddLoaderPattern( smCHAR *lpChar , char *szName , char *szName2 )
 int	AddLoaderItem( scITEM *lpItem , char *szName )
 {
 	int cnt;
+
+#ifdef PT_WEB
+	if ( PtPat_Wait( 0 , lpItem , szName , 0 ) ) return TRUE;
+#endif
 
 	cnt = smLoaderEnd & DATALOADER_MASK;
 
@@ -1141,6 +1155,278 @@ int CreateLoaderThread()
 
 	return FALSE;
 }
+
+#ifdef PT_WEB
+//////////////////////////////////////////////////////////////////////////////
+// Models that come into view while playing (celular.md). The loader above runs on the game's own thread, and in the
+// browser each file it opens may have to come from the server first: every new NPC, monster, player or item on the
+// ground stopped the game for its five to twenty files, one after the other. Here their files are asked for first,
+// in the background, and the loader runs only when all of them are here. Until then the character is not drawn, or
+// keeps the look it had (PatLoading = PTPAT_WAITING). The player's own character, the maps and the login screens load
+// as before.
+#include <vector>
+#include <emscripten.h>
+#include "modelload.h"
+smPAT3D *smReadModel( char *file , char *szModelName );		// smRead3d.cpp
+int smPAT3D_LoadSome( smPAT3D *pat , char *szFile , PTMODELFILE **lplpFile , double Milliseconds );	// smObj3d.cpp
+extern "C" void PtFs_ProbeBegin();		// web\ptwin\src\ptwin_fs.cpp
+extern "C" int PtFs_ProbeEnd();
+extern "C" int PtFs_Want( const char *szPath );
+extern "C" int PtFs_BackgroundTick();
+char *smFindFile( char *szfile , char *FileExt , DWORD *lpFileLen );
+#define PTPAT_WAIT_MAX		256
+
+struct PTPATWAIT {
+	smCHAR	*lpChar;
+	scITEM	*lpItem;
+	char	szName[64] , szName2[64];
+	DWORD	dwSerial;				// the character it was asked for (the slot may be given to another)
+	int		Form;					// it had no model yet: FormSetPlayerInfo again once it has
+	int		Arrived;				// PtFs_BackgroundTick when last looked at
+	smDPAT	*lpHold[2];				// the models, held while their textures come
+};
+static std::vector<PTPATWAIT> s_PatWait;
+static int s_PatNow = 0;			// the loader is being run by PtPat_Tick: no waiting
+
+// Are the files of this model here? What is missing is asked for.
+static int PtPat_Files( char *szName , char *szSub )
+{
+	smMODELINFO Info;
+	char szFile[2][64];
+	if ( szSub ) szSub[0] = 0;
+	int Num = smPattern.FindFromCode( GetSpeedSum( szName ) );
+	if ( Num>=0 ) {
+		if ( szSub && smPattern.DinaPat[Num].lpModelInfo ) lstrcpyn( szSub , smPattern.DinaPat[Num].lpModelInfo->szSubModelFile , 64 );
+		return TRUE;
+	}
+
+	PtFs_ProbeBegin();
+	int Decoded = smModelDecode( szName , &Info );
+	if ( PtFs_ProbeEnd() ) return FALSE;
+	if ( !Decoded ) return TRUE;					// no such model: the loader says so
+	if ( szSub ) lstrcpyn( szSub , Info.szSubModelFile , 64 );
+
+	int Ready = TRUE;
+	char *lpBone[2] = { Info.szMotionFile , Info.szTalkMotionFile };
+	for ( int i=0; i<2; i++ )
+		if ( lpBone[i][0] && smBipPattern.FindFromCode( GetSpeedSum( lpBone[i] ) )<0 ) {
+			char *lpFile = smFindFile( lpBone[i] , "smb" , 0 );
+			lstrcpyn( szFile[i] , lpFile ? lpFile : lpBone[i] , 64 );
+			if ( !PtFs_Want( szFile[i] ) ) Ready = FALSE;
+		}
+	char *lpFile = smFindFile( Info.szModelFile , "smd" , 0 );
+	if ( !PtFs_Want( lpFile ? lpFile : Info.szModelFile ) ) Ready = FALSE;
+	return Ready;
+}
+
+static int PtPat_GroupTextures( smMATERIAL_GROUP *lpGroup )
+{
+	int Ready = TRUE;
+	if ( !lpD3DDevice || !lpGroup ) return TRUE;
+	for ( DWORD cnt=0; cnt<lpGroup->MaterialCount; cnt++ ) {
+		smMATERIAL *lpMat = &lpGroup->smMaterial[cnt];
+		if ( !lpMat->InUse ) continue;
+		for ( DWORD t=0; t<lpMat->TextureCounter+lpMat->AnimTexCounter; t++ ) {
+			smTEXTUREHANDLE *lpTex = t<lpMat->TextureCounter ? lpMat->smTexture[t] : lpMat->smAnimTexture[t-lpMat->TextureCounter];
+			if ( !lpTex || !lpTex->UseCounter || lpTex->lpD3DTexture ) continue;
+			if ( lpTex->Name[0] && !PtFs_Want( lpTex->Name ) ) Ready = FALSE;
+			if ( lpTex->NameA[0] && !PtFs_Want( lpTex->NameA ) ) Ready = FALSE;
+		}
+	}
+	return Ready;
+}
+
+static int PtPat_Textures( smDPAT *lpDPat )
+{
+	return !lpDPat || !lpDPat->Pat || PtPat_GroupTextures( lpDPat->Pat->smMaterialGroup );
+}
+
+// One look at one that waits: TRUE when the loader can run without waiting for any file
+static int PtPat_Ready( PTPATWAIT *lpWait )
+{
+	char szSub[64] , *lpName2 = lpWait->szName2;
+	if ( !PtPat_Files( lpWait->szName , szSub ) ) return FALSE;
+	if ( lpWait->lpItem ) lpName2 = "";
+	else if ( szSub[0] ) lpName2 = szSub;
+	if ( lpName2[0] && !PtPat_Files( lpName2 , 0 ) ) return FALSE;
+	if ( !lpWait->lpHold[0] ) lpWait->lpHold[0] = smPattern.LoadCharactor( lpWait->szName );
+	if ( !lpWait->lpHold[1] && lpName2[0] ) lpWait->lpHold[1] = smPattern.LoadCharactor( lpName2 );
+	int Ready = PtPat_Textures( lpWait->lpHold[0] );
+	return PtPat_Textures( lpWait->lpHold[1] ) && Ready;
+}
+
+static void PtPat_Release( PTPATWAIT *lpWait )
+{
+	for ( int i=0; i<2; i++ ) if ( lpWait->lpHold[i] ) { smDPAT_Delete( lpWait->lpHold[i] ); lpWait->lpHold[i] = 0; }
+}
+
+static int PtPat_Wait( smCHAR *lpChar , scITEM *lpItem , char *szName , char *szName2 )
+{
+	if ( s_PatNow || GameMode!=2 || !szName[0] ) return FALSE;
+	if ( lpChar && ( lpChar==lpCurPlayer || lpChar<chrOtherPlayer || lpChar>=chrOtherPlayer+OTHER_PLAYER_MAX ) ) return FALSE;
+
+	for ( size_t i=0; i<s_PatWait.size(); i++ )
+		if ( s_PatWait[i].lpChar==lpChar && s_PatWait[i].lpItem==lpItem ) {		// a newer look for the same one
+			PtPat_Release( &s_PatWait[i] );
+			s_PatWait.erase( s_PatWait.begin()+i );
+			break;
+		}
+	if ( s_PatWait.size()>=PTPAT_WAIT_MAX ) return FALSE;
+
+	PTPATWAIT Wait;
+	ZeroMemory( &Wait , sizeof(Wait) );
+	Wait.lpChar = lpChar;
+	Wait.lpItem = lpItem;
+	lstrcpyn( Wait.szName , szName , sizeof(Wait.szName) );
+	if ( szName2 ) lstrcpyn( Wait.szName2 , szName2 , sizeof(Wait.szName2) );
+	if ( lpChar ) { Wait.dwSerial = lpChar->dwObjectSerial; Wait.Form = !lpChar->Pattern; }
+	Wait.Arrived = -1;
+	if ( lpChar ) lpChar->PatLoading = PTPAT_WAITING;
+	else lpItem->PatLoading = PTPAT_WAITING;
+	s_PatWait.push_back( Wait );
+	return TRUE;
+}
+
+// ---- the pets' and the mounts' models, a piece in each picture (modelload.h) ----
+int new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle , int MipMap );		// smTexture.cpp
+void PtPet_LoadTick();					// Pet.cpp
+void Mount_LoadTick();					// Mount.cpp
+
+int PtModel_Here( const char *szFile ) { return PtFs_Want( szFile ); }
+
+// Reads the next picture of the model that is not on the video card; FALSE when there is none
+static int PtModel_NextTexture( smMATERIAL_GROUP *lpGroup , int *lpNext )
+{
+	int n = 0;
+	for ( DWORD cnt=0; cnt<lpGroup->MaterialCount; cnt++ ) {
+		smMATERIAL *lpMat = &lpGroup->smMaterial[cnt];
+		if ( !lpMat->InUse ) continue;
+		for ( DWORD t=0; t<lpMat->TextureCounter+lpMat->AnimTexCounter; t++ ) {
+			if ( n++<*lpNext ) continue;
+			*lpNext = n;
+			smTEXTUREHANDLE *lpTex = t<lpMat->TextureCounter ? lpMat->smTexture[t] : lpMat->smAnimTexture[t-lpMat->TextureCounter];
+			if ( !lpTex || !lpTex->UseCounter || lpTex->lpD3DTexture ) continue;
+			smEnterTextureCriticalSection();
+			new_smCreateTexture( lpTex , 0 );
+			smLeaveTextureCriticalSection();
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+// A skeleton, 6 ms of it in each picture: 0 while there is more, -1 when it cannot be read
+static int PtModel_Bone( PTMODELLOAD *lpLoad , smPAT3D **lplpPat , char *szFile )
+{
+	if ( !szFile[0] ) return 1;
+	if ( !*lplpPat ) *lplpPat = new smPAT3D;
+	int Done = smPAT3D_LoadSome( *lplpPat , szFile , &lpLoad->File , 6 );
+	if ( Done<0 ) { delete *lplpPat; *lplpPat = 0; }
+	return Done;
+}
+
+int PtModel_Step( PTMODELLOAD *lpLoad )
+{
+	int Done;
+	switch ( lpLoad->Step ) {
+	case 0: {
+		int Bone = !lpLoad->szBone[0] || PtFs_Want( lpLoad->szBone );		// all asked for at once
+		int Mesh = PtFs_Want( lpLoad->szMesh );
+		int Other = !lpLoad->szOther[0] || PtFs_Want( lpLoad->szOther );
+		if ( !Bone || !Mesh || !Other ) return 0;
+		break;
+	}
+	case 1:
+		if ( ( Done = PtModel_Bone( lpLoad , &lpLoad->Bone , lpLoad->szBone ) )<=0 ) return Done;
+		break;
+	case 2: {
+		smPAT3D *lpOldPhysique = smASE_GetPhysique();
+		smASE_SetPhysique( lpLoad->Bone );
+		lpLoad->Mesh = smReadModel( lpLoad->szMesh , 0 );
+		smASE_SetPhysique( lpOldPhysique );
+		if ( !lpLoad->Mesh ) return -1;
+		break;
+	}
+	case 3:
+		if ( ( Done = PtModel_Bone( lpLoad , &lpLoad->Other , lpLoad->szOther ) )<=0 ) return Done;
+		break;
+	case 4:
+		if ( !PtPat_GroupTextures( lpLoad->Mesh->smMaterialGroup ) ) return 0;
+		break;
+	case 5:
+		if ( lpD3DDevice && lpLoad->Mesh->smMaterialGroup && PtModel_NextTexture( lpLoad->Mesh->smMaterialGroup , &lpLoad->Texture ) ) return 0;
+		if ( lpD3DDevice && lpLoad->Mesh->smMaterialGroup ) lpLoad->Mesh->smMaterialGroup->CheckMatreialTextureSwap();
+		break;
+	default:
+		return 1;
+	}
+	lpLoad->Step++;
+	return lpLoad->Step>5;
+}
+
+// Once a drawn frame (Winmain.cpp): takes in the files that arrived and runs the loader for at most one of those
+// that wait - reading a model takes a few hundredths of a second, and a crowd arrives together.
+void PtPat_Tick()
+{
+	int Arrived = PtFs_BackgroundTick();
+	double Start = emscripten_get_now();
+	PtPet_LoadTick();
+	Mount_LoadTick();
+	if ( emscripten_get_now()-Start>8 ) return;
+	for ( size_t i=0; i<s_PatWait.size(); ) {
+		PTPATWAIT Wait = s_PatWait[i];
+		smCHAR *lpChar = Wait.lpChar;
+		scITEM *lpItem = Wait.lpItem;
+		int Gone = lpChar ? ( !lpChar->Flag || lpChar->dwObjectSerial!=Wait.dwSerial || lpChar->PatLoading!=PTPAT_WAITING ) :
+							( !lpItem->Flag || lpItem->PatLoading!=PTPAT_WAITING );
+		if ( Gone || GameMode!=2 ) {
+			if ( lpChar && lpChar->PatLoading==PTPAT_WAITING && ( !lpChar->Flag || GameMode!=2 ) ) lpChar->PatLoading = FALSE;
+			if ( lpItem && lpItem->PatLoading==PTPAT_WAITING ) lpItem->PatLoading = FALSE;
+			PtPat_Release( &Wait );
+			s_PatWait.erase( s_PatWait.begin()+i );
+			continue;
+		}
+		if ( Wait.Arrived==Arrived ) { i++; continue; }			// nothing new since the last look
+		int Ready = PtPat_Ready( &Wait );
+		if ( !Ready ) {
+			Wait.Arrived = Arrived;
+			s_PatWait[i++] = Wait;
+			if ( emscripten_get_now()-Start>8 ) return;
+			continue;
+		}
+		s_PatWait.erase( s_PatWait.begin()+i );
+		for ( int h=0; h<2; h++ )								// the loader reads them only for a model nobody holds
+			if ( lpD3DDevice && Wait.lpHold[h] && Wait.lpHold[h]->Pat && Wait.lpHold[h]->Pat->smMaterialGroup ) {
+				Wait.lpHold[h]->Pat->smMaterialGroup->ReadTextures();
+				Wait.lpHold[h]->Pat->smMaterialGroup->CheckMatreialTextureSwap();
+			}
+		s_PatNow = TRUE;
+		if ( lpChar ) {
+			AddLoaderPattern( lpChar , Wait.szName , Wait.szName2[0] ? Wait.szName2 : 0 );
+			if ( Wait.Form && lpChar->Pattern ) lpChar->FormSetPlayerInfo();
+		}
+		else AddLoaderItem( lpItem , Wait.szName );
+		s_PatNow = FALSE;
+		PtPat_Release( &Wait );
+		return;
+	}
+}
+
+// The model of something held in a hand: 1 its files are here
+int PtPat_ToolReady( char *szName )
+{
+	if ( GameMode!=2 ) return TRUE;
+	if ( !PtPat_Files( szName , 0 ) ) return FALSE;
+	int Num = smPattern.FindFromCode( GetSpeedSum( szName ) );
+	if ( Num>=0 ) return PtPat_Textures( &smPattern.DinaPat[Num] );
+	smDPAT *lpDPat = smPattern.LoadCharactor( szName );		// to know its textures
+	if ( !lpDPat ) return TRUE;
+	int Ready = PtPat_Textures( lpDPat );
+	AddRemoveDynPattern( lpDPat );				// dropped a while later, as a weapon taken off is
+	return Ready;
+}
+#endif
+
 //모델 로더 초기화
 int InitLoader()
 {
@@ -1735,11 +2021,15 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 
 	szX = szN = 0;
 
-	if ( smCharInfo.State!=smCHAR_STATE_USER && PkMode_CharState!=smCHAR_STATE_USER ) return FALSE;
+	if ( smCharInfo.State!=smCHAR_STATE_USER && PkMode_CharState!=smCHAR_STATE_USER && !Veterano_Of( this ) ) return FALSE;
 
 	if ( dwItemCode )
 		sinGetItemInfo( dwItemCode , szToolMeshName );
 
+#ifdef PT_WEB
+	// another player's weapon: not before its files are here (asked again with their next move)
+	if ( dwItemCode && this!=lpCurPlayer && !PtPat_ToolReady( szToolMeshName ) ) return FALSE;
+#endif
 	switch( hvPosi ) {
 	case hvPOSI_RHAND:
 		if ( HvRightHand.ObjBip ) {
@@ -2502,6 +2792,9 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 	}
 
 
+#ifdef PT_WEB
+	if ( !smMotionInfo ) return FALSE;			// its model is still coming (PtPat_Wait)
+#endif
 	lpMotionInfo = smMotionInfo;
 
 	if ( MotionCode==CHRMOTION_STATE_SKILL && AttackSkil ) {
@@ -4306,7 +4599,7 @@ int smCHAR::Main()
 
 
 
-	if ( !Pattern || PatLoading || !MotionInfo ) {
+	if ( !Pattern || PatLoading==TRUE || !MotionInfo ) {		// PTPAT_WAITING: goes on with the look it has
 		//PlayBuffCnt++;
 		return FALSE;
 	}
@@ -4314,7 +4607,7 @@ int smCHAR::Main()
 	//모델데이타 삭제된 오류
 	if ( lpDinaPattern->UseCount<=0 ) {
 		Close();
-		if ( smConfig.DebugMode ) AddChatBuff( "\270\360\265\250\301\246\260\305 \277\300\267\371" );
+		if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( "\270\360\265\250\301\246\260\305 \277\300\267\371" );
 		return FALSE;
 	}
 
@@ -4900,7 +5193,8 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 					if ( PkField && ReStartOptionIndex==RESTART_FEILD ) {
 						sFIELD *lpPkField = StageField[OnStageField];
 						int Point = lpPkField->StartPointCnt ? rand()%lpPkField->StartPointCnt : 0;
-						WarpFieldNearPos( lpPkField->FieldCode , lpPkField->StartPoint[Point].x*fONE , lpPkField->StartPoint[Point].y*fONE , &x, &z );
+						if ( lpPkField->FieldCode==PVP_FIELD_ARENA && PK_FieldState.WarpX ) { x = PK_FieldState.WarpX; z = PK_FieldState.WarpZ; }		// on his own side
+						else WarpFieldNearPos( lpPkField->FieldCode , lpPkField->StartPoint[Point].x*fONE , lpPkField->StartPoint[Point].y*fONE , &x, &z );
 						PlayUsed_Resurrection = 0;
 						RestartPlayCount = 700;
 					}
@@ -6615,7 +6909,7 @@ Skip_5:
 						if ( ((cnt>>2)&3)==0 ) {
 							//때때로 하는 동작
 								if ( !SetMotionFromCode( TRUE ) ) {
-									if ( MoveSpeed ) Angle.y = cnt&ANGCLIP;
+									if ( MoveSpeed && DistAroundDbl ) Angle.y = cnt&ANGCLIP;		// a move range of 0 in the .npc file: stays and does not turn
 
 									if ( DistAroundDbl )
 										SetMotionFromCode( CHRMOTION_STATE_WALK );
@@ -7657,7 +7951,7 @@ int smCHAR::Draw()
 	//모델데이타 삭제된 오류
 	if ( lpDinaPattern->UseCount<=0 ) {
 		Close();
-		if ( smConfig.DebugMode ) AddChatBuff( "\270\360\265\250\301\246\260\305 \277\300\267\371" );
+		if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( "\270\360\265\250\301\246\260\305 \277\300\267\371" );
 		return FALSE;
 	}
 
@@ -7993,9 +8287,10 @@ int smCHAR::Draw()
 	// (dwXmasHat_T: the end, set by their own client; HaPremiumItem.cpp).
 	if ( RendSucess ) {
 		int bUser = smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER;
-		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas )
+		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas && !Veterano_NoHat( this ) )
 			DrawXmasHat( AnimPattern, Pattern, bUser ? Pattern2 : 0, &Posi, &angle, &CameraPosi, &CameraAngle );
-		if ( smCharInfo.State==smCHAR_STATE_USER ) PtAura_Body( this, AnimPattern );		// where the wings go (auravisual.cpp)
+		if ( smCharInfo.State==smCHAR_STATE_USER || Veterano_Of( this ) ) PtAura_Body( this, AnimPattern );		// where the wings go (auravisual.cpp)
+		if ( smCharInfo.State==smCHAR_STATE_USER ) PtPet_Draw( this );		// the companion beside him (Pet.cpp)
 	}
 
 	smRender.ObjectVertexScale = 0;
@@ -8050,7 +8345,8 @@ int smCHAR::Draw()
 	Rend_HvLeftHand = TRUE;			//무기 렌더링 유무
 	Rend_HvRightHand = TRUE;		//무기 렌더링 유무
 
-  if ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER ) {
+  Veterano_Arm( this );
+  if ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER || Veterano_Of( this ) ) {
 
 	if ( dwItemSetting==0 || (OnStageField>=0 && StageField[OnStageField]->State!=FIELD_STATE_VILLAGE && MotionInfo->State!=CHRMOTION_STATE_YAHOO ) ) {
 		if ( HvLeftHand.PatTool ) { //&& !HideWeapon ) {
@@ -10085,7 +10381,7 @@ int smCHAR::FormSetPlayerInfo()
 
 	int cnt=0;
 
-	if ( !Pattern ) {
+	if ( !Pattern && PatLoading!=PTPAT_WAITING ) {
 		//패턴 오류 경고 - 로그에 기록
 		char szBuff[128];
 
@@ -10332,7 +10628,7 @@ int smCHAR::SetTransPlayerInfo( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 	memcpy( &smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
 	ResetAttackTrans();
 
-	if ( !PatLoading )
+	if ( PatLoading!=TRUE )
 		AddLoaderPattern( (smCHAR *)&Head , smCharInfo.szModelName , smCharInfo.szModelName2 );
 
 	pX = lpTransPlayerInfo->x;
@@ -10369,7 +10665,7 @@ int smCHAR::SetTransPlayerInfoQuick( smTRNAS_PLAYERINFO_QUICK *lpTransPlayerInfo
 	memcpy( &smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO )-len );
 	ResetAttackTrans();
 
-	if ( !PatLoading )
+	if ( PatLoading!=TRUE )
 		AddLoaderPattern( (smCHAR *)&Head , smCharInfo.szModelName , smCharInfo.szModelName2 );
 
 	pX = lpTransPlayerInfo->x;
@@ -10650,12 +10946,12 @@ int smCHAR::RecvPlayData2( char *lpData )
 			(
 			(StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_CASTLE && CastleBattleZone_LineZ>lpCurPlayer->pZ) ||
 			(StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode && PK_FieldState.dwPlay_FieldTime>dwPlayTime &&
-				( PK_FieldState.dwTarget ? PK_FieldState.dwTarget==dwObjectSerial : !PartyFlag ) ) 
+				( PK_FieldState.dwTarget ? IsPkTarget( dwObjectSerial ) : !PartyFlag ) ) 
 			)	) {
 
 			//주인공 공성 모드
 			// (the opponent of a duel is one even from the same party or clan)
-			int Duel = PK_FieldState.dwTarget==dwObjectSerial && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode;
+			int Duel = IsPkTarget( dwObjectSerial ) && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode;
 			if ( PkMode_CharState==0 && smCharInfo.State==smCHAR_STATE_USER && 
 				(Duel || smCharInfo.ClassClan==0 || smCharInfo.ClassClan!=lpCurPlayer->smCharInfo.ClassClan )) 
 			{
@@ -13359,7 +13655,7 @@ int smCHAR::EventSkill_Monster()
 			AssaParticleClanMonsterHit1( this );
 			/*
 			if ( smConfig.DebugMode ) {
-				AddChatBuff( "Guardian Power" , 0 );
+				AddChatBuff( "Poder do Guardiao" , 0 );
 			}
 			*/
 			break;
@@ -17090,6 +17386,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 	if ( sinGetItemInfo( ItemCode , szModelName )==FALSE || ItemCode==0 ) {
 		lstrcpy( szModelName , "char\\flag\\flag.ini" );
 	}
+	else sinWantItemImage( ItemCode );			// it may be in the bag in a moment
 
 /*
 	switch ( ItemCode ) {
@@ -17105,7 +17402,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 	}
 */
 
-	if ( !PatLoading )
+	if ( PatLoading!=TRUE )
 		AddLoaderItem( this , szModelName );
 
 	return TRUE;

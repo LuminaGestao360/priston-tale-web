@@ -1,9 +1,5 @@
-*E_NAME		"Pillai Guard"
+//phillay-dragoman.npc
 
-*E_CHAT		"The city of Pillai is floating in the air but you don't have to worry about falling down."
-*E_CHAT		"Pillai is safe from outside threats because it's drifting in the air."
-*E_CHAT		"Please keep quiet when you stay in the city because most warriors here are in Meditation."
-*E_CHAT		"Everything floating in the air in the city is controlled by the magical power, in which Morions take a pride." 
+*E_NAME		"Guarda do Mirante"
 
-
-
+*E_CHAT		"Daqui de cima eu vejo a floresta    inteira, e não gosto do que vejo."

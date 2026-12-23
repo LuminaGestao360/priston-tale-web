@@ -6,6 +6,7 @@
 #include "field.h"
 #include "netplay.h"
 #include "Mount.h"
+#include "modelload.h"
 #include "sinbaram\\sinLinkHeader.h"
 #include "hobaram\\holinkheader.h"
 #include "hobaram\\HoNewParticleLinkHeader.h"
@@ -98,6 +99,7 @@ static MOUNT_INFO MountList[] = {
 // Loaded models, per mount
 struct MOUNT_RES {
 	int			Loaded;			// 0 not tried, 1 ok, -1 failed
+	int			Asked;			// somebody rides it: to be loaded
 	smPAT3D		*Bone;			// mount skeleton + motion
 	smPAT3D		*Mesh;			// mount mesh (physique on Bone)
 	smPAT3D		*Rider;			// rider skeleton + motion (Bip01, like the characters)
@@ -107,9 +109,14 @@ static MOUNT_RES MountRes[ sizeof(MountList)/sizeof(MountList[0]) ];
 
 static int	MountRiding = -1;		// MountList index, -1 none
 static int	MountLast = 0;			// the last one ridden: /montar with no name
+static int	MountPending = -1;		// he asked for this one and its model is on its way: he gets on when it is here
 static int	MountRequest = -2;		// from the page: ride this one on the next frame (-1 get off, -2 none)
 
 static void Ride( int n );
+static void Toggle();
+#ifdef PT_WEB
+void Mount_TellPage();
+#endif
 
 // The mount comes with its item: the player rides only the mounts whose item is in the inventory.
 static int MountOwned( int n )
@@ -146,9 +153,6 @@ static void Say( const char *szMsg )
 	lstrcpyn( szBuff, szMsg, sizeof(szBuff) );
 	AddChatBuff( szBuff, 0 );
 }
-
-smPAT3D *smReadModel( char *file, char *szModelName );
-smPAT3D *smReadModel_Bip( char *file );
 
 // Where a frame of clip s..e falls inside clip ts..te (all x160)
 static int SamePhase( int f, int s, int e, int ts, int te )
@@ -194,33 +198,40 @@ static void SeatRider( MOUNT_INFO *mi, MOUNT_RES *r )
 	if ( r->Lift<0 ) r->Lift = 0;
 }
 
+// 1 ready, 0 on its way, -1 its files are missing
 static int LoadMount( int n )
 {
-	MOUNT_RES *r = &MountRes[n];
-	if ( r->Loaded ) return r->Loaded>0;
-	r->Loaded = -1;
+	MountRes[n].Asked = TRUE;
+	return MountRes[n].Loaded;
+}
 
-	char szFile[MAX_PATH];
-	// straight to the .smb/.smd files: the ASE lookup falls back to text .ASE files we do not ship
-	wsprintf( szFile, "%s.smb", MountList[n].szModel );
-	r->Bone = smReadModel_Bip( szFile );
-	if ( !r->Bone ) { printf( "[mount] no skeleton %s\n", szFile ); return FALSE; }
-	wsprintf( szFile, "%s.smd", MountList[n].szModel );
-	smPAT3D *lpOldPhysique = smASE_GetPhysique();
-	smASE_SetPhysique( r->Bone );
-	r->Mesh = smReadModel( szFile, 0 );
-	smASE_SetPhysique( lpOldPhysique );
-	if ( !r->Mesh ) { printf( "[mount] no mesh %s\n", szFile ); return FALSE; }
-	wsprintf( szFile, "%s.smb", MountList[n].szRider );
-	r->Rider = smReadModel_Bip( szFile );
-	if ( !r->Rider ) { printf( "[mount] no rider %s\n", szFile ); return FALSE; }
-
-	// the mesh's textures go to the video card with the others
-	ReadTextures();
-
-	SeatRider( &MountList[n], r );
-	r->Loaded = 1;
-	return TRUE;
+// Once a drawn picture (PtPat_Tick in character.cpp), and only a piece: see modelload.h
+void Mount_LoadTick()
+{
+#ifdef PT_WEB
+	Mount_TellPage();
+	static PTMODELLOAD Load;
+	static int Kind = -1;
+	if ( Kind<0 ) {
+		for ( int i=0; i<MOUNT_COUNT && Kind<0; i++ ) if ( MountRes[i].Asked && !MountRes[i].Loaded ) Kind = i;
+		if ( Kind<0 ) return;
+		// straight to the .smb/.smd files: the ASE lookup falls back to text .ASE files we do not ship
+		memset( &Load, 0, sizeof(Load) );
+		wsprintf( Load.szBone, "%s.smb", MountList[Kind].szModel );
+		wsprintf( Load.szMesh, "%s.smd", MountList[Kind].szModel );
+		wsprintf( Load.szOther, "%s.smb", MountList[Kind].szRider );
+	}
+	int done = PtModel_Step( &Load );
+	if ( !done ) return;
+	MOUNT_RES *r = &MountRes[Kind];
+	if ( done<0 ) printf( "[mount] could not read %s\n", MountList[Kind].szModel );
+	else {
+		r->Bone = Load.Bone; r->Mesh = Load.Mesh; r->Rider = Load.Other;
+		SeatRider( &MountList[Kind], r );
+	}
+	r->Loaded = done;
+	Kind = -1;
+#endif
 }
 
 int Mount_Riding()
@@ -286,9 +297,9 @@ void Mount_Regen( float *lpLife, float *lpMana )
 	}
 }
 
-// The trails of the running mounts. One that is not renewed (stopped, got off, out of sight) fades by itself.
+// The trails of the running mounts, and of the grown pets (Pet.cpp). One that is not renewed (stopped, got off, out of sight) fades by itself.
 #define TRAIL_MAX	16
-static struct { smCHAR *lpChar; int Part; DWORD Last; } Trail[TRAIL_MAX];
+static struct { const void *lpChar; int Part; DWORD Last; } Trail[TRAIL_MAX];
 
 static void FadeTrails()
 {
@@ -299,7 +310,7 @@ static void FadeTrails()
 	}
 }
 
-static void DrawTrail( smCHAR *lpChar, const char *szEffect, POINT3D pos )
+void Mount_DrawTrail( const void *lpChar, const char *szEffect, POINT3D pos )
 {
 	int slot = -1;
 	pos.y += 4*fONE;
@@ -402,14 +413,20 @@ void Mount_BeginDraw( smCHAR *lpChar )
 		FadeTrails();
 		// the page's request, done here in the game loop: loading a file may wait for its download,
 		// which the game can only do inside its own loop, not inside a call from the page
-		if ( MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; Ride( n ); }
+		if ( MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; if ( n==-3 ) Toggle(); else Ride( n ); }
+		if ( MountPending>=0 && MountRes[MountPending].Loaded ) Ride( MountPending );
 		if ( MountRiding>=0 && ( !MountOwned( MountRiding ) || Fighting( state ) || state==CHRMOTION_STATE_DEAD ) ) Ride( -1 );
 	}
 	// mine: from /montar. Other players: the index that came with their movement packets
 	int n = ( lpChar==lpCurPlayer ) ? MountRiding : lpChar->MountIdx-1;
 	if ( n<0 || n>=MOUNT_COUNT || !lpChar->Pattern || !lpChar->Pattern->TmParent ||
 		!lpChar->MotionInfo || Fighting( state ) || state==CHRMOTION_STATE_DEAD ) { lpChar->MountRunning = -1; return; }
-	if ( !LoadMount( n ) ) { if ( lpChar==lpCurPlayer ) MountRiding = -1; else lpChar->MountIdx = 0; return; }
+	int here = LoadMount( n );
+	if ( here<=0 ) {				// on foot until it is here
+		lpChar->MountRunning = -1;
+		if ( here<0 ) { if ( lpChar==lpCurPlayer ) MountRiding = -1; else lpChar->MountIdx = 0; }
+		return;
+	}
 	MOUNT_INFO *mi = &MountList[n];
 	MOUNT_RES *r = &MountRes[n];
 
@@ -439,7 +456,7 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	if ( lpChar->MountFrame<ms || lpChar->MountFrame>=me ) lpChar->MountFrame = ms + abs( lpChar->MountFrame-ms )%( me-ms );
 	lpChar->RiderFrame = SamePhase( lpChar->MountFrame, ms, me, rs, re );
 	int RiderFrame = lpChar->RiderFrame;
-	if ( running ) DrawTrail( lpChar, mi->szEffect, Posi );
+	if ( running ) Mount_DrawTrail( lpChar, mi->szEffect, Posi );
 
 	// the mount, where the player stands, turned the same way
 	r->Mesh->Frame = lpChar->MountFrame;
@@ -498,6 +515,7 @@ static int FindMount( const char *szName )
 
 static void Ride( int n )
 {
+	MountPending = -1;
 	if ( n<0 ) {
 		if ( MountRiding<0 ) return;
 		MountRiding = -1;
@@ -508,17 +526,29 @@ static void Ride( int n )
 		Say( "> Montaria: voc\xEA precisa ter o item desta montaria no invent\xE1rio." );
 		return;
 	}
-	if ( MountRes[n].Loaded<0 ) MountRes[n].Loaded = 0;	// try again (a download may have failed)
-	if ( !LoadMount( n ) ) {
+	MountLast = n;
+	int here = LoadMount( n );
+	if ( here<0 ) {
+		MountRes[n].Loaded = MountRes[n].Asked = 0;		// tried again the next time (a download may have failed)
 		Say( "> Montaria: os arquivos desta montaria n\xE3o foram encontrados." );
 		return;
 	}
-	MountRiding = MountLast = n;
+	if ( !here ) { MountPending = n; return; }
+	MountRiding = n;
 	if ( lpCurPlayer ) { lpCurPlayer->MountLastTick = 0; lpCurPlayer->MountRunning = -1; }
 	char szBuff[256];
 	wsprintf( szBuff, "> %s", MountList[n].szPower );
 	Say( szBuff );
 	Say( "> Montado voc\xEA corre sem gastar vigor. Atacar ou usar skill faz descer." );
+}
+
+// Gets on the chosen one (the last ridden, or picked in the page's window), or off
+static void Toggle()
+{
+	if ( MountRiding>=0 || MountPending>=0 ) { Ride( -1 ); return; }
+	int m = MountLast;
+	for ( int i=0; i<MOUNT_COUNT && !MountOwned( m ); i++ ) m = i;		// the first one in the bag
+	Ride( m );
 }
 
 int Mount_ChatCommand( char *szMessage )
@@ -535,12 +565,7 @@ int Mount_ChatCommand( char *szMessage )
 	if ( lstrcmpi( szCmd, "montar" )!=0 ) return FALSE;
 
 	if ( !*p ) {
-		if ( MountRiding>=0 ) Ride( -1 );
-		else {
-			int m = MountLast;
-			for ( int i=0; i<MOUNT_COUNT && !MountOwned( m ); i++ ) m = i;		// the first one in the bag
-			Ride( m );
-		}
+		Toggle();
 		return TRUE;
 	}
 	int m = FindMount( p );
@@ -556,10 +581,31 @@ int Mount_ChatCommand( char *szMessage )
 }
 
 #ifdef PT_WEB
-// The page: ride mount n (0..), -1 to get off.
+// The page: ride mount n (0..), -1 to get off, -3 the shortcut: on the chosen one, or off
+#define MOUNT_TOGGLE	-3
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Mount( int n )
 {
 	if ( n>=MOUNT_COUNT ) return;
-	MountRequest = n<0 ? -1 : n;
+	MountRequest = n==MOUNT_TOGGLE ? n : n<0 ? -1 : n;
+}
+// The page: this is the one the shortcut rides, without getting on it now
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MountPick( int n )
+{
+	if ( n>=0 && n<MOUNT_COUNT ) MountLast = n;
+}
+
+// Tells the page, when it changes: Module.ptMount = { riding, chosen, owned (one bit each) }, and Module.ptMountChanged()
+void Mount_TellPage()
+{
+	static int told[3] = { -9, -9, -9 };
+	static DWORD last = 0;
+	if ( GetCurrentTime()-last<200 ) return;
+	last = GetCurrentTime();
+	int owned = 0;
+	for ( int i=0; i<MOUNT_COUNT; i++ ) if ( MountOwned( i ) ) owned |= 1<<i;
+	if ( told[0]==MountRiding && told[1]==MountLast && told[2]==owned ) return;
+	told[0] = MountRiding; told[1] = MountLast; told[2] = owned;
+	EM_ASM( { var o = {}; o.riding = $0; o.chosen = $1; o.owned = $2; Module['ptMount'] = o; var f = Module['ptMountChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
+		MountRiding, MountLast, owned );
 }
 #endif

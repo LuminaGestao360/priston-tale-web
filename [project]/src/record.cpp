@@ -681,6 +681,7 @@ int GetSkillPoint_LevelQuest( int Level , DWORD dwLevelQuestLog )
 	if ( dwLevelQuestLog&QUESTBIT_LEVEL_80 && Level>=80 ) {
 		Point+=2;
 	}
+	Point += SELO_GRAU( dwLevelQuestLog )/2;		// the seals of the Jornada
 
 	return Point;
 }
@@ -710,6 +711,7 @@ int GetStatePoint_LevelQuest( int Level , DWORD dwLevelQuestLog )
 	if ( dwLevelQuestLog&QUESTBIT_LEVEL_90_2 && Level>=90 ) {		//90렙 이상 스텟10씩 준다 (+2+3)
 		Point += (Level-89)*3;
 	}
+	Point += SELO_GRAU( dwLevelQuestLog )*SELO_STATUS;		// the seals of the Jornada
 
 	return Point;
 }
@@ -2266,6 +2268,7 @@ int rsRECORD_DBASE::SendRecordDataToServer( smWINSOCK *lpsmSock  )
 
 //돈 기록 파일로 남김
 extern int RecordHackLogMoney( smCHAR_INFO *lpCharInfo );
+int Jornada_Grade( const char *szName );		// SrcServer\\Jornada.cpp: the strength of the seals
 //저장할 데이타를 분할하여 클라이언트로 전송
 int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szName , smWINSOCK *lpsmSock , int Mode )
 {
@@ -2284,6 +2287,7 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 
 	lpData = (char *)&TransRecordData;
 	lpTransRecord = &TransRecordData;
+	lpPlayInfo->SealGrade = 0;
 
 	switch( Mode ) {
 		case 0:
@@ -2393,6 +2397,11 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	lpTransRecord->smCharInfo.Next_Exp = (int)GetNextExp( lpTransRecord->smCharInfo.Level );
 
 	//캐릭터 스테이트 값을 새롭게 보정한다
+	// the grade of the seals: the best of what was saved and what the seals are worth now (it never goes down)
+	lpPlayInfo->SealGrade = Jornada_Grade( lpTransRecord->smCharInfo.szName );
+	if ( lpPlayInfo->SealGrade<SELO_GRAU( lpTransRecord->GameSaveInfo.dwLevelQuestLog ) )
+		lpPlayInfo->SealGrade = SELO_GRAU( lpTransRecord->GameSaveInfo.dwLevelQuestLog );
+	lpTransRecord->GameSaveInfo.dwLevelQuestLog = ( lpTransRecord->GameSaveInfo.dwLevelQuestLog&~SELO_GRAU_MASK )|( lpPlayInfo->SealGrade<<16 );
 	ReformCharStatePoint( &lpTransRecord->smCharInfo , lpTransRecord->GameSaveInfo.dwLevelQuestLog );
 
 	lpTransRecord->smCharInfo.ClassClan = 0;			//클랜 정보 초기화
@@ -2855,6 +2864,8 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		}
 */
 
+		// the grade of the seals is the server's, never the one the game says
+		TransRecordData.GameSaveInfo.dwLevelQuestLog = ( TransRecordData.GameSaveInfo.dwLevelQuestLog&~SELO_GRAU_MASK )|( lpPlayInfo->SealGrade<<16 );
 		if ( ReformCharStatePoint( &TransRecordData.smCharInfo , TransRecordData.GameSaveInfo.dwLevelQuestLog )==FALSE ) {
 			//캐릭터 정보 문제 발생
 			TransRecordData.code=0;
@@ -5043,8 +5054,7 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 	}
 	fclose(fp);
 
-	DeleteFile( szFileName );			//파일 제거
-
+	// The file stays: it always holds what waits (rsSavePostBox), so a server that falls loses no item.
 	return TRUE;
 }
 
@@ -5055,22 +5065,45 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo );
 // name as in GameServer\OpenItem (e.g. BI201). Used by the daily missions (Daily.cpp). The player gets it for any
 // character of the account ('*'). Returns TRUE when it was added.
 int rsPostBoxAging = 0;			// set with rsPostBoxSpecJob: the weapon/armor is delivered aged +N (stored as job+N*100 in the mailbox file)
+char *rsPostBoxCharName = 0;	// set with rsPostBoxSpecJob: only this character of the account may take it (the class kits), then cleared
+int rsPostBoxKit = 0;			// set with rsPostBoxSpecJob: gear of a class kit (POST_JOB_KIT in the job number), then cleared
 int rsPostBoxSpecJob = 0;		// set by a caller just before rsAddPostBoxItem: the item is made for this class (JOB_CODE), then cleared
+
+// How many more items the mailbox takes (it is opened if it was not). The places of items already taken are used again.
+int rsPostBoxFree( rsPLAYINFO *lpPlayInfo )
+{
+	rsPOST_BOX_ITEM *lpBox;
+	int i , n = 0;
+
+	if ( !lpPlayInfo->szID[0] ) return 0;
+	rsLoadPostBox( lpPlayInfo );
+	if ( !lpPlayInfo->lpPostBoxItem ) {
+		lpPlayInfo->lpPostBoxItem = new rsPOST_BOX_ITEM;
+		if ( !lpPlayInfo->lpPostBoxItem ) return 0;
+		ZeroMemory( lpPlayInfo->lpPostBoxItem , sizeof(rsPOST_BOX_ITEM) );
+	}
+	lpBox = lpPlayInfo->lpPostBoxItem;
+	for ( i=0; i<lpBox->ItemCounter; i++ ) {
+		if ( !lpBox->PostItem[i].Flag ) continue;
+		if ( i!=n ) memcpy( &lpBox->PostItem[n] , &lpBox->PostItem[i] , sizeof(_POST_BOX_ITEM) );
+		n++;
+	}
+	if ( n<lpBox->ItemCounter ) ZeroMemory( &lpBox->PostItem[n] , sizeof(_POST_BOX_ITEM)*( lpBox->ItemCounter-n ) );
+	lpBox->ItemCounter = n;
+	return POST_ITEM_MAX-n;
+}
 
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 {
 	_POST_BOX_ITEM *lpPostItem;
 	DWORD dwCode = 0;
 	int cnt;
+	int Job = rsPostBoxSpecJob , Aging = rsPostBoxAging , Kit = rsPostBoxKit;	// for this item only, added or not
+	char *szFor = rsPostBoxCharName;
+	rsPostBoxSpecJob = rsPostBoxAging = rsPostBoxKit = 0;
+	rsPostBoxCharName = 0;
 
-	if ( !lpPlayInfo->szID[0] ) return FALSE;
-	rsLoadPostBox( lpPlayInfo );
-	if ( !lpPlayInfo->lpPostBoxItem ) {
-		lpPlayInfo->lpPostBoxItem = new rsPOST_BOX_ITEM;
-		if ( !lpPlayInfo->lpPostBoxItem ) return FALSE;
-		ZeroMemory( lpPlayInfo->lpPostBoxItem , sizeof(rsPOST_BOX_ITEM) );
-	}
-	if ( lpPlayInfo->lpPostBoxItem->ItemCounter>=POST_ITEM_MAX ) return FALSE;
+	if ( rsPostBoxFree( lpPlayInfo )<1 ) return FALSE;
 	for(cnt=0;cnt<MAX_ITEM;cnt++) {
 		if ( lstrcmpi( sItem[cnt].LastCategory , szItemCode )==0 ) { dwCode = sItem[cnt].CODE; break; }
 	}
@@ -5078,23 +5111,42 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 
 	lpPostItem = &lpPlayInfo->lpPostBoxItem->PostItem[ lpPlayInfo->lpPostBoxItem->ItemCounter ];
 	ZeroMemory( lpPostItem , sizeof(_POST_BOX_ITEM) );
-	lstrcpy( lpPostItem->szCharName , "*" );
+	lstrcpyn( lpPostItem->szCharName , szFor && szFor[0] ? szFor : "*" , 31 );
 	lstrcpyn( lpPostItem->szItemCode , szItemCode , 31 );
 	lstrcpyn( lpPostItem->szDoc , szDoc , 127 );
 	lpPostItem->dwItemCode = dwCode;
-	if ( rsPostBoxSpecJob>0 && rsPostBoxSpecJob<=12 ) {		// forced class specialization instead of a random one
-		int code = rsPostBoxSpecJob + ( rsPostBoxAging>0 && rsPostBoxAging<=25 ? rsPostBoxAging*100 : 0 );
+	if ( Job>0 && Job<=12 ) {		// forced class specialization instead of a random one
+		int code = Job + ( Aging>0 && Aging<=25 ? Aging*100 : 0 ) + ( Kit ? POST_JOB_KIT : 0 );
 		wsprintf( lpPostItem->szSpeJob , "%d" , code );
 		lpPostItem->dwJobCode = code;
 	}
-	rsPostBoxSpecJob = 0;
-	rsPostBoxAging = 0;
 	lpPostItem->Flag = 1;
 	lpPlayInfo->lpPostBoxItem->ItemCounter++;
 	rsSavePostBox( lpPlayInfo );
 	return TRUE;
 }
 
+// The same for gold: one bag of Money, taken by any character of the account.
+int rsAddPostBoxMoney( rsPLAYINFO *lpPlayInfo , int Money , char *szDoc )
+{
+	_POST_BOX_ITEM *lpPostItem;
+
+	if ( Money<1 || rsPostBoxFree( lpPlayInfo )<1 ) return FALSE;
+	lpPostItem = &lpPlayInfo->lpPostBoxItem->PostItem[ lpPlayInfo->lpPostBoxItem->ItemCounter ];
+	ZeroMemory( lpPostItem , sizeof(_POST_BOX_ITEM) );
+	lstrcpy( lpPostItem->szCharName , "*" );
+	lstrcpy( lpPostItem->szItemCode , "MONEY" );
+	lstrcpyn( lpPostItem->szDoc , szDoc , 127 );
+	wsprintf( lpPostItem->szSpeJob , "%d" , Money );
+	lpPostItem->dwItemCode = sinGG1|sin01;
+	lpPostItem->dwJobCode = Money;
+	lpPostItem->Flag = 1;
+	lpPlayInfo->lpPostBoxItem->ItemCounter++;
+	return rsSavePostBox( lpPlayInfo );
+}
+
+// Writes the whole list over the old one, at every change (an item added or taken). It used to be added to the end
+// of the file, and each new item doubled the ones that were waiting.
 int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 {
 	char	szFileName[64];
@@ -5103,7 +5155,6 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 
 	HANDLE	hFile;
 	DWORD	dwAcess;
-	DWORD	FileLength;
 
 
 	if ( !lpPlayInfo->szID[0] ) return FALSE;
@@ -5111,19 +5162,18 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
+	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, CREATE_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
 	if ( hFile==INVALID_HANDLE_VALUE ) {
 		return FALSE;
 	}
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
 
 	for(cnt=0;cnt<lpPlayInfo->lpPostBoxItem->ItemCounter;cnt++) {
 
 		if ( lpPlayInfo->lpPostBoxItem->PostItem[cnt].Flag ) {
 
-			wsprintf( strBuff , "%s		%s		%s		\"%s\"	%s	%s\r\n", 
+			// a character's name may have a space: in quotes, as rsLoadPostBox reads it
+			wsprintf( strBuff , strchr( lpPlayInfo->lpPostBoxItem->PostItem[cnt].szCharName , ' ' ) ?
+				"\"%s\"		%s		%s		\"%s\"	%s	%s\r\n" : "%s		%s		%s		\"%s\"	%s	%s\r\n", 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szCharName,
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szItemCode, 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob,
@@ -5164,6 +5214,8 @@ int	rsAddPostBox_Present( rsPLAYINFO *lpPlayInfo )
 
 	ReadFile( hFile , strBuff, len , &dwAcess , NULL );
 	CloseHandle( hFile );
+
+	if ( lpPlayInfo->lpPostBoxItem ) { delete lpPlayInfo->lpPostBoxItem; lpPlayInfo->lpPostBoxItem = 0; }	// read again, with the presents
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
 

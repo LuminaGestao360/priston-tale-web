@@ -135,6 +135,7 @@ static void PtWeb_PollOptions()
 
 #include "character.h"
 #include "playmain.h"
+#include "PaginaChat.h"
 #include "srcsound\\dxwav.h"
 #include "effectsnd.h"
 #include "fileread.h"
@@ -2718,6 +2719,9 @@ int TraceCameraMain()
 }
 
 
+#ifdef PT_WEB
+static int PtPhoto_Cells();		// PhotoMode.h
+#endif
 int RendSightPos = 0;
 int RendSightOffset = 0;
 
@@ -2726,6 +2730,8 @@ int SetRendSight()
 {
 #ifdef PT_WEB
 	int cells = s_WebViewCells;					// page draw distance setting (map cells), 0 = the game's
+	int photo = PtPhoto_Cells();				// photo mode may ask for more
+	if ( photo>cells && photo>38 ) cells = photo;
 	// The Laxe Lore dungeons and caves pack ~700k faces into a small area. The render buffers
 	// are guarded and filled nearest-first, but a very long sight there still costs frame rate,
 	// so cap it. The usual fade (20+ cells) would darken nearly all of a short sight, so these
@@ -2750,12 +2756,10 @@ int SetRendSight()
 			// The far colour fade starts here and everything is gone FADE_CELLS (8) further on
 			// (SetColorZclip: 256 steps in 512 units). The game's own start, 20 cells before the
 			// end, left the last 12 cells of the view undrawn: with 24 cells the world ended 16
-			// cells away. Now the whole distance is used, up to 38 cells; longer views keep the
-			// old start until it is the further one (their cost stays as it was).
-			const int FADE_CELLS = 8, FULL_CELLS = 38;
-			int start = ( cells<FULL_CELLS ? cells : FULL_CELLS ) - FADE_CELLS;
-			int old = cells - (20 + cells/8);
-			ccDistZMin = ( start>old ? start : old ) * SizeMAPCELL;
+			// cells away. Now the whole distance is used, whatever it is: from the castle a view of
+			// 64 cells showed only 44 of them.
+			const int FADE_CELLS = 8;
+			ccDistZMin = ( cells - FADE_CELLS ) * SizeMAPCELL;
 		}
 		if ( ccDistZMin<ViewPointLen/3 ) ccDistZMin = ViewPointLen/3;
 		return TRUE;
@@ -2804,6 +2808,79 @@ int FpsTime;
 
 //int aMoveStep = 0;
 int dsCameraRotation = 0;			//던전시즈 카메라 회전값
+
+#ifdef PT_WEB
+// Turning the camera with a finger on the picture (site mobile.js): angle units (4096 a turn) left to turn, given by the
+// page and taken here a part per tick, so that the few finger moves a second still give an even turn.
+static int CamTurnX = 0, CamTurnY = 0;
+
+// The camera starts fixed for every new character (button of the bar, key Z), and fixed it turns but neither tilts nor
+// zooms. Whoever moves it with a finger wants it free: the same button fixes it again.
+static void CamFree()
+{
+	if ( cInterFace.sInterFlags.CameraAutoFlag!=2 ) return;
+	cInterFace.sInterFlags.CameraAutoFlag = 0;
+	PlayCameraMode = 0;
+}
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CamTurn( int dx , int dy )
+{
+	if ( GameMode!=2 || !lpCurPlayer ) return;
+	CamFree();
+	CamTurnX += dx;
+	CamTurnY += dy;
+	if ( CamTurnX>ANGLE_180 ) CamTurnX = ANGLE_180;
+	if ( CamTurnX<-ANGLE_180 ) CamTurnX = -ANGLE_180;
+	if ( CamTurnY>ANGLE_90 ) CamTurnY = ANGLE_90;
+	if ( CamTurnY<-ANGLE_90 ) CamTurnY = -ANGLE_90;
+}
+
+// Two fingers apart or together: nearer (negative) or farther, between the same limits as the arrow keys.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CamZoom( int d )
+{
+	if ( GameMode!=2 || !lpCurPlayer ) return;
+	CamFree();
+	if ( !CaTarDist ) CaTarDist = dist;
+	if ( PlayFloor>0 && CaTarDist>ViewDist ) CaTarDist = ViewDist;		// from what is on the screen
+	CaTarDist += d;
+	if ( CaTarDist<100 ) CaTarDist = 100;
+	if ( CaTarDist>440 ) CaTarDist = 440;
+}
+
+static int CamTurnStep( int *lpLeft )
+{
+	int step = *lpLeft/4;
+	if ( !step ) step = *lpLeft;
+	*lpLeft -= step;
+	return step;
+}
+
+// Is that point of the picture (pixels of the game's own size) the game's interface, or is a box open that takes every
+// click? Then the finger stays a mouse; elsewhere it turns the camera. StopCharMotion (sinSubMain.cpp) asks the same for
+// a click but also acts on it, so this only reads: 0 the world, 1 the interface.
+extern int haSiegeMenuFlag;		// sinSOD2.cpp
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_TouchUi( int x , int y )
+{
+	if ( GameMode!=2 || !lpCurPlayer ) return 1;
+	for ( int i=0; i<SIN_MAX_HELP_NUMBER; i++ ) if ( sSinHelp[i].KindFlag ) return 1;
+	if ( SkillNpcFlag || sinMessageBoxShowFlag || MouseItem.Flag || cTrade.OpenFlag || cCraftItem.OpenFlag || cAging.OpenFlag ||
+		 cMyShop.OpenFlag || cCharShop.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag || cMixtureReset.OpenFlag ||
+		 cWareHouse.OpenFlag || sSinWarpGate.ShowFlag || isDrawClanMenu || MyShopSendButton || PetMessageOkButtonFlag ||
+		 haSiegeMenuFlag || haMovieFlag || chaPremiumitem.UseClickPremiumItemFlag || EachTradeButton ) return 1;
+
+	POINT pt , back = pCursorPos;
+	int hit = 0;
+	pt.x = x; pt.y = y;
+	pCursorPos = pt;
+	dsMenuCursorPos( &pCursorPos , 2 );
+	pt = pCursorPos;
+	if ( ( cCharStatus.OpenFlag || cInvenTory.OpenFlag || cSkill.OpenFlag ) && pt.y>425 && pt.x>0 && pt.x<800 ) hit = 1;
+	if ( cShop.OpenFlag && pt.x>0 && pt.x<384 && pt.y>40 && pt.y<330 ) hit = 1;
+	if ( pt.y>540 && pt.x>270 ) hit = 1;
+	if ( HoStopCharMotion() ) hit = 1;
+	pCursorPos = back;
+	return hit;
+}
+#endif
 
 void PlayMain()
 {
@@ -2858,6 +2935,20 @@ void PlayMain()
 
 		if ( VRKeyBuff[VK_NEXT] ) { anx -= 16; AutoCameraFlag=FALSE; }
 		if ( VRKeyBuff[VK_PRIOR] ) { anx +=16; AutoCameraFlag=FALSE; }
+#ifdef PT_WEB
+		if ( CamTurnX || CamTurnY ) {
+			mv = CamTurnStep( &CamTurnX );
+			any = ( any + ( CameraInvRot ? -mv : mv ) ) & ANGCLIP;
+			if ( CamTurnY ) {
+				mv = CamTurnStep( &CamTurnY );
+				if ( PlayFloor>0 && anx<ViewAnx ) anx = ViewAnx;		// from what is on the screen
+				anx += mv; whAnx = ANX_NONE;
+				if ( anx>=( PlayFloor>0 ? 500 : 40 ) && anx<ANGLE_90-48 ) ViewAnx = anx;		// at the finger's pace, not 8 a tick
+			}
+			CaMovAngle = 0;
+			AutoCameraFlag = FALSE;
+		}
+#endif
 	}
 
 #ifdef PT_WEB
@@ -2956,11 +3047,26 @@ void PlayMain()
 	}
 
 	if ( PlayFloor>0 ){
+		// A wall or the edge of the map behind the character: the camera goes up and comes near.
 		if ( ViewAnx<500 )
 			ViewAnx += 8;
 
 		if ( ViewDist>250 )
 			ViewDist -= 8;
+#ifdef PT_WEB
+		// Nearer still, or higher, is the player's choice here too. Most of a town is like this, and the camera
+		// seemed not to answer to a finger.
+		if ( dist<250 && ViewDist!=dist ) {
+			mv = CaTarDist ? 100 : 8;
+			if ( ViewDist<dist ) { ViewDist += mv; if ( ViewDist>dist ) ViewDist = dist; }
+			else { ViewDist -= mv; if ( ViewDist<dist ) ViewDist = dist; }
+		}
+		if ( ViewAnx>500 && ViewAnx!=anx ) {
+			int to = anx<500 ? 500 : anx;
+			if ( ViewAnx<to ) { ViewAnx += 8; if ( ViewAnx>to ) ViewAnx = to; }
+			else { ViewAnx -= 8; if ( ViewAnx<to ) ViewAnx = to; }
+		}
+#endif
 
 		PlayFloor--;
 	}
@@ -3187,7 +3293,10 @@ static void PtWeb_PollDisplay()
 		smScreenWidth = gw; smScreenHeight = gh;
 		D3DRect.x2 = gw; D3DRect.y2 = gh;
 		PtPlat_SetGameWindowSize( gw, gh );
-		if ( !PtGfx_ResizeBackBuffer( gw, gh, pw, ph ) ) printf( "[web] display: back buffer resize to %dx%d failed\n", gw, gh );
+		EnterCriticalSection( &cDrawSection );		// the loading screen draws from its own thread
+		BOOL bResized = PtGfx_ResizeBackBuffer( gw, gh, pw, ph );
+		LeaveCriticalSection( &cDrawSection );
+		if ( !bResized ) printf( "[web] display: back buffer resize to %dx%d failed\n", gw, gh );
 		if ( lpD3DViewport ) {
 			D3DVIEWPORT2 vp;
 			ZeroMemory( &vp, sizeof(vp) );
@@ -3308,6 +3417,8 @@ static void PtLerp_Restore()
 struct PtLerpGuard { ~PtLerpGuard() { PtLerp_Restore(); } };	// every return out of PlayD3D
 BOOL g_PtExtraFrame = FALSE;		// drawing without a game tick since the last frame (smooth motion)
 
+#include "PhotoMode.h"				// photo mode (modofoto.md)
+
 // The settings that used to need a restart, applied while the game runs (PtWeb_PollOptions).
 static void PtWeb_ApplyOptions()
 {
@@ -3329,6 +3440,11 @@ static void PtWeb_ApplyOptions()
 }
 #endif
 
+#ifdef PT_WEB
+void PtPat_Tick();		// character.cpp
+void PtTex_LaterTick();		// smLib3d\smTexture.cpp
+extern "C" void PtFs_WarmTick();		// web\ptwin\src\ptwin_fs.cpp
+#endif
 void PlayD3D()
 {
 	DWORD dwTime;
@@ -3384,6 +3500,11 @@ void PlayD3D()
 	PTPERF_SET( PTP_VIEWCELLS, s_WebViewCells );
 	double tLogic = PtPerf_Now(), wLogic = PtPerf_Waits();
 	int nTicks = 0;
+	if ( GameMode==2 ) {
+		PtPat_Tick();			// models whose files arrived (character.cpp)
+		PtTex_LaterTick();		// ... effect pictures
+		PtFs_WarmTick();		// the small files of the skill effects, before a skill needs them
+	}
 #endif
 	while(1) {
 		if ( FrameSkipTimer>=dwTime ) break;
@@ -3559,6 +3680,8 @@ void PlayD3D()
 		PtLerp_Apply( fLerpT );
 		PtLerp_Camera( fLerpT, &camAny, &camAnx, &camDist );
 	}
+	PtPhotoGuard photoGuard;			// the real ones back at every return
+	PtPhoto_Apply();
 #endif
 	GetMoveLocation( 0 , 0, -(camDist<<FLOATNS), camAnx&ANGCLIP, camAny, 0 );
 	//GetMoveLocation( 0 , 0, -(dist<<FLOATNS), anx, any, 0 );
@@ -3819,6 +3942,7 @@ int SetMousePlay( int flag )
 
 				case 2:
 					//친구 등록
+					if ( PtPage_Call( PT_PAGE_GROUP , "ptAmigoAdd" , chrEachMaster->smCharInfo.szName ) ) return TRUE;
 					InterfaceParty.latest_Insert(chrEachMaster->smCharInfo.szName);	//귓속말한사람의 리스트 추가.
 					InterfaceParty.friend_Insert(chrEachMaster->smCharInfo.szName);		//친구목록
 
@@ -3830,7 +3954,7 @@ int SetMousePlay( int flag )
 				case 3:
 					//클랜 메세지 보내기
 					//SendClanJoinService( 1 , chrEachMaster );
-					g_IsCheckClanMember(chrEachMaster);
+					if ( !PtPage_Call( PT_PAGE_CLAN , "ptClaInvite" , chrEachMaster->smCharInfo.szName ) ) g_IsCheckClanMember(chrEachMaster);
 					return TRUE;
 
 				}
@@ -4721,6 +4845,9 @@ int SetGameMode( int mode )
 		}
 		//######################################################################################
 
+#ifdef PT_WEB
+		{ void PtGfx_AuraPrepare(); void PtGfx_WeatherPrepare(); PtGfx_AuraPrepare(); PtGfx_WeatherPrepare(); }
+#endif
 		GameInit();
 
 		// 실행중인 프로세스를 검사한다.
@@ -5153,6 +5280,11 @@ int DrawGameState()
 			}
 		}
 		EndLabelTextBatch();
+	}
+
+	{
+		extern void PtPet_Names();		// Pet.cpp
+		PtPet_Names();
 	}
 
 	if ( lpSelItem && !lpCharSelPlayer && !lpCharMsTrace ) {
@@ -5940,6 +6072,13 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
+#ifdef PT_WEB
+	if ( s_Photo.bOn ) {
+		VirtualDrawGameState();			// no interface, names or damage numbers
+		EM_ASM( { if ( Module['ptPhotoFrame'] ) Module['ptPhotoFrame'](); } );
+	}
+	else
+#endif
 	if( g_IsDxProjectZoomIn <= 0 )
         DrawGameState();
 	else
@@ -6099,7 +6238,11 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	}
 	else if ( !DebugPlayer )
 	{
-		MakeTraceMatrix( &eTrace, x,y,z, lpCurPlayer->pX, ey, lpCurPlayer->pZ );
+		int etx = lpCurPlayer->pX, etz = lpCurPlayer->pZ;
+#ifdef PT_WEB
+		PtPhoto_Camera( &x, &y, &z, &etx, &ey, &etz );
+#endif
+		MakeTraceMatrix( &eTrace, x,y,z, etx, ey, etz );
 
 		ax = eTrace.AngX;
 		ay = eTrace.AngY;
@@ -6249,6 +6392,9 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 		if ( cInterFace.sInterFlags.MapOnFlag )
 		{
 			//필드 맵 그리기
+#ifdef PT_WEB
+			if ( !s_Photo.bOn )
+#endif
 			if ( DispInterface ) DrawFieldMap();
 		}
 	}
@@ -6610,6 +6756,7 @@ int SetCreateFont()
 //채팅창 문자 설정및 활성화
 int	SetChatingLine( char *szMessage )
 {
+	if ( PtPage_ChatOpen( "" , "" ) ) return TRUE;		// the page's chat (PaginaChat.cpp)
 
 	cInterFace.ChatFlag = TRUE;
 	hFocusWnd = hTextWnd;

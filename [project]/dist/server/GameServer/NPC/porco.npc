@@ -1,0 +1,11 @@
+*속성		NPC
+*모양파일	"char\npc\porco\porco.INI"
+*레벨		100
+
+*이름		"Porco"
+*Name		"Porco"
+
+*대화		"Oinc! Oinc!"
+
+// npc-cidades.md: bicho solto na praca ao lado do armazem de Ricarten.
+*이동범위	25

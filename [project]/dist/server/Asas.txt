@@ -1,0 +1,23 @@
+// Asas e auras (asas.md). O servidor le de novo a cada 5 minutos: nao precisa reiniciar.
+//
+// custo = Lembrancas para chegar ao brilho 1, 2, 3, 4 e 5 das asas; custo_aura = o da aura, barato porque ela e temporaria
+custo 300 900 2000 4000 8000
+custo_aura 100 200 400 700 1100
+//
+// gemas = o mesmo, pago em gemas: da o mesmo brilho, so poupa tempo (0 tira da venda)
+gemas 490 990 1900 2900 4900
+gemas_aura 90 190 290 390 490
+//
+// preco N gemas = asas a venda no Guarda-roupa (0 tira da venda). 10 Corvo, 11 Fada, 12 Dragao, 13 Mare, 14 Fenix
+preco 11 4900
+preco 12 6900
+preco 14 8900
+//
+// cai nome N = chance de 1 em N por morte (0 desliga)
+// corvo: chefes de nivel 100 ou mais; fada: chefes de nivel 50 ou mais; dragao: chefes das masmorras de nivel 145 a 200
+// mare: qualquer monstro nos mapas onde a Mare subiu; fenix: Grandes Cacadas de nivel 100 ou mais
+cai corvo 250
+cai fada 300
+cai dragao 300
+cai mare 4000
+cai fenix 150

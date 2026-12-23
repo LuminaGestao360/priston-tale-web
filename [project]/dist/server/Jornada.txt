@@ -9,22 +9,22 @@
 // NOME-DO-ARQUIVO = nome do mapa sem pasta e sem extensão (fore-1, Ruin-2, De-3...). Todo monstro conta,
 // em qualquer nível; chefes contam também como chefe. Capítulo concluído = Bronze em todos os mapas dele;
 // dominado = Ouro em todos. CODIGO = nome do item em GameServer\OpenItem; vai para o Distribuidor de Itens.
-// Regra dos prêmios: título, poções, Lembranças e tempo de EXP, um pouco mais a cada capítulo. Nada de força permanente, montaria ou asa.
+// Regra dos prêmios: título, poções, Lembranças e tempo de EXP, um pouco mais a cada capítulo. Nada de montaria ou asa. A força permanente vem só dos Selos (Força dos Selos, jornada.md).
 
 capitulo 1 | O Despertar | Níveis 1 a 40 | Uma névoa cinzenta sobe do mar e apaga a memória de quem a toca. Os anciões a chamam de Maré do Esquecimento. Marque cada terra com seu selo antes que ela seja esquecida.
 // primeiros mapas (um de cada reino)
-mapa fore-1,o_fore-1 | Jardim da Liberdade | 20 150 500 | 0 1 2
-mapa forever-fall-01,o_forever-fall-01 | Estrada do Vento | 25 195 650 | 0 0 0
+mapa fore-1 | Jardim da Liberdade | 20 150 500 | 0 1 2
+mapa forever-fall-01 | Estrada do Vento | 25 195 650 | 0 0 0
 // resto do capítulo: 50 / 250 + chefe / 800 + 2 chefes (sem chefe: ~30% mais monstros)
-mapa fore-2,o_fore-2 | Floresta de Bambu | 50 250 800 | 0 1 2
-mapa forever-fall-02,o_forever-fall-02 | Vale da Tranquilidade | 65 325 1050 | 0 0 0
-mapa forever-fall-03,o_forever-fall-03 | Terra do Crepúsculo | 65 325 1050 | 0 0 0
-mapa fore-3,o_fore-3 | Floresta Acácia | 50 250 800 | 0 1 2
-mapa forever-fall-04,o_forever-fall-04 | Floresta dos Espíritos | 65 325 1050 | 0 0 0
-mapa ruin-4,o_ruin-4 | Refúgio dos Anciões | 50 250 800 | 0 1 2
-mapa ruin-3,o_ruin-3 | Castelo dos Perdidos | 50 250 800 | 0 1 2
-mapa ruin-2,o_ruin-2 | Vila Ruinen | 50 250 800 | 0 1 2
-mapa ruin-1,o_ruin-1 | Terra Amaldiçoada | 50 250 800 | 0 1 2
+mapa fore-2 | Floresta de Bambu | 50 250 800 | 0 1 2
+mapa forever-fall-02 | Vale da Tranquilidade | 65 325 1050 | 0 0 0
+mapa forever-fall-03 | Terra do Crepúsculo | 65 325 1050 | 0 0 0
+mapa fore-3 | Floresta Acácia | 50 250 800 | 0 1 2
+mapa forever-fall-04 | Floresta dos Espíritos | 65 325 1050 | 0 0 0
+mapa ruin-4 | Refúgio dos Anciões | 50 250 800 | 0 1 2
+mapa ruin-3 | Castelo dos Perdidos | 50 250 800 | 0 1 2
+mapa ruin-2 | Vila Ruinen | 50 250 800 | 0 1 2
+mapa ruin-1 | Terra Amaldiçoada | 50 250 800 | 0 1 2
 premio concluir TITULO | Título: Desperto da Maré
 premio concluir BI179*2 | 2 Poções de EXP (1 hora cada)
 premio concluir PL102*3 | 3 Poções de Vida e 3 de Mana
@@ -36,10 +36,10 @@ premio ouro LEMBRANCAS*300 | 300 Lembranças
 
 capitulo 2 | Areias que Esquecem | Níveis 40 a 75 | A maré chegou ao deserto. Nas prisões antigas, os mortos já não lembram por que lutam. Alguém guia a névoa por trás de tudo, um nome sussurrado pelos ventos: Samsara.
 // 150 / 600 + chefe / 1800 + 3 chefes (sem chefe: ~30% mais monstros)
-mapa De-1,o_De-1 | Terra Esquecida | 150 600 1800 | 0 1 3
-mapa De-2,o_De-2 | Oásis | 150 600 1800 | 0 1 3
-mapa De-3,o_De-3 | Campo de Batalha dos Anciões | 150 600 1800 | 0 1 3
-mapa De-4,o_De-4 | Terra Proibida | 150 600 1800 | 0 1 3
+mapa De-1 | Terra Esquecida | 150 600 1800 | 0 1 3
+mapa De-2 | Oásis | 150 600 1800 | 0 1 3
+mapa De-3 | Campo de Batalha dos Anciões | 150 600 1800 | 0 1 3
+mapa De-4 | Terra Proibida | 150 600 1800 | 0 1 3
 mapa dun-1,o_dun-1 | Prisão Antiga 1 | 150 600 1800 | 0 1 3
 mapa dun-2,o_dun-2 | Prisão Antiga 2 | 150 600 1800 | 0 1 3
 mapa dun-3,o_dun-3 | Prisão Antiga 3 | 150 600 1800 | 0 1 3
@@ -147,3 +147,68 @@ premio concluir LEMBRANCAS*500 | 500 Lembranças
 premio ouro TITULO | Título: Fim da Maré
 premio ouro BI180*6 | 6 Poções de EXP 100% (1 hora cada)
 premio ouro LEMBRANCAS*1200 | 1200 Lembranças
+
+// Capitulos 9 a 12: os mapas dificeis (Novo Jogo+, arquivos o_...) e as masmorras de Laxe. Mesmos limites dos capitulos 3 a 8.
+
+capitulo 9 | Os Ecos do Começo | Níveis 145 a 159 | Samsara lembrou, mas o que ela apagou não voltou inteiro. As primeiras terras acordaram outra vez, com ecos mais fortes que os vivos. No fundo da terra, Najan come o que restou delas.
+mapa o_fore-1 | Eco do Jardim da Liberdade | 300 1000 3000 | 0 1 3
+mapa o_forever-fall-01 | Eco da Estrada do Vento | 300 1000 3000 | 0 1 3
+mapa LLCave1 | Ninho dos Lagartos | 300 1000 3000 | 0 1 3
+mapa o_fore-2 | Eco da Floresta de Bambu | 300 1000 3000 | 0 1 3
+mapa o_forever-fall-02 | Eco do Vale da Tranquilidade | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Ouvinte dos Ecos
+premio concluir BI179*6 | 6 Poções de EXP (1 hora cada)
+premio concluir BI108*5 | 5 Teleport Cores
+premio concluir PL105*9 | 9 Poções de Vida e 9 de Mana especiais
+premio concluir PM105*9 | -
+premio concluir LEMBRANCAS*550 | 550 Lembranças
+premio ouro TITULO | Título: Silêncio dos Ecos
+premio ouro BI180*6 | 6 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*1300 | 1300 Lembranças
+
+capitulo 10 | O que a Maré Devolveu | Níveis 153 a 170 | O mar devolveu as feras sem os donos e as sombras sem os corpos. Elas procuram quem as chamava pelo nome, e atacam todo aquele que responde.
+mapa LLCave2 | Covil das Feras | 300 1000 3000 | 0 1 3
+mapa o_fore-3 | Eco da Floresta Acácia | 300 1000 3000 | 0 1 3
+mapa o_forever-fall-03 | Eco da Terra do Crepúsculo | 300 1000 3000 | 0 1 3
+mapa o_ruin-4 | Sombra do Refúgio dos Anciões | 300 1000 3000 | 0 1 3
+mapa o_forever-fall-04 | Sombra da Floresta dos Espíritos | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Aquele que Chama
+premio concluir BI179*7 | 7 Poções de EXP (1 hora cada)
+premio concluir BI108*5 | 5 Teleport Cores
+premio concluir PL105*10 | 10 Poções de Vida e 10 de Mana especiais
+premio concluir PM105*10 | -
+premio concluir LEMBRANCAS*600 | 600 Lembranças
+premio ouro TITULO | Título: Dono das Sombras
+premio ouro BI180*7 | 7 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*1450 | 1450 Lembranças
+
+capitulo 11 | A Corte dos Sem Nome | Níveis 163 a 184 | Lira escrevia nomes para que a Maré não os levasse, até esquecer o próprio. Hoje é a Bruxa do Esquecimento e reina sobre os heróis perdidos. Devolva o nome dela.
+mapa o_ruin-3 | Sombra do Castelo dos Perdidos | 300 1000 3000 | 0 1 3
+mapa o_ruin-2 | Sombra da Vila Ruinen | 300 1000 3000 | 0 1 3
+mapa o_ruin-1 | Sombra da Terra Amaldiçoada | 300 1000 3000 | 0 1 3
+mapa LLDungeon1 | Salões dos Heróis Esquecidos | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Cronista de Lira
+premio concluir BI179*7 | 7 Poções de EXP (1 hora cada)
+premio concluir BI108*6 | 6 Teleport Cores
+premio concluir PL105*11 | 11 Poções de Vida e 11 de Mana especiais
+premio concluir PM105*11 | -
+premio concluir LEMBRANCAS*650 | 650 Lembranças
+premio ouro TITULO | Título: Voz dos Sem Nome
+premio ouro BI180*7 | 7 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*1600 | 1600 Lembranças
+
+capitulo 12 | A Última Memória | Níveis 177 a 200 | As areias ardem de raiva por tudo o que perderam. No fim delas, o dragão Eragon guarda a última memória do mundo e não sabe que a Maré acabou. Alguém precisa contar a ele.
+mapa o_De-1 | Fúria da Terra Esquecida | 300 1000 3000 | 0 1 3
+mapa o_De-2 | Fúria do Oásis | 300 1000 3000 | 0 1 3
+mapa o_De-3 | Fúria do Campo de Batalha | 300 1000 3000 | 0 1 3
+mapa o_De-4 | Fúria da Terra Proibida | 300 1000 3000 | 0 1 3
+mapa LLDungeon2 | Trono de Eragon | 300 1000 3000 | 1 3 6
+premio concluir TITULO | Título: Guardião da Última Memória
+premio concluir BI179*8 | 8 Poções de EXP (1 hora cada)
+premio concluir BI108*6 | 6 Teleport Cores
+premio concluir PL105*12 | 12 Poções de Vida e 12 de Mana especiais
+premio concluir PM105*12 | -
+premio concluir LEMBRANCAS*750 | 750 Lembranças
+premio ouro TITULO | Título: Lenda Eterna
+premio ouro BI180*8 | 8 Poções de EXP 100% (1 hora cada)
+premio ouro LEMBRANCAS*2000 | 2000 Lembranças

@@ -229,9 +229,156 @@ static void FetchWait()
 	else usleep( 5000 );
 }
 
+// ---- downloads in the background (celular.md) ----
+// A model that comes into view while playing must not stop the game for its files. Between PtFs_ProbeBegin and
+// PtFs_ProbeEnd (main thread) a file that is not here is not waited for: its download starts in the background, the
+// open fails as if the file did not exist, and it is counted. The caller tries again later (character.cpp PtPat_*).
+// The page downloads; PtFs_BackgroundTick, once a frame, writes what arrived. The header keeps these files off the
+// page's download bar (web\sw.js), because nobody is waiting for them.
+std::string PtFs_Resolve( const char *szPath );
+static bool s_Probe = false;
+static int s_ProbeMissing = 0, s_BgArrived = 0, s_BgOpen = 0;
+static std::set<std::string> s_BgFailed;		// abs paths the background could not bring: opened the old way
+
+EM_JS( void, PtFs_BgStart, ( const char *abs, const char *url ), {
+	var q = Module['ptBgFiles'];
+	if ( !q ) {
+		q = Module['ptBgFiles'] = {};
+		q.wait = Array(); q.done = Array(); q.open = 0;
+		q.next = function () {
+			while ( q.open < 8 && q.wait.length ) q.run( q.wait.shift() );
+		};
+		q.run = async function ( f ) {
+			q.open++;
+			f.data = null;
+			var h = {}; h['X-PT-Full'] = '1';
+			for ( var attempt = 0; attempt < 3 && !f.data; attempt++ ) {
+				var ctl = self.AbortController ? new AbortController() : null;
+				var timer = ctl ? setTimeout( function () { ctl.abort(); }, 45000 ) : 0;
+				try {
+					var o = {}; o.headers = h;
+					if ( ctl ) o.signal = ctl.signal;
+					var r = await fetch( f.url, o );
+					if ( r.status == 404 ) attempt = 3;
+					else if ( r.ok ) f.data = new Uint8Array( await r.arrayBuffer() );
+				} catch ( e ) {}
+				clearTimeout( timer );
+				if ( !f.data && attempt < 2 ) await new Promise( function ( ok ) { setTimeout( ok, 400 * ( attempt + 1 ) ); } );
+			}
+			q.open--;
+			q.done.push( f );
+			q.next();
+		};
+	}
+	var f = {}; f.abs = UTF8ToString( abs ); f.url = UTF8ToString( url );
+	q.wait.push( f );
+	q.next();
+} );
+// the first file that arrived: its size, -1 it failed, -2 none
+EM_JS( int, PtFs_BgPeek, ( char *abs, int nMax ), {
+	var q = Module['ptBgFiles'];
+	if ( !q || !q.done.length ) return -2;
+	stringToUTF8( q.done[0].abs, abs, nMax );
+	return q.done[0].data ? q.done[0].data.length : -1;
+} );
+EM_JS( void, PtFs_BgTake, ( void *p ), {
+	var f = Module['ptBgFiles'].done.shift();
+	if ( p && f.data ) HEAPU8.set( f.data, p );
+} );
+
+static void WriteFetched( const std::string &abs, const void *data, int size )
+{
+	MakeDirs( abs );
+	std::string tmp = abs + ".ptpart";
+	FILE *fp = fopen( tmp.c_str(), "wb" );
+	if ( !fp ) return;
+	if ( size ) fwrite( data, 1, size, fp );
+	fclose( fp );
+	if ( rename( tmp.c_str(), abs.c_str() )!=0 ) unlink( tmp.c_str() );
+}
+
+// Main thread. Writes the files that arrived (up to about 2 MB a call); a number that changes with each one.
+extern "C" int PtFs_BackgroundTick()
+{
+	char abs[1024];
+	for ( int nBytes = 0, size; s_BgOpen>0 && nBytes<2*1024*1024 && ( size = PtFs_BgPeek( abs, sizeof(abs) ) )!=-2; ) {
+		void *p = size>=0 ? malloc( size ? size : 1 ) : NULL;
+		PtFs_BgTake( p );
+		if ( p ) { WriteFetched( abs, p, size ); free( p ); nBytes += size; }
+		else { s_BgFailed.insert( abs ); PtWin_Log( "background fetch failed: %s", abs ); }
+		pthread_mutex_lock( &s_FetchLock );
+		s_Fetching.erase( abs );
+		pthread_mutex_unlock( &s_FetchLock );
+		s_BgOpen--;
+		s_BgArrived++;
+	}
+	return s_BgArrived;
+}
+extern "C" void PtFs_ProbeBegin() { s_Probe = true; s_ProbeMissing = 0; }
+extern "C" int PtFs_ProbeEnd() { s_Probe = false; return s_ProbeMissing; }
+// Is this file here (or not one of the server's)? If not, its download starts.
+extern "C" int PtFs_Want( const char *szPath )
+{
+	bool back = s_Probe;
+	int n = s_ProbeMissing;
+	s_Probe = true;
+	PtFs_Resolve( szPath );
+	s_Probe = back;
+	return s_ProbeMissing==n;
+}
+
+// Main thread, once a frame in the world. A skill's effect opens its scripts and shapes in the middle of the blow and
+// cannot do without them, so all of these come in the background as soon as the player is in the world: scripts first
+// (about 1 MB), then shapes. The pictures and sounds can come late (smTexture.cpp PtTex_Later, Dxwav.cpp).
+extern "C" void PtFs_WarmTick()
+{
+	static std::vector<std::string> list;
+	static size_t next = 0;
+	static int state = 0;
+	if ( state==2 ) return;
+	if ( state==0 ) {
+		state = 1;
+		static const char *dirs[] = { "effect/neweffect/", "effect/particle/", "image/sinimage/effect/", "effect/assaeffect/", "image/sinimage/assaeffect/" };
+		static const char *kinds[2][5] = { { ".part", ".lua", ".ini", NULL }, { ".smd", ".smb", ".ase", ".inx", NULL } };
+		std::vector<std::string> pass[2];
+		pthread_mutex_lock( &s_DirLock );
+		LoadManifest();
+		for ( const auto &f : s_ManFiles ) {
+			std::string low = Lower( f.first );
+			bool in = false;
+			for ( const char *d : dirs ) if ( !low.compare( 0, strlen( d ), d ) ) in = true;
+			if ( !in ) continue;
+			for ( int k=0; k<2; k++ ) for ( const char **x = kinds[k]; *x; x++ ) {
+				size_t n = strlen( *x );
+				if ( low.size()>n && !low.compare( low.size()-n, n, *x ) ) pass[k].push_back( f.first );
+			}
+		}
+		pthread_mutex_unlock( &s_DirLock );
+		list = pass[0];
+		list.insert( list.end(), pass[1].begin(), pass[1].end() );
+	}
+	for ( int looked=0; next<list.size() && looked<8 && s_BgOpen<6; next++, looked++ )		// models and sounds in view keep their turn
+		PtFs_Want( ( std::string( PT_GAME_ROOT ) + "/" + list[next] ).c_str() );
+	if ( next>=list.size() ) { state = 2; PtWin_Log( "skill effects: %d files asked for ahead", (int)list.size() ); std::vector<std::string>().swap( list ); }
+}
+
 static void EnsureFetched( const std::string &abs, const std::string &rel )
 {
 	struct stat st;
+	if ( s_Probe && emscripten_is_main_runtime_thread() && !s_BgFailed.count( abs ) ) {
+		if ( stat( abs.c_str(), &st )==0 ) return;
+		s_ProbeMissing++;
+		pthread_mutex_lock( &s_FetchLock );
+		bool mine = s_Fetching.insert( abs ).second;		// else: on its way already
+		pthread_mutex_unlock( &s_FetchLock );
+		if ( mine ) {
+			char *url = PtFs_DataUrl( rel.c_str() );
+			PtFs_BgStart( abs.c_str(), url );
+			free( url );
+			s_BgOpen++;
+		}
+		return;
+	}
 	// A long load (start-up, the character screen, a map) opens file after file without
 	// ever giving the browser its turn; past a few seconds Firefox calls the page stuck
 	// ("slowing down"). Opening a file can already wait here (a download), so give it its
@@ -254,6 +401,7 @@ static void EnsureFetched( const std::string &abs, const std::string &rel )
 		if ( !s_Fetching.count( abs ) ) { s_Fetching.insert( abs ); pthread_mutex_unlock( &s_FetchLock ); break; }
 		pthread_mutex_unlock( &s_FetchLock );
 		FetchWait();
+		if ( emscripten_is_main_runtime_thread() ) PtFs_BackgroundTick();		// it may be one of the background's
 	}
 
 	char *url = PtFs_DataUrl( rel.c_str() );
@@ -262,14 +410,7 @@ static void EnsureFetched( const std::string &abs, const std::string &rel )
 		? (void *)(intptr_t)PtFs_FetchAsync( url, &size )
 		: (void *)(intptr_t)PtFs_FetchSync( url, &size );
 	if ( data ) {
-		MakeDirs( abs );
-		std::string tmp = abs + ".ptpart";
-		FILE *fp = fopen( tmp.c_str(), "wb" );
-		if ( fp ) {
-			if ( size ) fwrite( data, 1, size, fp );
-			fclose( fp );
-			if ( rename( tmp.c_str(), abs.c_str() )!=0 ) unlink( tmp.c_str() );
-		}
+		WriteFetched( abs, data, size );
 		free( data );
 	}
 	else PtWin_Log( "fetch failed: %s", url );
@@ -334,6 +475,29 @@ std::string PtFs_Resolve( const char *szPath )
 	pthread_mutex_unlock( &s_DirLock );
 	if ( fetch ) EnsureFetched( cur, rel );
 	return cur;
+}
+
+// The real name of a data file in a folder, "image/Sinimage/skill/..." for the page to fetch: the
+// letter case of the server's files, which the game never cares about. Fetches nothing; "" if unknown.
+std::string PtFs_DataName( const char *szRel )
+{
+	std::string want = szRel, r;
+	for ( auto &c : want ) if ( c=='\\' ) c = '/';
+	std::string cur = PT_GAME_ROOT;
+	pthread_mutex_lock( &s_DirLock );
+	LoadManifest();
+	for ( size_t s=0; s<want.size(); ) {
+		size_t e = want.find( '/', s );
+		if ( e==std::string::npos ) e = want.size();
+		const auto &m = DirEntries( cur );
+		auto it = m.find( Lower( want.substr( s, e-s ) ) );
+		if ( it==m.end() ) { r = ""; break; }
+		cur += "/" + it->second;
+		r += ( r.empty() ? "" : "/" ) + it->second;
+		s = e+1;
+	}
+	pthread_mutex_unlock( &s_DirLock );
+	return r;
 }
 
 // Size from the manifest for files not fetched yet (FindFirstFile); -1 if unknown.
@@ -435,6 +599,7 @@ static std::set<std::string> s_EvictedOnce;
 // To drop when fp, just opened to read, is closed?
 static void EvictWatch( FILE *fp, const std::string &real )
 {
+	if ( s_Probe && emscripten_is_main_runtime_thread() ) return;		// a look before the real load
 	long long size = PtFs_ManifestSize( real );
 	if ( size<PT_EVICT_MIN_SIZE || IsLocal( real ) ) return;
 	pthread_mutex_lock( &s_EvictLock );

@@ -6,6 +6,8 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "..\\PaginaChat.h"
+#include "sinItemWant.h"
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\tjboy\\clanmenu\\Help.h"
@@ -172,8 +174,25 @@ void InitCursor()
 
 
 }
+#ifdef PT_WEB
+#include <emscripten.h>
+// With a finger there is no cursor to show (site mobile.js calls this; celular.md): it stayed on the screen where the
+// last touch, or the joystick, had left the mouse. What it told, the page says in words: Module.ptCursorMode( n ), n
+// SIN_CURSOR_SELL, _BUY or _REPAIR, when the shop starts waiting for an item.
+static int PtTouchCursor = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_HideCursor( int on ) { PtTouchCursor = on; }
+#endif
 void DrawCursor()
 {
+#ifdef PT_WEB
+	static int LastCursor = 0;
+	if ( LastCursor!=CursorClass ) {
+		LastCursor = CursorClass;
+		if ( PtTouchCursor && ( CursorClass==SIN_CURSOR_SELL || CursorClass==SIN_CURSOR_BUY || CursorClass==SIN_CURSOR_REPAIR ) )
+			EM_ASM( { if ( Module['ptCursorMode'] ) Module['ptCursorMode']( $0 ); }, CursorClass );
+	}
+	if ( PtTouchCursor ) return;
+#endif
 
 	
 	POINT sinMousePosi;
@@ -276,7 +295,10 @@ int  sinGetItemInfo(DWORD CODE , char *szImagePath)
 
 	for(int j=0 ; j < MAX_ITEM ; j++){
 		if(sItem[j].CODE == CODE){	
-			wsprintf(szImagePath ,"Image\\sinImage\\Items\\DropItem\\it%s.ASE",sItem[j].DorpItem);
+			// the costumes have no model of their own for the ground: a folded armour or robe
+			DWORD dwKind = CODE&sinITEM_MASK2;
+			const char *szDrop = dwKind==sinCA1 || dwKind==sinCA5 ? "da103" : dwKind==sinCA2 || dwKind==sinCA6 ? "da203" : sItem[j].DorpItem;
+			wsprintf(szImagePath ,"Image\\sinImage\\Items\\DropItem\\it%s.ASE",szDrop);
 			return TRUE;
 		}
 	}
@@ -340,6 +362,7 @@ int sinSetShopItem(sITEMINFO *pItem,int ItemCount, int ItemKind)
 	if(sinShopKind == 3)RecvCountFlag=0; //땜빵 
 	
 
+	for(i=0;i< ItemCount; i++) sinWantItemImage( pItem[i].CODE );
 	for(i=0;i< ItemCount; i++){
 		if(LoadItemImage(&pItem[i],&sinTempItem)){
 			if(ItemKind == 2 ) //방어구 이면 
@@ -527,9 +550,9 @@ int sinGM_TesterSpendStats()
 	{
 		char szMsg[160];
 		if ( shortBy )
-			wsprintf( szMsg , "GM: tester: %d stat points put where the gear needs them, %d short; %d left." , spent , shortBy , sinChar->StatePoint );
+			wsprintf( szMsg , "GM: teste: %d pontos usados no que o equipamento pede, faltaram %d; sobram %d." , spent , shortBy , sinChar->StatePoint );
 		else
-			wsprintf( szMsg , "GM: tester ready: %d stat points put where the gear needs them, %d left to spend." , spent , sinChar->StatePoint );
+			wsprintf( szMsg , "GM: teste pronto: %d pontos usados no que o equipamento pede, sobram %d." , spent , sinChar->StatePoint );
 		AddChatBuff( szMsg );
 	}
 	return TRUE;
@@ -715,6 +738,22 @@ int sinSetSpecialItemCode(sITEMINFO *pItemInfo)
 
  
 //아이템의 이미지를 로드한다 
+#ifdef PT_WEB
+extern "C" int PtFs_Want( const char *szPath );		// web\ptwin\src\ptwin_fs.cpp
+void sinWantItemImage( DWORD CODE )
+{
+	char szFilePath[256];
+	if ( !CODE ) return;
+	for ( int j=0; j<MAX_ITEM; j++ ) {
+		if ( sItem[j].CODE!=CODE ) continue;
+		if ( sItem[j].lpTempItem ) return;
+		wsprintf( szFilePath , "Image\\sinImage\\Items\\%s\\it%s.bmp" , sItem[j].ItemFilePath , sItem[j].LastCategory );
+		PtFs_Want( szFilePath );
+		return;
+	}
+}
+#endif
+
 int LoadItemImage(sITEMINFO *sItemInfo , sITEM *TempItem)
 {
 	char szFilePath[256];
@@ -2684,6 +2723,7 @@ int ShowParty()
 {
 	int ls;
 	
+	if ( PtPage_Call( PT_PAGE_GROUP , "ptGrupoToggle" , "" ) ) return TRUE;		// PaginaChat.cpp
 	
 
 	if ( InterfaceParty.PartyPosState==PARTY_START || InterfaceParty.PartyPosState==PARTY_END ) 
@@ -5134,6 +5174,7 @@ int sinCloseInterFace()
 		cMyShop.OpenFlag = 0;
 		memset(cMyShop.MyShopItem,0,sizeof(sITEM)*30); //아이템을 지워준다
 		memset(MyShopItemIndex,0,sizeof(int)*100);
+		if(MyShopSendButton)SendClosePersonalTrade();	// or the balloon stays for the others
 		MyShopSendButton = 0; //등록버튼 초기화
 	}
 	if(cInvenTory.OpenFlag) cInvenTory.OpenFlag = SIN_CLOSE; //인벤토리가 닫혀있으면 열어준다 		 

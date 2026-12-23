@@ -37,7 +37,7 @@ int		rsSodSecondsToGameHour( int Hour );		// OnSever.cpp
 
 static const char *SodArenaName[2] = { "Bellatra" , "Ardor" };
 static const char *SodArenaTown[2] = { "Navisko" , "Ricarten" };
-static const char *SodDayName[7] = { "Sun" , "Mon" , "Tue" , "Wed" , "Thu" , "Fri" , "Sat" };
+static const char *SodDayName[7] = { "domingo" , "segunda" , "ter\347a" , "quarta" , "quinta" , "sexta" , "s\341bado" };
 
 struct SOD_PSTAT {			// a character's points (all-time or this season)
 	int			Runs;
@@ -433,6 +433,12 @@ int SodLedger_ClanFlag( int ClanID )
 	return Flag;
 }
 
+// When the season of an arena closes, and with it the places that give the auras (Aura.cpp); 0: it does not close by itself
+time_t SodLedger_NextClose( int Arena )
+{
+	return Arena<0 || Arena>1 ? 0 : Ledger[Arena].NextClose;
+}
+
 int SodLedger_TaxRate( int Arena )
 {
 	if ( Arena<0 || Arena>1 ) return 0;
@@ -533,7 +539,7 @@ static void SodCloseSeason( int Arena )
 		if ( rsClan_AddMoney( L->Owner[0] , pot )>=0 ) {
 			char szPot[32];
 			SodLedger_Log( "%s: clan %d (%s) gets the %d gold of tax withheld while there was no owner" , SodArenaName[Arena] , L->Owner[0] , szName[0] , pot );
-			wsprintf( szMsg , "> SOD: your clan now owns %s and gets the %s gold of tax collected while it had no owner." ,
+			wsprintf( szMsg , "> SOD: seu cl\343 agora \351 dono de %s e recebe %s de gold das taxas guardadas enquanto a arena n\343o tinha dono." ,
 				SodArenaName[Arena] , SodNum( pot , szPot ) );
 			rsClan_Tell( L->Owner[0] , szMsg );
 			L->Pot = 0;
@@ -541,11 +547,11 @@ static void SodCloseSeason( int Arena )
 	}
 
 	if ( L->Owner[0] )
-		wsprintf( szMsg , "SOD> %s season %d is over: clan %s owns %s for a week (%s points). 2nd %s, 3rd %s." ,
+		wsprintf( szMsg , "SOD> %s: a temporada %d acabou! O cl\343 %s \351 dono de %s por uma semana (%s pontos). 2\272 %s, 3\272 %s." ,
 			SodArenaName[Arena] , L->SeasonNo , szName[0] , SodArenaName[Arena] , szPts[0] ,
 			szName[1][0] ? szName[1] : "-" , szName[2][0] ? szName[2] : "-" );
 	else
-		wsprintf( szMsg , "SOD> %s season %d is over: no clan scored, %s has no owner this week." ,
+		wsprintf( szMsg , "SOD> %s: a temporada %d acabou. Nenhum cl\343 pontuou e %s fica sem dono nesta semana." ,
 			SodArenaName[Arena] , L->SeasonNo , SodArenaName[Arena] );
 	SodBroadcast( szMsg );
 
@@ -575,10 +581,10 @@ void SodLedger_Tick( int Arena , int EntryOpen )
 
 	if ( EntryOpen && !L->EntryWasOpen ) {
 		if ( rsServerConfig.SodLevelMax[Arena] )
-			wsprintf( szMsg , "SOD> %s in %s is open: talk to a team guide now (levels %d-%d)." ,
+			wsprintf( szMsg , "SOD> A arena %s, em %s, est\341 aberta: fale agora com um guia de equipe (n\355veis %d a %d)." ,
 				SodArenaName[Arena] , SodArenaTown[Arena] , rsServerConfig.SodLevel[Arena] , rsServerConfig.SodLevelMax[Arena] );
 		else
-			wsprintf( szMsg , "SOD> %s in %s is open: talk to a team guide now (level %d and up)." ,
+			wsprintf( szMsg , "SOD> A arena %s, em %s, est\341 aberta: fale agora com um guia de equipe (n\355vel %d ou mais)." ,
 				SodArenaName[Arena] , SodArenaTown[Arena] , rsServerConfig.SodLevel[Arena] );
 		SodBroadcast( szMsg );
 	}
@@ -655,7 +661,7 @@ void SodLedger_PlayerResult( int Arena , DWORD dwRunCode , rsPLAYINFO *lpPlayInf
 	if ( Counts ) {
 		char szMsg[256] , szA[32] , szB[32];
 		SOD_PSTAT &s = L->SPlayers[Name];
-		wsprintf( szMsg , "> SOD %s: %s points this run. This season: %s points in %d runs (best %s)." ,
+		wsprintf( szMsg , "> SOD %s: %s pontos nesta partida. Na temporada: %s pontos em %d partidas (melhor %s)." ,
 			SodArenaName[Arena] , SodNum( Score , szA ) , SodNum( s.Points , szB ) , s.Runs , SodNum( s.Best , szA ) );
 		SodWhisper( lpPlayInfo , szMsg );
 	}
@@ -704,11 +710,11 @@ void SodLedger_RunEnd( int Arena , DWORD dwRunCode , int TotalUser )
 		SodClanName( L->Run[Best].ClanID , szClan );
 		SodClanName( TopClan , szTop );
 		if ( TopClan )
-			wsprintf( szMsg , "SOD> %s run over: top score %s%s%s%s %s. Best clan this run: %s (%s)." , SodArenaName[Arena] ,
+			wsprintf( szMsg , "SOD> Fim da partida em %s! Maior pontua\347\343o: %s%s%s%s, %s. Melhor cl\343: %s (%s)." , SodArenaName[Arena] ,
 				L->Run[Best].Name.c_str() , szClan[0] ? " [" : "" , szClan , szClan[0] ? "]" : "" , SodNum( L->Run[Best].Score , szA ) ,
 				szTop , SodNum( TopClanPts , szB ) );
 		else
-			wsprintf( szMsg , "SOD> %s run over: top score %s%s%s%s %s." , SodArenaName[Arena] ,
+			wsprintf( szMsg , "SOD> Fim da partida em %s! Maior pontua\347\343o: %s%s%s%s, %s." , SodArenaName[Arena] ,
 				L->Run[Best].Name.c_str() , szClan[0] ? " [" : "" , szClan , szClan[0] ? "]" : "" , SodNum( L->Run[Best].Score , szA ) );
 		SodBroadcast( szMsg );
 	}
@@ -764,8 +770,8 @@ static void SodTellArena( rsPLAYINFO *lpPlayInfo , int Arena )
 	SOD_LEDGER *L = &Ledger[Arena];
 	char szMsg[256] , szLv[32] , szOwner[32] , szClose[64] , szLeft[32] , szEntry[64];
 
-	if ( rsServerConfig.SodLevelMax[Arena] ) wsprintf( szLv , "lv %d-%d" , rsServerConfig.SodLevel[Arena] , rsServerConfig.SodLevelMax[Arena] );
-	else wsprintf( szLv , "lv %d+" , rsServerConfig.SodLevel[Arena] );
+	if ( rsServerConfig.SodLevelMax[Arena] ) wsprintf( szLv , "n\355vel %d a %d" , rsServerConfig.SodLevel[Arena] , rsServerConfig.SodLevelMax[Arena] );
+	else wsprintf( szLv , "n\355vel %d ou mais" , rsServerConfig.SodLevel[Arena] );
 
 	int Owner = SodLedger_OwnerClan( Arena , 0 );
 	SodClanName( Owner , szOwner );
@@ -774,25 +780,25 @@ static void SodTellArena( rsPLAYINFO *lpPlayInfo , int Arena )
 	if ( L->NextClose ) {
 		struct tm *t = localtime( &L->NextClose );
 		SodTimeLeft( (long)( L->NextClose-time( NULL ) ) , szLeft );
-		if ( t ) wsprintf( szClose , ", season %d ends %s %02d:00 (in %s)" , L->SeasonNo , SodDayName[t->tm_wday%7] , t->tm_hour , szLeft );
+		if ( t ) wsprintf( szClose , ", a temporada %d termina %s \340s %02d:00 (em %s)" , L->SeasonNo , SodDayName[t->tm_wday%7] , t->tm_hour , szLeft );
 	}
 
-	if ( !rsServerConfig.Event_HardCore || !rsHardCoreEventMode ) lstrcpy( szEntry , "closed at this hour" );
+	if ( !rsServerConfig.Event_HardCore || !rsHardCoreEventMode ) lstrcpy( szEntry , "fechada nesta hora" );
 	else {
 		int h = rsServerConfig.SodEntryHour[Arena];
 		if ( rsSodArena[Arena].Count==0 && ( (int)dwServ_GameTimeHour==h || (int)dwServ_GameTimeHour==h+1 ) )
-			lstrcpy( szEntry , "entry open now" );
+			lstrcpy( szEntry , "entrada aberta agora" );
 		else {
 			SodTimeLeft( rsSodSecondsToGameHour( h ) , szLeft );
-			wsprintf( szEntry , "next entry in %s" , szLeft );
+			wsprintf( szEntry , "pr\363xima entrada em %s" , szLeft );
 		}
 	}
 
 	if ( Owner )
-		wsprintf( szMsg , "> %s (%s, %s): owned by [%s], tax %d%%%s. %s." , SodArenaName[Arena] , SodArenaTown[Arena] , szLv ,
+		wsprintf( szMsg , "> %s (%s, %s): do cl\343 [%s], taxa %d%%%s. %s." , SodArenaName[Arena] , SodArenaTown[Arena] , szLv ,
 			szOwner , rsSodArena[Arena].Tax , szClose , szEntry );
 	else
-		wsprintf( szMsg , "> %s (%s, %s): no owner yet, tax %d%%%s. %s." , SodArenaName[Arena] , SodArenaTown[Arena] , szLv ,
+		wsprintf( szMsg , "> %s (%s, %s): sem dono ainda, taxa %d%%%s. %s." , SodArenaName[Arena] , SodArenaTown[Arena] , szLv ,
 			rsSodArena[Arena].Tax , szClose , szEntry );
 	SodWhisper( lpPlayInfo , szMsg );
 }
@@ -814,8 +820,8 @@ static void SodTellTop( rsPLAYINFO *lpPlayInfo , int Arena )
 	char szMsg[256] , szA[32] , szItem[96];
 
 	SodRankPlayers( L->SPlayers , v , FALSE );
-	wsprintf( szMsg , "> %s season %d, players:" , SodArenaName[Arena] , L->SeasonNo );
-	if ( v.empty() ) lstrcat( szMsg , " nobody yet." );
+	wsprintf( szMsg , "> %s, temporada %d, jogadores:" , SodArenaName[Arena] , L->SeasonNo );
+	if ( v.empty() ) lstrcat( szMsg , " ningu\351m ainda." );
 	for ( size_t i=0; i<v.size() && i<5; i++ ) {
 		wsprintf( szItem , " %d. %s %s" , (int)i+1 , v[i].Name.c_str() , SodNum( v[i].s.Points , szA ) );
 		SodAddItem( lpPlayInfo , szMsg , szItem );
@@ -823,8 +829,8 @@ static void SodTellTop( rsPLAYINFO *lpPlayInfo , int Arena )
 	SodWhisper( lpPlayInfo , szMsg );
 
 	SodRankPlayers( L->Players , v , TRUE );
-	wsprintf( szMsg , "> %s best runs ever:" , SodArenaName[Arena] );
-	if ( v.empty() ) lstrcat( szMsg , " none yet." );
+	wsprintf( szMsg , "> %s, melhores partidas de todas:" , SodArenaName[Arena] );
+	if ( v.empty() ) lstrcat( szMsg , " nenhuma ainda." );
 	for ( size_t i=0; i<v.size() && i<5; i++ ) {
 		wsprintf( szItem , " %d. %s %s" , (int)i+1 , v[i].Name.c_str() , SodNum( v[i].s.Best , szA ) );
 		SodAddItem( lpPlayInfo , szMsg , szItem );
@@ -839,8 +845,8 @@ static void SodTellClans( rsPLAYINFO *lpPlayInfo , int Arena )
 	char szMsg[256] , szA[32] , szName[32] , szItem[96];
 
 	SodRankClans( L->SClans , v );
-	wsprintf( szMsg , "> %s season %d, clans:" , SodArenaName[Arena] , L->SeasonNo );
-	if ( v.empty() ) lstrcat( szMsg , " none yet - the clan with the most points at the end of the week owns the arena." );
+	wsprintf( szMsg , "> %s, temporada %d, cl\343s:" , SodArenaName[Arena] , L->SeasonNo );
+	if ( v.empty() ) lstrcat( szMsg , " nenhum ainda. O cl\343 com mais pontos no fim da semana fica dono da arena." );
 	for ( size_t i=0; i<v.size() && i<5; i++ ) {
 		SodClanName( v[i].ClanID , szName );
 		wsprintf( szItem , " %d. %s %s" , (int)i+1 , szName , SodNum( v[i].Points , szA ) );
@@ -849,16 +855,16 @@ static void SodTellClans( rsPLAYINFO *lpPlayInfo , int Arena )
 	SodWhisper( lpPlayInfo , szMsg );
 
 	szMsg[0] = 0;
-	lstrcpy( szMsg , "> Last season:" );
+	lstrcpy( szMsg , "> Temporada passada:" );
 	for ( int k=0; k<3; k++ ) {
 		int id = SodLedger_OwnerClan( Arena , k );
 		if ( !id ) continue;
 		SodClanName( id , szName );
-		wsprintf( szItem , " %s %s" , k==0 ? "owner" : ( k==1 ? "2nd" : "3rd" ) , szName );
+		wsprintf( szItem , " %s %s" , k==0 ? "dono" : ( k==1 ? "2\272" : "3\272" ) , szName );
 		SodAddItem( lpPlayInfo , szMsg , szItem );
 	}
-	if ( lstrlen( szMsg )>15 ) {
-		wsprintf( szItem , ". Tax paid to the owner this season: %s." , SodNum( L->SeasonTax , szA ) );
+	if ( lstrlen( szMsg )>21 ) {
+		wsprintf( szItem , ". Taxa paga ao dono nesta temporada: %s." , SodNum( L->SeasonTax , szA ) );
 		SodAddItem( lpPlayInfo , szMsg , szItem );
 		SodWhisper( lpPlayInfo , szMsg );
 	}
@@ -876,17 +882,17 @@ static void SodTellMe( rsPLAYINFO *lpPlayInfo , int Arena )
 		int place = 0;
 		SodRankPlayers( L->SPlayers , v , FALSE );
 		for ( size_t i=0; i<v.size(); i++ ) if ( v[i].Name==Name ) { place = (int)i+1; break; }
-		wsprintf( szMsg , "> You in %s this season: %s points (#%d of %d), %d runs, best %s, %d kills, %d top scores." ,
+		wsprintf( szMsg , "> Voc\352 em %s nesta temporada: %s pontos (%d\272 de %d), %d partidas, melhor %s, %d monstros, %d vit\363rias." ,
 			SodArenaName[Arena] , SodNum( s->second.Points , szA ) , place , (int)v.size() , s->second.Runs ,
 			SodNum( s->second.Best , szB ) , s->second.Kills , s->second.Wins );
 	}
 	else
-		wsprintf( szMsg , "> You have no %s runs this season." , SodArenaName[Arena] );
+		wsprintf( szMsg , "> Voc\352 ainda n\343o jogou %s nesta temporada." , SodArenaName[Arena] );
 	SodWhisper( lpPlayInfo , szMsg );
 
 	std::map<std::string,SOD_PSTAT>::iterator a = L->Players.find( Name );
 	if ( a!=L->Players.end() ) {
-		wsprintf( szMsg , "> All time in %s: %s points, %d runs, best %s, %s gold won." , SodArenaName[Arena] ,
+		wsprintf( szMsg , "> Total em %s: %s pontos, %d partidas, melhor %s, %s de gold ganho." , SodArenaName[Arena] ,
 			SodNum( a->second.Points , szA ) , a->second.Runs , SodNum( a->second.Best , szB ) , SodNum( a->second.Prize , szC ) );
 		SodWhisper( lpPlayInfo , szMsg );
 	}
@@ -898,7 +904,7 @@ int SodLedger_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( !szChatCommand || SodPrefixI( szChatCommand , "/sod" , 4 )!=0 ) return FALSE;
 	if ( szChatCommand[4] && szChatCommand[4]!=' ' ) return FALSE;		// "/sod_view" etc. are the GM's
 	if ( !rsServerConfig.Event_HardCore ) {
-		SodWhisper( lpPlayInfo , "> SOD is off on this server." );
+		SodWhisper( lpPlayInfo , "> O SOD est\341 desligado neste servidor." );
 		return TRUE;
 	}
 	SodLedger_Init();
@@ -918,7 +924,7 @@ int SodLedger_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		SodTellArena( lpPlayInfo , 0 );
 		if ( rsServerConfig.SodRookie ) SodTellArena( lpPlayInfo , 1 );
 		SodTellMe( lpPlayInfo , Arena );
-		SodWhisper( lpPlayInfo , "> /sod top, /sod clans, /sod me (add bellatra or ardor for the other arena)" );
+		SodWhisper( lpPlayInfo , "> /sod top, /sod clans, /sod me (acrescente bellatra ou ardor para ver a outra arena)" );
 	}
 	return TRUE;
 }

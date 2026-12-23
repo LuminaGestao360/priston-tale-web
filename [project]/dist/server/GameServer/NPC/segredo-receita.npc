@@ -1,0 +1,13 @@
+*속성		NPC
+*모양파일	"char\npc\TN-009\TN-009.ini"
+*계급		100
+
+*이름		"Mestre Tome, o Sumido"
+*Name		"Mestre Tome, o Sumido"
+
+*무기판매	DR101 DR102 DR103 DR104 DR105 DR106 DR107
+
+*대화		"Dizem na cidade que eu morri. Deixe que digam: ninguem cobra imposto de morto."
+*대화		"Receita de armadura boa nao fica em vitrine."
+*대화		"Gorden so queria ouvir uma palavra. Ninguem teve coragem de dizer."
+*대화		"Leve a receita ao mestre da mistura. E nao diga quem vendeu."

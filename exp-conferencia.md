@@ -1,6 +1,14 @@
 # Conferência de EXP (quedas durante a caça)
 
-## O que acontecia
+## A queda de 22/12/2026: mensagens demais
+
+O log da VPS mostrou o motivo da queda que o Paulo viu: `14:35:50 ... Too many packets ( 266 )( 266 )` (código 5100). O
+servidor expulsava quem mandasse mais de 251 mensagens em cerca de 5 s, e a caça automática passa disso. Um servidor que
+ficou ocupado também recebe de uma vez tudo que chegou nesse tempo. O limite agora é 3000 (`OnSever.cpp`, texto
+`PACOTES-3000` no server.exe). As duas contas de EXP abaixo são outros motivos de queda, achados na leitura do código;
+nenhum apareceu no log daquele horário.
+
+## As contas de EXP
 
 O personagem caçava bem por um tempo, aparecia "Conexão perdida com o Servidor" e a tela voltava para o login. O
 servidor confere se o jogo não inventou EXP, e as duas contas eram de 2004, quando um monstro dava poucos milhares.
@@ -29,4 +37,4 @@ server.exe diz ao atualizador que ele já tem isso.
 
 No jogo solo na nuvem, com a correção: o jogo ignorou a EXP de um monstro e a diferença ficou em 345 milhões (servidor
 1.910.915.963, jogo 1.565.447.730). Passaram duas conferências e a conexão ficou de pé. Não foi testado com jogador no
-servidor da VPS, nem lido o log da VPS da queda que o Paulo viu. A causa 2 foi achada na leitura do código.
+servidor da VPS. A causa 2 foi achada na leitura do código.

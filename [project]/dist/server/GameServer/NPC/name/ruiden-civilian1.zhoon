@@ -1,6 +1,5 @@
-*E_NAME		"Wanderer, Lost"
+//ruiden-civilian1.npc
 
-*E_CHAT		"I don't see why only Ruinen has not been changed at all..."
-*E_CHAT		"We're originally nomads, but now we run a store in the around the borderof Tempskron and Morion."
-*E_CHAT		"Someday, I'll establish a decent    village here. I will!"
-*E_CHAT		"Monsters often come inside the      village. There is nothing to stop   them because this village is locatedin the middle of wilderness."
+*E_NAME		"Lost, o Andarilho"
+
+*E_CHAT		"Um dia eu vou ter uma vila de       verdade aqui. Me ajuda?"

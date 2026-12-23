@@ -72,6 +72,7 @@ extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYI
 int rsSetNoticeMessage( char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int rsRecordCharDamage( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Damage );		// Svr_Damge.cpp
+int Segredos_Damage( smCHAR *c , int damage );		// Segredos.cpp: a rare creature
 void Chefes_Send( rsPLAYINFO *p );		// Chefes.cpp: the bosses of the map
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 
@@ -367,13 +368,19 @@ int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 	return FALSE;
 }
 
+int Pvp_IsBoss( smCHAR *lpChar );		// Pvp.cpp
+
 // The damage a hit really does (Aura_Damage, Aura.cpp, and Svr_Damge.cpp). Life is a short, so a boss for a crowd can not
 // simply have more of it: each hunter after the first makes the hits weaker, and no single hit takes much, so that the
 // strongest of the range does not end the hunt before the others get there.
 int Cacadas_Damage( smCHAR *lpChar , int damage )
 {
 	int b, most; sCA_RUN *r = RunOf( lpChar , &b );
-	if ( !r || damage<=0 ) return damage;
+	if ( !r && damage>0 && Pvp_IsBoss( lpChar ) ) {		// the boss of the Zona de Guerra: no single hit takes much (Pvp.cpp)
+		most = lpChar->smCharInfo.Life[1]*CA_MAXHIT/1000;
+		return damage>most ? most : damage;
+	}
+	if ( !r || damage<=0 ) return Segredos_Damage( lpChar , damage );
 	most = lpChar->smCharInfo.Life[1]*CA_MAXHIT/1000;
 	if ( damage>most ) damage = most;
 	if ( r->hunters>1 ) damage = damage*100/( 100+CA_CROWD*( r->hunters-1 ) );
@@ -384,7 +391,7 @@ int Cacadas_Damage( smCHAR *lpChar , int damage )
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage )
 {
 	int b; rsPLAYINFO *p = lpPet->lpMasterPlayInfo;
-	if ( damage<=0 || !RunOf( lpChar , &b ) ) return damage;
+	if ( damage<=0 || !RunOf( lpChar , &b ) ) return Segredos_Damage( lpChar , damage );
 	if ( !p || !p->lpsmSock || !Cacadas_CanHit( p , lpChar ) ) return 0;
 	damage = Cacadas_Damage( lpChar , damage );
 	rsRecordCharDamage( p , lpChar , damage );
@@ -395,6 +402,14 @@ int Cacadas_IsBoss( smCHAR *lpChar )
 {
 	int b;
 	return RunOf( lpChar , &b )!=NULL;
+}
+
+// The same, also after it fell (TrajesDrop.cpp asks when the monster drops its items).
+int Cacadas_WasBoss( smCHAR *lpChar )
+{
+	for ( int b=1; b<=CA_BANDS; b++ )
+		if ( Run[b].hunt>=0 && Run[b].boss==lpChar && Run[b].serial==lpChar->dwObjectSerial ) return TRUE;
+	return FALSE;
 }
 
 // the account's last prize: DataServer\Cacadas\<nn>\<account>.txt = slot, day of the first prize, hunts won
@@ -441,6 +456,8 @@ static int Reward( rsPLAYINFO *p , int band , const char *name )
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "> Grande Cacada: +%d Lembrancas e itens no Distribuidor de Itens." , Cfg.lemb );
 	SendQuickMessage2( p , msg );
+	if ( first ) Aventura_Prize( p , AV_HUNT , 0 , "Grande Cacada" );
+	Cartas_On( p , "cacada" , 0 );
 	return TRUE;
 }
 

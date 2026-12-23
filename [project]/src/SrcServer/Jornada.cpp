@@ -204,10 +204,10 @@ static void CheckLoad()
 
 // ---------- the character's file ----------
 
-static void PlayerFile( rsPLAYINFO *lpPlayInfo , char *szFile )
+static void PlayerFile( const char *szName , char *szFile )
 {
-	unsigned h = 0; char name[40]; int n = 0; char *p;
-	for ( p=lpPlayInfo->smCharInfo.szName; *p && n<32; p++ ) {
+	unsigned h = 0; char name[40]; int n = 0; const char *p;
+	for ( p=szName; *p && n<32; p++ ) {
 		unsigned char c = (unsigned char)*p;
 		h = h*31 + (unsigned char)tolower( c );
 		name[n++] = ( isalnum( c ) || c=='-' || c=='_' ) ? (char)c : '_';
@@ -219,11 +219,11 @@ static void PlayerFile( rsPLAYINFO *lpPlayInfo , char *szFile )
 	wsprintf( szFile , "DataServer\\Jornada\\%02d\\%s.txt" , h%100 , name );
 }
 
-static void PlayerLoad( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
+static void PlayerLoad( const char *szName , sJORPLAYER *pl )
 {
 	char szFile[128], line[160]; FILE *fp;
 	ZeroMemory( pl , sizeof(sJORPLAYER) );
-	PlayerFile( lpPlayInfo , szFile );
+	PlayerFile( szName , szFile );
 	fp = fopen( szFile , "r" );
 	if ( !fp ) return;
 	while ( fgets( line , sizeof(line) , fp ) ) {
@@ -240,18 +240,18 @@ static void PlayerLoad( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
 	fclose( fp );
 }
 
-static void PlayerSave( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
+static int PlayerSave( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
 {
 	char szFile[128]; FILE *fp;
-	PlayerFile( lpPlayInfo , szFile );
+	PlayerFile( lpPlayInfo->smCharInfo.szName , szFile );
 	fp = fopen( szFile , "w" );
-	if ( !fp ) return;
+	if ( !fp ) return FALSE;
 	fprintf( fp , "F %d\n" , pl->firstSeal );
 	for ( int i=0; i<pl->recCount; i++ )
 		fprintf( fp , "M %s %d %d %d\n" , pl->rec[i].key , pl->rec[i].kills , pl->rec[i].bosses , pl->rec[i].seal );
 	for ( int i=0; i<pl->capCount; i++ )
 		fprintf( fp , "C %d %d %d\n" , pl->capDone[i][0] , pl->capDone[i][1] , pl->capDone[i][2] );
-	fclose( fp );
+	return fclose( fp )==0;
 }
 
 static sJORREC *FindRec( sJORPLAYER *pl , const char *key , int add )
@@ -297,6 +297,56 @@ static void Notice( rsPLAYINFO *lpPlayInfo , const char *kind , const char *text
 	Ascii( text , plain , sizeof(plain) );
 	wsprintf( msg , "> Jornada: %s" , plain );
 	SendQuickMessage2( lpPlayInfo , msg );
+}
+
+// ---------- the strength of the seals ----------
+// Bronze is worth 1, Silver 2 more, Gold 3 more (6 a map). Reaching the sums below raises the character's grade, and each
+// grade gives 5 stat points, 15 life and, every two grades, a skill point (SELO_*, sinQuest.h; the sums the client and the
+// saves are checked with are in record.cpp). A grade once given stays, even if these numbers change (rsPLAYINFO.SealGrade).
+static const int SealWorth[4] = { 0, 1, 3, 6 };
+static const int GradeNeed[SELO_GRAU_MAX] = { 3, 8, 15, 23, 32, 42, 53, 65, 78, 92, 107, 123, 140, 158, 177, 197, 218, 240, 265, 300 };
+
+static int Strength( sJORPLAYER *pl )
+{
+	int s = 0;
+	for ( int i=0; i<pl->recCount; i++ ) if ( pl->rec[i].seal>0 && pl->rec[i].seal<=3 ) s += SealWorth[pl->rec[i].seal];
+	return s;
+}
+
+static int GradeOf( int strength )
+{
+	int g = 0;
+	while ( g<SELO_GRAU_MAX && strength>=GradeNeed[g] ) g++;
+	return g;
+}
+
+// the grade a character's seals are worth, when the character enters the game (record.cpp)
+int Jornada_Grade( const char *szName )
+{
+	int g = 0; sJORPLAYER *pl = new sJORPLAYER;
+	if ( !pl ) return 0;
+	PlayerLoad( szName , pl );
+	g = GradeOf( Strength( pl ) );
+	delete pl;
+	return g;
+}
+
+// after a new seal: tells the game and the player
+static void CheckGrade( rsPLAYINFO *p , sJORPLAYER *pl )
+{
+	smTRANS_COMMAND cmd; char text[200];
+	int g = GradeOf( Strength( pl ) ), was = p->SealGrade;
+	if ( g<=was ) return;
+	p->SealGrade = g;
+	ZeroMemory( &cmd , sizeof(cmd) );
+	cmd.code = smTRANSCODE_SEAL_GRADE;
+	cmd.size = sizeof(cmd);
+	cmd.WParam = g;
+	if ( p->lpsmSock ) p->lpsmSock->Send2( (char *)&cmd , cmd.size , TRUE );
+	wsprintf( text , "For\xC3\xA7" "a dos Selos %d! +%d pontos de status, +%d de vida" , g , ( g-was )*SELO_STATUS , ( g-was )*SELO_VIDA );
+	int skill = g/2-was/2;
+	if ( skill>0 ) wsprintf( text+lstrlen( text ) , " e +%d de habilidade" , skill );
+	Notice( p , "forca" , text );
 }
 
 // a chapter is concluded with Bronze on every map, mastered with Gold on every map
@@ -379,18 +429,26 @@ int Jornada_IsBoss( smCHAR *lpChar )
 	return boss;
 }
 
+// the highest level a chapter is meant for: the last number of "Níveis 40 a 75" (0 = none written)
+static int ChapterTop( int cap )
+{
+	int n = 0;
+	for ( char *p=Caps[cap].levels; *p; p++ ) if ( *p>='0' && *p<='9' && ( p==Caps[cap].levels || p[-1]<'0' || p[-1]>'9' ) ) n = atoi( p );
+	return n;
+}
+
 // adds one kill (and/or one boss) of map m to a character, gives the seals and saves
 static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 {
 	char text[200]; sJORPLAYER *pl; sJORREC *r;
 	pl = new sJORPLAYER;		// ~5 KB: kept off the stack of the server loop
 	if ( !pl ) return;
-	PlayerLoad( lpPlayInfo , pl );
+	PlayerLoad( lpPlayInfo->smCharInfo.szName , pl );
 	r = FindRec( pl , m->key[0] , 1 );
 	if ( r ) {
 		if ( kill && r->kills<JOR_KILL_MAX ) r->kills++;
 		if ( boss && r->bosses<JOR_KILL_MAX ) r->bosses++;
-		int seal = SealOf( m , r->kills , r->bosses );
+		int seal = SealOf( m , r->kills , r->bosses ), was = r->seal;
 		if ( seal>r->seal ) {
 			r->seal = seal;
 			if ( !pl->firstSeal ) {
@@ -405,7 +463,13 @@ static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 			if ( seal==3 ) { char pm[64]; Ascii( m->name , pm , sizeof(pm) ); Mural_OnGold( lpPlayInfo , m->key[0] , pm ); }
 			CheckChapter( lpPlayInfo , pl , m->cap );
 		}
-		PlayerSave( lpPlayInfo , pl );
+		if ( !PlayerSave( lpPlayInfo , pl ) ) seal = was;		// not written down: no EXP, or it could be taken again
+		if ( seal>was ) CheckGrade( lpPlayInfo , pl );
+		if ( seal>was ) Cartas_On( lpPlayInfo , "selo" , seal );
+		for ( int s=was+1; s<=seal && s<=3; s++ ) {
+			wsprintf( text , "selo de %s" , s==1 ? "Bronze" : s==2 ? "Prata" : "Ouro" );
+			Aventura_Prize( lpPlayInfo , AV_BRONZE+s-1 , ChapterTop( m->cap ) , text );
+		}
 	}
 	delete pl;
 }
@@ -494,6 +558,7 @@ void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 //   #PTDAILY|J|H|num;story                                            its story
 //   #PTDAILY|J|P|num;0=conclude 1=master;label;title(1/0)             a prize
 //   #PTDAILY|J|M|num;key;name;kills;bosses;seal;b;s;g;cb;cs;cg        a map of chapter num
+//   #PTDAILY|J|G|grade;strength;strength of this grade;of the next (0 = last);stat points;skill points;life
 //   #PTDAILY|J|Z|firstSeal                                            end: the window draws
 //   #PTDAILY|J|N|kind;text                                            a notice (seal, chapter), any time
 void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
@@ -504,7 +569,7 @@ void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
 	if ( !CapCount ) return;		// no Jornada.txt: the window says it is not ready
 	pl = new sJORPLAYER;
 	if ( !pl ) return;
-	PlayerLoad( lpPlayInfo , pl );
+	PlayerLoad( lpPlayInfo->smCharInfo.szName , pl );
 	wsprintf( msg , "#PTDAILY|J|A|%d;%d" , CapCount , MapCount );
 	SendQuickMessage2( lpPlayInfo , msg );
 	for ( int c=0; c<CapCount; c++ ) {
@@ -535,6 +600,12 @@ void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
 			SendQuickMessage2( lpPlayInfo , msg );
 		}
 	}
+	{
+		int g = lpPlayInfo->SealGrade;
+		wsprintf( msg , "#PTDAILY|J|G|%d;%d;%d;%d;%d;%d;%d" , g , Strength( pl ) , g ? GradeNeed[g-1] : 0 , g<SELO_GRAU_MAX ? GradeNeed[g] : 0 ,
+			g*SELO_STATUS , g/2 , g*SELO_VIDA );
+		SendQuickMessage2( lpPlayInfo , msg );
+	}
 	wsprintf( msg , "#PTDAILY|J|Z|%d" , pl->firstSeal );
 	SendQuickMessage2( lpPlayInfo , msg );
 	delete pl;
@@ -550,7 +621,7 @@ int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max )
 	if ( !CapCount ) return 0;
 	pl = new sJORPLAYER;
 	if ( !pl ) return 0;
-	PlayerLoad( lpPlayInfo , pl );
+	PlayerLoad( lpPlayInfo->smCharInfo.szName , pl );
 	for ( int i=0; i<PrizeCount && n<max; i++ ) {
 		if ( lstrcmpi( Prizes[i].code , "TITULO" )!=0 ) continue;
 		int *c = FindCap( pl , Caps[Prizes[i].cap].num , 0 );
@@ -567,9 +638,33 @@ int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max )
 }
 
 // /jornada : a short summary in the chat. Returns TRUE when the message was this command.
+// "/onde_cacar": the nearest place of the map where monsters are born, "#PTDAILY|ONDE|field|x|z". Nothing when it is
+// already in reach. Why: most gates are far from the first monsters, so "Ir e cacar" (site guia.js) left the
+// character at the gate with the hunt on and nothing to hit.
+#define HUNT_REACH	600
+static void SendHuntPlace( rsPLAYINFO *p )
+{
+	char msg[80]; double best = -1; int bx = 0, bz = 0, field = 0;
+	int px = p->Position.x>>FLOATNS, pz = p->Position.z>>FLOATNS;
+	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
+		STG_AREA *a = &StageArea[i];
+		if ( !a->lpStage || !a->lpField || a->lpField->FieldCode!=p->Position.Area ) continue;
+		field = (int)( a->lpField-sField );
+		for ( int k=0; k<STG_START_POINT_MAX; k++ ) {
+			if ( !a->StartPoint[k].state ) continue;
+			double dx = a->StartPoint[k].x-px, dz = a->StartPoint[k].z-pz, d = dx*dx+dz*dz;
+			if ( best<0 || d<best ) { best = d; bx = a->StartPoint[k].x; bz = a->StartPoint[k].z; }
+		}
+	}
+	if ( best<(double)HUNT_REACH*HUNT_REACH ) return;
+	wsprintf( msg , "#PTDAILY|ONDE|%d|%d|%d" , field , bx , bz );
+	SendQuickMessage2( p , msg );
+}
+
 int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
 	char msg[256], plain[120]; sJORPLAYER *pl;
+	if ( !lstrcmpi( szChatCommand , "/onde_cacar" ) ) { SendHuntPlace( lpPlayInfo ); return TRUE; }
 	if ( lstrcmpi( szChatCommand , "/jornada" )!=0 ) return FALSE;
 	CheckLoad();
 	if ( !CapCount ) {
@@ -578,7 +673,7 @@ int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	}
 	pl = new sJORPLAYER;
 	if ( !pl ) return TRUE;
-	PlayerLoad( lpPlayInfo , pl );
+	PlayerLoad( lpPlayInfo->smCharInfo.szName , pl );
 	for ( int c=0; c<CapCount; c++ ) {
 		int n[4] = { 0, 0, 0, 0 }, maps = 0;
 		for ( int i=0; i<MapCount; i++ ) {

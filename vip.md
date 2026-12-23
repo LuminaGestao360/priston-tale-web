@@ -11,7 +11,7 @@ O VIP vende **conforto e visual**. Nunca dano, defesa, EXP, ouro, drop, nem vant
 `DataServer\Vip\<nn>\<conta>.txt`: `passe`, `aba2`, `aba3` (segundos UNIX, hora do servidor). Cada compra e cada mudança do GM entra no `DataServer\Loja\registro.txt`.
 
 ## Como se ganha
-- **Loja** (`Loja.txt`, aba `Passe`, só gemas): `VIP7` (300), `VIP30` (900), `ABA2` e `ABA3` (400, 30 dias cada). Comprar de novo **soma** dias depois do que resta. Não renova sozinho. Dá para dar de presente a um personagem online. Sem Lembranças.
+- **Loja** (`Loja.txt`, aba `Passe`, só gemas): `VIP7` (690), `VIP30` (1990), `ABA2` e `ABA3` (990, 30 dias cada). Comprar de novo **soma** dias depois do que resta. Não renova sozinho. Dá para dar de presente a um personagem online. Sem Lembranças.
 - **Brinde jogando**: baú do mês das missões diárias = 3 dias; capítulo da Jornada dominado (Ouro) = 7 dias. Dias de brinde **nunca passam de 14 dias à frente de hoje**, para ninguém estocar e deixar de comprar. Quem já tem mais de 14 dias comprados não ganha dias extras.
 - **GM**: `/darvip <conta> <dias>` ou `/darvip <conta> aba2|aba3 <dias>` (negativo tira).
 

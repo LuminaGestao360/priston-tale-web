@@ -3,7 +3,8 @@
 //
 // The server decides (SrcServer\Aura.cpp, auras.md). The game asks "/auras_mapa" when the map
 // changes and every 20 seconds, as for the titles (AutoHunt.cpp); the answer is "#PTAURA|-|"
-// and a line "#PTAURA|name|aura|wings" per wearer (0: none of that one). The wings (SrcServer\Asas.cpp,
+// and a line "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse" per wearer (0: none of that one; bodas:
+// SrcServer\Casamento.cpp, a couple near each other). The wings (SrcServer\Asas.cpp,
 // asas.md) sit on the back: smCHAR::Draw tells where it is in this picture (PtAura_Body). The first questions may go unanswered: just after
 // entering, the server does not have the character's name yet. So it asks again soon.
 
@@ -17,6 +18,7 @@
 #include "field.h"
 #include "Mount.h"
 #include "auravisual.h"
+#include "Veteranos.h"
 
 #if defined(PT_WEB) && defined(PT_GFX_GL)
 #include <emscripten.h>
@@ -34,6 +36,7 @@ extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near on
 #define AURA_FULL		4			// of those, how many with everything (the others: light)
 #define AURA_FAR		1000.0f		// world units: not drawn from there on
 #define AURA_ASK_MS		20000
+#define PTLOVE_NEAR		500.0f		// a couple this close has petals round both...
 #define AURA_WAIT_MS	4000		// until the first answer, so often...
 #define AURA_TRIES		15			// ...and so many times; then every AURA_ASK_MS like the rest
 
@@ -41,9 +44,17 @@ struct WEARER {
 	char	Name[32];
 	int		Kind;
 	int		Wing;
+	int		WingLevel, AuraLevel;	// strengthened, 0..PTWING_LEVELS
+	int		Couple;					// 1..5: petals while the spouse is close
+	char	Mate[32];
+	float	Love;					// 0..1, that comes and goes softly
 	int		Round;					// the answer it last came in
 	float	Fade;					// 0..1, comes and goes softly
 	float	Fold;					// 0..1, wings swept back
+	float	Flap;					// seconds of beating so far (faster when folded), 0..100: PtAura::Flap
+	// how the back lies against the way he faces, without the shake of every step (Steady)
+	DWORD	dwHeld;					// 0: not known yet
+	float	HeldSide[3], HeldSpine[3];
 	// the ground round the feet, looked up again when he has walked a little
 	int		HaveGround, GroundX, GroundY, GroundZ;
 	float	Heights[PTAURA_GRID*PTAURA_GRID];
@@ -54,23 +65,44 @@ static int		Round = 0;
 static DWORD	dwAsked = 0;
 static int		Known = FALSE, Tries = 0;		// Known: the server has answered since he entered
 
-void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings"
+// The player's own wings, for their bonus (sinInvenTory.cpp). An answer without his line takes them off, a
+// moment later: his line comes right after the first one.
+static int		MyWing = 0, MyWingLevel = 0;
+static DWORD	dwMyWait = 0;
+
+int PtAura_MyWings( int *lpLevel )
+{
+	*lpLevel = MyWing ? MyWingLevel : 0;
+	return MyWing;
+}
+
+static int Level( const char *p ) { int n = p ? atoi( p+1 ) : 0; return n<0 ? 0 : n>PTWING_LEVELS ? PTWING_LEVELS : n; }
+
+void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse"
 {
 	const char *p = szLine+8, *bar = strchr( p , '|' );
 	char name[32];
 	if ( !bar || bar==p || bar-p>=(int)sizeof(name) ) return;
 	memcpy( name , p , bar-p ); name[bar-p] = 0;
-	if ( name[0]=='-' && !name[1] ) { Known = TRUE; Round++; return; }
+	if ( name[0]=='-' && !name[1] ) { Known = TRUE; Round++; dwMyWait = GetCurrentTime() | 1; return; }
 	int kind = atoi( bar+1 ), wing = 0;
 	const char *bar2 = strchr( bar+1 , '|' );
-	if ( bar2 ) wing = atoi( bar2+1 );				// a server from before the wings does not send it
+	if ( bar2 ) wing = atoi( bar2+1 );				// a server from before the wings does not send it, nor the levels
+	const char *bar3 = bar2 ? strchr( bar2+1 , '|' ) : NULL, *bar4 = bar3 ? strchr( bar3+1 , '|' ) : NULL;
+	int wingLevel = Level( bar3 ), auraLevel = Level( bar4 );
+	const char *bar5 = bar4 ? strchr( bar4+1 , '|' ) : NULL, *bar6 = bar5 ? strchr( bar5+1 , '|' ) : NULL;
+	int couple = bar6 && bar6[1] ? Level( bar5 ) : 0;
 	if ( kind<0 || kind>AURA_KINDS ) kind = 0;
 	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
-	if ( !kind && !wing ) return;
+	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; dwMyWait = 0; }
+	if ( !kind && !wing && !couple ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {
+			Wearer[i].Couple = couple;
+			lstrcpyn( Wearer[i].Mate , couple ? bar6+1 : "" , sizeof(Wearer[i].Mate) );
 			if ( Wearer[i].Kind!=kind ) { Wearer[i].Kind = kind; Wearer[i].Fade = 0; }
 			if ( Wearer[i].Wing!=wing ) { Wearer[i].Wing = wing; Wearer[i].Fold = 1; }		// the new ones open; the aura stays lit
+			Wearer[i].WingLevel = wingLevel; Wearer[i].AuraLevel = auraLevel;
 			Wearer[i].Round = Round;
 			return;
 		}
@@ -80,7 +112,23 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings"
 	lstrcpy( w->Name , name );
 	w->Kind = kind;
 	w->Wing = wing;
+	w->WingLevel = wingLevel; w->AuraLevel = auraLevel;
+	w->Couple = couple;
+	lstrcpyn( w->Mate , couple ? bar6+1 : "" , sizeof(w->Mate) );
 	w->Round = Round;
+}
+
+static smCHAR *Named( const char *szName )		// the character on this screen, NULL: not here
+{
+	if ( !lstrcmpi( lpCurPlayer->smCharInfo.szName , szName ) ) return lpCurPlayer;
+	for ( int k=0; k<OTHER_PLAYER_MAX; k++ )
+		if ( chrOtherPlayer[k].Flag && chrOtherPlayer[k].smCharInfo.State==smCHAR_STATE_USER && !lstrcmpi( chrOtherPlayer[k].smCharInfo.szName , szName ) )
+			return &chrOtherPlayer[k];
+	return NULL;
+}
+static int Standing( smCHAR *c )		// drawn, and alive
+{
+	return c && c->DisplayFlag && c->Pattern && c->MotionInfo && c->PlayVanish<=0 && ( c==lpCurPlayer || c->FlagShow ) && c->MotionInfo->State!=CHRMOTION_STATE_DEAD;
 }
 
 // The page's preview: the player sees this aura on himself (nobody else does). 0: the server's again
@@ -96,20 +144,61 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_WingPreview( int wing )
 	WingPreview = wing>=1 && wing<=PTWING_KINDS ? wing : 0;
 }
 
+// How strengthened the ones being tried on are shown (0..PTWING_LEVELS)
+static int		PreviewLevel = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_LookLevel( int level )
+{
+	PreviewLevel = level<0 ? 0 : level>PTWING_LEVELS ? PTWING_LEVELS : level;
+}
+
 // ---- where the backs are ----
 struct BODY {
 	smCHAR	*c;
 	float	Back[3], Side[3], Spine[3], Behind[3];
+	float	Light[3];				// falling on the character, as smRender lights its body
 };
 static BODY		Body[AURA_MAX];
 static int		nBody = 0;
 
-static int WearsWings( smCHAR *c )
+static WEARER	Self;				// the player while he tries something on (the previews)
+static WEARER	Veteran;			// the NPC with wings (Veteranos.cpp)
+
+// Who holds the wings on c, NULL: none; *wing: which ones
+static WEARER *WearsWings( smCHAR *c, int *wing )
 {
-	if ( c==lpCurPlayer && WingPreview ) return TRUE;
+	if ( const VETERANO *v = Veterano_Of( c ) ) {
+		*wing = Veteran.Wing = v->Wing;
+		Veteran.WingLevel = v->WingLevel;
+		Veteran.Fade = 1;
+		return v->Wing ? &Veteran : NULL;
+	}
+	if ( c==lpCurPlayer && ( Preview || WingPreview ) ) {
+		*wing = WingPreview;
+		for ( int i=0; i<nWearer && !*wing; i++ ) if ( !lstrcmpi( Wearer[i].Name , c->smCharInfo.szName ) ) *wing = Wearer[i].Wing;
+		return *wing ? &Self : NULL;
+	}
 	for ( int i=0; i<nWearer; i++ )
-		if ( Wearer[i].Wing && !lstrcmpi( Wearer[i].Name , c->smCharInfo.szName ) ) return TRUE;
-	return FALSE;
+		if ( Wearer[i].Wing && !lstrcmpi( Wearer[i].Name , c->smCharInfo.szName ) ) { *wing = Wearer[i].Wing; return &Wearer[i]; }
+	return NULL;
+}
+
+// The light on a character: the engine's own for a body facing it half way, darker by night, and the lamps and fires near him
+static void BodyLight( smCHAR *c, float *out )
+{
+	float l[3] = { 208.0f+smRender.Color_R, 208.0f+smRender.Color_G, 208.0f+smRender.Color_B };
+	for ( int i=0; i<smRender.nRendLight; i++ ) {
+		const smRENDLIGHT &q = smRender.smRendLight[i];
+		float dx = (float)( q.x-c->pX )/fONE, dy = (float)( q.y-c->pY )/fONE-32, dz = (float)( q.z-c->pZ )/fONE, r = (float)q.Range/fONE;
+		float p = r>0 ? 1 - ( dx*dx + dy*dy + dz*dz )/( r*r ) : 0;
+		if ( p<=0 ) continue;
+		l[0] += q.r*p; l[1] += q.g*p; l[2] += q.b*p;
+	}
+	for ( int i=0; i<3; i++ ) out[i] = l[i]<20 ? 20/255.0f : l[i]>255 ? 1 : l[i]/255;
+}
+
+static float AuraTime()			// seconds, small enough for a float
+{
+	return (float)( GetCurrentTime() % 3600000 )/1000.0f;
 }
 
 static int BonePos( smPAT3D *skel, const char *name, float *out )		// relative to the feet, x y z of the world
@@ -120,6 +209,8 @@ static int BonePos( smPAT3D *skel, const char *name, float *out )		// relative t
 	return TRUE;
 }
 
+static float Phase( const char *name ) { return (float)( ( name[0]*7 + name[1]*13 )%50 ); }		// two of the same do not move as one
+
 static float Unit( float *v )
 {
 	float l = sqrtf( v[0]*v[0] + v[1]*v[1] + v[2]*v[2] );
@@ -127,10 +218,40 @@ static float Unit( float *v )
 	return l;
 }
 
+// Turned about the vertical: into the way the character faces (dir -1) and back (dir 1)
+static void Yaw( const float *v, int angle, int dir, float *out )
+{
+	float a = ( angle & ANGCLIP )*6.2831853f/ANGLE_360, s = sinf( a )*dir, k = cosf( a ), x = v[0], z = v[2];
+	out[0] = x*k + z*s; out[1] = v[1]; out[2] = z*k - x*s;
+}
+
+// The shoulders swing with the arms at every step, and wings hung on them as they are shook from side to side. What
+// they follow is the body without that: its slow part walking, running and in the saddle, nearly all of it otherwise.
+static void Steady( WEARER *w, smCHAR *c, float *side, float *spine )
+{
+	DWORD now = GetCurrentTime();
+	float s[3], p[3], dt = ( now-w->dwHeld )/1000.0f;
+	Yaw( side, c->Angle.y, -1, s );
+	Yaw( spine, c->Angle.y, -1, p );
+	if ( !w->dwHeld || now-w->dwHeld>400 ) { memcpy( w->HeldSide, s, sizeof(s) ); memcpy( w->HeldSpine, p, sizeof(p) ); }
+	else {
+		int state = c->MotionInfo ? c->MotionInfo->State : 0;
+		int stride = state==CHRMOTION_STATE_RUN || state==CHRMOTION_STATE_WALK;
+		float k = 1-expf( -dt/( stride ? 0.28f : 0.07f ) );
+		for ( int i=0; i<3; i++ ) { w->HeldSide[i] += ( s[i]-w->HeldSide[i] )*k; w->HeldSpine[i] += ( p[i]-w->HeldSpine[i] )*k; }
+	}
+	w->dwHeld = now | 1;
+	Yaw( w->HeldSide, c->Angle.y, 1, side );
+	Yaw( w->HeldSpine, c->Angle.y, 1, spine );
+}
+
 // From smCHAR::Draw, right after the body: its bones are posed for this picture (also in the saddle)
 void PtAura_Body( smCHAR *c, smPAT3D *skel )
 {
-	if ( PtAura_Setting<=0 || ( !nWearer && !WingPreview ) || !skel || nBody>=AURA_MAX || !WearsWings( c ) ) return;
+	if ( PtAura_Setting<=0 || ( !nWearer && !WingPreview && !Veterano_Of( c ) ) || !skel || nBody>=AURA_MAX ) return;
+	int wing;
+	WEARER *w = WearsWings( c, &wing );
+	if ( !w ) return;
 	float hip[3], neck[3], l[3], r[3];
 	if ( !BonePos( skel, "Bip01 Pelvis", hip ) || !BonePos( skel, "Bip01 Neck", neck ) ||
 		!BonePos( skel, "Bip01 L UpperArm", l ) || !BonePos( skel, "Bip01 R UpperArm", r ) ) return;
@@ -138,6 +259,8 @@ void PtAura_Body( smCHAR *c, smPAT3D *skel )
 	for ( int i=0; i<3; i++ ) { b->Spine[i] = neck[i]-hip[i]; b->Side[i] = r[i]-l[i]; }
 	float len = Unit( b->Spine );
 	if ( len<4 || len>80 || Unit( b->Side )<1 ) return;			// not a body standing in front of us
+	Steady( w, c, b->Side, b->Spine );
+	if ( Unit( b->Spine )<0.1f || Unit( b->Side )<0.1f ) { w->dwHeld = 0; return; }
 	float d = b->Side[0]*b->Spine[0] + b->Side[1]*b->Spine[1] + b->Side[2]*b->Spine[2];
 	for ( int i=0; i<3; i++ ) b->Side[i] -= b->Spine[i]*d;
 	if ( Unit( b->Side )<0.1f ) return;
@@ -147,15 +270,32 @@ void PtAura_Body( smCHAR *c, smPAT3D *skel )
 	b->Behind[2] = b->Side[1]*b->Spine[0] - b->Side[0]*b->Spine[1];
 	for ( int i=0; i<3; i++ ) b->Back[i] = hip[i] + ( neck[i]-hip[i] )*0.78f;
 	b->c = c;
+	BodyLight( c, b->Light );
 	nBody++;
+
+	// their shadow, with the body's
+	float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE;
+	if ( dx*dx + dz*dz>500*500 ) return;
+	PtAura a; PtWeatherScene s;
+	memset( &a, 0, sizeof(a) ); memset( &s, 0, sizeof(s) );
+	smRender_GetWeatherCamera( &s );
+	s.Time = AuraTime();
+	a.Wing = wing; a.Fold = w->Fold; a.Flap = w->Flap; a.Scale = a.Wide = a.Alpha = 1;
+	a.Pos[0] = (double)c->pX/fONE; a.Pos[1] = (double)c->pY/fONE; a.Pos[2] = (double)c->pZ/fONE;
+	a.Phase = Phase( c->smCharInfo.szName );
+	memcpy( a.Back, b->Back, sizeof(a.Back) ); memcpy( a.Side, b->Side, sizeof(a.Side) );
+	memcpy( a.Spine, b->Spine, sizeof(a.Spine) ); memcpy( a.Behind, b->Behind, sizeof(a.Behind) );
+	PtGfx_WingShadow( &s, &a );
 }
 
 void PtAura_Frame()
 {
 	static int lastField = -2;
-	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; return; }
+	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; MyWing = 0; dwMyWait = 0; return; }
 	DWORD now = GetCurrentTime();
-	if ( PtAura_Setting<=0 ) return;
+	if ( dwMyWait && now-dwMyWait>2000 ) { MyWing = 0; dwMyWait = 0; }
+	// with the drawing switched off he still asks: his wings' bonus goes on
+	if ( PtAura_Setting<=0 ) nWearer = 0;
 	DWORD wait = !Known && Tries<AURA_TRIES ? AURA_WAIT_MS : AURA_ASK_MS;
 	if ( lpCurPlayer->OnStageField==lastField && now-dwAsked<wait ) return;
 	if ( !Known ) Tries++;
@@ -184,11 +324,6 @@ static void LookGround( float *out, smSTAGE3D *g0, smSTAGE3D *g1, int x, int y, 
 		}
 }
 
-static float AuraTime()			// seconds, small enough for a float
-{
-	return (float)( GetCurrentTime() % 3600000 )/1000.0f;
-}
-
 void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 {
 	static DWORD dwLast = 0;
@@ -198,27 +333,23 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 	if ( dt>0.1f ) dt = 0.1f;
 	int bodies = nBody;
 	nBody = 0;							// for the next picture
-	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview ) ) return;
+	smCHAR *veteran = NULL;
+	for ( int k=0; k<bodies; k++ ) if ( Veterano_Of( Body[k].c ) ) veteran = Body[k].c;
+	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview && !veteran ) ) return;
 
 	// who is here and seen, nearest first
 	struct SEEN { WEARER *w; smCHAR *c; float d; } seen[AURA_DRAWN];
 	int n = 0;
 	WEARER *mine = NULL;
-	for ( int i=0; i<nWearer; i++ ) {
-		WEARER *w = &Wearer[i];
-		int gone = w->Round!=Round;					// not in the last answer: fades out, then forgotten
+	for ( int i=veteran ? -1 : 0; i<nWearer; i++ ) {
+		WEARER *w = i<0 ? &Veteran : &Wearer[i];
+		int gone = i>=0 && w->Round!=Round;			// not in the last answer: fades out, then forgotten
 		w->Fade += gone ? -dt : dt;
 		if ( w->Fade>1 ) w->Fade = 1;
 		if ( w->Fade<=0 && gone ) { *w = Wearer[--nWearer]; i--; continue; }
 
-		smCHAR *c = NULL;
-		if ( !lstrcmpi( lpCurPlayer->smCharInfo.szName , w->Name ) ) c = lpCurPlayer;
-		else for ( int k=0; k<OTHER_PLAYER_MAX; k++ )
-			if ( chrOtherPlayer[k].Flag && chrOtherPlayer[k].smCharInfo.State==smCHAR_STATE_USER &&
-				!lstrcmpi( chrOtherPlayer[k].smCharInfo.szName , w->Name ) ) { c = &chrOtherPlayer[k]; break; }
-		if ( !c || !c->DisplayFlag || !c->Pattern || !c->MotionInfo || c->PlayVanish>0 ) continue;
-		if ( c!=lpCurPlayer && !c->FlagShow ) continue;		// no news from him for long: not drawn (smCHAR::Draw)
-		if ( c->MotionInfo->State==CHRMOTION_STATE_DEAD ) continue;
+		smCHAR *c = i<0 ? veteran : Named( w->Name );
+		if ( !Standing( c ) ) continue;			// also one with no news for long: not drawn (smCHAR::Draw)
 		float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE;
 		float d = sqrtf( dx*dx + dz*dz );
 		if ( d>=AURA_FAR || ( DispCharLimitMode && d>=640 ) ) continue;
@@ -228,13 +359,17 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		if ( at<AURA_DRAWN ) { seen[at].w = w; seen[at].c = c; seen[at].d = d; }
 	}
 	if ( Preview || WingPreview ) {
-		static WEARER self;
-		self.Kind = Preview ? Preview : mine ? mine->Kind : 0;
-		self.Wing = WingPreview ? WingPreview : mine ? mine->Wing : 0;
-		self.Fade = 1;
+		Self.Kind = Preview ? Preview : mine ? mine->Kind : 0;
+		Self.Wing = WingPreview ? WingPreview : mine ? mine->Wing : 0;
+		Self.WingLevel = WingPreview ? PreviewLevel : mine ? mine->WingLevel : 0;
+		Self.AuraLevel = Preview ? PreviewLevel : mine ? mine->AuraLevel : 0;
+		Self.Fade = 1;
+		Self.Couple = mine ? mine->Couple : 0;
+		lstrcpyn( Self.Mate , mine ? mine->Mate : "" , sizeof(Self.Mate) );
+		lstrcpyn( Self.Name , lpCurPlayer->smCharInfo.szName , sizeof(Self.Name) );
 		if ( n<AURA_DRAWN ) n++;
 		for ( int i=n-1; i>0; i-- ) seen[i] = seen[i-1];
-		seen[0].w = &self; seen[0].c = lpCurPlayer; seen[0].d = 0;
+		seen[0].w = &Self; seen[0].c = lpCurPlayer; seen[0].d = 0;
 	}
 	if ( !n ) return;
 
@@ -251,13 +386,16 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 				memcpy( a->Side, Body[k].Side, sizeof(a->Side) );
 				memcpy( a->Spine, Body[k].Spine, sizeof(a->Spine) );
 				memcpy( a->Behind, Body[k].Behind, sizeof(a->Behind) );
+				memcpy( a->Light, Body[k].Light, sizeof(a->Light) );
 				a->Wing = w->Wing;
 				break;
 			}
 		int state = c->MotionInfo->State;
 		float fold = state==CHRMOTION_STATE_RUN ? 1.0f : state==CHRMOTION_STATE_WALK ? 0.4f : 0.0f;
 		w->Fold += ( fold-w->Fold )*( dt*6<1 ? dt*6 : 1 );
+		w->Flap = fmodf( w->Flap + dt*( 1 + 0.9f*w->Fold ), 100.0f );
 		a->Fold = w->Fold;
+		a->Flap = w->Flap;
 		a->Class = (int)c->smCharInfo.JOB_CODE;
 		a->Pos[0] = (double)c->pX/fONE; a->Pos[1] = (double)c->pY/fONE; a->Pos[2] = (double)c->pZ/fONE;
 		a->Scale = 1;
@@ -266,7 +404,20 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		a->Height = ( h<44 ? 44 : h>70 ? 70 : h ) + (float)lift/fONE;
 		a->Alpha = w->Fade*( seen[i].d>AURA_FAR*0.75f ? ( AURA_FAR-seen[i].d )/( AURA_FAR*0.25f ) : 1 );
 		a->bLight = PtAura_Setting==1 || i>=AURA_FULL;
-		a->Phase = (float)( ( w->Name[0]*7 + w->Name[1]*13 )%50 );		// two of the same do not move as one
+		a->Phase = Phase( c->smCharInfo.szName );
+		a->WingLevel = w->WingLevel; a->AuraLevel = w->AuraLevel;
+		// married: the petals while the other one is close, and one thread of light for the two
+		smCHAR *m = w->Couple && w->Mate[0] ? Named( w->Mate ) : NULL;
+		float far_ = 1e9f;
+		if ( m!=c && Standing( m ) ) {
+			a->Mate[0] = (float)( m->pX-c->pX )/fONE; a->Mate[1] = (float)( m->pY-c->pY )/fONE; a->Mate[2] = (float)( m->pZ-c->pZ )/fONE;
+			far_ = sqrtf( a->Mate[0]*a->Mate[0] + a->Mate[1]*a->Mate[1] + a->Mate[2]*a->Mate[2] );
+		}
+		w->Love += far_<PTLOVE_NEAR ? dt : -dt;
+		if ( w->Love>1 ) w->Love = 1;
+		if ( w->Love<0 ) w->Love = 0;
+		a->Couple = w->Couple; a->Love = w->Love;
+		a->bThread = far_<PTLOVE_THREAD && lstrcmpi( w->Name , w->Mate )<0;
 		if ( a->Kind && ( !w->HaveGround || abs( c->pX-w->GroundX )>3*fONE || abs( c->pZ-w->GroundZ )>3*fONE || abs( c->pY-w->GroundY )>2*fONE ) ) {
 			LookGround( w->Heights, ground0, ground1, c->pX, c->pY, c->pZ, PTAURA_GROUND*a->Wide );
 			w->HaveGround = TRUE; w->GroundX = c->pX; w->GroundY = c->pY; w->GroundZ = c->pZ;
@@ -311,6 +462,7 @@ void PtAura_DrawTest( smSTAGE3D *ground )
 
 #else
 int PtAura_Setting = 0;
+int PtAura_MyWings( int *lpLevel ) { *lpLevel = 0; return 0; }
 void PtAura_Line( const char * ) {}
 void PtAura_Frame() {}
 void PtAura_Draw( smSTAGE3D *, smSTAGE3D * ) {}

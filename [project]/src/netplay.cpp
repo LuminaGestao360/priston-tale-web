@@ -30,6 +30,7 @@
 #include "BellatraFontEffect.h"
 #include "srcserver\\onserver.h"
 #include "ClanInGame.h"			// in-game clans (no clan website / SQL)
+#include "PaginaChat.h"			// the page's chat, group and clan windows
 
 //######################################################################################
 //작 성 자 : 오 영 석
@@ -1831,9 +1832,15 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 						//PK 허용 필드
 						PK_FieldState.dwPlay_FieldTime = dwPlayTime+10000;		//유지시간 10초 설정
 						PK_FieldState.FieldCode = lpTransCommand->SParam;
+						PK_FieldState.dwTarget2[0] = PK_FieldState.dwTarget2[1] = 0;
+						if ( lpTransCommand->size>=(int)sizeof(smTRANS_COMMAND_EX) ) {
+							PK_FieldState.dwTarget2[0] = ((smTRANS_COMMAND_EX *)lpTransCommand)->LxParam;
+							PK_FieldState.dwTarget2[1] = ((smTRANS_COMMAND_EX *)lpTransCommand)->WxParam;
+						}
 						if ( (DWORD)lpTransCommand->EParam!=PK_FieldState.dwTarget ) {
+							int Fighting = PK_FieldState.dwTarget && PK_FieldState.dwTarget!=0xFFFFFFFF;		// (one of three opponents left)
 							PK_FieldState.dwTarget = lpTransCommand->EParam;
-							if ( PK_FieldState.dwTarget && PK_FieldState.dwTarget!=0xFFFFFFFF && sinGetLife()>0 ) {
+							if ( !Fighting && PK_FieldState.dwTarget && PK_FieldState.dwTarget!=0xFFFFFFFF && sinGetLife()>0 ) {
 								// a duel starts: both begin whole
 								sinSetLife( lpCurPlayer->smCharInfo.Life[1] );
 								sinSetMana( lpCurPlayer->smCharInfo.Mana[1] );
@@ -2231,6 +2238,21 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 #endif
 
 #ifdef PT_WEB
+			// the bet of a duel (SrcServer\Pvp.cpp): the gold goes to the server, which holds it until the duel is over
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTAPOSTA|" , 10 ) ) {
+				extern int AddInvenMoney( int Money );		// playsub.cpp
+				int Gold = 0, Match = 0;
+				lpTransChatMessage->szMessage[255] = 0;
+				if ( sscanf( lpTransChatMessage->szMessage+10 , "%d|%d" , &Gold , &Match )==2 && Gold>0 && Match>0 &&
+					lpCurPlayer->smCharInfo.Money>=Gold && !cTrade.OpenFlag && !cShop.OpenFlag && !cWareHouse.OpenFlag ) {
+					CheckCharForm();
+					sinMinusMoney2( Gold );
+					AddInvenMoney( -Gold );
+					ReformCharForm();
+					SendGiveMoneyToServer( Gold , Match );
+				}
+				break;
+			}
 			// titles of the players on the map (Titulo.cpp): kept by the game, drawn under their names
 			if ( !memcmp( lpTransChatMessage->szMessage , "#PTTITLE|" , 9 ) ) {
 				extern void PtWeb_TitleLine( const char *szLine );		// AutoHunt.cpp
@@ -2243,6 +2265,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				extern void PtAura_Line( const char *szLine );
 				lpTransChatMessage->szMessage[255] = 0;
 				PtAura_Line( lpTransChatMessage->szMessage );
+				break;
+			}
+			// whose companion walks on the map (SrcServer\Pets.cpp): drawn beside them (Pet.cpp)
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTPET|" , 7 ) ) {
+				extern void PtPet_Line( const char *szLine );
+				lpTransChatMessage->szMessage[255] = 0;
+				PtPet_Line( lpTransChatMessage->szMessage );
 				break;
 			}
 #endif
@@ -2305,7 +2334,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					ChatBuffCnt++;
 					ChatDispCnt = 70*10;
 
-					if ( lpTransChatMessage->dwIP==1 || lpTransChatMessage->dwIP==3 ) {
+					if ( PtPageUi&PT_PAGE_CHAT ) {
+						if ( lpTransChatMessage->dwIP==1 && strncmp( lpTransChatMessage->szMessage , "To>" , 3 ) ) esPlaySound( 8, 360 );
+					}
+					else if ( lpTransChatMessage->dwIP==1 || lpTransChatMessage->dwIP==3 ) {
 						//귀속말 도착
 						if ( !cInterFace.ChatFlag ) {
 							//귓말 뻐꾹 소리
@@ -2381,7 +2413,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 				lpRecorder->ResotrRecordData( &lpCurPlayer->smCharInfo , cInvenTory.InvenItem ,cInvenTory.InvenItemTemp , &MouseItem );
 
-				if ( smConfig.DebugMode ) AddChatBuff( lpRecorder->TransRecordData.GameSaveInfo.szMasterID );
+				if ( smConfig.DebugMode && DisplayDebug ) AddChatBuff( lpRecorder->TransRecordData.GameSaveInfo.szMasterID );
 
 				delete lpRecorder;
 				lpRecorder = 0;
@@ -2628,7 +2660,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			{
 				extern int sinGM_GodMode;
 				sinGM_GodMode = lpTransCommand->WParam ? 1 : 0;
-				AddChatBuff( (char *)( sinGM_GodMode ? "> God mode ON: life, mana and stamina stay full" : "> God mode OFF" ) , 0 );
+				AddChatBuff( (char *)( sinGM_GodMode ? "> Modo deus LIGADO: vida, mana e vigor sempre cheios" : "> Modo deus DESLIGADO" ) , 0 );
 				ResetEnergyGraph( 4 );
 			}
 			break;
@@ -2659,6 +2691,32 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			{
 				extern int sinGM_DeckOutClearSlots( DWORD dwPositionMask , int ItemCount );
 				sinGM_DeckOutClearSlots( (DWORD)lpTransCommand->WParam , lpTransCommand->LParam );
+			}
+			break;
+
+		case smTRANSCODE_SEAL_GRADE:
+			// a new grade of the seals of the Jornada: stat points, skill points and life (Jornada.cpp)
+			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
+			if ( lpCurPlayer && lpTransCommand->WParam>SELO_GRAU( sinQuest_levelLog ) && lpTransCommand->WParam<=SELO_GRAU_MAX ) {
+				int had = GetSkillPoint_LevelQuest( lpCurPlayer->smCharInfo.Level , sinQuest_levelLog );
+				CheckCharForm();
+				sinQuest_levelLog = ( sinQuest_levelLog&~SELO_GRAU_MASK )|( lpTransCommand->WParam<<16 );
+				ReformCharStatePoint( &lpCurPlayer->smCharInfo , sinQuest_levelLog );
+				ReformCharForm();
+				if ( lpCurPlayer->smCharInfo.Level>=10 )
+					sinSkill.SkillPoint += GetSkillPoint_LevelQuest( lpCurPlayer->smCharInfo.Level , sinQuest_levelLog )-had;
+				cInvenTory.SetItemToChar();
+				StartEffect( lpCurPlayer->pX , lpCurPlayer->pY+32*fONE , lpCurPlayer->pZ , EFFECT_LEVELUP1 );
+				esPlaySound( 7 , 400 );
+			}
+			break;
+
+		case smTRANSCODE_ADVENTURE_EXP:
+			// missions, dungeons, hunts, contracts, seals (Aventura.cpp)
+			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
+			if ( lpCurPlayer && lpTransCommand->SParam==ADVENTURE_EXP_SUM( lpTransCommand->WParam , lpTransCommand->LParam ) ) {
+				INT64 advExp = ((INT64)lpTransCommand->LParam<<32)|(DWORD)lpTransCommand->WParam;
+				if ( advExp>0 ) AddExp64( advExp );
 			}
 			break;
 
@@ -2920,6 +2978,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			WarpFieldNearPos( lpTransCommand->WParam  , lpTransCommand->SParam, lpTransCommand->LParam , &x, &z );
 
 			lpCurPlayer->SetPosi(lpTransCommand->SParam,0, lpTransCommand->LParam  ,0,0,0 );
+			PK_FieldState.WarpX = lpTransCommand->SParam; PK_FieldState.WarpZ = lpTransCommand->LParam;
 			TraceCameraPosi.x = lpCurPlayer->pX;
 			TraceCameraPosi.y = lpCurPlayer->pY;
 			TraceCameraPosi.z = lpCurPlayer->pZ;
@@ -3109,7 +3168,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 		case smTRANSCODE_PARTY_REQUEST:
 			//파티 신청 받음
-			if ( !cWareHouse.OpenFlag ) {
+			if ( !cWareHouse.OpenFlag && !( PtPageUi&PT_PAGE_GROUP ) ) {		// the page: Grupo.cpp tells it
 				lpTransCharCommand = (smTRANS_CHAR_COMMAND *)pData->Buff;
 				SetInterfaceParty( lpTransCharCommand->szName , lpTransCharCommand->WParam );
 			}
@@ -3121,7 +3180,16 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 			lpTransPartyUsers = (TRANS_PARTY_USERS *)pData->Buff;
 
-			if ( !InterfaceParty.PartyMemberCount ) {
+			if ( PtPageUi&PT_PAGE_GROUP ) {
+				char szParty[1024] = "";
+				for(cnt=0;cnt<lpTransPartyUsers->PartyUserCount && cnt<PARTY_PLAYER_MAX;cnt++) {
+					_PARTY_USER *lpUser = &lpTransPartyUsers->PartyUser[cnt];
+					wsprintf( szParty+lstrlen( szParty ) , "%d;%s;%d;%d;%d;%d\n" , (int)lpUser->dwObjectSerial , lpUser->szName , (int)lpUser->Level ,
+						lpUser->Life[1]>0 ? lpUser->Life[0]*100/lpUser->Life[1] : 0 , lpUser->x>>FLOATNS , lpUser->z>>FLOATNS );
+				}
+				PtPage_Party( 'U' , szParty );
+			}
+			else if ( !InterfaceParty.PartyMemberCount ) {
 				//InterfaceParty.PartyPosState = PARTY_START;
 				InterfaceParty.Main_menuSet(1);	//메인메뉴 퀘스트, 동료, 친구를 바꿈.
 				if ( InterfaceParty.PartyPosState==PARTY_NONE )	ShowParty();
@@ -3177,6 +3245,15 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//파티 플레이 정보 받음
 			TRANS_PARTY_PLAYINFO	*lpTransPartyPlayInfo;
 			lpTransPartyPlayInfo = (TRANS_PARTY_PLAYINFO *)pData->Buff;
+			if ( PtPageUi&PT_PAGE_GROUP ) {
+				char szParty[1024] = "";
+				for(cnt=0;cnt<lpTransPartyPlayInfo->PartyUserCount && cnt<PARTY_PLAYER_MAX;cnt++) {
+					_PARTY_PLAYINFO *lpUser = &lpTransPartyPlayInfo->PlayInfo[cnt];
+					wsprintf( szParty+lstrlen( szParty ) , "%d;%d;%d;%d;%d\n" , (int)lpUser->dwObjectSerial , (int)lpUser->Level ,
+						lpUser->Life[1]>0 ? lpUser->Life[0]*100/lpUser->Life[1] : 0 , lpUser->x>>FLOATNS , lpUser->z>>FLOATNS );
+				}
+				PtPage_Party( 'P' , szParty );
+			}
 /*
 			for(cnt=0;cnt<lpTransPartyPlayInfo->PartyUserCount;cnt++) {
 				if ( InterfaceParty.PartyMember[cnt].ChrCode==lpTransPartyPlayInfo->PlayInfo[cnt].dwObjectSerial ) {
@@ -3221,6 +3298,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			InterfaceParty.MouseDownPartyMember = -1;
 */
 			InterfaceParty.PARTY_RELEASE();
+			PtPage_Party( 'R' , "" );
 
 			//모든 캐릭터 파티 가입여부 확인
 			RequestPartyPlayers( 0 );
@@ -3713,7 +3791,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_OPEN_CLANMENU:
 			//클랜 메뉴 열기
 			void CLANmenu_meetNPC();	//netplay.cpp에서 사용함.
-			CLANmenu_meetNPC();
+			if ( !PtPage_Call( PT_PAGE_CLAN , "ptClaOpen" , "" ) ) CLANmenu_meetNPC();
 
 			///////////////// 테스트 머리커지기 //////////////////
 			if ( !lpCurPlayer->smCharInfo.dwEventTime_T && smConfig.DebugMode && VRKeyBuff[VK_CONTROL] ) {
@@ -4639,6 +4717,9 @@ int rsTRANS_SERVER::SendPlayData( smCHAR *lpChar )
 //서버 통신 클래스 선언
 rsTRANS_SERVER	rsMainServer;
 
+// a line of the page (PaginaChat.cpp), as it is
+int PtSendLine( char *szLine ) { return rsMainServer.SendChat( szLine ); }
+
 
 
 
@@ -5511,6 +5592,9 @@ int SetIpColor( HDC hdc , DWORD dwIP )
 	case 6:
 		SetTextColor( hdc, RGB(200, 255, 255 ) );			//거래채팅
 		break;
+	case 7:
+		SetTextColor( hdc, RGB(255, 200, 90 ) );			// global (SrcServer\Conversa.cpp)
+		break;
 
 	case 9:
 		SetTextColor( hdc, RGB(200, 128, 128 ) );			//보조 정보창
@@ -5608,7 +5692,7 @@ int ChatBuffSort()
 			ChatBuffCnt2[0]++;
 		}
 
-		if ( Col==0 && ChatBuff[mCnt].dwIP<10 ) {
+		if ( Col==0 && ChatBuff[mCnt].dwIP<10 && ChatBuff[mCnt].dwIP!=7 ) {
 			for(cnt2=1;cnt2<5;cnt2++) {
 				nCnt = ChatBuffCnt2[cnt2]&CHATBUFF_MASK;
 				memcpy( &ChatBuff2[cnt2][nCnt] , &ChatBuff[mCnt] , sizeof(CHATBUFF) );
@@ -6353,6 +6437,7 @@ int NetWorkPlay()
 	ZCWAVE_Init();
 	#endif
 
+	PtPage_Frame();			// the lines of the chat, to the page (PaginaChat.cpp)
 	ClanWeb_Pump();			// in-game clans: send a waiting clan request / clan mark (ClanInGame.cpp)
 
 	if ( NetWorkInitFlag==0 ) {
@@ -7669,7 +7754,7 @@ int	TransCheckNetwork()
 			SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockServer );
 
 			char szBuff[256];
-			wsprintf( szBuff , "Reconnect Server(Main)" );
+			wsprintf( szBuff , "Reconectado ao servidor." );
 			AddChatBuff( szBuff );
 
 			if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
@@ -7733,7 +7818,7 @@ int	TransCheckNetwork()
 				SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockUserServer );
 
 				char szBuff[256];
-				wsprintf( szBuff , "Reconnect Server(User)" );
+				wsprintf( szBuff , "Reconectado ao servidor." );
 				AddChatBuff( szBuff );
 				if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
 				if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime2 ) dwLastRecvGameServerTime2 = dwTime2;
@@ -7768,7 +7853,7 @@ int	TransCheckNetwork()
 				SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockExtendServer );
 
 				char szBuff[256];
-				wsprintf( szBuff , "Reconnect Server(Extend)" );
+				wsprintf( szBuff , "Reconectado ao servidor." );
 				AddChatBuff( szBuff );
 				if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
 				if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime2 ) dwLastRecvGameServerTime2 = dwTime2;
@@ -7805,7 +7890,7 @@ int	TransCheckNetwork()
 							SendContinueServer( lpCurPlayer->dwObjectSerial , lpWSockServer_Area[cnt] );
 
 							char szBuff[256];
-							wsprintf( szBuff , "Reconnect Server Area (%d)", cnt );
+							wsprintf( szBuff , "Reconectado ao mapa (%d).", cnt );
 							AddChatBuff( szBuff );
 
 						}
@@ -9618,7 +9703,13 @@ int SendCollectMoney( int Money )
 int IsPkField()
 {
 	return lpCurPlayer && lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ] &&
-		PK_FieldState.FieldCode>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode;
+		( PVP_IS_FIELD( StageField[ lpCurPlayer->OnStageField ]->FieldCode ) ||
+		( PK_FieldState.FieldCode>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode ) );
+}
+
+int IsPkTarget( DWORD dwObjectSerial )
+{
+	return dwObjectSerial && ( dwObjectSerial==PK_FieldState.dwTarget || dwObjectSerial==PK_FieldState.dwTarget2[0] || dwObjectSerial==PK_FieldState.dwTarget2[1] );
 }
 
 //PK당해서 죽음
@@ -11907,14 +11998,14 @@ int	SendStarPointToServer( int Price , int Cash )
 }
 
 //기부한돈을 서버에 보낸다
-int	SendGiveMoneyToServer( int Money )
+int	SendGiveMoneyToServer( int Money , int Match )		// Match: the bet of a duel (Pvp.cpp)
 {
 	smTRANS_COMMAND	smTransCommand;
 
 	smTransCommand.size = sizeof(smTRANS_COMMAND);
 	smTransCommand.code = smTRANSCODE_GIVEMONEY;
 	smTransCommand.WParam = Money;
-	smTransCommand.LParam = 0;
+	smTransCommand.LParam = Match;
 	smTransCommand.SParam = 0;
 	smTransCommand.EParam = 0;
 
@@ -12063,6 +12154,16 @@ int	Send_PersonalShopItem( DWORD dwCharCode , void *lpShopItem )
 	return FALSE;
 }
 
+// The server keeps a copy of what is on sale: the shop stays open if this player leaves (SrcServer/Lojinha.cpp)
+static int SendMyShopListToServer()
+{
+	smWINSOCK	*lpsmSock = GetAreaServerSock();
+
+	if ( !lpsmSock || TransTradeItems_MyShop.size<=48 ) return FALSE;
+	TransTradeItems_MyShop.dwRecver = 0;
+	return lpsmSock->Send2( (char *)&TransTradeItems_MyShop , TransTradeItems_MyShop.size , TRUE );
+}
+
 //개인 상점 아이템 정보 업데이트
 int	UpdateMyShopList( void *lpMyShop )
 {
@@ -12085,6 +12186,8 @@ int	UpdateMyShopList( void *lpMyShop )
 	TransTradeItems_MyShop.Temp[1] = 0;
 	TransTradeItems_MyShop.Temp[2] = 0;
 	TransTradeItems_MyShop.Temp[3] = 0;
+
+	SendMyShopListToServer();
 
 	return TRUE;
 }
@@ -12146,6 +12249,7 @@ int SendOpenPersonalTrade( char *szTradeMsg , void *lpPersTrade )
 */
 		wsprintf( lpCurPlayer->szTradeMessage , "%s: %s" , lpCurPlayer->smCharInfo.szName , szTradeMsg );
 		lpCurPlayer->dwTradeMsgCode = dwCode;
+		SendMyShopListToServer();
 	}
 
 	return result;

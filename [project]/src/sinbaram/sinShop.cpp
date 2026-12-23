@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "sinItemWant.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\tjboy\\clanmenu\\clan_Enti.h"
 #include "..\\CurseFilter.h"		//IsCurse 함수(해외)
@@ -1478,7 +1479,8 @@ int cSHOP::SendBuyItemToServer(sITEM *pItem , int ItemCount )
 //아이템 사기 
 int cSHOP::RecvBuyItemToServer(sITEM *pItem ,int ItemCount )
 {
-	if ( smConfig.DebugMode ) {
+	extern int DisplayDebug;		// F9: a GM otherwise got these test lines in the chat on every purchase
+	if ( smConfig.DebugMode && DisplayDebug ) {
 		// test: the bought item's serial as it arrives, and the struct layout (compare with the
 		// server's LogDebug\InvenTrace.log "layout" line)
 		char szDbg[160];
@@ -1521,7 +1523,7 @@ int cSHOP::RecvBuyItemToServer(sITEM *pItem ,int ItemCount )
 			
 			if(cInvenTory.AutoSetInvenItem(pItem)){ //인벤토리에 셋팅 상점에서 셋팅시에는 플랙을 준다
 				cInvenTory.SetItemToChar(); //파라메터 셋팅
-				if ( smConfig.DebugMode ) {
+				if ( smConfig.DebugMode && DisplayDebug ) {
 					char szDbg[128];
 					extern int AddChatBuff( char *szMsg );
 					wsprintf( szDbg , "BUY kept: serial %d / %d" , (int)pItem->sItemInfo.ItemHeader.Head , (int)pItem->sItemInfo.ItemHeader.dwChkSum );
@@ -1582,52 +1584,10 @@ int cSHOP::SellItemToShop(sITEM *pItem,int ItemCount)
 
 	}
 	//소지할수있는 금액을 물건을팔때두 제한한다 
-	if(sinChar->Level <= 10){
-		if(sinChar->Money+pItem->SellPrice*ItemCount > 200000){
-			cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-			cInvenTory.ReFormInvenItem();
-			return FALSE;
-
-		}
-	}
-	else{
-		switch(sinChar->ChangeJob){
-			case 0:
-				if((sinChar->Money +pItem->SellPrice*ItemCount) >=(sinChar->Level*200000)-1800000) {
-					cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-					cInvenTory.ReFormInvenItem();
-					return FALSE;
-				}
-				
-			break;
-			case 1:
-				if( ( sinChar->Money + pItem->SellPrice*ItemCount) >=10000000 ){
-					cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-					cInvenTory.ReFormInvenItem();
-					return FALSE;
-				}
-			break;
-			case 2:
-				if( ( sinChar->Money + pItem->SellPrice*ItemCount) >=50000000 ){
-					cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-					cInvenTory.ReFormInvenItem();
-					return FALSE;
-				}
-
-			break;
-			case 3:
-			case 4:		// tier 5: the fifth rank
-				if( ( sinChar->Money + pItem->SellPrice*ItemCount) >=100000000 ){
-					cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
-					cInvenTory.ReFormInvenItem();
-					return FALSE;
-				}
-
-			break;
-
-
-		}
-
+	if ( sinChar->Money>sinMoneyLimit()-pItem->SellPrice*ItemCount ) {
+		cMessageBox.ShowMessageEvent("Bolsa cheia de ouro: gaste ou guarde no armaz\351m");
+		cInvenTory.ReFormInvenItem();
+		return FALSE;
 	}
 /*
 	CheckCharForm();//인증 
@@ -1894,7 +1854,7 @@ int cSHOP::CheckHighRankItem(sITEM *pItem)
 	if((pItem->sItemInfo.CODE&sinITEM_MASK3) >sin30)return TRUE;
 	if(pItem->sItemInfo.Level >= 41)return TRUE;
 	if(pItem->sItemInfo.ItemKindCode == ITEM_KIND_CRAFT ||
-		pItem->sItemInfo.ItemKindCode == ITEM_KIND_AGING )return TRUE;
+		pItem->sItemInfo.ItemKindCode == ITEM_KIND_AGING || pItem->sItemInfo.ItemAgingNum[0]>0 )return TRUE;
 
 	return FALSE;
 }
@@ -2525,6 +2485,7 @@ int cCHARSHOP::RecvShopItem(sMYSHOP *sMyShop)
 	
 	char szFilePath[256];
 	sITEM TempItem;
+	for(int w=0; w < 30 ; w++) if(sMyShop->sMyShopItem[w].Price) sinWantItemImage( sMyShop->sMyShopItem[w].sItem.CODE );
 	for(int i=0; i < 30 ; i++){  
 		if(sMyShop->sMyShopItem[i].Price){ //일단은 가격으로 체크
 			for(int j=0 ; j < MAX_ITEM ; j++){
@@ -2663,34 +2624,7 @@ int cCHARSHOP::BuyItem(int Index)
 //소지가능한 금액을 리턴한다
 int cMYSHOP::GetLimitMoney(int Money)
 {
-
-	int CheckMoney = 0;  
-	if(sinChar->Level <= 10){
-		 return 200000 - (Money - sinChar->Money);
-
-	}
-	else{
-		switch(sinChar->ChangeJob){
-			case 0:
-				return (((sinChar->Level*200000)-1800000) - (Money + sinChar->Money));
-					
-			break;
-
-			case 1:
-				return ((10000000) - (Money + sinChar->Money));
-				if( ( sinChar->Money + Money) > 10000000 )return TRUE;
-			break;
-			case 2:
-				return ((50000000) - (Money + sinChar->Money));
-			break;
-			case 3:
-			case 4:		// tier 5: the fifth rank (it got no room at all)
-				return ((100000000) - (Money + sinChar->Money));
-			break;
-
-		}
-	}
-	return FALSE;
+	return sinMoneyLimit() - (Money + sinChar->Money);
 }
 //물건이 다팔리면 상점을 닫는다
 int cMYSHOP::AutoCloseShop()

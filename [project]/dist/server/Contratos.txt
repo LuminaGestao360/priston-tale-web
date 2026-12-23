@@ -2,6 +2,7 @@
 // npc ID | NOME | fala de abertura
 // contrato ID | NPC | NIVEL MINIMO | NIVEL DOS MONSTROS A-B | SO CHEFES 0/1 | QUANTIDADE | REPETE EM N DIAS (0 = uma vez) | TITULO | HISTORIA | TEXTO DO PREMIO | CODIGO[:QTD] ...
 //   No fim, opcionais: | DEPOIS DO CONTRATO (so aparece quando esse ja foi entregue, 0 = sempre) | MAPAS (so contam os abates ali: nome do arquivo do mapa, separados por virgula)
+//   e EXP DE AVENTURA: % do nivel (vazio = nenhuma). Quem passou do nivel B da faixa de monstros ganha sobre o nivel B. O texto do premio ja mostra a porcentagem sozinho.
 // Premios: apoio ao crescimento (potions, Teleport Core, 1 hora de EXP, Aging Stone). Nada de forca permanente nem tempo maior que 3 horas.
 npc 21 | Mensageiro Ian | A Névoa do Esquecimento avança sobre Tempskron. Cada caçador que resiste é uma carta a menos de despedida.
 npc 22 | Mensageira Rucia | Morion também sente a Névoa. Quem caça por nós, caça pelo continente inteiro.
@@ -12,34 +13,56 @@ npc 26 | Alma Errante | Majestade... nossa missão ainda não terminou. Empreste
 npc 27 | Aventureira Skadi | Eu viajei por todo o continente! Meu irmão Jin está em Pillai. Ajude no que puder e leve o meu abraço.
 npc 28 | Aventureiro Jin | Minha irmã Skadi está em Ricarten, e eu estou aqui, ajudando a vila. Dê um oi para ela por mim.
 npc 29 | Caçador de Cobras | As cobras negras que eu capturei fugiram. Elas têm uma força que a gente nunca viu.
+npc 31 | Stella | Este jardim tinha uma flor para cada amigo meu. Eu lembro das flores, mas a Névoa levou os nomes. Me ajuda a plantar tudo de novo?
+npc 32 | Flautista Noa | O vento desta estrada cantava uma música de cinco notas. A Névoa espalhou as notas por aí. Eu ouço de longe, mas não consigo buscar.
+npc 33 | Guarda das Jaulas | Não dê comida para eles! Estes três foram pegos na Floresta Acácia, e lá fora tem muito mais.
+npc 34 | Guarda do Portão | Passou do portão, é por sua conta. Mas quem ajuda a guardar a estrada sempre volta com alguma coisa na bolsa.
+npc 35 | Longbo, o Bom Garoto | Aqui tinha uma estátua enorme! Eu dormia encostado nela. Uma noite ela sumiu, e só eu lembro. Me ajuda a achar os pedaços?
+npc 36 | Nadia, a Condenada | Fui presa por mexer no que não devia. Já paguei, mas ninguém esquece. Engraçado: a Névoa apaga tudo, menos o meu erro.
+npc 37 | Guarda do Portal | O caminho a pé termina aqui. Para a floresta, use o Portal, no sul da cidade. E, se for caçar, leve a minha ronda.
+npc 38 | Guarda do Mirante | Pillai flutua, então ninguém cai em cima da gente. Mas daqui de cima eu vejo a floresta inteira, e não gosto do que vejo.
+npc 39 | Guarda da Fonte | Aquele guarda ali está dormindo de novo! Alguém tem que trabalhar. Você, por exemplo.
+npc 40 | Midranda, a Prisioneira | Estas correntes não vão me segurar para sempre! Os meus generais me abandonaram. Castigue os traidores, e eu te pago.
+npc 41 | Guarda de Navisko | Dizem que tem monstro andando pela vila à noite. Eu nunca vi nenhum. Só acordo cansado, com areia nas botas. Que estranho.
+npc 42 | Guarda do Deserto | Daqui para a frente só passa guerreiro forte, do nível 55 para cima. O Templo Maldito fica no fim dessa areia.
+npc 43 | Lost, o Andarilho | Meu povo andava sem parar. Agora eu quero uma vila de verdade, aqui em Ruinen. Só falta tirar os monstros de cima dela.
+npc 44 | Guarda do Lago | O lago é fechado. Só passa quem tem nível 70 e juízo. Se tiver só o nível, pelo menos me ajude na ronda.
+npc 45 | Guarda da Ponte | Ande devagar, esta ponte pode cair a qualquer hora. E do outro lado tem monstro. Tem deste lado também.
+npc 46 | Guarda da Caverna | Esta é a Caverna dos Cogumelos. Ela desce até o Santuário Sombrio, e o que mora lá embaixo sobe à noite.
+npc 47 | Guarda da Colmeia | Antes aqui só tinha abelha. Depois a parede do Santuário caiu e a escuridão entrou. Sinto falta das abelhas.
+npc 48 | Guarda do Santuário | Atrás de mim fica o covil de Kelvezu. Ninguém volta de lá igual. Treine aqui fora antes de pensar em entrar.
+npc 49 | Guarda da Neve | A nevasca fechou o caminho. Quem insiste em passar precisa provar que aguenta o frio e o que vive nele.
+npc 50 | Guarda do Ferro | Depois destes trilhos vem o gelo, e depois do gelo vem Eura. Estou aqui para que o ferro não chegue lá.
+npc 51 | Guarda dos Trilhos | Só passa quem tem nível 80. Se for a Ricarten, diga à Allya que eu sinto saudade. Ela vai fingir que não ouviu.
+npc 52 | Guarda do Castelo | Entrei na milícia ontem e já me puseram na porta do Castelo! Se vir a minha Cecília, diga que eu estou bem.
 // ---- Ian (Tempskron, Ricarten) ----
-contrato 101 | 21 | 19 | 19-40 | 0 | 150 | 0 | Cartas de Ricarten | Os arredores de Ricarten estão cheios de criaturas. Limpe o caminho para os mensageiros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
-contrato 102 | 21 | 40 | 40-60 | 0 | 300 | 0 | A Estrada do Deserto | Os mensageiros não passam do Oásis. Reduza os monstros ao longo da estrada. | 1 hora de EXP e 1 Teleport Core | BI179 BI108
-contrato 103 | 21 | 60 | 60-85 | 1 | 3 | 0 | Os Guardiões da Estrada | Três chefes protegem o caminho. Derrote-os para o correio chegar ao outro lado. | 1 hora de EXP e 1 Aging Stone | BI179 BI110
+contrato 101 | 21 | 19 | 19-40 | 0 | 150 | 0 | Cartas de Ricarten | Os arredores de Ricarten estão cheios de criaturas. Limpe o caminho para os mensageiros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 8
+contrato 102 | 21 | 40 | 40-60 | 0 | 300 | 0 | A Estrada do Deserto | Os mensageiros não passam do Oásis. Reduza os monstros ao longo da estrada. | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 0 | | 8
+contrato 103 | 21 | 60 | 60-85 | 1 | 3 | 0 | Os Guardiões da Estrada | Três chefes protegem o caminho. Derrote-os para o correio chegar ao outro lado. | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 0 | | 8
 // ---- Rucia (Morion, Pillai) ----
-contrato 111 | 22 | 19 | 19-40 | 0 | 150 | 0 | Mensagens de Pillai | As trilhas de Pillai estão perigosas. Abra caminho para as mensagens de Morion. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
-contrato 112 | 22 | 40 | 40-60 | 0 | 300 | 0 | O Caminho de Morion | Os mensageiros de Morion pedem escolta pelas terras do deserto. | 1 hora de EXP e 1 Teleport Core | BI179 BI108
-contrato 113 | 22 | 60 | 60-85 | 1 | 3 | 0 | Os Chefes do Caminho | Três chefes impedem as mensagens de Morion de chegar. Derrote-os. | 1 hora de EXP e 1 Aging Stone | BI179 BI110
+contrato 111 | 22 | 19 | 19-40 | 0 | 150 | 0 | Mensagens de Pillai | As trilhas de Pillai estão perigosas. Abra caminho para as mensagens de Morion. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 8
+contrato 112 | 22 | 40 | 40-60 | 0 | 300 | 0 | O Caminho de Morion | Os mensageiros de Morion pedem escolta pelas terras do deserto. | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 0 | | 8
+contrato 113 | 22 | 60 | 60-85 | 1 | 3 | 0 | Os Chefes do Caminho | Três chefes impedem as mensagens de Morion de chegar. Derrote-os. | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 0 | | 8
 // ---- Owen: caçadas que repetem todo dia ----
-contrato 121 | 23 | 15 | 15-40 | 0 | 100 | 1 | Caçada de Owen: Iniciante | Cem monstros de campo. É só para esquentar. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3
-contrato 122 | 23 | 40 | 40-70 | 0 | 150 | 1 | Caçada de Owen: Veterano | Cento e cinquenta monstros das terras do meio. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3
-contrato 123 | 23 | 70 | 70-100 | 0 | 200 | 1 | Caçada de Owen: Mestre | Duzentos monstros nas masmorras e nos campos profundos. | 1 Teleport Core | BI108
-contrato 124 | 23 | 100 | 100-130 | 0 | 250 | 1 | Caçada de Owen: Lenda | Duzentos e cinquenta monstros da fronteira com a Névoa. | 1 Teleport Core e 5 Poções Mystic de Vida | BI108 PL104:5
+contrato 121 | 23 | 15 | 15-40 | 0 | 100 | 1 | Caçada de Owen: Iniciante | Cem monstros de campo. É só para esquentar. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | | 5
+contrato 122 | 23 | 40 | 40-70 | 0 | 150 | 1 | Caçada de Owen: Veterano | Cento e cinquenta monstros das terras do meio. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | | 5
+contrato 123 | 23 | 70 | 70-100 | 0 | 200 | 1 | Caçada de Owen: Mestre | Duzentos monstros nas masmorras e nos campos profundos. | 1 Teleport Core | BI108 | 0 | | 5
+contrato 124 | 23 | 100 | 100-130 | 0 | 250 | 1 | Caçada de Owen: Lenda | Duzentos e cinquenta monstros da fronteira com a Névoa. | 1 Teleport Core e 5 Poções Mystic de Vida | BI108 PL104:5 | 0 | | 5
 // ---- Fraud: o chefe da semana ----
-contrato 131 | 24 | 60 | 60-100 | 1 | 5 | 7 | O Oponente da Semana | Cinco chefes entre os níveis 60 e 100. Toda semana eu pergunto de novo. | 1 hora de EXP, 1 hora de Third Eye e 1 Aging Stone | BI179 BI178 BI110
-contrato 132 | 24 | 110 | 100-145 | 1 | 5 | 7 | O Oponente Digno | Cinco chefes acima do nível 100. Só quem lembra de si mesmo volta inteiro. | 1 hora de EXP, 3 horas de Mana Recharging e 1 Aging Stone | BI179 BI121 BI110
+contrato 131 | 24 | 60 | 60-100 | 1 | 5 | 7 | O Oponente da Semana | Cinco chefes entre os níveis 60 e 100. Toda semana eu pergunto de novo. | 1 hora de EXP, 1 hora de Third Eye e 1 Aging Stone | BI179 BI178 BI110 | 0 | | 10
+contrato 132 | 24 | 110 | 100-145 | 1 | 5 | 7 | O Oponente Digno | Cinco chefes acima do nível 100. Só quem lembra de si mesmo volta inteiro. | 1 hora de EXP, 3 horas de Mana Recharging e 1 Aging Stone | BI179 BI121 BI110 | 0 | | 10
 // ---- Celina: a história do 120 em diante ----
-contrato 141 | 25 | 120 | 119-125 | 0 | 500 | 0 | O Eco do Abismo | O Mar do Abismo guarda o que a Névoa roubou. Cace as criaturas de lá para eu entender até onde ela chega. | 1 hora de EXP e 2 Aging Stones | BI179 BI110:2
-contrato 142 | 25 | 126 | 126-135 | 0 | 800 | 0 | O Coração de Fogo e Cristal | Chamas e cristais escondem pedaços da memória do continente. Traga-os de volta caçando. | 1 hora de EXP, 3 horas de Mana Recharging e 2 Aging Stones | BI179 BI121 BI110:2
-contrato 143 | 25 | 134 | 134-145 | 0 | 1200 | 0 | A Praia do Esquecimento | Na praia, o centro da Névoa. Quanto mais monstros daqui caem, mais fraco ele fica. | 1 hora de EXP 100% e 3 Aging Stones | BI180 BI110:3
-contrato 144 | 25 | 139 | 139-145 | 1 | 10 | 0 | A Voz de Samsara | Dez chefes da Praia respondem a ele. Cada um derrotado cala um pouco a voz que apaga o continente. | 1 hora de EXP 100% e 5 Aging Stones | BI180 BI110:5
+contrato 141 | 25 | 120 | 119-125 | 0 | 500 | 0 | O Eco do Abismo | O Mar do Abismo guarda o que a Névoa roubou. Cace as criaturas de lá para eu entender até onde ela chega. | 1 hora de EXP e 2 Aging Stones | BI179 BI110:2 | 0 | | 8
+contrato 142 | 25 | 126 | 126-135 | 0 | 800 | 0 | O Coração de Fogo e Cristal | Chamas e cristais escondem pedaços da memória do continente. Traga-os de volta caçando. | 1 hora de EXP, 3 horas de Mana Recharging e 2 Aging Stones | BI179 BI121 BI110:2 | 0 | | 8
+contrato 143 | 25 | 134 | 134-145 | 0 | 1200 | 0 | A Praia do Esquecimento | Na praia, o centro da Névoa. Quanto mais monstros daqui caem, mais fraco ele fica. | 1 hora de EXP 100% e 3 Aging Stones | BI180 BI110:3 | 0 | | 10
+contrato 144 | 25 | 139 | 139-145 | 1 | 10 | 0 | A Voz de Samsara | Dez chefes da Praia respondem a ele. Cada um derrotado cala um pouco a voz que apaga o continente. | 1 hora de EXP 100% e 5 Aging Stones | BI180 BI110:5 | 0 | | 10
 // ---- Alma Errante ----
-contrato 151 | 26 | 112 | 115-121 | 0 | 400 | 0 | A Missão Que Não Termina | As máquinas antigas ainda marcham. Quebre as que estão em Ancient Weapon e liberte a nossa missão. | 1 hora de EXP e 1 Aging Stone | BI179 BI110
+contrato 151 | 26 | 112 | 115-121 | 0 | 400 | 0 | A Missão Que Não Termina | As máquinas antigas ainda marcham. Quebre as que estão em Ancient Weapon e liberte a nossa missão. | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 0 | | 8
 // ---- Skadi e Jin ----
-contrato 161 | 27 | 15 | 15-30 | 0 | 100 | 0 | O Abraço de Skadi | Ajude a limpar as trilhas para eu poder viajar. Depois o abraço vai com você para Jin. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
-contrato 171 | 28 | 15 | 15-30 | 0 | 100 | 0 | Notícias de Jin | Cace aqui em Pillai e eu te dou algo para levar à minha irmã. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
+contrato 161 | 27 | 15 | 15-30 | 0 | 100 | 0 | O Abraço de Skadi | Ajude a limpar as trilhas para eu poder viajar. Depois o abraço vai com você para Jin. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 5
+contrato 171 | 28 | 15 | 15-30 | 0 | 100 | 0 | Notícias de Jin | Cace aqui em Pillai e eu te dou algo para levar à minha irmã. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 5
 // ---- Caçador de Cobras ----
-contrato 181 | 29 | 20 | 20-35 | 0 | 100 | 0 | As Cobras Negras | Não sei para onde fugiram. Caçando nos arredores de Ruinen você vai encontrar rastros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
+contrato 181 | 29 | 20 | 20-35 | 0 | 100 | 0 | As Cobras Negras | Não sei para onde fugiram. Caçando nos arredores de Ruinen você vai encontrar rastros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 5
 // ---- A Lenda do Cavalo: 6 capítulos em ordem, o último dá a primeira montaria (montarias.md) ----
 contrato 201 | 27 | 20 | 1-150 | 0 | 60 | 0 | O Cavalo (1 de 6): Pegadas | Vi pegadas de cavalo na Floresta Acácia. Ninguém aqui lembra o que é um cavalo, só eu. Limpe a floresta para eu seguir o rastro. | 3 Poções Mystic de Vida. Agora fale com Jin, em Pillai | PL104:3 | 0 | fore-3,o_fore-3
 contrato 202 | 28 | 20 | 1-150 | 0 | 60 | 0 | O Cavalo (2 de 6): O Sino | Toda noite toca um sino na Floresta dos Espíritos. Era do arreio dele! Os espíritos o guardam. Traga o sino e avise o Caçador de Cobras. | 3 Poções Mystic de Mana. Agora: Caçador de Cobras, em Ruinen | PM104:3 | 201 | forever-fall-04,o_forever-fall-04
@@ -47,3 +70,39 @@ contrato 203 | 29 | 22 | 1-150 | 0 | 80 | 0 | O Cavalo (3 de 6): O Rastro | Um b
 contrato 204 | 23 | 25 | 1-150 | 1 | 2 | 0 | O Cavalo (4 de 6): Os Guardas | A Névoa pôs chefes para vigiar o cavalo. Derrote dois, na Floresta Acácia, em Ruinen, no Castelo dos Perdidos ou na Terra Amaldiçoada. | 1 Teleport Core. Agora fale com a Sábia Celina, em Pillai | BI108 | 203 | fore-3,o_fore-3,ruin-1,o_ruin-1,ruin-2,o_ruin-2,ruin-3,o_ruin-3
 contrato 205 | 25 | 28 | 1-150 | 0 | 100 | 0 | O Cavalo (5 de 6): O Nome | Um cavalo só volta se alguém o chamar pelo nome. O nome dele está preso na Terra Amaldiçoada. Liberte-o, e eu o escrevo para Skadi. | 1 hora de EXP. Agora volte para Skadi, em Ricarten | BI179 | 204 | ruin-1,o_ruin-1
 contrato 206 | 27 | 30 | 1-150 | 0 | 50 | 0 | O Cavalo (6 de 6): O Reencontro | Ele ouviu o nome! Está na Floresta de Bambu, assustado. Afaste as criaturas para ele chegar até você. Ele já escolheu com quem quer correr. | Montaria: Cavalo | SP180 | 205 | fore-2,o_fore-2
+// ---- Stella (Jardim da Liberdade): o jardim em 5 capitulos, do nivel 1 ao 16 (npc-cidades.md) ----
+contrato 301 | 31 | 1 | 4-14 | 0 | 15 | 0 | O Jardim (1 de 5): Os Canteiros | As criaturas pisam em tudo que eu planto. Espante algumas daqui do Jardim da Liberdade, para a terra descansar. | 5 Poções Médias de Vida e 5 de Mana | PL102:5 PM102:5 | 0 | fore-1,o_fore-1 | 10
+contrato 302 | 31 | 4 | 4-14 | 0 | 25 | 0 | O Jardim (2 de 5): As Sementes | Os bichos engoliram as minhas sementes! Cace mais alguns aqui no Jardim. Eu junto o que cair. | 5 Poções Grandes de Vida e 5 de Mana | PL103:5 PM103:5 | 301 | fore-1,o_fore-1 | 10
+contrato 303 | 31 | 7 | 4-17 | 0 | 30 | 0 | O Jardim (3 de 5): A Água | A fonte que rega o jardim nasce na Floresta de Bambu, e as criaturas de lá sujam a água. Limpe o caminho dela. | 1 Teleport Core | BI108 | 302 | fore-2,o_fore-2 | 10
+contrato 304 | 31 | 11 | 5-33 | 0 | 40 | 0 | O Jardim (4 de 5): Os Nomes | Na Floresta Acácia, cada árvore guarda um nome gravado. Afaste os monstros para eu ler os nomes dos meus amigos. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 303 | fore-3,o_fore-3 | 10
+contrato 305 | 31 | 15 | 4-28 | 1 | 1 | 0 | O Jardim (5 de 5): A Primeira Flor | A flor abriu! Um chefe sentiu o cheiro. Derrote um chefe no Jardim, no Bambu ou na Acácia. A flor vai ter o seu nome. | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 304 | fore-1,o_fore-1,fore-2,o_fore-2,fore-3,o_fore-3 | 10
+// ---- Flautista Noa (Estrada do Vento, primeiro mapa de Pillai): a musica em 5 capitulos, do nivel 1 ao 15 ----
+contrato 311 | 32 | 1 | 4-14 | 0 | 15 | 0 | A Música (1 de 5): Primeira Nota | A primeira nota ficou presa aqui mesmo, na Estrada do Vento. O barulho das criaturas não deixa ela sair. | 5 Poções Médias de Vida e 5 de Mana | PL102:5 PM102:5 | 0 | forever-fall-01,o_forever-fall-01 | 10
+contrato 312 | 32 | 4 | 4-14 | 0 | 25 | 0 | A Música (2 de 5): Segunda Nota | Ouviu? É ela! A segunda está perto, mas tem medo. Afaste mais criaturas da Estrada do Vento. | 5 Poções Grandes de Vida e 5 de Mana | PL103:5 PM103:5 | 311 | forever-fall-01,o_forever-fall-01 | 10
+contrato 313 | 32 | 7 | 7-17 | 0 | 30 | 0 | A Música (3 de 5): Terceira Nota | A terceira nota caiu no Vale da Tranquilidade, que hoje não tem nada de tranquilo. Devolva o silêncio ao vale. | 1 Teleport Core | BI108 | 312 | forever-fall-02,o_forever-fall-02 | 10
+contrato 314 | 32 | 11 | 5-17 | 0 | 40 | 0 | A Música (4 de 5): Quarta Nota | A quarta nota só toca quando o sol se põe. Procure na Terra do Crepúsculo e abra caminho para ela. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 313 | forever-fall-03,o_forever-fall-03 | 10
+contrato 315 | 32 | 15 | 12-17 | 0 | 50 | 0 | A Música (5 de 5): Vento Inteiro | Falta a última, a mais forte, com as criaturas mais fortes do Vale e da Terra do Crepúsculo. Com ela, o vento volta a cantar. | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 314 | forever-fall-02,o_forever-fall-02,forever-fall-03,o_forever-fall-03 | 10
+// ---- Guardas, Longbo, Nadia, Midranda e Lost: rondas que voltam todo dia e historias curtas (npc-cidades.md) ----
+contrato 331 | 33 | 14 | 5-33 | 0 | 40 | 1 | Ronda das Jaulas | Alguém deixou uma jaula aberta outra vez. Segure as criaturas da Floresta Acácia antes que cheguem aqui. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | fore-3,o_fore-3 | 3
+contrato 341 | 34 | 1 | 4-14 | 0 | 20 | 1 | Ronda do Portão | A estrada do Jardim da Liberdade precisa ficar aberta. Espante algumas criaturas para os viajantes passarem. | 5 Poções Médias de Vida e 5 de Mana | PL102:5 PM102:5 | 0 | fore-1,o_fore-1 | 3
+contrato 351 | 35 | 8 | 8-28 | 0 | 40 | 0 | A Estátua (1 de 2): Os Pedaços | Vi pedras iguais às dela no Refúgio dos Anciões. As criaturas usam os pedaços como ninho! Espante todas. | 5 Poções Grandes de Vida e 5 de Mana | PL103:5 PM103:5 | 0 | ruin-4,o_ruin-4 | 5
+contrato 352 | 35 | 16 | 16-33 | 0 | 50 | 0 | A Estátua (2 de 2): O Rosto | Falta o rosto. Acho que está no Castelo dos Perdidos, onde as criaturas são mais fortes. Quero ver de quem era a estátua! | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 351 | ruin-3,o_ruin-3 | 8
+contrato 361 | 36 | 32 | 32-40 | 0 | 60 | 0 | O Perdão (1 de 2): A Oficina | As ferramentas que eu roubei ficaram na Terra Esquecida, no deserto. Abra caminho, e eu devolvo tudo ao dono. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | de-1,o_de-1 | 6
+contrato 362 | 36 | 40 | 40-59 | 0 | 80 | 0 | O Perdão (2 de 2): A Carta | Escrevi um pedido de desculpas, mas o mensageiro parou no Oásis. Limpe a estrada para a carta chegar. | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 361 | de-2,o_de-2 | 8
+contrato 371 | 37 | 7 | 7-17 | 0 | 30 | 1 | Ronda do Vale | O Vale da Tranquilidade fica logo depois da Estrada do Vento. Mantenha as criaturas longe do Portal. | 5 Poções Grandes de Vida e 5 de Mana | PL103:5 PM103:5 | 0 | forever-fall-02,o_forever-fall-02 | 3
+contrato 381 | 38 | 14 | 14-28 | 0 | 40 | 1 | Ronda dos Espíritos | As luzes da Floresta dos Espíritos estão chegando mais perto toda noite. Afaste as criaturas de lá. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | forever-fall-04,o_forever-fall-04 | 3
+contrato 391 | 39 | 1 | 4-14 | 0 | 20 | 1 | Ronda da Estrada | A Estrada do Vento é a primeira coisa que um viajante vê. Deixe ela limpa de criaturas. | 5 Poções Médias de Vida e 5 de Mana | PL102:5 PM102:5 | 0 | forever-fall-01,o_forever-fall-01 | 3
+contrato 401 | 40 | 70 | 66-110 | 1 | 3 | 0 | Os Generais Traidores | Eles fugiram quando eu caí. Derrote três chefes entre os níveis 66 e 110 e diga que foi Midranda quem mandou. | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 0 |  | 8
+contrato 411 | 41 | 32 | 32-40 | 0 | 60 | 1 | Ronda da Areia | A areia nas minhas botas é da Terra Esquecida. Vá até lá e cuide das criaturas por mim. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | de-1,o_de-1 | 3
+contrato 421 | 42 | 55 | 44-73 | 0 | 80 | 1 | Ronda dos Anciões | No Campo de Batalha dos Anciões e na Terra Proibida, os mortos ainda lutam. Faça alguns descansarem. | 1 Teleport Core | BI108 | 0 | de-3,o_de-3,de-4,o_de-4 | 3
+contrato 431 | 43 | 19 | 19-33 | 0 | 50 | 0 | A Vila (1 de 2): O Terreno | Já escolhi onde vai ser a primeira casa. Tem um monstro sentado em cima. Na verdade, tem uns cinquenta. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | ruin-2,o_ruin-2 | 6
+contrato 432 | 43 | 27 | 27-40 | 0 | 60 | 0 | A Vila (2 de 2): As Pedras | As melhores pedras estão na Terra Amaldiçoada. Ninguém vai buscar por medo. Você não tem medo, tem? | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 431 | ruin-1,o_ruin-1 | 8
+contrato 441 | 44 | 70 | 72-85 | 0 | 80 | 1 | Ronda do Lago | As criaturas do Lago da Ganância não param de sair da água. Mande algumas de volta. | 1 Teleport Core | BI108 | 0 | Greedy | 3
+contrato 451 | 45 | 16 | 16-28 | 0 | 50 | 1 | Ronda da Ponte | Cada monstro que atravessa deixa a ponte mais fraca. Cuide deles antes que ela caia comigo em cima. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | ruin-3,o_ruin-3 | 3
+contrato 461 | 46 | 55 | 44-62 | 0 | 80 | 1 | Ronda dos Cogumelos | Não deixe as criaturas chegarem à saída da Caverna dos Cogumelos. Eu seguro a porta, você segura o resto. | 1 Teleport Core | BI108 | 0 | Tcave | 3
+contrato 471 | 47 | 55 | 44-62 | 0 | 80 | 1 | Ronda da Colmeia | A escuridão tomou a Caverna das Abelhas. Diminua as criaturas de lá, e quem sabe as abelhas voltam. | 1 Teleport Core | BI108 | 0 | Mcave | 3
+contrato 481 | 48 | 90 | 96-104 | 0 | 100 | 1 | Ronda do Covil | Os servos de Kelvezu enchem o Santuário Congelado. Quanto menos deles, mais chance tem quem entra. | 1 Teleport Core | BI108 | 0 | ice_2 | 3
+contrato 491 | 49 | 90 | 92-100 | 0 | 100 | 1 | Ronda da Neve | As criaturas do Vale de Gallubia chegam até a porta de Eura. Empurre todas de volta. | 1 Teleport Core | BI108 | 0 | ice1 | 3
+contrato 501 | 50 | 85 | 87-100 | 0 | 100 | 1 | Ronda do Ferro | As máquinas acordaram de novo no Coração de Perum. Desligue algumas, do seu jeito. | 1 Teleport Core | BI108 | 0 | iron-2 | 3
+contrato 511 | 51 | 80 | 81-100 | 0 | 100 | 1 | Ronda dos Trilhos | Os Trilhos do Caos nunca ficam quietos. Faça a ronda por mim enquanto eu escrevo uma carta. | 1 Teleport Core | BI108 | 0 | iron-1 | 3
+contrato 521 | 52 | 100 | 101-110 | 0 | 120 | 1 | Ronda do Castelo | O Castelo só fica seguro se a Ilha Perdida e o Templo Perdido ficarem quietos. Vá na frente, eu guardo a porta. | 1 Teleport Core | BI108 | 0 | lostisland,lost_temple | 3

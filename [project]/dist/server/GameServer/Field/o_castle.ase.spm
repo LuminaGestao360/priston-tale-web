@@ -1,0 +1,10 @@
+//Zona de Guerra - pvp.md (tools/pvp/gerar.py). O chefe quem chama e o Pvp.cpp.
+
+*최대동시출현수		120
+*출현간격		5	5
+*출현수			2
+
+*출연자		"Guarda do Rei Morto"		30
+*출연자		"Mago do Rei Morto"		25
+*출연자		"Lanceiro do Rei Morto"		25
+*출연자		"Escudeiro do Rei Morto"		20

@@ -1,0 +1,26 @@
+// EXP de aventura (Aventura.cpp, aventura.md). UTF-8, lido de novo a cada 5 minutos: nao precisa reiniciar.
+// Os numeros sao a porcentagem de um nivel que cada atividade da.
+// Fechar as missoes do dia
+dia 5
+// Cada Desafio de masmorra vencido com premio (3 por dia)
+masmorra 4
+// A primeira Grande Cacada do dia
+cacada 3
+// Selo da Jornada: Bronze, Prata e Ouro de cada mapa
+selo 5 10 15
+// Do nivel 140 em diante tudo vai diminuindo aos poucos, ate valer 50% no nivel 200
+topo 140 200 50
+// Os contratos tem a porcentagem no fim da linha deles, em Contratos.txt
+// EXP a mais por monstro nos primeiros niveis: "comeco NIVEL PORCENTAGEM". Entre dois pontos vai mudando aos poucos;
+// depois do ultimo nao ha extra. Vale ate o nivel 10: 500% a mais (6 vezes).
+comeco 10 500
+comeco 20 450
+comeco 30 400
+comeco 40 400
+comeco 50 350
+comeco 60 300
+comeco 70 250
+comeco 80 200
+comeco 90 120
+comeco 100 40
+comeco 110 0

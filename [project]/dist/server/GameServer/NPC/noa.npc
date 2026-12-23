@@ -1,0 +1,13 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\MN-009\MN-009.INI"
+*·¹º§		100
+
+*ÀÌ¸§		"Flautista Noa"
+*Name		"Flautista Noa"
+
+*´ëÈ­		"Escute... Antes o vento desta       estrada cantava. Desde que a Névoa  chegou, ele só sopra."
+
+// Contratos.txt, npc 32: o servidor manda a pagina abrir a janela de contratos (Svr_Damge.cpp).
+*ÅÚ·¹Æ÷Æ®	32
+
+*ÀÌµ¿¹üÀ§	16

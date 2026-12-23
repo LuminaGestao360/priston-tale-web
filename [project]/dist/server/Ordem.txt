@@ -1,10 +1,50 @@
 // Ordens de classe (Ordem.cpp, ordem.md). Vale em ate 5 minutos, sem reiniciar o servidor.
 // nivel = nivel minimo para fazer o juramento.
 nivel 20
-// rank N MONSTROS CHEFES   (contados depois do juramento)
-rank 1 1000 0
-rank 2 5000 10
-rank 3 20000 50
+// prova POSTO NIVEL MONSTROS CHEFES DESAFIOS   (POSTO 1 Companheiro, 2 Veterano, 3 Mestre; DESAFIOS = desafios de masmorra vencidos)
+prova 1 20 200 1 1
+prova 2 50 500 5 3
+prova 3 90 1000 15 10
+// lugar POSTO CLASSE MAPA   (onde a cacada da prova conta; a copia antiga "o_" do mapa tambem vale)
+// classes: 1 Lutador 2 Mecanico 3 Arqueira 4 Pikeman 5 Atalanta 6 Cavaleiro 7 Mago 8 Sacerdotisa 9 Assassina 10 Xama 11 Artista Marcial
+lugar 1 1 ruin-2
+lugar 1 2 ruin-3
+lugar 1 3 forever-fall-04
+lugar 1 4 ruin-1
+lugar 1 5 fore-3
+lugar 1 6 ruin-3
+lugar 1 7 ruin-1
+lugar 1 8 forever-fall-04
+lugar 1 9 ruin-2
+lugar 1 10 fore-3
+lugar 1 11 ruin-3
+lugar 2 1 de-3
+lugar 2 2 mcave
+lugar 2 3 de-2
+lugar 2 4 de-4
+lugar 2 5 de-3
+lugar 2 6 dun-3
+lugar 2 7 tcave
+lugar 2 8 dun-2
+lugar 2 9 dun-3
+lugar 2 10 dcave
+lugar 2 11 de-4
+lugar 3 1 ice1
+lugar 3 2 iron-2
+lugar 3 3 ice1
+lugar 3 4 dun-6a
+lugar 3 5 ice_2
+lugar 3 6 ice_2
+lugar 3 7 boss
+lugar 3 8 dun-6a
+lugar 3 9 iron-1
+lugar 3 10 boss
+lugar 3 11 iron-1
+// pontos CACA CHEFE DESAFIO POSTO   (pontos da semana; monstro mais de 15 niveis abaixo do jogador nao conta)
+pontos 1 25 100 500
+// semana MELHORES MINIMO LEMB-CAMPEA LEMB-OUTRAS TETO-CACA
+// soma os MELHORES de cada Ordem; quem fez o MINIMO ganha Lembrancas na segunda-feira; a caca de cada um para no TETO
+semana 10 100 40 10 5000
 // premio N CODIGO [QUANTIDADE]  (vai para o Distribuidor de Itens)
 premio 1 BI108 1
 premio 2 BI179 2

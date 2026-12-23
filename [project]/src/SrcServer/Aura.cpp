@@ -11,23 +11,25 @@
 //   7 Mestre do Jogo         only the accounts named by *GM_ACCOUNT in server.ini: damage, EXP, gold and drop
 //                            (Auras.txt, "gm"), outside the players' cap. "/aura_gm off" plays as a common player.
 // The GM accounts never enter a ranking, with the aura on or off: Estrela (here), Masmorras, Torneio, SOD.
-// One aura is shown (the lowest number), but the bonuses add up, capped (Auras.txt, "teto").
+// One aura is shown (the lowest number, or the one the player picks in the Guarda-roupa; he may also hide it, Asas.cpp),
+// but the bonuses of every one earned add up, shown or not, capped (Auras.txt, "teto").
 // Torneio and Masmorras already pay their own EXP/gold: the aura only counts them for the cap.
 //
 // Auras.txt (server folder, reread every 5 minutes):
 //   ligado 1                      0 switches every aura (and bonus) off
-//   teto 25                       most EXP percent from Torneio + Masmorras + auras together
-//   estrela 5 0                   EXP % and gold % of each aura
-//   castelo 5 3
-//   sod1 5 0
-//   sod2 3 0
-//   sod3 2 0
+//   teto 40                       most EXP percent from Torneio + Masmorras + auras together
+//   estrela 12 0                  EXP % and gold % of each aura
+//   castelo 12 5
+//   sod1 12 0
+//   sod2 9 0
+//   sod3 7 0
+//   brilho 2                      EXP % for each strengthening of the aura (Asas.cpp)
 //   gm 1000 1000 1000 1000        the GM aura: extra EXP %, gold %, drop % and damage %
 //   nivelmin 100                  lowest level that can be Estrela da Classe
 //
 // Files: DataServer\Auras\candidatos.txt (best seen per class), DataServer\Auras\estrelas.txt (the day's stars).
 // Chat (the game asks, the server answers; the page only draws):
-//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura number   for the players on the same map
+//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura|wings|strengthening of the wings|of the aura|Bodas|spouse   for the players on the same map
 //   /aura          tells the player which aura he wears and the bonus
 //   /aura_gm on, /aura_gm off     GM accounts only; kept in DataServer\Auras\gm-desligada.txt
 #include <windows.h>
@@ -52,13 +54,19 @@ void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );	// Torneio.c
 int  Masmorras_Place( rsPLAYINFO *p );							// Masmorras.cpp: 0 to 2 yesterday's place, -1 none
 int  Torneio_ExpPercent( rsPLAYINFO *p );
 int  Masmorras_ExpPercent( rsPLAYINFO *p );
+int  Torneio_ChampionUntil( rsPLAYINFO *p );					// Torneio.cpp
+time_t SodLedger_NextClose( int Arena );						// SodScore.cpp
+int  Asa_AuraShow( rsPLAYINFO *p );							// Asas.cpp: 0 the lowest number, -1 none, n that one
+int  Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
+int  Casamento_Glow( rsPLAYINFO *p , const char **mate );		// Casamento.cpp: a couple together
+int  Casamento_ExpPercent( rsPLAYINFO *p );
 
 #define AU_CLASSES	11
 #define AU_MAX		8
 static const char *AuName[AU_MAX] = { "", "Gloria Eterna", "Estrela da Classe", "Brasao do Castelo",
 	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras", "Mestre do Jogo" };
 
-struct sAU_CFG { int on, cap, minLevel, gmExp, gmGold, gmDrop, gmDamage; int exp[AU_MAX], gold[AU_MAX]; };
+struct sAU_CFG { int on, cap, glow, minLevel, gmExp, gmGold, gmDrop, gmDamage; int exp[AU_MAX], gold[AU_MAX]; };
 struct sAU_BEST { char name[32]; int level; INT64 exp; };
 
 static sAU_BEST Cand[AU_CLASSES+1];		// the best seen in each class (kept on disk)
@@ -83,8 +91,8 @@ static void AuConfig( sAU_CFG *c )
 	if ( read && GetTickCount()-dwRead<300000 ) { *c = Cfg; return; }
 	read = 1; dwRead = GetTickCount();
 	ZeroMemory( &Cfg , sizeof(Cfg) );
-	Cfg.on = 1; Cfg.cap = 25; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000; Cfg.gmDamage = 1000;
-	Cfg.exp[2] = 5; Cfg.exp[3] = 5; Cfg.gold[3] = 3; Cfg.exp[4] = 5; Cfg.exp[5] = 3; Cfg.exp[0] = 2;
+	Cfg.on = 1; Cfg.cap = 40; Cfg.glow = 2; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000; Cfg.gmDamage = 1000;
+	Cfg.exp[2] = 12; Cfg.exp[3] = 12; Cfg.gold[3] = 5; Cfg.exp[4] = 12; Cfg.exp[5] = 9; Cfg.exp[0] = 7;
 	fp = fopen( "Auras.txt" , "r" );
 	if ( fp ) {
 		while ( fgets( line , sizeof(line) , fp ) ) {
@@ -93,6 +101,7 @@ static void AuConfig( sAU_CFG *c )
 			if ( sscanf( line , "%31s %d %d" , k , &a , &b )<2 ) continue;
 			if ( !lstrcmpi( k , "ligado" ) ) Cfg.on = a;
 			else if ( !lstrcmpi( k , "teto" ) && a>=0 ) Cfg.cap = a;
+			else if ( !lstrcmpi( k , "brilho" ) && a>=0 ) Cfg.glow = a;
 			else if ( !lstrcmpi( k , "nivelmin" ) && a>=1 ) Cfg.minLevel = a;
 			else if ( !lstrcmpi( k , "gm" ) ) { Cfg.gmExp = a; Cfg.gmGold = b; sscanf( line , "%*s %*d %*d %d %d" , &Cfg.gmDrop , &Cfg.gmDamage ); }
 			else if ( !lstrcmpi( k , "estrela" ) ) { Cfg.exp[2] = a; Cfg.gold[2] = b; }
@@ -102,8 +111,6 @@ static void AuConfig( sAU_CFG *c )
 			else if ( !lstrcmpi( k , "sod3" ) ) { Cfg.exp[0] = a; Cfg.gold[0] = b; }	// slot 0 holds the 3rd place
 		}
 		fclose( fp );
-	} else {
-		Cfg.exp[5] = 3; Cfg.exp[0] = 2;
 	}
 	for ( int i=0; i<AU_MAX; i++ ) { if ( Cfg.exp[i]<0 ) Cfg.exp[i] = 0; if ( Cfg.gold[i]<0 ) Cfg.gold[i] = 0; }
 	int *gm[4] = { &Cfg.gmExp , &Cfg.gmGold , &Cfg.gmDrop , &Cfg.gmDamage };
@@ -117,13 +124,14 @@ static char GmOff[8][32]; static int GmOffCount = 0, GmOffRead = 0;
 
 // One of the accounts of *GM_ACCOUNT. Without that line nobody is (AdminMode alone is not enough: with *GM_CHEATS
 // and no *GM_ACCOUNT anybody could become admin).
-int Aura_IsGm( rsPLAYINFO *p )
+int Aura_IsGmId( const char *szID )
 {
-	if ( !p || !p->szID[0] ) return FALSE;
+	if ( !szID || !szID[0] ) return FALSE;
 	for ( int i=0; i<rsServerConfig.GmAccountCount; i++ )
-		if ( !lstrcmpi( p->szID , rsServerConfig.szGmAccount[i] ) ) return TRUE;
+		if ( !lstrcmpi( szID , rsServerConfig.szGmAccount[i] ) ) return TRUE;
 	return FALSE;
 }
+int Aura_IsGm( rsPLAYINFO *p ) { return p && Aura_IsGmId( p->szID ); }
 
 static int GmOffFind( const char *id )
 {
@@ -273,11 +281,11 @@ static int AuIsStar( rsPLAYINFO *p )
 
 // ---- who wears what ---------------------------------------------------------------------------
 // bit n of the result: aura n earned (n 1 to 6). *sodPlace: the best place (1 to 3) in a SOD arena, 0 none
-static int AuEarned( rsPLAYINFO *p , int *sodPlace )
+static int AuEarned( rsPLAYINFO *p , int *sodPlace , int *sodArena )
 {
 	int mask = 0, best = 0;
 	char title[48];
-	*sodPlace = 0;
+	*sodPlace = 0; *sodArena = 0;
 	Torneio_ChampionTitle( p , title , sizeof(title) );
 	if ( title[0] ) mask |= 1<<1;
 	if ( !Aura_IsGm( p ) && AuIsStar( p ) ) mask |= 1<<2;
@@ -287,7 +295,8 @@ static int AuEarned( rsPLAYINFO *p , int *sodPlace )
 		int clan = rsClan_OfChar( p->smCharInfo.szName , NULL );
 		int flag = clan>0 ? SodLedger_ClanFlag( clan ) : 0;
 		int bel = flag & 15, ard = (flag>>4) & 15;
-		best = bel && ( !ard || bel<ard ) ? bel : ard;
+		best = bel && ( !ard || bel<=ard ) ? bel : ard;
+		*sodArena = best && best!=bel;
 	}
 	if ( best==1 ) mask |= 1<<4;
 	else if ( best>=2 ) mask |= 1<<5;
@@ -309,6 +318,7 @@ static int AuSlot( rsPLAYINFO *p )
 	return ( i>=0 && i<CONNECTMAX ) ? i : -1;
 }
 
+static int Arena[CONNECTMAX];				// the SOD arena of that place: 0 Bellatra, 1 Ardor
 static int Place[CONNECTMAX];				// SOD place (1 to 3) behind Mask[]
 
 // EXP and gold percent the player's auras give
@@ -322,6 +332,7 @@ static void AuBonus( int slot , const sAU_CFG *c , int *exp , int *gold )
 		int pl = Place[slot]; int idx = pl==1 ? 4 : pl==2 ? 5 : 0;
 		e += c->exp[idx]; g += c->gold[idx];
 	}
+	if ( m ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv*c->glow; }		// a strengthened aura (Asas.cpp)
 	*exp = e; *gold = g;
 }
 
@@ -362,13 +373,15 @@ int Aura_DropPercent( rsPLAYINFO *p )
 	return ( c.on && ( Mask[slot] & (1<<7) ) ) ? c.gmDrop : 0;
 }
 
-// Damage to a monster after every other rule (Svr_Damge.cpp). Only the GM aura changes it, never against players,
+// Damage to a monster after every other rule (Svr_Damge.cpp). Only a pet and the GM aura change it, never against players,
 // in the castle or in the SOD. It stops at the life left: Life is a short, and more than that could wrap it.
 int Cacadas_Damage( smCHAR *lpChar , int damage );		// Cacadas.cpp
+int Pets_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage );		// Pets.cpp: the companion bites too
 int Aura_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage )
 {
 	sAU_CFG c; int slot, life; INT64 big;
 	damage = Cacadas_Damage( lpChar , damage );
+	damage = Pets_Damage( p , lpChar , damage );
 	slot = p ? AuSlot( p ) : -1;
 	if ( slot<0 || damage<=0 || !lpChar || !( Mask[slot] & (1<<7) ) || lstrcmpi( Said[slot] , p->smCharInfo.szName ) ) return damage;
 	if ( lpChar->PartyFlag==rsHARDCORE_EVENT_FLAG || p->Position.Area==rsCASTLE_FIELD ) return damage;
@@ -380,7 +393,7 @@ int Aura_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage )
 	return big>damage ? (int)big : damage;
 }
 
-// The aura to draw on p (0 none): the lowest number earned.
+// The first of p's auras (0: he has none), whether he shows it or not.
 int Aura_Of( rsPLAYINFO *p )
 {
 	int slot = p ? AuSlot( p ) : -1;
@@ -396,18 +409,44 @@ int Aura_Mask( rsPLAYINFO *p )
 	return Mask[slot];
 }
 
+// The aura to draw on p (0 none): as he picked. One he no longer has gives way to the first of the others.
+int Aura_Shown( rsPLAYINFO *p )
+{
+	int a = Aura_Of( p ), pick = a ? Asa_AuraShow( p ) : 0;
+	if ( pick<0 ) return 0;
+	return pick && ( Aura_Mask( p ) & (1<<pick) ) ? pick : a;
+}
+
+// Minutes until aura n of p comes up for renewal; -1: no date (the castle, the GM)
+int Aura_MinutesLeft( rsPLAYINFO *p , int n )
+{
+	int slot = AuSlot( p ); time_t now = time( NULL ), end = 0;
+	struct tm t = *localtime( &now );
+	t.tm_hour = 0; t.tm_min = 0; t.tm_sec = 0; t.tm_isdst = -1;
+	if ( n==2 || n==6 ) { t.tm_mday++; end = mktime( &t ); }
+	else if ( n==1 ) {
+		int d = Torneio_ChampionUntil( p );
+		if ( !d ) return -1;
+		t.tm_year = d/10000-1900; t.tm_mon = d/100%100-1; t.tm_mday = d%100+1;		// that whole day still counts
+		end = mktime( &t );
+	}
+	else if ( ( n==4 || n==5 ) && slot>=0 ) end = SodLedger_NextClose( Arena[slot] );
+	if ( end<=now ) return -1;
+	return (int)( ( end-now )/60 );
+}
+
 static void AuRefresh( const sAU_CFG *c )
 {
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
-		int mask, place, top, old;
+		int mask, place, arena = 0, top, old;
 		if ( !p->lpsmSock || !p->TransInfoFlag || !p->smCharInfo.szName[0] ) { Said[i][0] = 0; Have[i] = 0; Mask[i] = 0; continue; }
-		mask = c->on ? AuEarned( p , &place ) : 0;
+		mask = c->on ? AuEarned( p , &place , &arena ) : 0;
 		if ( !c->on ) place = 0;
 		top = AuTop( mask );
 		old = lstrcmpi( Said[i] , p->smCharInfo.szName )==0 ? Have[i] : -1;		// -1: just arrived
 		Mask[i] = (BYTE)mask;
-		Place[i] = place;
+		Place[i] = place; Arena[i] = arena;
 		Have[i] = top;
 		lstrcpyn( Said[i] , p->smCharInfo.szName , sizeof(Said[i]) );
 		if ( old>=0 && old!=top ) {
@@ -420,20 +459,19 @@ static void AuRefresh( const sAU_CFG *c )
 }
 
 // ---- chat -------------------------------------------------------------------------------------
-int Asa_Of( rsPLAYINFO *p );		// Asas.cpp
-
 // The wearers on p's map. Also sent right after he picks wings (Asas.cpp)
 void Aura_SendMap( rsPLAYINFO *p )
 {
-	char msg[100]; int sent = 0;
+	char msg[160]; int sent = 0;
 	SendQuickMessage2( p , "#PTAURA|-|" );
 	for ( int i=-1; i<CONNECTMAX && sent<48; i++ ) {		// -1: himself, always among the 48
 		rsPLAYINFO *o = i<0 ? p : &rsPlayInfo[i];
 		if ( i>=0 && o==p ) continue;
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
-		int aura = Aura_Of( o ), wing = Asa_Of( o );
-		if ( aura<=0 && !wing ) continue;
-		wsprintf( msg , "#PTAURA|%s|%d|%d" , o->smCharInfo.szName , aura , wing );		// an older game reads only the aura
+		int wingLevel, auraLevel, aura = Aura_Shown( o ), wing = Asa_Of( o , &wingLevel , &auraLevel );
+		const char *mate = ""; int bodas = Casamento_Glow( o , &mate );
+		if ( aura<=0 && !wing && !bodas ) continue;
+		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d|%d|%s" , o->smCharInfo.szName , aura>0 ? aura : 0 , wing , wingLevel , auraLevel , bodas , mate );		// an older game reads only the first ones
 		SendQuickMessage2( p , msg );
 		sent++;
 	}
@@ -444,7 +482,7 @@ int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( !p || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
 	if ( lstrcmpi( szChatCommand , "/auras_mapa" )==0 ) { Aura_SendMap( p ); return TRUE; }
 	if ( lstrcmpi( szChatCommand , "/aura" )==0 ) {
-		char msg[220]; int a = Aura_Of( p ), pct = Aura_ExpExtra( p , Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) );
+		char msg[220]; int a = Aura_Of( p ), pct = Aura_ExpExtra( p , Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) + Casamento_ExpPercent( p ) );
 		if ( a==7 ) {
 			sAU_CFG c; AuConfig( &c );
 			wsprintf( msg , "Aura %s ligada: dano +%d%%, EXP +%d%% (fora de grupo), ouro +%d%%, itens +%d%%. /aura_gm off joga como jogador comum." ,

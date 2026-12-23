@@ -4556,6 +4556,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 {
 
 	FILE	*fp;
+	FILE	*fpRest = NULL;		// the file that linked to the one being read: its lines after the link still count (monster drops, contracts NPCs)
 	//char	*szDirecotry;
 	char strBuff[256];
 	char szFile[128];
@@ -4594,9 +4595,13 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		lpMonInfo->UseEventModel = 0;
 	}
 
-	while( !feof( fp ) )//  feof: file end까지 읽어라 
+	while( TRUE )
 	{
-		if( fgets( line, 255, fp ) == NULL)	break;
+		if( fgets( line, 255, fp ) == NULL) {
+			if ( !fpRest ) break;
+			fclose( fp ); fp = fpRest; fpRest = NULL;
+			continue;
+		}
 
 		p = fileread_GetWord( decode , line);
 
@@ -5634,10 +5639,11 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 			GetDirectoryFromFile( szFile , szNextFile );
 			lstrcat( szNextFile , strBuff );
 			NextFlag = TRUE;
-			fclose(fp);
-
-			fp = fopen( szNextFile , "rb" );
-			if ( fp==NULL ) break;
+			if ( !fpRest ) {
+				fpRest = fp;
+				fp = fopen( szNextFile , "rb" );
+				if ( fp==NULL ) { fp = fpRest; fpRest = NULL; }
+			}
 		}
 
 	}
@@ -5649,6 +5655,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		lpCharInfo->lpMonInfo = 0;
 
 
+	if (fpRest) fclose(fpRest);
 	if (fp) fclose(fp);
 
 	return TRUE;
@@ -5944,8 +5951,12 @@ sSPECIAL_REVISION	sSpecialRevision[sSPECIAL_REVISION_MAX] = {
 */
 
 //아이템 생성
+int CreateDefItem_AnyJob = 0;		// set before CreateDefItem: SpJobCode counts even if the item's own list of classes lacks it (class kits); then cleared
+
 int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode , int ItemNormam )
 {
+	int AnyJob = CreateDefItem_AnyJob;
+	CreateDefItem_AnyJob = 0;
 	int is,ie;
 	int cnt;
 	JOB_DATA_CODE	*lpJobDataCode = 0;
@@ -6080,7 +6091,7 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 				if ( lpDefItem->dwJobBitCode_Random[cnt]==dwSpecialJob ) break;
 			}
 			if ( cnt>=lpDefItem->JobBitCodeRandomCount ) {
-				if ( dwSpecialJob!=lpItem->JobCodeMask ) SpJobCode = 0;		//특화 발생 불가 아이템
+				if ( dwSpecialJob!=lpItem->JobCodeMask && !AnyJob ) SpJobCode = 0;		//특화 발생 불가 아이템
 			}
 		}
 	}

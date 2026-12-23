@@ -224,6 +224,7 @@ static BOOL Init()
 	PtGL_Log( "weather: ready" );
 	return TRUE;
 }
+void PtGfx_WeatherPrepare() { if ( g_PtGL.bContext ) Init(); }		// at the loading screen, like PtGfx_AuraPrepare
 
 void PtGfx_WeatherLook( const float tint[3], const float fog[3], float density )
 {

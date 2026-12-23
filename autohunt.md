@@ -12,7 +12,10 @@ Código: `[project]/src/AutoHunt.cpp` e `AutoHunt.h`. É chamado uma vez por qua
 
 ## Prioridades (a cada quadro, quando está livre)
 
-1. Monstro colado no personagem e atacando: luta com ele primeiro.
+1. Monstro perto do personagem (até 160) que está batendo nele: luta com ele primeiro. Quem foi
+   visto batendo fica lembrado por 4 s, porque o golpe aparece só por um instante. Se algum bate
+   enquanto a caça vai pegar um item ou corre para outro monstro, ela larga e revida primeiro;
+   o item fica para depois.
 2. Coleta: só com a vida acima do limite da poção (luta e bebe primeiro), dentro do raio.
 3. O monstro vivo mais perto.
 
@@ -39,6 +42,16 @@ estamina (%), 3 mana mínima para a skill (%), 4 ficar perto de onde ligou (dist
 5 desligar sem poção de vida, 6 não pegar monstro com outro jogador do lado (grupo não conta),
 7 atacar primeiro quem está batendo. `_PtWeb_AutoHuntState` também manda `paused` e `name` (o
 personagem), e a página guarda as opções por personagem.
+
+## Habilidades escolhidas (site `autohunt.js`, aba Habilidades)
+
+O jogador escolhe quais habilidades a caça usa, separadas em buffs, área e alvo único
+(`dwAhAreaTarget`, `dwAhAreaSelf` e a lista de buffs em `AutoHunt.cpp`). Os buffs são renovados quando
+acabam, as de área entram com um grupo de monstros perto e as de alvo único nos outros casos. Dois
+buffs que se cancelam não ficam ligados juntos: escolher um solta o outro. A escolha fica guardada
+por personagem. **Uma habilidade nova precisa entrar na lista certa**, senão conta como alvo único.
+`SKILL_CYCLONE_STRIKE` é de área em volta do alvo, não do personagem: o caso dela em `OpenPlaySkill`
+está comentado no jogo.
 
 ## Página escondida (desempenho)
 

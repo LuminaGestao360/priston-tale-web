@@ -1206,7 +1206,20 @@ BOOL PtGfx_ResizeBackBuffer( int gw, int gh, int pw, int ph )
 		b->m_Pitch = ( gw*b->m_Format.BytesPerPixel() + 3 ) & ~3;
 		b->m_Desc.lPitch = b->m_Pitch;
 		g_PtDisplayW = gw; g_PtDisplayH = gh;
-		if ( g_PtGL.pPrimary ) { g_PtGL.pPrimary->m_Desc.dwWidth = gw; g_PtGL.pPrimary->m_Desc.dwHeight = gh; }
+		if ( PtSurface *s = g_PtGL.pPrimary ) {
+			// Its GetDC bitmap and CPU copy have the old size: the loading screen (DispLoadingThreadProc) kept using
+			// them at the new one and wrote past their end, over the game's memory - the page closed on the next map.
+			if ( s->m_hDC ) { SelectObject( s->m_hDC, s->m_hOldBmp ); DeleteDC( s->m_hDC ); }
+			if ( s->m_hDIB ) DeleteObject( s->m_hDIB );
+			s->m_hDC = 0; s->m_hDIB = 0; s->m_hOldBmp = 0; s->m_pDIBBits = 0;
+			free( s->m_pPixels );
+			free( s->m_pPacked ); s->m_pPacked = 0;
+			s->m_Desc.dwWidth = gw; s->m_Desc.dwHeight = gh;
+			s->m_Pitch = ( gw*s->m_Format.BytesPerPixel() + 3 ) & ~3;
+			s->m_Desc.lPitch = s->m_Pitch;
+			// here and not in EnsureCPU, which draws first: that thread has no OpenGL
+			s->m_pPixels = (BYTE *)calloc( s->m_Pitch, gh );
+		}
 	}
 	b->m_PhysW = ( pw!=gw || ph!=gh ) ? pw : 0;
 	b->m_PhysH = ( pw!=gw || ph!=gh ) ? ph : 0;

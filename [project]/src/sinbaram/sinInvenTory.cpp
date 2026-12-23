@@ -7,6 +7,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "sinItemWant.h"
 #include "..\\Mount.h"
 
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
@@ -1426,6 +1427,77 @@ void cINVENTORY::LButtonUp(int x , int y)
 *							   RButtonDown
 *-----------------------------------------------------------------------------*/
 
+// A crystal or soul stone that would not work here: says why and keeps it. The server gives a refused one back too.
+static int CristalNotHere(sITEM *pItem)
+{
+	char szMsg[96];
+	if(pItem->sItemInfo.Level > sinChar->Level){
+		wsprintf(szMsg,"Este cristal pede n\355vel %d",pItem->sItemInfo.Level);
+		cMessageBox.ShowMessageEvent(szMsg);
+		return TRUE;
+	}
+	if(lpCurPlayer->OnStageField >= 0 && StageField[lpCurPlayer->OnStageField]->State == FIELD_STATE_VILLAGE){
+		cMessageBox.ShowMessageEvent("Cristais s\363 funcionam fora da cidade");
+		return TRUE;
+	}
+	return FALSE;
+}
+
+// Only the shop of an NPC is open: nothing else that takes the bag's items
+static int OnlyShopOpen()
+{
+	return cShop.OpenFlag && !cWareHouse.OpenFlag && !cTrade.OpenFlag && !cCraftItem.OpenFlag && !cAging.OpenFlag && !cMixtureReset.OpenFlag &&
+		!cMyShop.OpenFlag && !cCharShop.OpenFlag && !MyShopSendButton && !SmeltingItem.OpenFlag && !ManufactureItem.m_OpenFlag;
+}
+
+// 1 the shop buys it, 0 not this kind, -1 potions, -2 it is worn
+static int ShopBuys(sITEM *pItem)
+{
+	int i;
+	if(pItem->ItemPosition)return -2;
+	if(pItem->Class == ITEM_CLASS_POTION)return -1;
+	if(pItem->sItemInfo.CODE == (sinGF1|sin01))return 0;
+	for(i = 0 ; i < NotSell_Item_CODECnt ; i++)if(NotSell_Item_CODE[i] == pItem->sItemInfo.CODE)return 0;
+	for(i = 0 ; i < NotSell_Item_MASKCnt ; i++)if(NotSell_Item_MASK[i] == (pItem->sItemInfo.CODE & sinITEM_MASK2))return 0;
+	for(i = 0 ; i < NotSell_Item_KINDCnt ; i++)if(NotSell_Item_KIND[i] == pItem->sItemInfo.ItemKindCode)return 0;
+	return 1;
+}
+
+// The right button on an item of the bag while the shop is open: sold at once, or after the game's question when it is
+// worth one (CheckHighRankItem: aged, mixed, level 41 or more, crystals...).
+static void QuickSell(int x , int y)
+{
+	sITEM *pItem = 0;
+	int i , Cursor , Buys;
+	if(!cInvenTory.OpenFlag || sinMessageBoxShowFlag)return;
+	for(i = 0 ; i < INVENTORY_MAXITEM && !pItem ; i++){
+		sITEM *p = &cInvenTory.InvenItem[i];
+		if(p->Flag && !InvenItemHidden(p) && p->x < x && p->x+p->w > x && p->y < y && p->y+p->h > y)pItem = p;
+	}
+	if(!pItem)return;
+	Buys = ShopBuys(pItem);
+	if(Buys != 1){
+		cMessageBox.ShowMessageEvent((char *)(Buys == -2 ? "Tire o item do corpo antes de vender" : Buys == -1 ? "A loja n\343o compra po\347\365es" : "A loja n\343o compra este item"));
+		return;
+	}
+	cInvenTory.CheckInvenItemForm();
+	pItem->SellPrice = cInvenTory.GetInvenItemPrice(pItem).SellPrice;
+	if(!cInvenTory.CheckMoneyLimit(pItem->SellPrice))return;
+	Cursor = CursorClass;
+	if(!cShop.CheckHighRankItem(pItem)){
+		CursorClass = SIN_CURSOR_SELL;		// PickUpInvenItem sells with this cursor
+		cInvenTory.PickUpInvenItem(x , y , 1);
+		CursorClass = Cursor;
+		return;
+	}
+	CursorClass = 1;
+	cInvenTory.PickUpInvenItem(x , y , 1);
+	if(!MouseItem.Flag)return;
+	MouseItem.Flag = 0;			// waits for the answer, as when it is dropped on the shop (ThrowInvenItemToField)
+	ResetInvenItemCode();
+	cMessageBox.ShowMessage3(MESSAGE_SELL_HIGHRANK_ITEM , MouseItem.sItemInfo.ItemName);
+}
+
 DWORD dwBoosterItemCode[] = {sin21,sin22,sin23,sin24,sin25,sin26,sin27,sin28,sin29,0}; // 박재원 - 부스터 아이템
 DWORD dwCastlItemCODE[]={sin01,sin02,sin03,sin04,sin05,sin06,sin07,sin08,sin09,sin10,sin11,sin12,sin13,sin14,sin15,sin16,0};
 DWORD dwNotUseVillageItemCODE[3]={(sinBI1|sin05),(sinBI1|sin06),(sinBI1|sin07)};
@@ -1454,7 +1526,10 @@ void cINVENTORY::RButtonDown(int x , int y)
 	if( MouseItem.Flag )return ;
 	char szBuff[128];
 	if(cWareHouse.OpenFlag || cTrade.OpenFlag ||cCraftItem.OpenFlag || cShop.OpenFlag || cMixtureReset.OpenFlag || // 석지용 - 믹스쳐 리셋 추가
-		cMyShop.OpenFlag || cCharShop.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag)return; 
+		cMyShop.OpenFlag || cCharShop.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag){
+		if(OnlyShopOpen())QuickSell(pCursorPos.x , pCursorPos.y);		// in the shop the right button sells
+		return;
+	}
 	UsePotion(x , y);//포션을 사용한다  
 	
 	if(SelectInvenItemIndex){ //귀환 아아템 
@@ -1621,7 +1696,7 @@ void cINVENTORY::RButtonDown(int x , int y)
 					return;
 				}
 			}
-			if(InvenItem[SelectInvenItemIndex-1].sItemInfo.Level > sinChar->Level)return;
+			if(CristalNotHere(&InvenItem[SelectInvenItemIndex-1]))return;
 	
 			//클랜 크리스탈은 클랜원만 사용할수있다 
 			if(InvenItem[SelectInvenItemIndex-1].sItemInfo.CODE  == (sinGP1|sin10) ||
@@ -1637,7 +1712,10 @@ void cINVENTORY::RButtonDown(int x , int y)
 			}
 			if(!sinItemPickUpDelayFlag){ //무한으로 사용할수있음을 방지한다
 				InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 100;
-				sinThrowItemToFeild(&InvenItem[SelectInvenItemIndex-1]);
+				if(!sinThrowItemToFeild(&InvenItem[SelectInvenItemIndex-1])){		// not used: it stays in the bag
+					InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 0;
+					return;
+				}
 				InvenItem[SelectInvenItemIndex-1].Flag = 0;
 				cInvenTory.CheckWeight();//무게를 보정해준다
 				ReFormInvenItem();
@@ -1657,11 +1735,14 @@ void cINVENTORY::RButtonDown(int x , int y)
 				return;
 			}
 
-			if(InvenItem[SelectInvenItemIndex-1].sItemInfo.Level > sinChar->Level)return;
+			if(CristalNotHere(&InvenItem[SelectInvenItemIndex-1]))return;
 			
 			if(!sinItemPickUpDelayFlag){ //무한으로 사용할수있음을 방지한다
 			InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 100;
-			sinThrowItemToFeild(&InvenItem[SelectInvenItemIndex-1]);
+			if(!sinThrowItemToFeild(&InvenItem[SelectInvenItemIndex-1])){		// not used: it stays in the bag
+				InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 0;
+				return;
+			}
 			InvenItem[SelectInvenItemIndex-1].Flag = 0;
 			cInvenTory.CheckWeight();//무게를 보정해준다
 			ReFormInvenItem();
@@ -2980,6 +3061,8 @@ int cINVENTORY::LoadItemInfo() //아이템정보를 로드한후 저장한다
 	int cnt=0;
 
 
+	for( i=0;i<INVENTORY_MAXITEM ; i++) if(InvenItem[i].Flag) sinWantItemImage( InvenItem[i].sItemInfo.CODE );
+	for( i=0;i<84 ; i++) if(InvenItemTemp[i].Flag) sinWantItemImage( InvenItemTemp[i].sItemInfo.CODE );
 	for( i=0;i<INVENTORY_MAXITEM ; i++){ //인벤 토리 아이템 
 		if(InvenItemTemp[i].Flag){
 			sinSetSpecialItemCode(&InvenItemTemp[i].sItemInfo);//Temp도 확인해준다
@@ -5309,35 +5392,50 @@ static void SetEffect_Resolve()
 
 // The costumes' bonuses (sinCostumeBonus.h): the costume slot's item, by its code.
 #include "sinCostumeBonus.h"
+#include "sinAsaBonus.h"
+#include "sinPetBonus.h"
+#include "..\\Pet.h"
+int PtAura_MyWings( int *lpLevel );		// auravisual.cpp
 
-const sCOSTUMEBONUS *sinCostumeBonus_Of( DWORD dwCode )
+int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
 {
 	const char *szCode = 0;
 	for ( int i = 0; i < MAX_ITEM; i++ )
 		if ( sItem[i].CODE==dwCode ) { szCode = sItem[i].LastCategory; break; }
 	if ( !szCode || (szCode[0]!='C' && szCode[0]!='c') || lstrlen(szCode)!=5 ) return 0;
-	for ( int b = 0; b < COSTUME_BONUS_COUNT; b++ )
-		for ( const char *p = sinCostumeBonusCodes[b]; ; p += 6 ) {		// "CA569 CA570 ..."
-			if ( _strnicmp(p, szCode, 5)==0 ) return &sinCostumeBonus[b];
-			if ( !p[5] ) break;
-		}
-	return 0;
+	int k = 0, t = COSTUME_TIERS-1;
+	while ( k < COSTUME_BONUS_COUNT && !sinCostume_InList(sinCostumeBonusCodes[k], szCode) ) k++;
+	if ( k==COSTUME_BONUS_COUNT ) return 0;
+	while ( t && !sinCostume_InList(sinCostumeDropCodes[t], szCode) && !sinCostume_InList(sinCostumeShopCodes[t], szCode) ) t--;
+
+	*b = sinCostumeBonus[k];
+	int v = (COSTUME_BONUS_BASE + Level)*(2+t)/2;
+	b->LevLife *= v; b->LevMana *= v; b->LevDefense *= v; b->LevRating *= v;
+	float *f[5] = { &b->Absorb, &b->Speed, &b->RegenLife, &b->RegenMana, &b->RegenStamina };
+	for ( int i = 0; i < 5; i++ ) if ( *f[i] ) *f[i] += (float)t;
+	return t+1;
 }
 
+#include "..\pvpfield.h"
 int sinCostumeBonus_Here()
 {
 	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || !StageField[lpCurPlayer->OnStageField] ) return TRUE;
-	return StageField[lpCurPlayer->OnStageField]->FieldCode!=COSTUME_NO_BONUS_FIELD;
+	int f = StageField[lpCurPlayer->OnStageField]->FieldCode;
+	return f!=COSTUME_NO_BONUS_FIELD && !PVP_IS_FIELD( f );		// the PVP maps too (pvp.md)
 }
 
-// Every frame: walking into or out of the tournament's map works the stats out again.
+// Every frame: walking into or out of the tournament's map, or changing wings or pet, works the stats out again.
 void sinCostumeBonus_Frame()
 {
-	static int Here = TRUE;
-	int now = sinCostumeBonus_Here();
-	if ( now==Here ) return;
-	Here = now;
-	if ( sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex ) cInvenTory.SetItemToChar();
+	static int Here = TRUE, Wings = 0;
+	int now = sinCostumeBonus_Here(), lv, wings = PtAura_MyWings( &lv ), pet = 0;
+	sPETNOW Mine;
+	if ( PtPet_My( &Mine ) ) pet = ( ( ( Mine.Kind*32 + Mine.Level )*4 + Mine.Stage )*8 + Mine.Star )*2 + Mine.Hungry;
+	wings = ( wings*8 + lv )*65536 + pet;
+	if ( now==Here && wings==Wings ) return;
+	int again = wings!=Wings || wings || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
+	Here = now; Wings = wings;
+	if ( again ) cInvenTory.SetItemToChar();
 }
 
 static int SetEffect_Family( DWORD dwCode )
@@ -5656,18 +5754,46 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	// the costume's light bonus (sinCostumeBonus.h); InvenCheckItem has it only when it is worn and usable
 	int nCostume = InvenCheckItem[INVENTORY_POS_SLOT_COSTUME+1];
-	const sCOSTUMEBONUS *lpBonus = nCostume && InvenItem[nCostume-1].Flag && sinCostumeBonus_Here() ? sinCostumeBonus_Of( InvenItem[nCostume-1].sItemInfo.CODE ) : 0;
-	if ( lpBonus ) {
-		int v = COSTUME_BONUS_BASE + sinChar->Level;
-		sinfIncreLife    += (float)(lpBonus->LevLife*v);
-		sinfIncreMana    += (float)(lpBonus->LevMana*v);
-		sinDefense       += lpBonus->LevDefense*v;
-		sinAttack_Rating += lpBonus->LevRating*v;
-		sinAbsorption    += lpBonus->Absorb;
-		sinMoveSpeed     += lpBonus->Speed;
-		sinfRegenLife    += lpBonus->RegenLife;
-		sinfRegenMana    += lpBonus->RegenMana;
-		sinfRegenStamina += lpBonus->RegenStamina;
+	sCOSTUMEBONUS Bonus;
+	if ( nCostume && InvenItem[nCostume-1].Flag && sinCostumeBonus_Here() && sinCostumeBonus_Of( InvenItem[nCostume-1].sItemInfo.CODE , sinChar->Level , &Bonus ) ) {
+		sinfIncreLife    += (float)Bonus.LevLife;
+		sinfIncreMana    += (float)Bonus.LevMana;
+		sinDefense       += Bonus.LevDefense;
+		sinAttack_Rating += Bonus.LevRating;
+		sinAbsorption    += Bonus.Absorb;
+		sinMoveSpeed     += Bonus.Speed;
+		sinfRegenLife    += Bonus.RegenLife;
+		sinfRegenMana    += Bonus.RegenMana;
+		sinfRegenStamina += Bonus.RegenStamina;
+	}
+
+	// the wings' light bonus (sinAsaBonus.h)
+	int nWingLevel, nWings = PtAura_MyWings( &nWingLevel );
+	if ( nWings>0 && nWings<=ASA_KINDS && sinCostumeBonus_Here() ) {
+		const sASABONUS &b = sinAsaBonus[nWings];
+		int v = ( ASA_BONUS_BASE + sinChar->Level/2 )*( 5+nWingLevel )/5;
+		float up = nWingLevel>=5 ? 2.0f : nWingLevel>=3 ? 1.0f : 0.0f;
+		sinfIncreLife    += (float)( b.Life*v );
+		sinfIncreMana    += (float)( b.Mana*v );
+		sinDefense       += b.Defense*v;
+		sinAttack_Rating += b.Rating*v;
+		sinMoveSpeed     += b.Speed;
+		if ( b.Absorb ) sinAbsorption += b.Absorb + up;
+		if ( b.RegenLife ) sinfRegenLife += b.RegenLife + up;
+		if ( b.RegenMana ) sinfRegenMana += b.RegenMana + up;
+		if ( b.RegenStamina ) sinfRegenStamina += b.RegenStamina + up;
+	}
+
+	// the companion's (sinPetBonus.h), by its role; it grows with the pet
+	sPETNOW Mine;
+	if ( PtPet_My( &Mine ) && sinCostumeBonus_Here() ) {
+		int v = sinPet_Stat( Mine );
+		switch ( sinPetBonus[Mine.Kind].Role ) {
+		case PET_ATAQUE:	sinAttack_Rating += v; break;
+		case PET_CURA:		sinfRegenMana += (float)sinPet_Regen( Mine ); break;
+		case PET_DEFESA:	sinDefense += v; sinAbsorption += (float)sinPet_Absorb( Mine ); break;
+		case PET_BUFF:		sinfIncreLife += (float)v; sinfIncreMana += (float)v; sinAttack_Rating += v; sinfRegenStamina += (float)sinPet_Regen( Mine ); break;
+		}
 	}
 
 	// the helper NPCs' beginner blessing and the Santa Hat's (HaPremiumItem.cpp; the server
@@ -5677,6 +5803,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		sinfIncreMana += (float)sinBeginnerBuff.MP;
 		sinAbsorption += (float)sinBeginnerBuff.Absorb;
 	}
+	sinfIncreLife += (float)( SELO_GRAU( sinQuest_levelLog )*SELO_VIDA );		// the seals of the Jornada
 	if ( sinXmasHat_On() ) {
 		sinfIncreLife += (float)sinXmasHat.HP;
 		sinfIncreMana += (float)sinXmasHat.MP;
@@ -7721,40 +7848,23 @@ int cINVENTORY::ReFormInvenItem()
 }
 
 //돈을 셋팅할수있는지를 체크한다 
+int sinMoneyLimit()		// how much gold the bag holds. The server takes no more than 100 million (SetServerMoney).
+{
+	if ( sinChar->Level>=20 ) return 100000000;		// the gold of the level 20 kit fits (KitNivel.txt)
+	if ( sinChar->Level<=10 ) return 200000;
+	switch ( sinChar->ChangeJob ) {
+	case 0:		return sinChar->Level*200000-1800000;
+	case 1:		return 10000000;
+	case 2:		return 50000000;
+	}
+	return 100000000;
+}
+
 int cINVENTORY::CheckMoneyLimit(int Money)
 {
+	if ( sinChar->Money<=sinMoneyLimit()-Money ) return TRUE;
 
-	int CheckMoney = 0;  
-	if(sinChar->Level <= 10){
-		if((sinChar->Money + Money) <= 200000 )
-			return TRUE;
-
-	}
-	else{
-		switch(sinChar->ChangeJob){
-			case 0:
-				if((sinChar->Money + Money) <= (sinChar->Level*200000)-1800000) 
-					return TRUE;
-			break;
-
-			case 1:
-				if( ( sinChar->Money + Money) <= 10000000 )return TRUE;
-			break;
-			case 2:
-				if( ( sinChar->Money + Money) <= 50000000 )return TRUE;
-
-			break;
-			//4차 전업(임시)
-			case 3:
-			case 4:		// tier 5: the fifth rank (without this, a rank 5 character could pick up no gold at all)
-			default:
-				if( ( sinChar->Money + Money) <= 100000000 )return TRUE;
-			break;
-
-		}
-	}
-
-	cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
+	cMessageBox.ShowMessageEvent("Bolsa cheia de ouro: gaste ou guarde no armaz\351m");
 	return FALSE;
 
 /*
@@ -11337,4 +11447,5 @@ int cINVENTORY::SendFindinvestigatorTaleEtoEventItem()
 
 #ifdef PT_WEB
 #include "sinBagSort.h"		// the bag organizer, for the page
+#include "sinTouchBag.h"	// the bag under a finger, for the page
 #endif

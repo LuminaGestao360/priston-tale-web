@@ -4,332 +4,320 @@
 # Nome: o que aparece na janela. Sem | e sem ; no nome. Vale na hora, sem reiniciar o servidor.
 # Nada que de dano ou defesa de armadura: so visual, conforto, tempo e materiais.
 
-Kits|KIT01|40|Kit Novato (1 hora cada)|antes:50 limite:1 kit:BI179,BI178,BI177,BI108
-Kits|KIT02|70|Kit Caçador (1 hora cada)|antes:90 limite:1 kit:BI180,BI178,BI181,BI182
-Kits|KIT03|70|Kit Caçador Longo (3 horas cada)|antes:90 limite:1 kit:BI134,BI119,BI121
-Kits|KIT04|40|5 Núcleos de Teleporte|antes:50 limite:3 kit:BI108*5
-Kits|KIT05|55|Kit Aventureiro (EXP, Fênix e Núcleos)|antes:70 limite:2 kit:BI179*2,BI177,BI108*3
+Kits|KIT01|80|Kit Novato (1 hora cada)|antes:100 limite:1 kit:BI179,BI178,BI177,BI108
+Kits|KIT02|145|Kit Caçador (1 hora cada)|antes:180 limite:1 kit:BI180,BI178,BI181,BI182
+Kits|KIT03|145|Kit Caçador Longo (3 horas cada)|antes:180 limite:1 kit:BI134,BI119,BI121
+Kits|KIT04|80|5 Núcleos de Teleporte|antes:100 limite:3 kit:BI108*5
+Kits|KIT05|110|Kit Aventureiro (EXP, Fênix e Núcleos)|antes:140 limite:2 kit:BI179*2,BI177,BI108*3
 
-Premium|BI179|10|Poção de EXP +30% (1 hora)
-Premium|BI113|40|Poção de EXP +30% (1 dia)
-Premium|BI115|220|Poção de EXP +30% (7 dias)
-Premium|BI124|110|Poção de EXP +50% (1 dia)
-Premium|BI125|360|Poção de EXP +50% (7 dias)
-Premium|BI180|60|Poção de EXP +100% (1 hora)
-Premium|BI143|380|Poção de EXP +100% (1 dia)
-Premium|BI144|2100|Poção de EXP +100% (7 dias)
-Premium|BI150|6500|Poção de EXP +100% (30 dias)
-Premium|BI178|10|Terceiro Olho (1 hora)
-Premium|BI112|40|Terceiro Olho (1 dia)
-Premium|BI114|200|Terceiro Olho (7 dias)
-Premium|BI177|20|Fênix (1 hora)
-Premium|BI134|45|Fênix (3 horas)
-Premium|BI132|90|Fênix (1 dia)
-Premium|BI133|450|Fênix (7 dias)
-Premium|BI151|1350|Fênix (30 dias)
-Premium|BI181|10|Presa de Vampiro (1 hora)
-Premium|BI119|20|Presa de Vampiro (3 horas)
-Premium|BI120|40|Presa de Vampiro (1 dia)
-Premium|BI186|20|Super Presa de Vampiro (1 hora)
-Premium|BI187|60|Super Presa de Vampiro (3 horas)
-Premium|BI188|120|Super Presa de Vampiro (1 dia)
-Premium|BI182|10|Poção Recarga de Mana (1 hora)
-Premium|BI121|25|Poção Recarga de Mana (3 horas)
-Premium|BI122|60|Poção Recarga de Mana (1 dia)
-Premium|BI183|15|Poção Redução de Mana (1 hora)
-Premium|BI128|70|Poção Redução de Mana (1 dia)
-Premium|BI129|450|Poção Redução de Mana (7 dias)
-Premium|BI191|70|Poção Redução de Vigor (1 dia)
-Premium|BI192|450|Poção Redução de Vigor (7 dias)
-Premium|BI109|10|Poção do Cabeção (3 horas)
-Premium|BI106|15|Lâmina Fatal (1 hora)
-Premium|SP140|10|Poção Bola de Futebol (3 horas)
-Premium|BC124|65|Impulso de Mana (1 hora)
-Premium|BC127|65|Impulso de Vigor (1 hora)
+Premium|BI179|20|Poção de EXP +30% (1 hora)
+Premium|BI113|80|Poção de EXP +30% (1 dia)
+Premium|BI115|330|Poção de EXP +30% (7 dias)
+Premium|BI124|220|Poção de EXP +50% (1 dia)
+Premium|BI125|540|Poção de EXP +50% (7 dias)
+Premium|BI180|120|Poção de EXP +100% (1 hora)
+Premium|BI143|760|Poção de EXP +100% (1 dia)
+Premium|BI144|3150|Poção de EXP +100% (7 dias)
+Premium|BI150|8450|Poção de EXP +100% (30 dias)
+Premium|BI178|20|Terceiro Olho (1 hora)
+Premium|BI112|80|Terceiro Olho (1 dia)
+Premium|BI114|300|Terceiro Olho (7 dias)
+Premium|BI177|40|Fênix (1 hora)
+Premium|BI134|90|Fênix (3 horas)
+Premium|BI132|180|Fênix (1 dia)
+Premium|BI133|680|Fênix (7 dias)
+Premium|BI151|1760|Fênix (30 dias)
+Premium|BI181|20|Presa de Vampiro (1 hora)
+Premium|BI119|40|Presa de Vampiro (3 horas)
+Premium|BI120|80|Presa de Vampiro (1 dia)
+Premium|BI186|40|Super Presa de Vampiro (1 hora)
+Premium|BI187|120|Super Presa de Vampiro (3 horas)
+Premium|BI188|240|Super Presa de Vampiro (1 dia)
+Premium|BI182|20|Poção Recarga de Mana (1 hora)
+Premium|BI121|50|Poção Recarga de Mana (3 horas)
+Premium|BI122|120|Poção Recarga de Mana (1 dia)
+Premium|BI183|30|Poção Redução de Mana (1 hora)
+Premium|BI128|140|Poção Redução de Mana (1 dia)
+Premium|BI129|680|Poção Redução de Mana (7 dias)
+Premium|BI191|140|Poção Redução de Vigor (1 dia)
+Premium|BI192|680|Poção Redução de Vigor (7 dias)
+Premium|BI109|20|Poção do Cabeção (3 horas)
+Premium|BI106|30|Lâmina Fatal (1 hora)
+Premium|SP140|20|Poção Bola de Futebol (3 horas)
+Premium|BC124|130|Impulso de Mana (1 hora)
+Premium|BC127|130|Impulso de Vigor (1 hora)
 
-Pacotes|BI201|15|Pacote Bronze (3 horas)
-Pacotes|BI202|30|Pacote Bronze (1 dia)
-Pacotes|BI203|140|Pacote Bronze (7 dias)
-Pacotes|BI204|460|Pacote Bronze (30 dias)
-Pacotes|BI205|30|Pacote Prata (3 horas)
-Pacotes|BI206|50|Pacote Prata (1 dia)
-Pacotes|BI207|260|Pacote Prata (7 dias)
-Pacotes|BI208|900|Pacote Prata (30 dias)
-Pacotes|BI209|45|Pacote Ouro (3 horas)
-Pacotes|BI210|65|Pacote Ouro (1 dia)
-Pacotes|BI211|370|Pacote Ouro (7 dias)
-Pacotes|BI212|1260|Pacote Ouro (30 dias)
-Pacotes|BI223|55|Pacote Superior (3 horas)
-Pacotes|BI224|110|Pacote Superior (1 dia)
-Pacotes|BI225|480|Pacote Superior (7 dias)
+Pacotes|BI201|30|Pacote Bronze (3 horas)
+Pacotes|BI202|60|Pacote Bronze (1 dia)
+Pacotes|BI203|210|Pacote Bronze (7 dias)
+Pacotes|BI204|600|Pacote Bronze (30 dias)
+Pacotes|BI205|60|Pacote Prata (3 horas)
+Pacotes|BI206|100|Pacote Prata (1 dia)
+Pacotes|BI207|390|Pacote Prata (7 dias)
+Pacotes|BI208|1170|Pacote Prata (30 dias)
+Pacotes|BI209|90|Pacote Ouro (3 horas)
+Pacotes|BI210|130|Pacote Ouro (1 dia)
+Pacotes|BI211|560|Pacote Ouro (7 dias)
+Pacotes|BI212|1640|Pacote Ouro (30 dias)
+Pacotes|BI223|110|Pacote Superior (3 horas)
+Pacotes|BI224|220|Pacote Superior (1 dia)
+Pacotes|BI225|720|Pacote Superior (7 dias)
 
-Pets|BI169|100|Terry (mascote, 1 dia)
-Pets|BI165|500|Terry (mascote, 7 dias)
-Pets|BI152|1500|Terry (mascote, 30 dias)
-Pets|BI170|100|Nepsys (mascote, 1 dia)
-Pets|BI166|500|Nepsys (mascote, 7 dias)
-Pets|BI153|1500|Nepsys (mascote, 30 dias)
-Pets|BI171|100|Io (mascote, 1 dia)
-Pets|BI167|500|Io (mascote, 7 dias)
-Pets|BI154|1500|Io (mascote, 30 dias)
-Pets|BI172|100|Mute (mascote, 1 dia)
-Pets|BI168|500|Mute (mascote, 7 dias)
-Pets|BI155|1500|Mute (mascote, 30 dias)
 
-Montarias|SP180|1500|Cavalo
-Montarias|SP187|1500|Galinha
-Montarias|SP194|1500|Porco
-Montarias|SP195|1500|Coelho
-Montarias|SP198|1500|Tartaruga
-Montarias|SP189|2000|Hopy
-Montarias|SP188|2000|Festival
-Montarias|SP196|2500|Rena
-Montarias|SP184|3000|Lobo
-Montarias|SP191|3000|Tigre
-Montarias|SP193|3500|MTT
-Montarias|SP190|4000|Monstro de Gelo
-Montarias|SP197|5000|Moto a vapor
-Montarias|SP192|6000|Dragão
+Montarias|SP180|2500|Cavalo
+Montarias|SP187|2500|Galinha
+Montarias|SP194|2500|Porco
+Montarias|SP195|2500|Coelho
+Montarias|SP198|2500|Tartaruga
+Montarias|SP189|3000|Hopy
+Montarias|SP188|3000|Festival
+Montarias|SP196|3500|Rena
+Montarias|SP184|4500|Lobo
+Montarias|SP191|4500|Tigre
+Montarias|SP193|5000|MTT
+Montarias|SP190|6000|Monstro de Gelo
+Montarias|SP197|7500|Moto a vapor
+Montarias|SP192|9900|Dragão
 
-Trajes|CA569|3500|Artista Marcial (armadura masculina)
-Trajes|CA570|3500|Artista Marcial (armadura feminina)
-Trajes|CA669|3500|Artista Marcial (robe masculino)
-Trajes|CA670|3500|Artista Marcial (robe feminino)
-Trajes|CA571|3500|Ninja das Sombras (armadura masculina)
-Trajes|CA572|3500|Ninja das Sombras (armadura feminina)
-Trajes|CA671|3500|Ninja das Sombras (robe masculino)
-Trajes|CA672|3500|Ninja das Sombras (robe feminino)
-Trajes|CA573|3500|Espadachim (armadura masculina)
-Trajes|CA574|3500|Espadachim (armadura feminina)
-Trajes|CA673|3500|Espadachim (robe masculino)
-Trajes|CA674|3500|Espadachim (robe feminino)
-Trajes|CA575|3500|Colegial de Anime (armadura masculina)
-Trajes|CA576|3500|Colegial de Anime (armadura feminina)
-Trajes|CA675|3500|Colegial de Anime (robe masculino)
-Trajes|CA676|3500|Colegial de Anime (robe feminino)
-Trajes|CA577|3500|Capitão Pirata (armadura masculina)
-Trajes|CA578|3500|Capitão Pirata (armadura feminina)
-Trajes|CA677|3500|Capitão Pirata (robe masculino)
-Trajes|CA678|3500|Capitão Pirata (robe feminino)
-Trajes|CA549|3500|Casamento (armadura masculina)
-Trajes|CA550|3500|Casamento (armadura feminina)
-Trajes|CA649|3500|Casamento (robe masculino)
-Trajes|CA650|3500|Casamento (robe feminino)
-Trajes|CA551|3000|Mestre de Kung Fu (armadura masculina)
-Trajes|CA552|3000|Mestre de Kung Fu (armadura feminina)
-Trajes|CA651|3000|Mestre de Kung Fu (robe masculino)
-Trajes|CA652|3000|Mestre de Kung Fu (robe feminino)
-Trajes|CA553|3000|Quimono (armadura masculina)
-Trajes|CA554|3000|Quimono (armadura feminina)
-Trajes|CA653|3000|Quimono (robe masculino)
-Trajes|CA654|3000|Quimono (robe feminino)
-Trajes|CA555|3000|Hanbok Azul (armadura masculina)
-Trajes|CA556|3000|Hanbok Azul (armadura feminina)
-Trajes|CA655|3000|Hanbok Azul (robe masculino)
-Trajes|CA656|3000|Hanbok Azul (robe feminino)
-Trajes|CA557|3000|Natal Verde (armadura masculina)
-Trajes|CA558|3000|Natal Verde (armadura feminina)
-Trajes|CA657|3000|Natal Verde (robe masculino)
-Trajes|CA658|3000|Natal Verde (robe feminino)
-Trajes|CA559|3000|Hanbok Amarelo (armadura masculina)
-Trajes|CA560|3000|Hanbok Amarelo (armadura feminina)
-Trajes|CA659|3000|Hanbok Amarelo (robe masculino)
-Trajes|CA660|3000|Hanbok Amarelo (robe feminino)
-Trajes|CA561|3000|Hanbok Vermelho (armadura masculina)
-Trajes|CA562|3000|Hanbok Vermelho (armadura feminina)
-Trajes|CA661|3000|Hanbok Vermelho (robe masculino)
-Trajes|CA662|3000|Hanbok Vermelho (robe feminino)
-Trajes|CA563|3500|Oficial da Marinha (armadura masculina)
-Trajes|CA564|3500|Oficial da Marinha (armadura feminina)
-Trajes|CA663|3500|Oficial da Marinha (robe masculino)
-Trajes|CA664|3500|Oficial da Marinha (robe feminino)
-Trajes|CA565|3000|Soldado da Selva (armadura masculina)
-Trajes|CA566|3000|Soldado da Selva (armadura feminina)
-Trajes|CA665|3000|Soldado da Selva (robe masculino)
-Trajes|CA666|3000|Soldado da Selva (robe feminino)
-Trajes|CA567|3500|Tropa de Choque (armadura masculina)
-Trajes|CA568|3500|Tropa de Choque (armadura feminina)
-Trajes|CA667|3500|Tropa de Choque (robe masculino)
-Trajes|CA668|3500|Tropa de Choque (robe feminino)
-Trajes|CA166|290|Alado Cygnus (armadura masculina)
-Trajes|CA168|290|Alado Cygnus (armadura feminina)
-Trajes|CA266|290|Alado Cygnus (robe masculino)
-Trajes|CA268|290|Alado Cygnus (robe feminino)
-Trajes|CA167|930|Alado Cygnus (armadura masculina)
-Trajes|CA169|930|Alado Cygnus (armadura feminina)
-Trajes|CA267|930|Alado Cygnus (robe masculino)
-Trajes|CA269|930|Alado Cygnus (robe feminino)
-Trajes|CA185|290|Alado Aquila (armadura masculina)
-Trajes|CA187|290|Alado Aquila (armadura feminina)
-Trajes|CA285|290|Alado Aquila (robe masculino)
-Trajes|CA287|290|Alado Aquila (robe feminino)
-Trajes|CA186|930|Alado Aquila (armadura masculina)
-Trajes|CA188|930|Alado Aquila (armadura feminina)
-Trajes|CA286|930|Alado Aquila (robe masculino)
-Trajes|CA288|930|Alado Aquila (robe feminino)
-Trajes|CA189|290|Alado Corvus (armadura masculina)
-Trajes|CA191|290|Alado Corvus (armadura feminina)
-Trajes|CA289|290|Alado Corvus (robe masculino)
-Trajes|CA291|290|Alado Corvus (robe feminino)
-Trajes|CA190|930|Alado Corvus (armadura masculina)
-Trajes|CA192|930|Alado Corvus (armadura feminina)
-Trajes|CA290|930|Alado Corvus (robe masculino)
-Trajes|CA292|930|Alado Corvus (robe feminino)
-Trajes|CA143|290|Sirius (armadura masculina)
-Trajes|CA145|290|Sirius (armadura feminina)
-Trajes|CA243|290|Sirius (robe masculino)
-Trajes|CA245|290|Sirius (robe feminino)
-Trajes|CA135|240|Apus (armadura masculina)
-Trajes|CA137|240|Apus (armadura feminina)
-Trajes|CA235|240|Apus (robe masculino)
-Trajes|CA237|240|Apus (robe feminino)
-Trajes|CA193|240|Caribenho (armadura masculina)
-Trajes|CA195|240|Caribenho (armadura feminina)
-Trajes|CA293|240|Caribenho (robe masculino)
-Trajes|CA295|240|Caribenho (robe feminino)
-Trajes|CA194|780|Caribenho (armadura masculina)
-Trajes|CA196|780|Caribenho (armadura feminina)
-Trajes|CA294|780|Caribenho (robe masculino)
-Trajes|CA296|780|Caribenho (robe feminino)
-Trajes|CA131|50|Baile de Gala (armadura masculina)
-Trajes|CA133|50|Baile de Gala (armadura feminina)
-Trajes|CA232|50|Baile de Gala (robe masculino)
-Trajes|CA234|50|Baile de Gala (robe feminino)
-Trajes|CA521|3500|Mecânico (armadura masculina)
-Trajes|CA523|3500|Mecânico (armadura feminina)
-Trajes|CA621|3500|Mecânico (robe masculino)
-Trajes|CA623|3500|Mecânico (robe feminino)
-Trajes|CA531|3000|Escolar (armadura masculina)
-Trajes|CA533|3000|Escolar (armadura feminina)
-Trajes|CA631|3000|Escolar (robe masculino)
-Trajes|CA633|3000|Escolar (robe feminino)
-Trajes|CA515|3000|Natal (armadura masculina)
-Trajes|CA516|3000|Natal (armadura feminina)
-Trajes|CA615|3000|Natal (robe masculino)
-Trajes|CA616|3000|Natal (robe feminino)
-Trajes|CA547|3000|Hopy (armadura masculina)
-Trajes|CA548|3000|Hopy (armadura feminina)
-Trajes|CA647|3000|Hopy (robe masculino)
-Trajes|CA648|3000|Hopy (robe feminino)
-Trajes|DA131|70|Traje de Festa (armadura masculina)
-Trajes|DA132|170|Traje de Festa (armadura masculina)
-Trajes|DA133|70|Traje de Festa (armadura feminina)
-Trajes|DA134|170|Traje de Festa (armadura feminina)
-Trajes|DA139|90|Traje de Festa Prateado (armadura masculina)
-Trajes|DA140|220|Traje de Festa Prateado (armadura masculina)
-Trajes|DA141|90|Traje de Festa Prateado (armadura feminina)
-Trajes|DA142|220|Traje de Festa Prateado (armadura feminina)
-Trajes|DA231|70|Traje de Festa (robe masculino)
-Trajes|DA232|170|Traje de Festa (robe masculino)
-Trajes|DA233|70|Traje de Festa (robe feminino)
-Trajes|DA234|170|Traje de Festa (robe feminino)
-Trajes|DA239|90|Traje de Festa Prateado (robe masculino)
-Trajes|DA240|220|Traje de Festa Prateado (robe masculino)
-Trajes|DA241|90|Traje de Festa Prateado (robe feminino)
-Trajes|DA242|220|Traje de Festa Prateado (robe feminino)
+Trajes|CA569|5900|Artista Marcial (armadura masculina)
+Trajes|CA570|5900|Artista Marcial (armadura feminina)
+Trajes|CA669|5900|Artista Marcial (robe masculino)
+Trajes|CA670|5900|Artista Marcial (robe feminino)
+Trajes|CA571|5900|Ninja das Sombras (armadura masculina)
+Trajes|CA572|5900|Ninja das Sombras (armadura feminina)
+Trajes|CA671|5900|Ninja das Sombras (robe masculino)
+Trajes|CA672|5900|Ninja das Sombras (robe feminino)
+Trajes|CA573|5900|Espadachim (armadura masculina)
+Trajes|CA574|5900|Espadachim (armadura feminina)
+Trajes|CA673|5900|Espadachim (robe masculino)
+Trajes|CA674|5900|Espadachim (robe feminino)
+Trajes|CA575|5900|Colegial de Anime (armadura masculina)
+Trajes|CA576|5900|Colegial de Anime (armadura feminina)
+Trajes|CA675|5900|Colegial de Anime (robe masculino)
+Trajes|CA676|5900|Colegial de Anime (robe feminino)
+Trajes|CA577|5900|Capitão Pirata (armadura masculina)
+Trajes|CA578|5900|Capitão Pirata (armadura feminina)
+Trajes|CA677|5900|Capitão Pirata (robe masculino)
+Trajes|CA678|5900|Capitão Pirata (robe feminino)
+Trajes|CA549|5900|Casamento (armadura masculina)
+Trajes|CA550|5900|Casamento (armadura feminina)
+Trajes|CA649|5900|Casamento (robe masculino)
+Trajes|CA650|5900|Casamento (robe feminino)
+Trajes|CA166|440|Alado Cygnus (armadura masculina)
+Trajes|CA168|440|Alado Cygnus (armadura feminina)
+Trajes|CA266|440|Alado Cygnus (robe masculino)
+Trajes|CA268|440|Alado Cygnus (robe feminino)
+Trajes|CA167|1210|Alado Cygnus (armadura masculina)
+Trajes|CA169|1210|Alado Cygnus (armadura feminina)
+Trajes|CA267|1210|Alado Cygnus (robe masculino)
+Trajes|CA269|1210|Alado Cygnus (robe feminino)
+Trajes|CA185|440|Alado Aquila (armadura masculina)
+Trajes|CA187|440|Alado Aquila (armadura feminina)
+Trajes|CA285|440|Alado Aquila (robe masculino)
+Trajes|CA287|440|Alado Aquila (robe feminino)
+Trajes|CA186|1210|Alado Aquila (armadura masculina)
+Trajes|CA188|1210|Alado Aquila (armadura feminina)
+Trajes|CA286|1210|Alado Aquila (robe masculino)
+Trajes|CA288|1210|Alado Aquila (robe feminino)
+Trajes|CA189|440|Alado Corvus (armadura masculina)
+Trajes|CA191|440|Alado Corvus (armadura feminina)
+Trajes|CA289|440|Alado Corvus (robe masculino)
+Trajes|CA291|440|Alado Corvus (robe feminino)
+Trajes|CA190|1210|Alado Corvus (armadura masculina)
+Trajes|CA192|1210|Alado Corvus (armadura feminina)
+Trajes|CA290|1210|Alado Corvus (robe masculino)
+Trajes|CA292|1210|Alado Corvus (robe feminino)
+Trajes|CA551|4500|Mestre de Kung Fu (armadura masculina)
+Trajes|CA552|4500|Mestre de Kung Fu (armadura feminina)
+Trajes|CA651|4500|Mestre de Kung Fu (robe masculino)
+Trajes|CA652|4500|Mestre de Kung Fu (robe feminino)
+Trajes|CA553|4500|Quimono (armadura masculina)
+Trajes|CA554|4500|Quimono (armadura feminina)
+Trajes|CA653|4500|Quimono (robe masculino)
+Trajes|CA654|4500|Quimono (robe feminino)
+Trajes|CA563|4500|Oficial da Marinha (armadura masculina)
+Trajes|CA564|4500|Oficial da Marinha (armadura feminina)
+Trajes|CA663|4500|Oficial da Marinha (robe masculino)
+Trajes|CA664|4500|Oficial da Marinha (robe feminino)
+Trajes|CA565|4500|Soldado da Selva (armadura masculina)
+Trajes|CA566|4500|Soldado da Selva (armadura feminina)
+Trajes|CA665|4500|Soldado da Selva (robe masculino)
+Trajes|CA666|4500|Soldado da Selva (robe feminino)
+Trajes|CA567|4500|Tropa de Choque (armadura masculina)
+Trajes|CA568|4500|Tropa de Choque (armadura feminina)
+Trajes|CA667|4500|Tropa de Choque (robe masculino)
+Trajes|CA668|4500|Tropa de Choque (robe feminino)
+Trajes|CA143|440|Sirius (armadura masculina)
+Trajes|CA145|440|Sirius (armadura feminina)
+Trajes|CA243|440|Sirius (robe masculino)
+Trajes|CA245|440|Sirius (robe feminino)
+Trajes|CA521|4500|Mecânico (armadura masculina)
+Trajes|CA523|4500|Mecânico (armadura feminina)
+Trajes|CA621|4500|Mecânico (robe masculino)
+Trajes|CA623|4500|Mecânico (robe feminino)
+Trajes|CA555|3900|Hanbok Azul (armadura masculina)
+Trajes|CA556|3900|Hanbok Azul (armadura feminina)
+Trajes|CA655|3900|Hanbok Azul (robe masculino)
+Trajes|CA656|3900|Hanbok Azul (robe feminino)
+Trajes|CA557|3900|Natal Verde (armadura masculina)
+Trajes|CA558|3900|Natal Verde (armadura feminina)
+Trajes|CA657|3900|Natal Verde (robe masculino)
+Trajes|CA658|3900|Natal Verde (robe feminino)
+Trajes|CA559|3900|Hanbok Amarelo (armadura masculina)
+Trajes|CA560|3900|Hanbok Amarelo (armadura feminina)
+Trajes|CA659|3900|Hanbok Amarelo (robe masculino)
+Trajes|CA660|3900|Hanbok Amarelo (robe feminino)
+Trajes|CA561|3900|Hanbok Vermelho (armadura masculina)
+Trajes|CA562|3900|Hanbok Vermelho (armadura feminina)
+Trajes|CA661|3900|Hanbok Vermelho (robe masculino)
+Trajes|CA662|3900|Hanbok Vermelho (robe feminino)
+Trajes|CA135|360|Apus (armadura masculina)
+Trajes|CA137|360|Apus (armadura feminina)
+Trajes|CA235|360|Apus (robe masculino)
+Trajes|CA237|360|Apus (robe feminino)
+Trajes|CA193|360|Caribenho (armadura masculina)
+Trajes|CA195|360|Caribenho (armadura feminina)
+Trajes|CA293|360|Caribenho (robe masculino)
+Trajes|CA295|360|Caribenho (robe feminino)
+Trajes|CA194|1010|Caribenho (armadura masculina)
+Trajes|CA196|1010|Caribenho (armadura feminina)
+Trajes|CA294|1010|Caribenho (robe masculino)
+Trajes|CA296|1010|Caribenho (robe feminino)
+Trajes|CA131|100|Baile de Gala (armadura masculina)
+Trajes|CA133|100|Baile de Gala (armadura feminina)
+Trajes|CA232|100|Baile de Gala (robe masculino)
+Trajes|CA234|100|Baile de Gala (robe feminino)
+Trajes|CA531|3900|Escolar (armadura masculina)
+Trajes|CA533|3900|Escolar (armadura feminina)
+Trajes|CA631|3900|Escolar (robe masculino)
+Trajes|CA633|3900|Escolar (robe feminino)
+Trajes|CA515|3900|Natal (armadura masculina)
+Trajes|CA516|3900|Natal (armadura feminina)
+Trajes|CA615|3900|Natal (robe masculino)
+Trajes|CA616|3900|Natal (robe feminino)
+Trajes|CA547|3900|Hopy (armadura masculina)
+Trajes|CA548|3900|Hopy (armadura feminina)
+Trajes|CA647|3900|Hopy (robe masculino)
+Trajes|CA648|3900|Hopy (robe feminino)
+Trajes|DA131|110|Traje de Festa (armadura masculina)
+Trajes|DA132|220|Traje de Festa (armadura masculina)
+Trajes|DA133|110|Traje de Festa (armadura feminina)
+Trajes|DA134|220|Traje de Festa (armadura feminina)
+Trajes|DA139|140|Traje de Festa Prateado (armadura masculina)
+Trajes|DA140|290|Traje de Festa Prateado (armadura masculina)
+Trajes|DA141|140|Traje de Festa Prateado (armadura feminina)
+Trajes|DA142|290|Traje de Festa Prateado (armadura feminina)
+Trajes|DA231|110|Traje de Festa (robe masculino)
+Trajes|DA232|220|Traje de Festa (robe masculino)
+Trajes|DA233|110|Traje de Festa (robe feminino)
+Trajes|DA234|220|Traje de Festa (robe feminino)
+Trajes|DA239|140|Traje de Festa Prateado (robe masculino)
+Trajes|DA240|290|Traje de Festa Prateado (robe masculino)
+Trajes|DA241|140|Traje de Festa Prateado (robe feminino)
+Trajes|DA242|290|Traje de Festa Prateado (robe feminino)
 
-Cabelos|BI116|170|Tintura de Cabelo A
-Cabelos|BI117|170|Tintura de Cabelo B
-Cabelos|BI118|170|Tintura de Cabelo C
-Cabelos|BI213|170|Tintura de Cabelo D
-Cabelos|BI214|170|Tintura de Cabelo E
-Cabelos|BI215|170|Tintura de Cabelo F
-Cabelos|BI216|170|Tintura de Cabelo G
-Cabelos|BI217|170|Tintura de Cabelo H
-Cabelos|BI218|170|Tintura de Cabelo I
-Cabelos|BI219|170|Tintura de Cabelo J
-Cabelos|BI220|170|Tintura de Cabelo K
-Cabelos|BI221|170|Tintura de Cabelo L
-Cabelos|BI222|170|Tintura de Cabelo M
+Cabelos|BI116|260|Tintura de Cabelo A
+Cabelos|BI117|260|Tintura de Cabelo B
+Cabelos|BI118|260|Tintura de Cabelo C
+Cabelos|BI213|260|Tintura de Cabelo D
+Cabelos|BI214|260|Tintura de Cabelo E
+Cabelos|BI215|260|Tintura de Cabelo F
+Cabelos|BI216|260|Tintura de Cabelo G
+Cabelos|BI217|260|Tintura de Cabelo H
+Cabelos|BI218|260|Tintura de Cabelo I
+Cabelos|BI219|260|Tintura de Cabelo J
+Cabelos|BI220|260|Tintura de Cabelo K
+Cabelos|BI221|260|Tintura de Cabelo L
+Cabelos|BI222|260|Tintura de Cabelo M
 
-Forcas|FO101|5|Força Lucidy
-Forcas|FO102|5|Força Sereneo
-Forcas|FO103|5|Força Fadeo
-Forcas|FO104|5|Força Sparky
-Forcas|FO105|5|Força Raident
-Forcas|FO106|5|Força Transparo
-Forcas|FO107|10|Força Murky
-Forcas|FO108|15|Força Devine
-Forcas|FO109|20|Força Celesto
-Forcas|FO110|25|Força Mirage
-Forcas|FO111|65|Força Inferna
-Forcas|FO112|90|Força Enigma
-Forcas|FO113|120|Força Bellum
-Forcas|FO121|5|Força Lucidy Mágica
-Forcas|FO122|5|Força Sereneo Mágica
-Forcas|FO123|5|Força Fadeo Mágica
-Forcas|FO124|5|Força Sparky Mágica
-Forcas|FO125|5|Força Raident Mágica
-Forcas|FO126|5|Força Transparo Mágica
-Forcas|FO127|10|Força Murky Mágica
-Forcas|FO128|15|Força Devine Mágica
-Forcas|FO129|20|Força Celesto Mágica
-Forcas|FO130|25|Força Mirage Mágica
-Forcas|FO131|65|Força Inferna Mágica
+Forcas|FO101|10|Força Lucidy
+Forcas|FO102|10|Força Sereneo
+Forcas|FO103|10|Força Fadeo
+Forcas|FO104|10|Força Sparky
+Forcas|FO105|10|Força Raident
+Forcas|FO106|10|Força Transparo
+Forcas|FO107|20|Força Murky
+Forcas|FO108|30|Força Devine
+Forcas|FO109|40|Força Celesto
+Forcas|FO110|50|Força Mirage
+Forcas|FO111|130|Força Inferna
+Forcas|FO112|180|Força Enigma
+Forcas|FO113|240|Força Bellum
+Forcas|FO121|10|Força Lucidy Mágica
+Forcas|FO122|10|Força Sereneo Mágica
+Forcas|FO123|10|Força Fadeo Mágica
+Forcas|FO124|10|Força Sparky Mágica
+Forcas|FO125|10|Força Raident Mágica
+Forcas|FO126|10|Força Transparo Mágica
+Forcas|FO127|20|Força Murky Mágica
+Forcas|FO128|30|Força Devine Mágica
+Forcas|FO129|40|Força Celesto Mágica
+Forcas|FO130|50|Força Mirage Mágica
+Forcas|FO131|130|Força Inferna Mágica
 
-Acessorios|DB134|15|Botas da Velocidade (1 hora)
-Acessorios|DB131|210|Botas da Velocidade (7 dias)
-Acessorios|DB132|480|Botas da Velocidade (30 dias)
-Acessorios|OA231|180|Super Braceletes (7 dias)
-Acessorios|OA232|480|Super Braceletes (30 dias)
+Acessorios|DB134|30|Botas da Velocidade (1 hora)
+Acessorios|DB131|320|Botas da Velocidade (7 dias)
+Acessorios|DB132|620|Botas da Velocidade (30 dias)
+Acessorios|OA231|270|Super Braceletes (7 dias)
+Acessorios|OA232|620|Super Braceletes (30 dias)
 
-Aging|BI110|110|Pedra de Aging
-Aging|BI161|660|Super Pedra de Aging
-Aging|BI111|90|Minério de Cobre
-Aging|BI160|220|Minério de Cobre Antigo
-Aging|BI185|590|Minério de Cobre Superior
-Aging|BI189|310|Pedra de Reset de Mix
-Aging|BI190|150|Pedra de Redistribuição
-Aging|BI101|110|Pedra Azul
-Aging|BI102|90|Pedra Vermelha
-Aging|BI103|170|Pedra Verde
-Aging|BI145|30|Pedra da Força
-Aging|BI146|30|Pedra do Espírito
-Aging|BI147|30|Pedra do Talento
-Aging|BI148|30|Pedra da Agilidade
-Aging|BI149|30|Pedra da Saúde
+Aging|BI110|170|Pedra de Aging
+Aging|BI161|990|Super Pedra de Aging
+Aging|BI111|140|Minério de Cobre
+Aging|BI160|330|Minério de Cobre Antigo
+Aging|BI185|890|Minério de Cobre Superior
+Aging|BI189|470|Pedra de Reset de Mix
+Aging|BI190|230|Pedra de Redistribuição
+Aging|BI101|170|Pedra Azul
+Aging|BI102|140|Pedra Vermelha
+Aging|BI103|260|Pedra Verde
+Aging|BI145|45|Pedra da Força
+Aging|BI146|45|Pedra do Espírito
+Aging|BI147|45|Pedra do Talento
+Aging|BI148|45|Pedra da Agilidade
+Aging|BI149|45|Pedra da Saúde
 
-Mestres|BI136|300|Mestre Aging: arma
-Mestres|BI137|300|Mestre Aging: escudo
-Mestres|BI138|300|Mestre Aging: armadura
-Mestres|BI162|300|Mestre Aging: braceletes
-Mestres|BI163|300|Mestre Aging: luvas
-Mestres|BI164|300|Mestre Aging: botas
-Mestres|BI139|250|Mestre da 1ª classe
-Mestres|BI140|350|Mestre da 2ª classe
-Mestres|BI141|450|Mestre da 3ª classe
+Mestres|BI136|450|Mestre Aging: arma
+Mestres|BI137|450|Mestre Aging: escudo
+Mestres|BI138|450|Mestre Aging: armadura
+Mestres|BI162|450|Mestre Aging: braceletes
+Mestres|BI163|450|Mestre Aging: luvas
+Mestres|BI164|450|Mestre Aging: botas
+Mestres|BI139|380|Mestre da 1ª classe
+Mestres|BI140|530|Mestre da 2ª classe
+Mestres|BI141|680|Mestre da 3ª classe
 
-Servicos|BI184|350|Pedra da Gravidade
-Servicos|BI108|10|Núcleo de Teleporte
-Servicos|BI104|10|Perg. do Renascimento
-Servicos|BI107|15|Pergaminho de Desvio (1 hora)
-Servicos|BI123|5|Rojão
+Servicos|BI184|530|Pedra da Gravidade
+Servicos|BI108|20|Núcleo de Teleporte
+Servicos|BI104|20|Perg. do Renascimento
+Servicos|BI107|30|Pergaminho de Desvio (1 hora)
+Servicos|BI123|10|Rojão
 
-Outros|GP101|5|Cristal Hopy
-Outros|GP102|5|Cristal Hobgoblin
-Outros|GP103|5|Cristal Decoy
-Outros|GP104|5|Cristal Bargon
-Outros|GP105|5|Cristal HeadCutter
-Outros|GP106|5|Cristal Figon
-Outros|GP107|5|Cristal KingHopy
-Outros|GP108|5|Cristal Hulk
-Outros|GP109|10|Cristal Místico
-Outros|GP110|10|Santo Guardião
-Outros|GP111|5|Cristal Web
-Outros|GP112|10|Cristal Sombrio
-Outros|GP113|10|Cristal de Ferro
-Outros|GP117|10|Cristal Skeleton
-Outros|GP118|20|Cristal do Caos
-Outros|GP119|25|Cristal Inferna
-Outros|GP120|20|Cristal Extremo
-Outros|GP121|20|Cristal Marvel
+Outros|GP101|10|Cristal Hopy
+Outros|GP102|10|Cristal Hobgoblin
+Outros|GP103|10|Cristal Decoy
+Outros|GP104|10|Cristal Bargon
+Outros|GP105|10|Cristal HeadCutter
+Outros|GP106|10|Cristal Figon
+Outros|GP107|10|Cristal KingHopy
+Outros|GP108|10|Cristal Hulk
+Outros|GP109|20|Cristal Místico
+Outros|GP110|20|Santo Guardião
+Outros|GP111|10|Cristal Web
+Outros|GP112|20|Cristal Sombrio
+Outros|GP113|20|Cristal de Ferro
+Outros|GP117|20|Cristal Skeleton
+Outros|GP118|40|Cristal do Caos
+Outros|GP119|50|Cristal Inferna
+Outros|GP120|40|Cristal Extremo
+Outros|GP121|40|Cristal Marvel
 
 # Aba Lembrancas: pagas com Lembrancas (moeda gratis, ganha cacando: 1 por minuto de caca, ate 480 por dia).
 Lembrancas|BI108|60|Núcleo de Teleporte
 Lembrancas|BI179|300|Poção de EXP +30% (1 hora)
 
 # Aba Passe: Passe do Viajante (so conforto; nada de poder). VIP7/VIP30 = Passe com esses dias; ABA2/ABA3 = so uma aba do armazem por 30 dias.
-Passe|VIP7|300|Passe do Viajante (7 dias)
-Passe|VIP30|900|Passe do Viajante (30 dias)
-Passe|ABA2|400|Armazém aba 2 (30 dias)
-Passe|ABA3|400|Armazém aba 3 (30 dias)
+Passe|VIP7|690|Passe do Viajante (7 dias)
+Passe|VIP30|1990|Passe do Viajante (30 dias)
+Passe|ABA2|990|Armazém aba 2 (30 dias)
+Passe|ABA3|990|Armazém aba 3 (30 dias)

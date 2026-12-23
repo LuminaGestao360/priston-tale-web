@@ -51,7 +51,7 @@ struct sTOR_CHAMP {
 	char name[32];
 	int level;
 	int until;			// day number (inclusive)
-	int boxPending;
+	int boxPending;			// 1 = the gift box, 2 = the Prime costume (TrajesDrop.cpp)
 };
 struct sTOR_CFG {
 	int from, to;		// window hours [from, to)
@@ -273,6 +273,13 @@ int Torneio_GoldPercent( rsPLAYINFO *p )
 	return c.gold;
 }
 
+// The last day of his 30 as champion (YYYYMMDD), 0 if he is not one now (Aura.cpp)
+int Torneio_ChampionUntil( rsPLAYINFO *p )
+{
+	sTOR_CHAMP *c = p ? TorChampOf( p ) : NULL;
+	return c ? c->until : 0;
+}
+
 // The champion's title for Titulo.cpp ("Campeao de Mago"), empty if p is not a champion now.
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size )
 {
@@ -325,7 +332,7 @@ static void TorCrown( int cls , const char *acc , const char *name , int level )
 	c->cls = cls; c->level = level;
 	lstrcpyn( c->acc , acc , sizeof(c->acc) ); lstrcpyn( c->name , name , sizeof(c->name) );
 	c->until = TorDay() + TOR_CHAMP_DAYS;
-	c->boxPending = 1;
+	c->boxPending = 1|2;
 	TorChampSave();
 	if ( cfg.gems>0 ) Loja_AddGems( acc , cfg.gems );
 	wsprintf( msg , "Novo Campeao dos Campeoes: %s, %s! 30 dias de gloria." , name , TorClass[cls] );
@@ -438,6 +445,7 @@ static void TorEnter( rsPLAYINFO *p )
 	if ( why ) { SendQuickMessage2( p , (char *)why ); return; }
 	int i = rand()%DUEL_SPOTS;		// (at the two corners the rocks hide the character)
 	TorWarp( p , TorArena() , Spots[i][0]+rand()%200-100 , Spots[i][1]+rand()%200-100 );
+	if ( ev==TOR_EV_OPEN && p->smCharInfo.Level>=TOR_MIN_LEVEL ) Cartas_On( p , "arena" , 0 );
 }
 
 static sDUEL *DuelOf( rsPLAYINFO *p , int *side );
@@ -882,17 +890,22 @@ void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer )
 	TorRankSave();
 }
 
+const char *TrajesDrop_Prime( rsPLAYINFO *p );		// TrajesDrop.cpp
+
 // the gift box is delivered when the champion is online (pending until then)
 static void TorGiveBox( rsPLAYINFO *p )
 {
 	sTOR_CFG cfg; sTOR_CHAMP *c = TorChampOf( p );
 	if ( !c || !c->boxPending ) return;
 	TorConfig( &cfg );
-	if ( cfg.box[0] && !rsAddPostBoxItem( p , cfg.box , "Caixa dos Campeoes" ) ) return;		// mailbox full: try again later
+	// a full mailbox: what did not fit is tried again later
+	if ( ( c->boxPending&2 ) && rsAddPostBoxItem( p , (char *)TrajesDrop_Prime( p ) , "Traje Prime de Campeao" ) ) { c->boxPending &= ~2; TorChampSave(); }
+	if ( c->boxPending&2 ) return;
+	if ( cfg.box[0] && !rsAddPostBoxItem( p , cfg.box , "Caixa dos Campeoes" ) ) return;
 	c->boxPending = 0;
 	TorChampSave();
 	char msg[120];
-	lstrcpy( msg , cfg.box[0] ? "> Torneio: a Caixa dos Campeoes esta no Distribuidor de Itens!" : "> Torneio: parabens, Campeao! Suas vantagens de 30 dias estao ativas." );
+	lstrcpy( msg , cfg.box[0] ? "> Torneio: a Caixa dos Campeoes e um Traje Prime estao no Distribuidor de Itens!" : "> Torneio: parabens, Campeao! Suas vantagens de 30 dias estao ativas." );
 	SendQuickMessage2( p , msg );
 }
 

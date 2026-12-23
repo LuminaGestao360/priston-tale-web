@@ -9,6 +9,8 @@ Código: fim de `[project]/src/AutoHunt.cpp` (`GoTo_Frame`, chamado no começo d
 - A rota é uma busca em largura pelos portões, refeita a cada segundo a partir do mapa onde o
   personagem está. Anda até o portão do próximo mapa; ao entrar no mapa de destino para e, em
   "Ir e caçar", liga a auto caça (nunca em cidade).
+  Se os monstros nascem longe do portão, a página pergunta `/onde_cacar` (`Jornada.cpp`, resposta
+  `#PTDAILY|ONDE|mapa|x|z`) e a caminhada segue até o lugar mais perto onde eles nascem.
 - Mapas que só se alcançam por portal ou teleporte (masmorras) não têm rota a pé: a página avisa.
 - Dentro do mapa o caminho até o portão é calculado (A* numa grade de 32 unidades, testando cada
   passo com o próprio teste de movimento do jogo, `CheckNextMove`), então ele contorna muros,
@@ -42,5 +44,7 @@ e `active` (pares "código da missão, estado" das missões em andamento, códig
 A janela é `livro.js` no site; o texto das missões fica nela, escrito a partir dos textos do jogo.
 
 ## A walk that gets jammed
+
+A path found is first walked in memory with the steps of a real character (`GpCheckPath`): a spot where it would jam is marked and the search starts again, before anyone moves. Why: the search tries longer steps, and some stairs and posts pass only those. A character that is jammed anyway leaves by the nearest turn that really leads somewhere (`GoFreeTurn`).
 
 `GoTo_Frame` (`AutoHunt.cpp`) measures the place itself, not only the progress along the path: 4 seconds within 110 units is a jam. The spot ahead goes on a list the path search avoids (`GpBadX`), the character steps back and aside, and a new path is searched. After 10 jams on the same map the walk stops with "stuck". Why: the walk test and the real movement disagree at some posts and fences, and measuring only along the path made it search the same path for ever.

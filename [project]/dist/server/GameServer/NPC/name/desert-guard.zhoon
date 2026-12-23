@@ -1,6 +1,5 @@
-*E_NAME		"Desert Guard"
+//desert-guard.npc
 
-*E_CHAT		"Stay away. This is area is highly   dangerous and only nationally       certified strong warriors can pass."
-*E_CHAT		"Warriors at level 50 may pass here."
-*E_CHAT		"This is a restricted area because   many deadly monsters wander about inthe desert."
-*E_CHAT		"A Cursed Temple is in the eastern   part of the Battlefield of the      Ancients behind me." 
+*E_NAME		"Guarda do Deserto"
+
+*E_CHAT		"Daqui para a frente só passa        guerreiro forte."

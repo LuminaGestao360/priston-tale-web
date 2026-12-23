@@ -77,6 +77,14 @@
 #define QUESTBIT_LEVEL_80_2			64
 #define QUESTBIT_LEVEL_90_2			128
 
+// The strength of the seals of the Jornada (jornada.md): a grade of 0 to 20 in bits 16 to 20 of the same number. Only the
+// server gives it (Jornada.cpp); it is worth stat points, skill points and life (SELO_* below).
+#define SELO_GRAU_MAX				20
+#define SELO_GRAU_MASK				0x001F0000
+#define SELO_GRAU( log )			( (int)( ( (log)&SELO_GRAU_MASK )>>16 )>SELO_GRAU_MAX ? SELO_GRAU_MAX : (int)( ( (log)&SELO_GRAU_MASK )>>16 ) )
+#define SELO_STATUS					5		// stat points a grade
+#define SELO_VIDA					15		// life a grade; one skill point every two grades
+
 
 
 

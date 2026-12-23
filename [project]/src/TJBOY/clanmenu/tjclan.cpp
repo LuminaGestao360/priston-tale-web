@@ -3834,24 +3834,24 @@ void ClanWeb_SetTexts()
 	extern int g_ClanMakeLevel;
 
 	// drawn with wsprintf( ..., g_ClanMakeMoney )
-	lstrcpy(clanMake2.szMsg,"To form a clan you need\nto pay %d gold.\nDo you wish to continue?");
+	lstrcpy(clanMake2.szMsg,"Criar um cl\343 custa\n%d de gold.\nDeseja continuar?");
 	CheckMsgPos(&clanMake2,BOX_MAX_WIDTH,0);
-	lstrcpy(clanMoneyErrorMsg.szMsg,"You need %d gold\nto form a clan.");
+	lstrcpy(clanMoneyErrorMsg.szMsg,"Voc\352 precisa de %d\nde gold para criar um cl\343.");
 	CheckMsgPos(&clanMoneyErrorMsg,BOX_MAX_WIDTH,0);
 
-	wsprintf(clanNoLevel.szMsg,"You need level %d\nto form a clan.",g_ClanMakeLevel);
+	wsprintf(clanNoLevel.szMsg,"Voc\352 precisa do n\355vel %d\npara criar um cl\343.",g_ClanMakeLevel);
 	CheckMsgPos(&clanNoLevel,BOX_MAX_WIDTH,0);
 
-	lstrcpy(LeaveClanConfirm.szMsg,"Make another owner?\nThe member you choose becomes\nan owner of the clan too.\nYou stay an owner. It is free.");
+	lstrcpy(LeaveClanConfirm.szMsg,"Escolher outro l\355der?\nO membro escolhido tamb\351m\nser\341 l\355der do cl\343.\nVoc\352 continua l\355der. \311 gr\341tis.");
 	CheckMsgPos(&LeaveClanConfirm,BOX_MAX_WIDTH,0);
-	lstrcpy(LeaveClanReConfirm.szMsg,"Make (%s)\nan owner of the clan?\n");
+	lstrcpy(LeaveClanReConfirm.szMsg,"Tornar (%s)\nl\355der do cl\343?\n");
 	CheckMsgPos(&LeaveClanReConfirm,BOX_MAX_WIDTH,0);
-	lstrcpy(LeaveClanSuccess.szMsg,"(%s) is now\nan owner of the clan.\n");
+	lstrcpy(LeaveClanSuccess.szMsg,"(%s) agora \351\nl\355der do cl\343.\n");
 	CheckMsgPos(&LeaveClanSuccess,BOX_MAX_WIDTH,0);
 
-	lstrcpy(SubChipAppoint.szMsg,"Do you wish to appoint\n(%s) as a vice leader?");
+	lstrcpy(SubChipAppoint.szMsg,"Deseja nomear\n(%s) vice-l\355der?");
 	CheckMsgPos(&SubChipAppoint,BOX_MAX_WIDTH,0);
-	lstrcpy(SubChipAppointEnd.szMsg,"Appointed as a vice leader.");
+	lstrcpy(SubChipAppointEnd.szMsg,"Nomeado vice-l\355der.");
 	CheckMsgPos(&SubChipAppointEnd,BOX_MAX_WIDTH,0);
 
 	// Keeping a clan: the server's *CLAN_MIN_COUNT members / *CLAN_REMOVE_DAYS days (the old texts
@@ -3863,30 +3863,30 @@ void ClanWeb_SetTexts()
 
 	// before making a clan (OK / Cancel); drawn with wsprintf( ..., cldata.name ): no % left in it
 	if(Min > 1)
-		wsprintf(clanMake5.szMsg,"To keep a clan, it needs at\nleast %d members, you included.\nWith fewer, you have %d days\nto recruit them or the clan\nis disbanded.\nDo you wish to continue?",Min,Days);
+		wsprintf(clanMake5.szMsg,"Para continuar, o cl\343 precisa\nde %d membros, contando voc\352.\nCom menos, voc\352 tem %d dias\npara recrutar ou o cl\343\n\351 desfeito.\nDeseja continuar?",Min,Days);
 	else
-		lstrcpy(clanMake5.szMsg,"A clan can have any number\nof members.\nDo you wish to continue?");
+		lstrcpy(clanMake5.szMsg,"Um cl\343 pode ter qualquer\nn\372mero de membros.\nDeseja continuar?");
 	CheckMsgPos(&clanMake5,BOX_MAX_WIDTH,0);
 
 	// after making it (the old text: "limited to 15 persons", "level 40")
 	if(Min > 1)
-		wsprintf(clanMake6.szMsg,"Your clan has been made!\nInvite players to join it:\nit needs %d members within\n%d days. Come back to me for\nthe clan mark and clan matters.",Min,Days);
+		wsprintf(clanMake6.szMsg,"Seu cl\343 foi criado!\nConvide jogadores: ele precisa\nde %d membros em %d dias.\nVolte aqui para o emblema\ne os assuntos do cl\343.",Min,Days);
 	else
-		lstrcpy(clanMake6.szMsg,"Your clan has been made!\nInvite players to join it.\nCome back to me for the clan\nmark and clan matters.");
+		lstrcpy(clanMake6.szMsg,"Seu cl\343 foi criado!\nConvide jogadores.\nVolte aqui para o emblema\ne os assuntos do cl\343.");
 	CheckMsgPos(&clanMake6,BOX_MAX_WIDTH,0);
 
 	// at the clan NPC while under the minimum: then drawn with wsprintf( ..., days ) and
 	// wsprintf( ..., hours, minutes ) on the last day, so those stay %d (%%d here)
-	wsprintf(clanMsg6.szMsg,"Your clan needs %d members\nto stay. Recruit them within\n%%d days or it is disbanded.",Min);
+	wsprintf(clanMsg6.szMsg,"Seu cl\343 precisa de %d membros.\nRecrute em at\351 %%d dias\nou ele \351 desfeito.",Min);
 	CheckMsgPos(&clanMsg6,BOX_MAX_WIDTH,0);
-	wsprintf(clanMsg7.szMsg,"Your clan needs %d members\nto stay. Recruit them within\n%%d hr. %%d min. or it\nis disbanded.",Min);
+	wsprintf(clanMsg7.szMsg,"Seu cl\343 precisa de %d membros.\nRecrute em at\351 %%d h %%d min\nou ele \351 desfeito.",Min);
 	CheckMsgPos(&clanMsg7,BOX_MAX_WIDTH,0);
 
 	// after removing members leaves it under the minimum
-	wsprintf(clanRemoveShowrtClanWonResultMsg.szMsg,"Your clan now has fewer than\n%d members. Recruit more\nwithin %d days or it is\ndisbanded.",Min,Days);
+	wsprintf(clanRemoveShowrtClanWonResultMsg.szMsg,"Seu cl\343 ficou com menos de\n%d membros. Recrute mais\nem at\351 %d dias ou ele\n\351 desfeito.",Min,Days);
 	CheckMsgPos(&clanRemoveShowrtClanWonResultMsg,BOX_MAX_WIDTH,0);
 	// drawn with wsprintf( ..., a Korean time text ): no % in it, so that is left out
-	wsprintf(szClanWon6Down,"Your clan has fewer than\n%d members. Recruit more\nwithin %d days or it is\ndisbanded.",Min,Days);
+	wsprintf(szClanWon6Down,"Seu cl\343 tem menos de\n%d membros. Recrute mais\nem at\351 %d dias ou ele\n\351 desfeito.",Min,Days);
 }
 
 int ReadMessage(char *save,char *savename,char *readbuf)

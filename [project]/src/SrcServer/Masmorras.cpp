@@ -51,6 +51,7 @@ extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYI
 int rsSetNoticeMessage( char *szMessage );
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
+void Ordem_OnDungeon( rsPLAYINFO *p );	// Ordem.cpp
 
 #define MS_MAX 16
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
@@ -625,9 +626,13 @@ static void Finish( sRUN *r )
 		if ( !r->over && c.used<BOSS_PRIZES ) {
 			c.used++;
 			AccountName( p , id ); CharLoad( id , &acc );
-			if ( acc.used<BOSS_PRIZES ) { acc.used++; CharSave( id , &acc ); Oferenda_AddLemb( p->szID , RUN_LEMB ); }
+			if ( acc.used<BOSS_PRIZES ) {
+				acc.used++; CharSave( id , &acc ); Oferenda_AddLemb( p->szID , RUN_LEMB );
+				Aventura_Prize( p , AV_DUNGEON , m->maxLevel , "Desafio da masmorra" );
+			}
 		}
 		CharSave( r->name[k] , &c );
+		if ( !r->over ) { Cartas_On( p , "masmorra" , m->id ); Ordem_OnDungeon( p ); }
 	}
 	if ( r->mode==1 && !r->over ) {
 		cls = 0;
@@ -644,6 +649,22 @@ static void Finish( sRUN *r )
 		rsSetNoticeMessage( t );
 	}
 	r->on = 0;
+}
+
+// Is this the boss of someone's Desafio? Ask before Masmorras_OnKill, which ends the run (TrajesDrop.cpp).
+int Masmorras_FieldLevel( int field )		// Casamento.cpp: the level a dungeon on this map asks for, 0 no dungeon
+{
+	int level = 0;
+	CheckLoad();
+	for ( int i=0; i<MsCount; i++ ) if ( Ms[i].field==field && Ms[i].minLevel>level ) level = Ms[i].minLevel;
+	return level;
+}
+
+int Masmorras_IsBoss( smCHAR *lpChar )
+{
+	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ )
+		if ( r->on && r->boss==lpChar && r->bossSerial==lpChar->dwObjectSerial ) return TRUE;
+	return FALSE;
 }
 
 // Call where the kill is credited (OnSever.cpp, beside Contratos_OnKill).

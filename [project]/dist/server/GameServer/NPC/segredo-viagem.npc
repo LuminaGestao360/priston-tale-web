@@ -1,0 +1,13 @@
+*속성		NPC
+*모양파일	"char\npc\Hermit\Hermit.ini"
+*계급		100
+
+*이름		"Eremita da Ultima Lamparina"
+*Name		"Eremita da Ultima Lamparina"
+
+*무기판매	EC102 EC103 SE102 SE103 SE104
+
+*대화		"Chegou ate aqui? Entao voce precisa mesmo do que eu vendo: o caminho de volta."
+*대화		"A luz acaba, a corda acaba. A teimosia nao."
+*대화		"De noite certas palavras pesam mais. Experimente nas ruinas."
+*대화		"Ela ainda espera, no fim da praia. So quer saber que nao foi esquecida."

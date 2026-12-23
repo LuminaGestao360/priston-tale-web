@@ -514,6 +514,11 @@
 #define smTRANSCODE_BEGINNER_BUFF	0x50326014
 // server -> client: the Santa Hat's blessing (rsXmasHat_*, OnSever.cpp), as smTRANSCODE_BEGINNER_BUFF
 #define smTRANSCODE_XMAS_HAT		0x50326015
+// server -> client: EXP that is not from a kill (Aventura.cpp). WParam = low 32 bits, LParam = high 32 bits, SParam = ADVENTURE_EXP_SUM
+#define smTRANSCODE_ADVENTURE_EXP	0x50326016
+// server -> client: the grade of the seals went up (Jornada.cpp). WParam = the grade (SELO_GRAU, sinQuest.h)
+#define smTRANSCODE_SEAL_GRADE		0x50326017
+#define ADVENTURE_EXP_SUM( lo , hi )	( (int)( ( (DWORD)(lo)*3 + (DWORD)(hi)*13 + 7 )*2002 ) )
 
 
 #define TRANS_BUFF_SIZE		4096
@@ -917,6 +922,9 @@ struct TRANS_IPLIST {
 
 /////////////// 아이템 택배 서비스 /////////////////
 #define	POST_ITEM_MAX				500
+// The class number of a mailbox item (szSpeJob / dwJobCode): class + aging*100 + POST_JOB_KIT when it is gear of a class
+// kit, which is always made for that class and asks for no attributes (Boas.cpp).
+#define	POST_JOB_KIT				10000
 
 struct _POST_BOX_ITEM {
 	int		Flag;
@@ -1616,6 +1624,7 @@ public:
 	DWORD	dwBeginnerBuff_HpMp;
 	DWORD	dwBeginnerBuff_Absorb;
 	DWORD	dwBeginnerBuff_Day;
+	int		SealGrade;				// the strength of the seals, 0 to 20 (Jornada.cpp, record.cpp)
 
 	// the Santa Hat's blessing (as sGAME_SAVE_INFO dwXmasHat_*)
 	DWORD	dwXmasHat_Time;

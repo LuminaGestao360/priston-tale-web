@@ -439,6 +439,18 @@ int esSoundNum = 0;
 #define	AMBIENT_SOUND_NUM2		5
 #define	CONTINUE_SOUND_NUM		17
 
+#ifdef PT_WEB
+extern "C" int PtFs_Want( const char *szPath );		// web\ptwin\src\ptwin_fs.cpp
+// A sound that is not here yet starts its download and "fails" this time: who plays it tries again, and the game does
+// not stop for it (celular.md)
+static BOOL BufferFromFileHere( char *FileName , int sbufN )
+{
+	return PtFs_Want( FileName ) ? CreateBufferFromWaveFile2( FileName , sbufN ) : FALSE;
+}
+#else
+#define BufferFromFileHere	CreateBufferFromWaveFile2
+#endif
+
 int	AmbientSound = -1;
 int	AmbientSound2 = -1;
 int	AmbientSoundNum = 0;
@@ -1089,7 +1101,7 @@ int esPlayObjectSound2( int AmbNum , int round , int x, int y, int z )
 		if ( vol>399 ) vol=399;
 
 		if ( AmbNum!=AmbientSound2 && !AmbientFlag ) {
-			if ( CreateBufferFromWaveFile2( szAmbientSound2[AmbNum], AmbientSoundNum2 )==FALSE )
+			if ( BufferFromFileHere( szAmbientSound2[AmbNum], AmbientSoundNum2 )==FALSE )
 				return FALSE;
 			PlayWav2( AmbientSoundNum2 , 1 , vol , 2205 );
 			AmbientSound2 = AmbNum;
@@ -1124,7 +1136,7 @@ int esContSound()
 		cnt = ContSoundPop&CONT_SOUND_MASK;
 		ContSoundNum = ContSoundBuff[cnt];
 
-		if ( CreateBufferFromWaveFile2( szSodSound[ContSoundNum], ContinueSoundNum )==FALSE )
+		if ( BufferFromFileHere( szSodSound[ContSoundNum], ContinueSoundNum )==FALSE )
 			return FALSE;
 
 		PlayWav2( ContinueSoundNum , 0 , 360 , 2205 );
@@ -1214,7 +1226,7 @@ int	esPlayEffectBgm( int Num )
 	}
 
 	if ( AmbientSound!=Num ) {
-		if ( CreateBufferFromWaveFile2( szAmbientSound[Num], AmbientSoundNum )==FALSE )
+		if ( BufferFromFileHere( szAmbientSound[Num], AmbientSoundNum )==FALSE )
 			return FALSE;
 
 		PlayWav2( AmbientSoundNum , 1 , 400 , 2205 );
@@ -1666,6 +1678,10 @@ int BGM_Main()
 		vol = 360-vol;
 
 		if ( vol<=0 ) {
+#ifdef PT_WEB
+			// silent until the next music is here: the game does not stop for its download (celular.md)
+			if ( NextMusicNum>=0 && !PtFs_Want( szMusicFile[NextMusicNum] ) ) return TRUE;
+#endif
 			if ( NextMusicNum>=0 ) {
 				OpenBGM( szMusicFile[NextMusicNum] );
 				PlayBGM();

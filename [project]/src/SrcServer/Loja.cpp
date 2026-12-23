@@ -48,6 +48,7 @@ struct sLOJA_ITEM {
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromID( char *szID );
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: an account of *GM_ACCOUNT
+int Aura_IsGmId( const char *szID );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int Oferenda_GetLemb( const char *szID );		// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
@@ -82,6 +83,7 @@ static void LojaFile( const char *szID , char *szFile )
 static int LojaGetGems( const char *szID )
 {
 	char szFile[128]; FILE *fp; int gems = 0;
+	if ( Aura_IsGmId( szID ) ) return LOJA_MAX_GEMS;		// a GM never runs out, whatever he spends
 	if ( !LojaSafeID( szID ) ) return 0;
 	LojaFile( szID , szFile );
 	fp = fopen( szFile , "r" );
@@ -123,6 +125,18 @@ static void LojaLog( const char *szWhat )
 	GetLocalTime( &st );
 	fprintf( fp , "%04d-%02d-%02d %02d:%02d:%02d %s\n" , st.wYear , st.wMonth , st.wDay , st.wHour , st.wMinute , st.wSecond , szWhat );
 	fclose( fp );
+}
+
+int Loja_GetGems( const char *szID ) { return LojaGetGems( szID ); }
+
+// Gems spent outside the catalogue (Asas.cpp), with a line in the record. The caller has checked the balance.
+int Loja_SpendGems( rsPLAYINFO *p , int price , const char *szWhat )
+{
+	char msg[256]; int gems = LojaGetGems( p->szID )-price;
+	if ( gems<0 || !LojaSetGems( p->szID , gems ) ) return FALSE;
+	wsprintf( msg , "COMPRA conta=%s personagem=%s item=%s preco=%d saldo=%d" , p->szID , p->smCharInfo.szName , szWhat , price , gems );
+	LojaLog( msg );
+	return TRUE;
 }
 
 static DWORD LojaItemCode( const char *szCode )
@@ -309,6 +323,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	} else if ( it->KitN ) {
 		int total = 0;
 		for ( int k=0; k<it->KitN; k++ ) total += it->KitQty[k];
+		if ( rsPostBoxFree( lpTo )<total ) { LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." ); return; }		// all of it or nothing: what fitted used to be free
 		for ( int k=0; k<it->KitN; k++ )
 			for ( int q=0; q<it->KitQty[k]; q++ )
 				if ( !rsAddPostBoxItem( lpTo , it->Kit[k] , doc ) ) { LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." ); return; }

@@ -4,6 +4,7 @@
 #include "character.h"
 #include "avictrl.h"
 #include "playmain.h"
+#include "PaginaChat.h"
 #include "srcsound\\dxwav.h"
 #include "fileread.h"
 
@@ -897,7 +898,7 @@ int SetChrArmor( smCHAR *lpChar , int ItemNum )
 //	if ( lpCurPlayer->PatLoading ) return FALSE;
 
 	if ( !lpChar->DisplayFlag || lpChar->wStickItems[smPLAYBUFF_ITEM_BODY]==ItemNum ) return FALSE;
-	if ( lpChar->PatLoading ) return FALSE; 
+	if ( lpChar->PatLoading==TRUE ) return FALSE; 
 	if ( !lpChar->smCharInfo.szModelName2[0] ) return FALSE;		//머리 없는 캐릭터 값옷 설정 금지 // 얼큰이 오류 수정
 
 	if ( ItemNum>=0 ){
@@ -1943,7 +1944,7 @@ INT64 ExpLevelTable[] = {
 //INT64 LevelTableSum = 23422506775620;
 //INT64 LevelTableSum = 1025409293731028;	// levels 1..120
 //INT64 LevelTableSum = 506871725618431790;	// levels 1..200 (LevelTable.h)
-INT64 LevelTableSum = 540325443303370118;	// levels 1..200 + the level-201 ceiling row (LevelTable.h, 2026-12-15)
+INT64 LevelTableSum = 527922377931626757;	// levels 1..200 + the level-201 ceiling row (LevelTable.h, 2026-12-15)
 
 
 //경험치 데이타를 반전
@@ -2055,6 +2056,11 @@ int	SetExp64( smCHAR_INFO *smCharInfo , INT64 Exp64 )
 //경험치 추가
 int AddExp( int Exp )
 {
+	return AddExp64( Exp );
+}
+
+int AddExp64( INT64 Exp )
+{
 	int Level;
 	INT64 iexp;
 	INT64 ChkSum;
@@ -2162,6 +2168,8 @@ INT64 GetNextExp( int Level )
 //죽어서 경험치 깍임
 int DeadPlayerExp( smCHAR *lpChar )
 {
+	if ( IsPkField() ) return FALSE;		// nobody loses anything on the PVP maps, not even to a monster (pvp.md)
+
 	int Level;
 	INT64 LowExp;
 	INT64 HighExp;
@@ -3010,7 +3018,19 @@ void DrawMapMark( int cx, int cy, int kind, int r )
 }
 
 // The bosses' crosses on the minimap (MapMarks, AutoHunt.cpp): red = it is there, gold = it will be born there. One out of the
-// minimap's reach stays on the edge, on the side to walk to.
+// minimap's reach is an arrow head on the edge, pointing at it: a cross there looked like the boss's own place.
+static void DrawMapPointer( int px, int py, float x, float y, int kind )
+{
+	float len = (float)sqrt( x*x+y*y ), ax = x<0 ? -x : x, ay = y<0 ? -y : y;
+	float dx = x/len, dy = y/len, edge = 60/( ax>ay ? ax : ay );		// its tip, just inside the frame
+	float tx = px+x*edge, ty = py+y*edge;
+	int size = kind==2 && (dwPlayTime&512) ? 11 : 9;
+	DWORD color = kind==2 ? RGBA_MAKE(255,48,32,255) : RGBA_MAKE(255,205,64,255);
+	for ( int g=1; g>=0; g-- )
+		for ( int k=0; k<=size; k++ )
+			for ( int s=-k*6/10; s<=k*6/10; s++ )
+				dsDrawColorBox( g ? RGBA_MAKE(0,0,0,255) : color , (int)( tx-dx*k-dy*s )-g , (int)( ty-dy*k+dx*s )-g , 1+g*2 , 1+g*2 );
+}
 static void DrawMapMarks( int px, int py )
 {
 	if ( lpCurPlayer->OnStageField<0 ) return;
@@ -3021,7 +3041,7 @@ static void DrawMapMarks( int px, int py )
 		float sz = (float)(FieldMapViewSize2/64);
 		float x = ( (float)m->x*fONE-lpCurPlayer->pX )/sz, y = -( (float)m->z*fONE-lpCurPlayer->pZ )/sz;
 		float ax = x<0 ? -x : x, ay = y<0 ? -y : y, far_ = ax>ay ? ax : ay;
-		if ( far_>55 ) { x = x*55/far_; y = y*55/far_; }
+		if ( far_>55 ) { DrawMapPointer( px , py , x , y , m->kind ); continue; }
 		DrawMapMark( px+(int)x , py+(int)y , m->kind , 4 );
 	}
 }
@@ -5426,6 +5446,7 @@ int	WhisperPartyPlayer( char *szName )
 	char szBuff[128];
 	int len;
 
+	if ( PtPage_ChatOpen( "S" , szName ) ) return TRUE;
 	lstrcpy( szLastWhisperName , szName );
 
 	chatlistSPEAKERflagChg( FALSE );		//클랜 채팅 버튼 끄기
@@ -5449,6 +5470,7 @@ int	SetClanChatting()
 	char szBuff[128];
 	int len;
 
+	if ( PtPage_ChatOpen( "C" , "" ) ) return TRUE;
 	szLastWhisperName[0] = 0;
 	hFocusWnd = hTextWnd;
 	cInterFace.ChatFlag = TRUE;
@@ -7635,12 +7657,12 @@ int	DisplaySodScore()
 		y = 8+24+8+28;
 		if ( sSodScore.dwNextRoundTime>dwPlayTime ) {
 			tS = (sSodScore.dwNextRoundTime-dwPlayTime)/1000;
-			wsprintf( szBuff , "Next Round %d:%02d" , tS/60 , tS%60 );
+			wsprintf( szBuff , "Proxima rodada %d:%02d" , tS/60 , tS%60 );
 			DrawFontImage( szBuff, x-40, y, RGBA_MAKE( 160,220,255,255 ) , 0.7f );
 			y += 20;
 		}
 		if ( sSodScore.TeamPlace>0 ) {
-			wsprintf( szBuff , "Team Rank %d" , sSodScore.TeamPlace );
+			wsprintf( szBuff , "Lugar da equipe %d" , sSodScore.TeamPlace );
 			DrawFontImage( szBuff, x-40, y, RGBA_MAKE( 255,200,80,255 ) , 0.7f );
 			y += 20;
 		}

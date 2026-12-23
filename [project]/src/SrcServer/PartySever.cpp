@@ -516,6 +516,7 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 
 			if ( smTransCommand.WParam ) {
 				ExpUp = 0;
+				smTransCommand.WParam = Aventura_StartExp( smTransCommand.WParam , lpPartyPlayers[cnt]->smCharInfo.Level );
 
 				if ( lpPartyPlayers[cnt]->dwTime_PrimeItem_ExpUp>(DWORD)tServerTime ) {
 					switch( lpPartyPlayers[cnt]->dwPrimeItem_PackageCode ) 

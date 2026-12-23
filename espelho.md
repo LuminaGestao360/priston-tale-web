@@ -5,7 +5,9 @@ comandos da VPS deixam de depender de o repositório ser público.
 
 - **Programa do jogo:** cada commit da `main` vira `/opt/priston/data/programa/<commit>/` (`game.js`, `game.wasm`,
   `sw.js`, `server_worker.js`), que o Caddy já entrega em `https://eternal-priston.duckdns.org/data/programa/`.
-  O site lê dali no `GAME_COMMIT`. Versões iguais dividem o mesmo arquivo no disco e nenhuma é apagada.
+  O site lê dali no `GAME_COMMIT`. Versões iguais dividem o mesmo arquivo no disco. Depois de 30 dias a versão é
+  apagada, menos a que o site publicado estiver usando.
+- **Disco:** com menos de 1,5 GB livres o espelho para sozinho, para o servidor ter onde gravar os personagens.
 - **Comandos da VPS:** `/usr/local/bin/curl` atende os endereços `raw.githubusercontent.com/LuminaGestao360/priston-tale-web/...`
   e `releases/download/server64-latest/...` com os arquivos do espelho. Todo o resto vai para o `/usr/bin/curl` sem
   mudança. Assim os comandos já entregues continuam valendo. Quem usa outro programa (`wget`, `urllib`) não passa

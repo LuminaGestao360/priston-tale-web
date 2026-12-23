@@ -11,6 +11,7 @@ Os comandos ja entregues baixam de raw.githubusercontent.com e das releases, sem
 privado esses enderecos respondem 404. O curl daqui entrega os mesmos arquivos a partir do espelho.
 """
 import fcntl
+import hashlib
 import itertools
 import json
 import os
@@ -45,6 +46,9 @@ ADIANTAR = ["tools", "data_manifest.txt", "[project]/dist/server/GameServer"]
 RELEASES = {"server64-latest": "binarios-server64"}     # release -> ramo com os mesmos arquivos
 VALIDADE = 10           # segundos em que a ultima busca ainda serve
 GUARDAR = 24 * 3600     # copias entregues ao curl
+GUARDAR_PROGRAMA = 30 * 24 * 3600
+LIVRE = 1500 * 1024 * 1024      # abaixo disto o espelho para: o servidor precisa do disco para gravar personagens
+SITE = "https://eternalpriston.lovable.app/play/version.txt"
 
 NOME = r"luminagestao360/priston-tale-web"
 RAW = re.compile(r"^https://raw\.githubusercontent\.com/" + NOME + r"/(.+)$", re.I)
@@ -117,8 +121,7 @@ def escrever(objeto, destino):
 def publicar(desde):
     """data/programa/<commit>/ para cada commit da main depois de "desde" (vazio: todos).
 
-    O site le o programa no commit exato (GAME_COMMIT), entao nada publicado e apagado. Versoes iguais dividem
-    o mesmo arquivo no disco."""
+    O site le o programa no commit exato (GAME_COMMIT). Versoes iguais dividem o mesmo arquivo no disco."""
     caminhos = sorted(set(PROGRAMA.values()))
     commits = linha("log", "--format=%H", "refs/heads/main", *(["^" + desde] if desde else [])).split()
     novos = [c for c in commits if not os.path.isdir(os.path.join(PUBLICO, c))]
@@ -150,7 +153,31 @@ def publicar(desde):
     return len(planos)
 
 
+def limpar_programa():
+    """Apaga versoes com mais de 30 dias, menos a que o site publicado usa agora. Site sem resposta: nao apaga nada."""
+    limite = time.time() - GUARDAR_PROGRAMA
+    velhas = [p for p in (os.path.join(PUBLICO, n) for n in os.listdir(PUBLICO) if re.fullmatch(r"[0-9a-f]{40}", n))
+              if os.path.getmtime(p) < limite]
+    if not velhas:
+        return
+    r = subprocess.run([CURL, "-fsS", "-m", "20", SITE], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    em_uso = r.stdout.decode("ascii", "replace").strip()
+    if r.returncode or not re.fullmatch(r"[0-9a-f]{12}", em_uso):
+        return
+    for p in velhas:
+        with open(os.path.join(p, "game.wasm"), "rb") as f:
+            if hashlib.sha256(f.read()).hexdigest()[:12] != em_uso:
+                shutil.rmtree(p)
+    guardados = os.path.join(PUBLICO, "arquivos")
+    for nome in os.listdir(guardados):
+        unico = os.path.join(guardados, nome)
+        if os.stat(unico).st_nlink == 1:
+            os.unlink(unico)
+
+
 def atualizar():
+    if shutil.disk_usage(BASE).free < LIVRE:
+        raise Falha("disco quase cheio, o espelho parou para nao atrapalhar o servidor")
     trava = open(os.path.join(BASE, "trava-atualizar"), "w")    # solta quando o processo acaba
     fcntl.flock(trava, fcntl.LOCK_EX)
     buscar(0)
@@ -164,6 +191,8 @@ def atualizar():
         trazer([i.split(b"\t", 1)[0].split()[2].decode() for i in itens if i])
         with open(marca, "w") as f:
             f.write(depois)
+    if os.path.isdir(PUBLICO):
+        limpar_programa()
     limite = time.time() - GUARDAR
     if os.path.isdir(ARQUIVOS):
         for nome in os.listdir(ARQUIVOS):

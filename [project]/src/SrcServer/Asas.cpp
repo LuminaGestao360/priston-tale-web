@@ -14,8 +14,8 @@
 // the character may use every time it is shown. Nothing goes in the character's save. Older files have only the first number.
 //   /asas_dados         answers  #PTDAILY|S|chosen|mask|level1|level2|level3     (bit n of mask: wings n may be used)
 //                                #PTDAILY|SN|lembrancas|gems|aura now|0 to 5 for the aura and each wings, as digits|character's level
-//                                #PTDAILY|SP|costs of strengthening 1,2,..|prices n:gems,..|the same strengthening in gems 1,2,..
-//                                #PTDAILY|SA|auras earned (bits)|the one shown, 0 none|n:minutes left,..   (-1: no date)
+//                                #PTDAILY|SP|costs of strengthening 1,2,..|prices n:gems,..|the same in gems|the aura's costs|the aura's in gems
+//                                #PTDAILY|SA|auras earned (bits)|the one shown, 0 none|n:minutes left,..   (-1: no date)|EXP percent he gets with them
 //   /asa_usar N         picks (0: none) and answers the same
 //   /asa_fortalecer N   strengthens wings N (0: the aura) by one, paid in Lembrancas (Oferenda.cpp). It never fails.
 //   /asa_fortalecer_gemas N    the same, paid in gems
@@ -45,6 +45,9 @@ int Aura_Mask( rsPLAYINFO *p );
 int Aura_Of( rsPLAYINFO *p );
 int Aura_Shown( rsPLAYINFO *p );
 int Aura_MinutesLeft( rsPLAYINFO *p , int n );
+int Aura_ExpExtra( rsPLAYINFO *p , int existing );
+int Torneio_ExpPercent( rsPLAYINFO *p );					// Torneio.cpp
+int Masmorras_ExpPercent( rsPLAYINFO *p );				// Masmorras.cpp
 void Aura_SendMap( rsPLAYINFO *p );
 int Oferenda_GetLemb( const char *szID );				// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
@@ -68,12 +71,14 @@ static char AsaFor[CONNECTMAX][32];
 // ---- Asas.txt (server folder, read again every 5 minutes) ----
 enum { AD_CORVO , AD_FADA , AD_DRAGAO , AD_MARE , AD_FENIX , AD_KINDS };
 static const char *AdName[AD_KINDS] = { "corvo", "fada", "dragao", "mare", "fenix" };
-struct sASA_CFG { int cost[ASA_LEVELS] , gems[ASA_LEVELS] , price[ASA_KINDS+1] , one[AD_KINDS]; };
+struct sASA_CFG { int cost[2][ASA_LEVELS] , gems[2][ASA_LEVELS] ,		// [1]: the aura, which comes and goes, for less
+	 price[ASA_KINDS+1] , one[AD_KINDS]; };
 
 static sASA_CFG *AsaConfig()
 {
 	static sASA_CFG c; static DWORD dwRead = 0; static int read = 0;
-	static const int cost[ASA_LEVELS] = { 300, 900, 2000, 4000, 8000 }, gems[ASA_LEVELS] = { 490, 990, 1900, 2900, 4900 }, one[AD_KINDS] = { 250, 300, 300, 4000, 150 };
+	static const int cost[2][ASA_LEVELS] = { { 300, 900, 2000, 4000, 8000 }, { 100, 200, 400, 700, 1100 } };
+	static const int gems[2][ASA_LEVELS] = { { 490, 990, 1900, 2900, 4900 }, { 90, 190, 290, 390, 490 } }, one[AD_KINDS] = { 250, 300, 300, 4000, 150 };
 	char line[160], k[32], w[32]; int a, b[ASA_LEVELS]; FILE *fp;
 	if ( read && GetTickCount()-dwRead<300000 ) return &c;
 	read = 1; dwRead = GetTickCount();
@@ -86,11 +91,12 @@ static sASA_CFG *AsaConfig()
 	if ( !fp ) return &c;
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		if ( line[0]=='/' || line[0]=='#' || sscanf( line , "%31s" , k )!=1 ) continue;
-		if ( !lstrcmpi( k , "custo" ) && sscanf( line , "%*s %d %d %d %d %d" , b , b+1 , b+2 , b+3 , b+4 )==ASA_LEVELS ) {
-			for ( int i=0; i<ASA_LEVELS; i++ ) if ( b[i]>=0 ) c.cost[i] = b[i];
+		int aura = !lstrcmpi( k , "custo_aura" ) || !lstrcmpi( k , "gemas_aura" );
+		if ( ( !lstrcmpi( k , "custo" ) || !lstrcmpi( k , "custo_aura" ) ) && sscanf( line , "%*s %d %d %d %d %d" , b , b+1 , b+2 , b+3 , b+4 )==ASA_LEVELS ) {
+			for ( int i=0; i<ASA_LEVELS; i++ ) if ( b[i]>=0 ) c.cost[aura][i] = b[i];
 		}
-		else if ( !lstrcmpi( k , "gemas" ) && sscanf( line , "%*s %d %d %d %d %d" , b , b+1 , b+2 , b+3 , b+4 )==ASA_LEVELS ) {
-			for ( int i=0; i<ASA_LEVELS; i++ ) if ( b[i]>=0 ) c.gems[i] = b[i];		// 0: not for gems
+		else if ( ( !lstrcmpi( k , "gemas" ) || !lstrcmpi( k , "gemas_aura" ) ) && sscanf( line , "%*s %d %d %d %d %d" , b , b+1 , b+2 , b+3 , b+4 )==ASA_LEVELS ) {
+			for ( int i=0; i<ASA_LEVELS; i++ ) if ( b[i]>=0 ) c.gems[aura][i] = b[i];		// 0: not for gems
 		}
 		else if ( !lstrcmpi( k , "preco" ) && sscanf( line , "%*s %d %d" , &a , b )==2 ) { if ( a>=10 && a<=ASA_KINDS && b[0]>=0 ) c.price[a] = b[0]; }
 		else if ( !lstrcmpi( k , "cai" ) && sscanf( line , "%*s %31s %d" , w , &a )==2 ) {
@@ -209,15 +215,19 @@ static void AsaSend( rsPLAYINFO *p )
 	wsprintf( msg , "#PTDAILY|SN|%d|%d|%d|%s|%d" , Oferenda_GetLemb( p->szID ) , Loja_GetGems( p->szID ) , Aura_Of( p ) , digits , p->smCharInfo.Level );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|SP|" );
-	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , c->cost[i] );
+	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , c->cost[0][i] );
 	lstrcat( msg , "|" );
 	for ( i=10; i<=ASA_KINDS; i++ ) if ( c->price[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , c->price[i] );
 	lstrcat( msg , "|" );
-	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , c->gems[i] );
+	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , c->gems[0][i] );
+	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "|%d" , c->cost[1][i] );
+	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "|%d" , c->gems[1][i] );
 	SendQuickMessage2( p , msg );
 	int auras = Aura_Mask( p );
 	wsprintf( msg , "#PTDAILY|SA|%d|%d|" , auras , Aura_Shown( p ) );
 	for ( i=1; i<=7; i++ ) if ( auras & (1<<i) ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , Aura_MinutesLeft( p , i ) );
+	int paid = Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p );
+	wsprintf( msg+lstrlen( msg ) , "|%d" , paid + Aura_ExpExtra( p , paid ) );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|S|%d|%d|%d|%d|%d" , w->chosen , AsaMask( p ) , AsaLevel[0] , AsaLevel[1] , AsaLevel[2] );
 	SendQuickMessage2( p , msg );
@@ -263,7 +273,7 @@ static void AsaStrengthen( rsPLAYINFO *p , sASA *w , int n , int inGems )
 	if ( n ? !( AsaMask( p ) & (1<<n) ) : !Aura_Of( p ) ) { AsaResult( p , FALSE , n ? "Voce ainda nao tem essas asas." : "Voce precisa estar com uma aura para fortalecer." ); return; }
 	lv = w->level[n];
 	if ( lv>=ASA_LEVELS ) { AsaResult( p , FALSE , "Ja esta no nivel maximo." ); return; }
-	cost = inGems ? AsaConfig()->gems[lv] : AsaConfig()->cost[lv];
+	cost = inGems ? AsaConfig()->gems[!n][lv] : AsaConfig()->cost[!n][lv];
 	if ( inGems && !cost ) { AsaResult( p , FALSE , "Esse brilho nao esta a venda por gemas." ); return; }
 	if ( Aura_IsGm( p ) ) cost = 0;		// a GM tests for free
 	if ( inGems && Loja_GetGems( p->szID )<cost ) { AsaResult( p , FALSE , "Gemas insuficientes." ); return; }

@@ -7737,7 +7737,7 @@ int	TransCheckNetwork()
 			SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockServer );
 
 			char szBuff[256];
-			wsprintf( szBuff , "Reconnect Server(Main)" );
+			wsprintf( szBuff , "Reconectado ao servidor." );
 			AddChatBuff( szBuff );
 
 			if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
@@ -7801,7 +7801,7 @@ int	TransCheckNetwork()
 				SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockUserServer );
 
 				char szBuff[256];
-				wsprintf( szBuff , "Reconnect Server(User)" );
+				wsprintf( szBuff , "Reconectado ao servidor." );
 				AddChatBuff( szBuff );
 				if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
 				if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime2 ) dwLastRecvGameServerTime2 = dwTime2;
@@ -7836,7 +7836,7 @@ int	TransCheckNetwork()
 				SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockExtendServer );
 
 				char szBuff[256];
-				wsprintf( szBuff , "Reconnect Server(Extend)" );
+				wsprintf( szBuff , "Reconectado ao servidor." );
 				AddChatBuff( szBuff );
 				if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
 				if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime2 ) dwLastRecvGameServerTime2 = dwTime2;
@@ -7873,7 +7873,7 @@ int	TransCheckNetwork()
 							SendContinueServer( lpCurPlayer->dwObjectSerial , lpWSockServer_Area[cnt] );
 
 							char szBuff[256];
-							wsprintf( szBuff , "Reconnect Server Area (%d)", cnt );
+							wsprintf( szBuff , "Reconectado ao mapa (%d).", cnt );
 							AddChatBuff( szBuff );
 
 						}

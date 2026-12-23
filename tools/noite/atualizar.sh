@@ -1,6 +1,6 @@
 #!/bin/bash
 # Um comando so para por na VPS tudo o que entrou na main: server.exe, Masmorras (niveis 20 a 200), Grandes Cacadas,
-# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, Pets, montarias e, no fim, os conjuntos 150 a 200 (tools/conjuntos/atualizar.sh, com os .inx corrigidos), os trajes (tools/trajes/atualizar.sh)
+# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, Pets, lojinhas abertas com o dono offline, montarias e, no fim, os conjuntos 150 a 200 (tools/conjuntos/atualizar.sh, com os .inx corrigidos), os trajes (tools/trajes/atualizar.sh)
 # e as telas de carregamento em portugues (tools/telas-pt/atualizar.sh). Rodar ANTES do Publish no Lovable.
 #
 # Na VPS, como root:
@@ -37,7 +37,7 @@ MON=$(ls -d "$G"/[Mm]onster | head -1); FLD=$(ls -d "$G"/[Ff]ield | head -1)
 echo "1/4 Baixando (ate 120 MB na primeira vez)..."
 mkdir -p "$T/novo/$MON" "$T/novo/$FLD"
 curl -fsSL --retry 3 -o "$T/novo/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/novo/SDL2.dll" $U/SDL2.dll || falhou "programa"
-grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF 'gemas_aura' "$T/novo/server.exe" && grep -aqF '#PTDAILY|PET|' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
+grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF 'gemas_aura' "$T/novo/server.exe" && grep -aqF '#PTDAILY|PET|' "$T/novo/server.exe" && grep -aqF '#PTDAILY|LJ|' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
 for f in $TXT; do curl -fsSL --retry 3 -o "$T/novo/$f" "$R/$f" || falhou "$f"; done
 # armas da missao de classe do nivel 40 da Assassina, do Xama e do Artista Marcial (so as que faltam)
 OI=$(ls -d "$G"/[Oo]pen[Ii]tem 2>/dev/null | head -1); [ -n "$OI" ] || falhou "pasta dos itens"

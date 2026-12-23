@@ -28,4 +28,4 @@ A loja também fecha quando vende tudo ou quando passam os 3 dias. O que não ve
 - Conta errada do limite de ouro até o nível 10.
 
 ## Instalar
-`tools/lojinha/atualizar.sh` troca só o `server.exe` e volta sozinho se não abrir. Depois, Publish no Lovable.
+`tools/noite/atualizar.sh` (comando único da VPS; confere a marca `#PTDAILY|LJ|` no `server.exe` e volta sozinho se não abrir). Depois, Publish no Lovable.

@@ -516,6 +516,8 @@
 #define smTRANSCODE_XMAS_HAT		0x50326015
 // server -> client: EXP that is not from a kill (Aventura.cpp). WParam = low 32 bits, LParam = high 32 bits, SParam = ADVENTURE_EXP_SUM
 #define smTRANSCODE_ADVENTURE_EXP	0x50326016
+// server -> client: the grade of the seals went up (Jornada.cpp). WParam = the grade (SELO_GRAU, sinQuest.h)
+#define smTRANSCODE_SEAL_GRADE		0x50326017
 #define ADVENTURE_EXP_SUM( lo , hi )	( (int)( ( (DWORD)(lo)*3 + (DWORD)(hi)*13 + 7 )*2002 ) )
 
 
@@ -1622,6 +1624,7 @@ public:
 	DWORD	dwBeginnerBuff_HpMp;
 	DWORD	dwBeginnerBuff_Absorb;
 	DWORD	dwBeginnerBuff_Day;
+	int		SealGrade;				// the strength of the seals, 0 to 20 (Jornada.cpp, record.cpp)
 
 	// the Santa Hat's blessing (as sGAME_SAVE_INFO dwXmasHat_*)
 	DWORD	dwXmasHat_Time;

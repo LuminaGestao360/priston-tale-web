@@ -9,7 +9,7 @@
 // NOME-DO-ARQUIVO = nome do mapa sem pasta e sem extensão (fore-1, Ruin-2, De-3...). Todo monstro conta,
 // em qualquer nível; chefes contam também como chefe. Capítulo concluído = Bronze em todos os mapas dele;
 // dominado = Ouro em todos. CODIGO = nome do item em GameServer\OpenItem; vai para o Distribuidor de Itens.
-// Regra dos prêmios: título, poções, Lembranças e tempo de EXP, um pouco mais a cada capítulo. Nada de força permanente, montaria ou asa.
+// Regra dos prêmios: título, poções, Lembranças e tempo de EXP, um pouco mais a cada capítulo. Nada de montaria ou asa. A força permanente vem só dos Selos (Força dos Selos, jornada.md).
 
 capitulo 1 | O Despertar | Níveis 1 a 40 | Uma névoa cinzenta sobe do mar e apaga a memória de quem a toca. Os anciões a chamam de Maré do Esquecimento. Marque cada terra com seu selo antes que ela seja esquecida.
 // primeiros mapas (um de cada reino)

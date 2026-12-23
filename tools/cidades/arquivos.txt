@@ -270,3 +270,8 @@ data/image/Sinimage/PetData/PetMessage.txt
 [project]/dist/server/Asas.txt
 [project]/dist/server/Auras.txt
 [project]/dist/server/Loja.txt
+# Primeira rodada de consertos: chat, grupo e cla (PR 165), relogio dos chefes (PR 169), bolsa, loja e kit do nivel 20 (PR 170)
+marca devolve a voz
+marca #PTDAILY|H|K|%d;%s
+marca da sua classe esta no Distribuidor
+[project]/dist/server/KitNivel.txt

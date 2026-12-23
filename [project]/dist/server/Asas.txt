@@ -1,10 +1,12 @@
 // Asas e auras (asas.md). O servidor le de novo a cada 5 minutos: nao precisa reiniciar.
 //
-// custo = Lembrancas para chegar ao brilho 1, 2, 3, 4 e 5 (asas e aura)
+// custo = Lembrancas para chegar ao brilho 1, 2, 3, 4 e 5 das asas; custo_aura = o da aura, barato porque ela e temporaria
 custo 300 900 2000 4000 8000
+custo_aura 100 200 400 700 1100
 //
 // gemas = o mesmo, pago em gemas: da o mesmo brilho, so poupa tempo (0 tira da venda)
 gemas 490 990 1900 2900 4900
+gemas_aura 90 190 290 390 490
 //
 // preco N gemas = asas a venda no Guarda-roupa (0 tira da venda). 10 Corvo, 11 Fada, 12 Dragao, 13 Mare, 14 Fenix
 preco 11 4900

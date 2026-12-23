@@ -17,12 +17,13 @@
 //
 // Auras.txt (server folder, reread every 5 minutes):
 //   ligado 1                      0 switches every aura (and bonus) off
-//   teto 25                       most EXP percent from Torneio + Masmorras + auras together
-//   estrela 5 0                   EXP % and gold % of each aura
-//   castelo 5 3
-//   sod1 5 0
-//   sod2 3 0
-//   sod3 2 0
+//   teto 40                       most EXP percent from Torneio + Masmorras + auras together
+//   estrela 12 0                  EXP % and gold % of each aura
+//   castelo 12 5
+//   sod1 12 0
+//   sod2 9 0
+//   sod3 7 0
+//   brilho 2                      EXP % for each strengthening of the aura (Asas.cpp)
 //   gm 1000 1000 1000 1000        the GM aura: extra EXP %, gold %, drop % and damage %
 //   nivelmin 100                  lowest level that can be Estrela da Classe
 //
@@ -63,7 +64,7 @@ int  Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
 static const char *AuName[AU_MAX] = { "", "Gloria Eterna", "Estrela da Classe", "Brasao do Castelo",
 	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras", "Mestre do Jogo" };
 
-struct sAU_CFG { int on, cap, minLevel, gmExp, gmGold, gmDrop, gmDamage; int exp[AU_MAX], gold[AU_MAX]; };
+struct sAU_CFG { int on, cap, glow, minLevel, gmExp, gmGold, gmDrop, gmDamage; int exp[AU_MAX], gold[AU_MAX]; };
 struct sAU_BEST { char name[32]; int level; INT64 exp; };
 
 static sAU_BEST Cand[AU_CLASSES+1];		// the best seen in each class (kept on disk)
@@ -88,8 +89,8 @@ static void AuConfig( sAU_CFG *c )
 	if ( read && GetTickCount()-dwRead<300000 ) { *c = Cfg; return; }
 	read = 1; dwRead = GetTickCount();
 	ZeroMemory( &Cfg , sizeof(Cfg) );
-	Cfg.on = 1; Cfg.cap = 25; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000; Cfg.gmDamage = 1000;
-	Cfg.exp[2] = 5; Cfg.exp[3] = 5; Cfg.gold[3] = 3; Cfg.exp[4] = 5; Cfg.exp[5] = 3; Cfg.exp[0] = 2;
+	Cfg.on = 1; Cfg.cap = 40; Cfg.glow = 2; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000; Cfg.gmDamage = 1000;
+	Cfg.exp[2] = 12; Cfg.exp[3] = 12; Cfg.gold[3] = 5; Cfg.exp[4] = 12; Cfg.exp[5] = 9; Cfg.exp[0] = 7;
 	fp = fopen( "Auras.txt" , "r" );
 	if ( fp ) {
 		while ( fgets( line , sizeof(line) , fp ) ) {
@@ -98,6 +99,7 @@ static void AuConfig( sAU_CFG *c )
 			if ( sscanf( line , "%31s %d %d" , k , &a , &b )<2 ) continue;
 			if ( !lstrcmpi( k , "ligado" ) ) Cfg.on = a;
 			else if ( !lstrcmpi( k , "teto" ) && a>=0 ) Cfg.cap = a;
+			else if ( !lstrcmpi( k , "brilho" ) && a>=0 ) Cfg.glow = a;
 			else if ( !lstrcmpi( k , "nivelmin" ) && a>=1 ) Cfg.minLevel = a;
 			else if ( !lstrcmpi( k , "gm" ) ) { Cfg.gmExp = a; Cfg.gmGold = b; sscanf( line , "%*s %*d %*d %d %d" , &Cfg.gmDrop , &Cfg.gmDamage ); }
 			else if ( !lstrcmpi( k , "estrela" ) ) { Cfg.exp[2] = a; Cfg.gold[2] = b; }
@@ -107,8 +109,6 @@ static void AuConfig( sAU_CFG *c )
 			else if ( !lstrcmpi( k , "sod3" ) ) { Cfg.exp[0] = a; Cfg.gold[0] = b; }	// slot 0 holds the 3rd place
 		}
 		fclose( fp );
-	} else {
-		Cfg.exp[5] = 3; Cfg.exp[0] = 2;
 	}
 	for ( int i=0; i<AU_MAX; i++ ) { if ( Cfg.exp[i]<0 ) Cfg.exp[i] = 0; if ( Cfg.gold[i]<0 ) Cfg.gold[i] = 0; }
 	int *gm[4] = { &Cfg.gmExp , &Cfg.gmGold , &Cfg.gmDrop , &Cfg.gmDamage };
@@ -329,7 +329,7 @@ static void AuBonus( int slot , const sAU_CFG *c , int *exp , int *gold )
 		int pl = Place[slot]; int idx = pl==1 ? 4 : pl==2 ? 5 : 0;
 		e += c->exp[idx]; g += c->gold[idx];
 	}
-	if ( m ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv; }		// a strengthened aura: +1% each time (Asas.cpp)
+	if ( m ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv*c->glow; }		// a strengthened aura (Asas.cpp)
 	*exp = e; *gold = g;
 }
 

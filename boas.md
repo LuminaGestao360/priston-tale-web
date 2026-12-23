@@ -9,7 +9,7 @@ Codigo: SrcServer/Boas.cpp.
 
 - Niveis 11 (pocoes), 15 (equipamento) e 20. O do 10 saiu: o do 20 o substitui.
 - Nivel 20: arma da classe, armadura, luvas, botas, bracelete e escudo ou orbe, tudo +6 e no spec da propria classe, mais joias e
-  o que a linha `20 todas` mandar. `20 ouro 10000000 10` da 10 sacos de 10 milhoes de ouro.
+  o que a linha `20 todas` mandar. `20 ouro 1000000 1` da 1 saco de 1 milhao de ouro (o resto o jogador junta jogando).
 - Cada kit e entregue uma vez por personagem (marca `.n<nivel>`) e so esse personagem pode pegar.
 - O ouro e entregue uma vez por CONTA (`DataServer\Boas\Contas`), senao daria para criar personagens e juntar ouro.
 - Quem ja passou do nivel 20 recebe ao entrar.

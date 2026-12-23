@@ -26,5 +26,5 @@
 20 marcial WV106+6 DA105+6 DG105+6 DB105+6 OA205+6
 // Nivel 20, todas: amuleto, dois aneis e uma Pocao de EXP (1 hora).
 20 todas OA108 OR108 OR108 BI179
-// Nivel 20: 100 milhoes de ouro, em 10 sacos de 10 milhoes.
-20 ouro 10000000 10
+// Nivel 20: 1 milhao de ouro, em 1 saco.
+20 ouro 1000000 1

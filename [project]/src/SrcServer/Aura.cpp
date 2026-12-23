@@ -124,13 +124,14 @@ static char GmOff[8][32]; static int GmOffCount = 0, GmOffRead = 0;
 
 // One of the accounts of *GM_ACCOUNT. Without that line nobody is (AdminMode alone is not enough: with *GM_CHEATS
 // and no *GM_ACCOUNT anybody could become admin).
-int Aura_IsGm( rsPLAYINFO *p )
+int Aura_IsGmId( const char *szID )
 {
-	if ( !p || !p->szID[0] ) return FALSE;
+	if ( !szID || !szID[0] ) return FALSE;
 	for ( int i=0; i<rsServerConfig.GmAccountCount; i++ )
-		if ( !lstrcmpi( p->szID , rsServerConfig.szGmAccount[i] ) ) return TRUE;
+		if ( !lstrcmpi( szID , rsServerConfig.szGmAccount[i] ) ) return TRUE;
 	return FALSE;
 }
+int Aura_IsGm( rsPLAYINFO *p ) { return p && Aura_IsGmId( p->szID ); }
 
 static int GmOffFind( const char *id )
 {

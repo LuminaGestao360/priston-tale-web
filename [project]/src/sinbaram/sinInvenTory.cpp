@@ -5336,10 +5336,12 @@ int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
 	return t+1;
 }
 
+#include "..\pvpfield.h"
 int sinCostumeBonus_Here()
 {
 	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || !StageField[lpCurPlayer->OnStageField] ) return TRUE;
-	return StageField[lpCurPlayer->OnStageField]->FieldCode!=COSTUME_NO_BONUS_FIELD;
+	int f = StageField[lpCurPlayer->OnStageField]->FieldCode;
+	return f!=COSTUME_NO_BONUS_FIELD && !PVP_IS_FIELD( f );		// the PVP maps too (pvp.md)
 }
 
 // Every frame: walking into or out of the tournament's map, or changing wings or pet, works the stats out again.

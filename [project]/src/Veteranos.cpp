@@ -21,6 +21,11 @@ const VETERANO *Veterano_Of( smCHAR *c )
 	return NULL;
 }
 
+int Veterano_NoHat( smCHAR *c )
+{
+	return Veterano_Of( c ) || ( c->smCharInfo.State==smCHAR_STATE_NPC && !_strnicmp( c->smCharInfo.szModelName , "char\\monster\\Sabertooth\\" , 24 ) );
+}
+
 void Veterano_Arm( smCHAR *c )
 {
 	const VETERANO *v = Veterano_Of( c );

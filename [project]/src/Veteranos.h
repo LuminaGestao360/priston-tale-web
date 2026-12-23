@@ -12,6 +12,7 @@ struct VETERANO {
 };
 
 const VETERANO *Veterano_Of( smCHAR *c );		// NULL: not one of them
+int Veterano_NoHat( smCHAR *c );				// no Santa hat: it hides their helmets, and the face of the mage's beast
 void Veterano_Arm( smCHAR *c );					// from smCHAR::Draw: puts the weapon in the hand, once its files are here
 
 #endif

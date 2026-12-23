@@ -12,6 +12,7 @@
 
 #ifdef PT_WEB
 #include <emscripten.h>
+#include <string>
 #endif
 
 extern int	AttFlag;					// playmain.cpp: attack button held
@@ -19,7 +20,7 @@ extern int	AutoCameraFlag;				// Winmain.cpp: the camera follows the walk
 extern int	rsCompString( char *src1 , char *src2 );
 extern char *rsGetWord( char *q , char *p );
 
-sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, AH_LOOT_GOLD, 1500, 0, 10, 0, FALSE, TRUE, TRUE };
+sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, AH_LOOT_GOLD, 1500, 0, 10, 0, FALSE, TRUE, TRUE, 3, 60 };
 
 static DWORD dwNextPotionTime = 0;
 
@@ -322,6 +323,171 @@ static smCHAR *NearestMonster( int onlyHittingMe )
 	return lpBest;
 }
 
+//////////////////////////////////////////////////////////////////////////////
+// The skills the player chose (celular.md, autohunt.md)
+//////////////////////////////////////////////////////////////////////////////
+#include "SkillSub.h"
+#ifndef SIN_SKILL_USE_NOT
+#define SIN_SKILL_USE_NOT		0x04000000		// passive skill (sinbaram/sinSkill_Info.h)
+#endif
+int sinCheckSkillUseOk( sSKILL *lpSkill );		// sinbaram/SkillFunction/Morayion.cpp
+
+struct sAH_SKILL {
+	DWORD	CODE;
+	DWORD	dwNext;			// not again before this
+	int		Seen;			// it shows among the active skills while it lasts
+};
+static sAH_SKILL AhSkill[SIN_MAX_USE_SKILL];
+static int AhSkillN = 0;
+
+// Cast on the spot, hitting around the character (OpenPlaySkill, SkillSub.cpp)
+static DWORD dwAhAreaSelf[] = { SKILL_PIKE_WIND, SKILL_GROUND_PIKE, SKILL_VENOM_SPEAR, SKILL_ROAR, SKILL_DIASTROPHISM,
+	SKILL_EXTINCTION, SKILL_CYCLONE_STRIKE, SKILL_COMPULSION, SKILL_DISTORTION, SKILL_DIVINE_LIGHTNING, 0 };
+// Cast on a monster, hitting others too (PlaySkillAttack, and the events of the motion in character.cpp)
+static DWORD dwAhAreaTarget[] = { SKILL_GREAT_SMASH, SKILL_MECHANIC_BOMB, SKILL_SPARK, SKILL_EXPANSION, SKILL_TORNADO,
+	SKILL_ELEMENTAL_SHOT, SKILL_BOMB_SHOT, SKILL_PERFORATION, SKILL_ARROW_OF_RAGE, SKILL_PHOENIX_SHOT, SKILL_SWORD_BLAST,
+	SKILL_BRANDISH, SKILL_PIERCING, SKILL_SWORD_OF_JUSTICE, SKILL_SHIELD_STRIKE, SKILL_SOUL_SUCKER,
+	SKILL_LIGHTNING_JAVELIN, SKILL_STORM_JAVELIN, SKILL_FIRE_BALL, SKILL_WATORNADO, SKILL_M_METEO, SKILL_FLAME_WAVE,
+	SKILL_CHAIN_LIGHTNING, SKILL_GLACIAL_SPIKE, SKILL_RAGE_OF_ZECRAM, SKILL_X_RAGE, SKILL_IMPULSION, SKILL_LAND_MINING,
+	SKILL_MORTAL_BLOW, SKILL_GALAXY_COUP, SKILL_CIRCLE_TRAP, SKILL_FINAL_SPEAR, SKILL_NATURE_SPLASH, 0 };
+// On oneself
+static DWORD dwAhBuff[] = { SKILL_EXTREME_SHIELD, SKILL_PHYSICAL_ABSORB, SKILL_SCOUT_HAWK, SKILL_MAXIMIZE, SKILL_AUTOMATION,
+	SKILL_FALCON, SKILL_GOLDEN_FALCON, SKILL_CONCENTRATION, SKILL_SWIFT_AXE, SKILL_METAL_ARMOR, SKILL_SPARK_SHIELD,
+	SKILL_HOLY_BODY, SKILL_HOLY_VALOR, SKILL_DRASTIC_SPIRIT, SKILL_DIVINE_INHALATION, SKILL_WINDY, SKILL_TRIUMPH_OF_VALHALLA,
+	SKILL_HOLY_REFLECTION, SKILL_VIRTUAL_LIFE, SKILL_AGONY, SKILL_ZENITH, SKILL_ENCHANT_WEAPON, SKILL_ENERGY_SHIELD,
+	SKILL_SPIRIT_ELEMENTAL, SKILL_DANCING_SWORD, SKILL_MAGNETIC_SPHERE, SKILL_METAL_GOLEM, SKILL_BERSERKER,
+	SKILL_BLOODY_BERSERKER, SKILL_HYPER_SONIC, SKILL_POWER_ENHANCEMENT, SKILL_AMPLIFIED, SKILL_HOLY_BENEDIC, SKILL_TALARIA,
+	SKILL_SUMMON_ARCUDA, SKILL_SUMMON_RAMIEL, SKILL_BLESSING_KRISHNA, SKILL_THIRD_ANIMA, SKILL_ASSASSIN_EYE, SKILL_VAGUE,
+	SKILL_RECALL_WOLVERIN, SKILL_FORCE_OF_NATURE, SKILL_GODLY_SHIELD, SKILL_GOD_BLESS, SKILL_HALL_OF_VALHALLA,
+	SKILL_FROST_JAVELIN, SKILL_REGENERATION_FIELD, SKILL_SUMMON_MUSPELL, SKILL_FIRE_ELEMENTAL, 0 };
+
+static int InCodes( DWORD *lpList, DWORD CODE )
+{
+	for ( ; *lpList; lpList++ ) if ( *lpList==CODE ) return TRUE;
+	return FALSE;
+}
+
+// AH_SKILL_*, or 0: passive, not learned, or nothing to hunt with. *lpSelf: cast on the spot, without a target
+static int SkillKind( sSKILL *lpSkill, int *lpSelf )
+{
+	*lpSelf = FALSE;
+	if ( !lpSkill->Flag || lpSkill->Point<=0 || !lpSkill->CODE || lpSkill->CODE==SKILL_NORMAL_ATTACK ) return 0;
+	sNCSKILL *nc = NC_FindCode( lpSkill->CODE );
+	if ( nc ) {
+		if ( !nc->Play ) return 0;
+		switch ( nc->Kind ) {
+		case NCK_BUFF: case NCK_SUMMON:	*lpSelf = TRUE; return AH_SKILL_BUFF;
+		case NCK_DEBUFF_SELF: case NCK_POISON_SELF: case NCK_MAGIC_AREA_SELF: *lpSelf = TRUE; return AH_SKILL_AREA;
+		case NCK_AREA_TGT: case NCK_AREA_SELF: case NCK_MAGIC_AREA: return AH_SKILL_AREA;
+		case NCK_HIT: case NCK_MAGIC: case NCK_DEBUFF_TGT: return AH_SKILL_HIT;
+		}
+		return 0;
+	}
+	if ( ( lpSkill->Skill_Info.USECODE & SIN_SKILL_USE_NOT ) || lpSkill->CODE==SKILL_RESURRECTION || lpSkill->CODE==SKILL_VANISH ) return 0;
+	if ( lpSkill->CODE==SKILL_HEALING || lpSkill->CODE==SKILL_GRAND_HEALING ) { *lpSelf = TRUE; return AH_SKILL_HEAL; }
+	if ( InCodes( dwAhBuff, lpSkill->CODE ) ) { *lpSelf = TRUE; return AH_SKILL_BUFF; }
+	if ( InCodes( dwAhAreaSelf, lpSkill->CODE ) ) { *lpSelf = TRUE; return AH_SKILL_AREA; }
+	if ( InCodes( dwAhAreaTarget, lpSkill->CODE ) ) return AH_SKILL_AREA;
+	return AH_SKILL_HIT;
+}
+
+static sSKILL *LearnedSkill( DWORD CODE )
+{
+	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ )
+		if ( sinSkill.UseSkill[i].Flag && sinSkill.UseSkill[i].CODE==CODE ) return &sinSkill.UseSkill[i];
+	return 0;
+}
+
+// Charged, with the mana, stamina and weapon it asks for
+static int SkillReady( sSKILL *lpSkill )
+{
+	return lpSkill->UseSkillFlag && lpSkill->Point<=10 && sinCheckSkillUseOk( lpSkill );
+}
+
+static int MonstersAround( smCHAR *lpCenter )
+{
+	int n = 0;
+	for ( int cnt=0; cnt<OTHER_PLAYER_MAX; cnt++ ) {
+		smCHAR *lpChar = &chrOtherPlayer[cnt];
+		if ( !lpChar->Flag || !IsTarget( lpChar ) ) continue;
+		int dx = ( lpChar->pX - lpCenter->pX )>>FLOATNS, dz = ( lpChar->pZ - lpCenter->pZ )>>FLOATNS;
+		if ( dx*dx+dz*dz<=100*100 ) n++;
+	}
+	return n;
+}
+
+static int SkillManaOk()
+{
+	int manaMax = sinChar->Mana[1];
+	return manaMax<=0 || sinGetMana()*100>=manaMax*AutoHunt.SkillManaPct;
+}
+
+// The chosen skill to cast on the spot now: a buff that ran out, a heal when life is low, an area with enough
+// monsters around. 0 when there is none.
+static sAH_SKILL *SelfCastDue( sSKILL **lplpSkill )
+{
+	for ( int pass=AH_SKILL_HEAL; pass; pass = pass==AH_SKILL_HEAL ? AH_SKILL_BUFF : pass==AH_SKILL_BUFF ? AH_SKILL_AREA : 0 )
+		for ( int i=0; i<AhSkillN; i++ ) {
+			int self;
+			sSKILL *lpSkill = LearnedSkill( AhSkill[i].CODE );
+			if ( !lpSkill || SkillKind( lpSkill, &self )!=pass || !self ) continue;
+			if ( pass==AH_SKILL_BUFF && cSkill.SearchContiueSkill( lpSkill->CODE ) ) {
+				AhSkill[i].Seen = TRUE;
+				AhSkill[i].dwNext = 0;
+				continue;
+			}
+			if ( AhSkill[i].dwNext>dwPlayTime ) continue;
+			if ( pass==AH_SKILL_HEAL && ( sinChar->Life[1]<=0 || sinGetLife()*100>=sinChar->Life[1]*AutoHunt.HealPct ) ) continue;
+			if ( pass==AH_SKILL_AREA && ( !AutoHunt.UseSkill || !SkillManaOk() || MonstersAround( lpCurPlayer )<AutoHunt.AreaMin ) ) continue;
+			if ( !SkillReady( lpSkill ) ) continue;
+			*lplpSkill = lpSkill;
+			return &AhSkill[i];
+		}
+	return 0;
+}
+
+static int SelfCast( sAH_SKILL *lpAh, sSKILL *lpSkill )
+{
+	int self, kind = SkillKind( lpSkill, &self );
+	if ( !OpenPlaySkill( lpSkill ) ) {
+		lpAh->dwNext = dwPlayTime+15000;		// something it asks for is missing: not at every step
+		return FALSE;
+	}
+	// a buff that never shows among the active skills cannot be watched: once a minute
+	lpAh->dwNext = dwPlayTime + ( kind==AH_SKILL_BUFF ? ( lpAh->Seen ? 3000 : 60000 ) : 1500 );
+	return TRUE;
+}
+
+int AutoHunt_OwnSkills()
+{
+	if ( !AutoHunt.On || AhPaused || !AutoHunt.UseSkill ) return FALSE;
+	for ( int i=0; i<AhSkillN; i++ ) {
+		int self;
+		sSKILL *lpSkill = LearnedSkill( AhSkill[i].CODE );
+		int kind = lpSkill ? SkillKind( lpSkill, &self ) : 0;
+		if ( kind==AH_SKILL_AREA || kind==AH_SKILL_HIT ) return TRUE;
+	}
+	return FALSE;
+}
+
+sSKILL *AutoHunt_AttackSkill( smCHAR *lpTarget )
+{
+	if ( !lpTarget || !SkillManaOk() ) return 0;
+	int around = -1;
+	for ( int pass=AH_SKILL_AREA; pass<=AH_SKILL_HIT; pass++ )
+		for ( int i=0; i<AhSkillN; i++ ) {
+			int self;
+			sSKILL *lpSkill = LearnedSkill( AhSkill[i].CODE );
+			if ( !lpSkill || SkillKind( lpSkill, &self )!=pass || self ) continue;
+			if ( pass==AH_SKILL_AREA ) {
+				if ( around<0 ) around = MonstersAround( lpTarget );
+				if ( around<AutoHunt.AreaMin ) continue;
+			}
+			if ( SkillReady( lpSkill ) ) return lpSkill;
+		}
+	return 0;
+}
+
 static void GoTo_Frame();
 
 static void Titles_Frame();
@@ -408,6 +574,21 @@ void AutoHunt_Frame()
 	if ( cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ) return;
 	if ( lpCurPlayer->PlayStunCount ) return;
 	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;
+	// the chosen buffs, heals and areas around the character, between one blow and the next
+	{
+		sSKILL *lpSkill = 0;
+		sAH_SKILL *lpAh = SelfCastDue( &lpSkill );
+		if ( lpAh ) {
+			if ( MsTraceMode && ( lpCharMsTrace || lpMsTraceItem ) ) {		// let go of the target: picked again afterwards
+				AttAutoCont = FALSE;
+				CancelAttack();
+				MsTraceMode = FALSE;
+				lpCharMsTrace = 0;
+				lpMsTraceItem = 0;
+			}
+			if ( SelfCast( lpAh, lpSkill ) ) return;
+		}
+	}
 	// already going for something: give up on it if nothing has changed for too long
 	if ( MsTraceMode && lpCharMsTrace ) {
 		if ( Stuck( lpCharMsTrace, lpCharMsTrace->dwObjectSerial, lpCharMsTrace->smCharInfo.Life[0], 8000 ) ) {
@@ -450,7 +631,7 @@ void AutoHunt_Frame()
 	// as if the player had clicked the monster (TraceAttackPlay) and held Shift (keep attacking)
 	// the right-button skill while there is mana for it; the normal attack otherwise
 	int manaMax = sinChar->Mana[1];
-	int skillOk = AutoHunt.UseSkill && sinSkill.pRightSkill && ( manaMax<=0 || sinGetMana()*100>=manaMax*AutoHunt.SkillManaPct );
+	int skillOk = AutoHunt.UseSkill && !AutoHunt_OwnSkills() && sinSkill.pRightSkill && ( manaMax<=0 || sinGetMana()*100>=manaMax*AutoHunt.SkillManaPct );
 	SelMouseButton = skillOk ? 2 : 1;
 	MsTraceMode = TRUE;
 	lpCharMsTrace = lpTarget;
@@ -559,6 +740,55 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntOpt( int id, int value )
 	case AH_OPT_STOPNOPOT:	AutoHunt.StopNoPotion = value ? TRUE : FALSE; break;
 	case AH_OPT_NOSTEAL:	AutoHunt.NoSteal = value ? TRUE : FALSE; break;
 	case AH_OPT_HITMEFIRST:	AutoHunt.HitMeFirst = value ? TRUE : FALSE; break;
+	case AH_OPT_AREAMIN:	AutoHunt.AreaMin = value<1 ? 1 : value>10 ? 10 : value; break;
+	case AH_OPT_HEAL:		AutoHunt.HealPct = value<10 ? 10 : value>95 ? 95 : value; break;
+	}
+}
+
+std::string PtFs_DataName( const char *szRel );		// web/ptwin/src/ptwin_fs.cpp
+
+// The skills the character learned that the hunt can use: Module.ptAutoHuntSkills = [{ code, name, kind, point, on }],
+// kind AH_SKILL_*; file is the button's picture in the game data. How many.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AutoHuntSkills()
+{
+	static const char *szDir[] = { "Mecha", "Fighter", "Pikeman", "Archer", "Knight", "Atalanta", "Priestess", "Magician" };
+	static DWORD dwGroup[] = { GROUP_MECHANICIAN, GROUP_FIGHTER, GROUP_PIKEMAN, GROUP_ARCHER, GROUP_KNIGHT, GROUP_ATALANTA, GROUP_PRIESTESS, GROUP_MAGICIAN };
+	int n = 0;
+	EM_ASM( { Module['ptAutoHuntSkills'] = Array(); } );
+	if ( !lpCurPlayer || GameMode!=2 ) return 0;
+	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ ) {
+		sSKILL *lpSkill = &sinSkill.UseSkill[i];
+		int self, kind = SkillKind( lpSkill, &self ), on = 0;
+		if ( !kind ) continue;
+		for ( int j=0; j<AhSkillN; j++ ) if ( AhSkill[j].CODE==lpSkill->CODE ) on = 1;
+		DWORD dwGr = lpSkill->CODE & 0xFF000000;
+		const char *szClass = dwGr==GROUP_ASSASSIN ? "Assassin" : dwGr==GROUP_SHAMAN ? "Shaman" : dwGr==GROUP_MARTIALARTIST ? "Martial" : "";
+		for ( int j=0; j<8; j++ ) if ( dwGr==dwGroup[j] ) szClass = szDir[j];
+		char szFile[128];
+		wsprintf( szFile, "Image/SinImage/Skill/%s/Button/%s.bmp", szClass, lpSkill->FileName );
+		EM_ASM( {
+			var latin = function ( p ) { var s = ''; for ( ; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] ); return s; };
+			var o = {}; o.code = $0>>>0; o.name = latin( $1 ); o.kind = $2; o.point = $3; o.on = $4; o.file = latin( $5 );
+			Module['ptAutoHuntSkills'].push( o );
+		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, kind, lpSkill->Point, on, PtFs_DataName( szFile ).c_str() );
+		n++;
+	}
+	return n;
+}
+
+// Chooses a skill for the hunt (in the order asked: the first ones go first) or drops it; code 0 drops all.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntSkill( int code, int on )
+{
+	int i;
+	if ( !code ) { AhSkillN = 0; return; }
+	for ( i=0; i<AhSkillN; i++ ) if ( AhSkill[i].CODE==(DWORD)code ) break;
+	if ( on && i==AhSkillN && AhSkillN<SIN_MAX_USE_SKILL ) {
+		AhSkill[AhSkillN].CODE = (DWORD)code;
+		AhSkill[AhSkillN].dwNext = 0;
+		AhSkill[AhSkillN++].Seen = FALSE;
+	}
+	if ( !on && i<AhSkillN ) {
+		for ( AhSkillN--; i<AhSkillN; i++ ) AhSkill[i] = AhSkill[i+1];
 	}
 }
 

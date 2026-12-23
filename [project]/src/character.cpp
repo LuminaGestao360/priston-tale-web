@@ -2702,6 +2702,9 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 	}
 
 
+#ifdef PT_WEB
+	if ( !smMotionInfo ) return FALSE;			// its model is still coming (PtPat_Wait)
+#endif
 	lpMotionInfo = smMotionInfo;
 
 	if ( MotionCode==CHRMOTION_STATE_SKILL && AttackSkil ) {

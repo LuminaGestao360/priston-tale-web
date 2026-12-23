@@ -2809,9 +2809,19 @@ int dsCameraRotation = 0;			//던전시즈 카메라 회전값
 // Turning the camera with a finger on the picture (site mobile.js): angle units (4096 a turn) left to turn, given by the
 // page and taken here a part per tick, so that the few finger moves a second still give an even turn.
 static int CamTurnX = 0, CamTurnY = 0;
+
+// The camera starts fixed for every new character (button of the bar, key Z), and fixed it turns but neither tilts nor
+// zooms. Whoever moves it with a finger wants it free: the same button fixes it again.
+static void CamFree()
+{
+	if ( cInterFace.sInterFlags.CameraAutoFlag!=2 ) return;
+	cInterFace.sInterFlags.CameraAutoFlag = 0;
+	PlayCameraMode = 0;
+}
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CamTurn( int dx , int dy )
 {
 	if ( GameMode!=2 || !lpCurPlayer ) return;
+	CamFree();
 	CamTurnX += dx;
 	CamTurnY += dy;
 	if ( CamTurnX>ANGLE_180 ) CamTurnX = ANGLE_180;
@@ -2824,7 +2834,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CamTurn( int dx , int dy )
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CamZoom( int d )
 {
 	if ( GameMode!=2 || !lpCurPlayer ) return;
+	CamFree();
 	if ( !CaTarDist ) CaTarDist = dist;
+	if ( PlayFloor>0 && CaTarDist>ViewDist ) CaTarDist = ViewDist;		// from what is on the screen
 	CaTarDist += d;
 	if ( CaTarDist<100 ) CaTarDist = 100;
 	if ( CaTarDist>440 ) CaTarDist = 440;
@@ -2925,8 +2937,9 @@ void PlayMain()
 			any = ( any + ( CameraInvRot ? -mv : mv ) ) & ANGCLIP;
 			if ( CamTurnY ) {
 				mv = CamTurnStep( &CamTurnY );
+				if ( PlayFloor>0 && anx<ViewAnx ) anx = ViewAnx;		// from what is on the screen
 				anx += mv; whAnx = ANX_NONE;
-				if ( PlayFloor<=0 && anx>=40 && anx<ANGLE_90-48 ) ViewAnx = anx;		// at the finger's pace, not 8 a tick
+				if ( anx>=( PlayFloor>0 ? 500 : 40 ) && anx<ANGLE_90-48 ) ViewAnx = anx;		// at the finger's pace, not 8 a tick
 			}
 			CaMovAngle = 0;
 			AutoCameraFlag = FALSE;
@@ -3030,11 +3043,26 @@ void PlayMain()
 	}
 
 	if ( PlayFloor>0 ){
+		// A wall or the edge of the map behind the character: the camera goes up and comes near.
 		if ( ViewAnx<500 )
 			ViewAnx += 8;
 
 		if ( ViewDist>250 )
 			ViewDist -= 8;
+#ifdef PT_WEB
+		// Nearer still, or higher, is the player's choice here too. Most of a town is like this, and the camera
+		// seemed not to answer to a finger.
+		if ( dist<250 && ViewDist!=dist ) {
+			mv = CaTarDist ? 100 : 8;
+			if ( ViewDist<dist ) { ViewDist += mv; if ( ViewDist>dist ) ViewDist = dist; }
+			else { ViewDist -= mv; if ( ViewDist<dist ) ViewDist = dist; }
+		}
+		if ( ViewAnx>500 && ViewAnx!=anx ) {
+			int to = anx<500 ? 500 : anx;
+			if ( ViewAnx<to ) { ViewAnx += 8; if ( ViewAnx>to ) ViewAnx = to; }
+			else { ViewAnx -= 8; if ( ViewAnx<to ) ViewAnx = to; }
+		}
+#endif
 
 		PlayFloor--;
 	}

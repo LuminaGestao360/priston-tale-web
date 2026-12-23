@@ -25,6 +25,8 @@ struct sAUTOHUNT {
 	int		StopNoPotion;	// turn off when the belt has no life potion left
 	int		NoSteal;		// leave monsters another player is next to
 	int		HitMeFirst;		// a monster hitting the character goes first
+	int		AreaMin;		// use an area skill with at least this many monsters around its centre
+	int		HealPct;		// use a chosen healing skill below this % of life
 };
 
 #define AH_OPT_PAUSE		1
@@ -34,6 +36,8 @@ struct sAUTOHUNT {
 #define AH_OPT_STOPNOPOT	5
 #define AH_OPT_NOSTEAL		6
 #define AH_OPT_HITMEFIRST	7
+#define AH_OPT_AREAMIN		8
+#define AH_OPT_HEAL			9
 
 #define AH_LOOT_OFF		0
 #define AH_LOOT_GOLD	1
@@ -46,6 +50,16 @@ extern sAUTOHUNT AutoHunt;
 struct sMAPMARK { int field, x, z, kind; };		// sField index, map units, 0 nothing / 1 will be born here / 2 is here
 extern sMAPMARK MapMarks[MAPMARK_MAX];
 void DrawMapMark( int cx, int cy, int kind, int r );	// playsub.cpp
+
+// The skills the player chose for the hunt (page only: PtWeb_AutoHuntSkill). With none chosen it attacks with the
+// right-button skill, as always.
+#define AH_SKILL_BUFF	1		// on oneself: cast when it is not active
+#define AH_SKILL_AREA	2		// several monsters at once
+#define AH_SKILL_HIT	3		// the target alone
+#define AH_SKILL_HEAL	4
+struct sSKILL;
+int  AutoHunt_OwnSkills();						// any attack skill chosen, and the hunt on?
+sSKILL *AutoHunt_AttackSkill( smCHAR *lpTarget );	// the chosen one to strike this monster with now (0: the normal attack)
 
 void AutoHunt_Set( int on );
 void AutoHunt_Frame();							// once per frame, from PlayPat3D (playmain.cpp)

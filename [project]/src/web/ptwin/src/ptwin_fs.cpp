@@ -442,6 +442,29 @@ std::string PtFs_Resolve( const char *szPath )
 	return cur;
 }
 
+// The real name of a data file in a folder, "image/Sinimage/skill/..." for the page to fetch: the
+// letter case of the server's files, which the game never cares about. Fetches nothing; "" if unknown.
+std::string PtFs_DataName( const char *szRel )
+{
+	std::string want = szRel, r;
+	for ( auto &c : want ) if ( c=='\\' ) c = '/';
+	std::string cur = PT_GAME_ROOT;
+	pthread_mutex_lock( &s_DirLock );
+	LoadManifest();
+	for ( size_t s=0; s<want.size(); ) {
+		size_t e = want.find( '/', s );
+		if ( e==std::string::npos ) e = want.size();
+		const auto &m = DirEntries( cur );
+		auto it = m.find( Lower( want.substr( s, e-s ) ) );
+		if ( it==m.end() ) { r = ""; break; }
+		cur += "/" + it->second;
+		r += ( r.empty() ? "" : "/" ) + it->second;
+		s = e+1;
+	}
+	pthread_mutex_unlock( &s_DirLock );
+	return r;
+}
+
 // Size from the manifest for files not fetched yet (FindFirstFile); -1 if unknown.
 long PtFs_ManifestSize( const std::string &abs )
 {

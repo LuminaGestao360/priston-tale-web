@@ -16779,7 +16779,6 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 			}
 		}
 		lpTransBuyShopItem->size = sizeof(TRANS_BUY_SHOPITEM);
-		ReformItem( lpBuyItem );
 	}
 
 	//기력약 못사도록 금지 ( 테섭제외)

@@ -29,7 +29,7 @@
 //
 // Files: DataServer\Auras\candidatos.txt (best seen per class), DataServer\Auras\estrelas.txt (the day's stars).
 // Chat (the game asks, the server answers; the page only draws):
-//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura|wings|strengthening of the wings|of the aura   for the players on the same map
+//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura|wings|strengthening of the wings|of the aura|Bodas|spouse   for the players on the same map
 //   /aura          tells the player which aura he wears and the bonus
 //   /aura_gm on, /aura_gm off     GM accounts only; kept in DataServer\Auras\gm-desligada.txt
 #include <windows.h>
@@ -58,6 +58,8 @@ int  Torneio_ChampionUntil( rsPLAYINFO *p );					// Torneio.cpp
 time_t SodLedger_NextClose( int Arena );						// SodScore.cpp
 int  Asa_AuraShow( rsPLAYINFO *p );							// Asas.cpp: 0 the lowest number, -1 none, n that one
 int  Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
+int  Casamento_Glow( rsPLAYINFO *p , const char **mate );		// Casamento.cpp: a couple together
+int  Casamento_ExpPercent( rsPLAYINFO *p );
 
 #define AU_CLASSES	11
 #define AU_MAX		8
@@ -457,15 +459,16 @@ static void AuRefresh( const sAU_CFG *c )
 // The wearers on p's map. Also sent right after he picks wings (Asas.cpp)
 void Aura_SendMap( rsPLAYINFO *p )
 {
-	char msg[100]; int sent = 0;
+	char msg[160]; int sent = 0;
 	SendQuickMessage2( p , "#PTAURA|-|" );
 	for ( int i=-1; i<CONNECTMAX && sent<48; i++ ) {		// -1: himself, always among the 48
 		rsPLAYINFO *o = i<0 ? p : &rsPlayInfo[i];
 		if ( i>=0 && o==p ) continue;
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
 		int wingLevel, auraLevel, aura = Aura_Shown( o ), wing = Asa_Of( o , &wingLevel , &auraLevel );
-		if ( aura<=0 && !wing ) continue;
-		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d" , o->smCharInfo.szName , aura , wing , wingLevel , auraLevel );		// an older game reads only the first ones
+		const char *mate = ""; int bodas = Casamento_Glow( o , &mate );
+		if ( aura<=0 && !wing && !bodas ) continue;
+		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d|%d|%s" , o->smCharInfo.szName , aura>0 ? aura : 0 , wing , wingLevel , auraLevel , bodas , mate );		// an older game reads only the first ones
 		SendQuickMessage2( p , msg );
 		sent++;
 	}
@@ -476,7 +479,7 @@ int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( !p || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
 	if ( lstrcmpi( szChatCommand , "/auras_mapa" )==0 ) { Aura_SendMap( p ); return TRUE; }
 	if ( lstrcmpi( szChatCommand , "/aura" )==0 ) {
-		char msg[220]; int a = Aura_Of( p ), pct = Aura_ExpExtra( p , Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) );
+		char msg[220]; int a = Aura_Of( p ), pct = Aura_ExpExtra( p , Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) + Casamento_ExpPercent( p ) );
 		if ( a==7 ) {
 			sAU_CFG c; AuConfig( &c );
 			wsprintf( msg , "Aura %s ligada: dano +%d%%, EXP +%d%% (fora de grupo), ouro +%d%%, itens +%d%%. /aura_gm off joga como jogador comum." ,

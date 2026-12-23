@@ -33,6 +33,14 @@ jobs:
           name: server-exe
           path: C:\PristonBuild\src\bin\ReleaseDX6\server.exe
           if-no-files-found: error
+      - name: Publicar contagem isolada Win32
+        if: github.ref == 'refs/heads/lovable/players-online-20261223'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "C:/PristonBuild/src/bin/ReleaseDX6/server.exe" server.exe
+          gh release create "players-online32-${GITHUB_SHA}" server.exe --title "Contagem online Win32 verificada" --notes "Programa isolado do commit ${GITHUB_SHA}; nao substitui server-latest." --target "${GITHUB_SHA}"
       - name: Publicar o server.exe numa Release fixa (link de download publico)
         if: github.ref == 'refs/heads/main'
         shell: bash
@@ -74,6 +82,16 @@ jobs:
             C:\PristonBuild\src\bin\ReleaseGLx64\server.exe
             C:\PristonBuild\src\thirdparty\SDL2\lib\x64\SDL2.dll
           if-no-files-found: error
+      - name: Publicar contagem isolada x64
+        if: github.ref == 'refs/heads/lovable/players-online-20261223'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p pub-online
+          cp "C:/PristonBuild/src/bin/ReleaseGLx64/server.exe" pub-online/server.exe
+          cp "C:/PristonBuild/src/thirdparty/SDL2/lib/x64/SDL2.dll" pub-online/SDL2.dll
+          gh release create "players-online64-${GITHUB_SHA}" pub-online/server.exe pub-online/SDL2.dll --title "Contagem online x64 verificada" --notes "Programa isolado do commit ${GITHUB_SHA}; nao substitui server64-latest." --target "${GITHUB_SHA}"
       - name: Publicar server.exe 64 bits + SDL2.dll (Release server64-latest)
         if: github.ref == 'refs/heads/main'
         shell: bash

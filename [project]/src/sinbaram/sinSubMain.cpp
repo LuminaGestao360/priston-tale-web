@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "..\\PaginaChat.h"
 #include "sinItemWant.h"
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
@@ -2722,6 +2723,7 @@ int ShowParty()
 {
 	int ls;
 	
+	if ( PtPage_Call( PT_PAGE_GROUP , "ptGrupoToggle" , "" ) ) return TRUE;		// PaginaChat.cpp
 	
 
 	if ( InterfaceParty.PartyPosState==PARTY_START || InterfaceParty.PartyPosState==PARTY_END ) 

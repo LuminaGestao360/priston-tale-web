@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "..\\PaginaChat.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\field.h"
 /*----------------------------------------------------------------------------*
@@ -1627,7 +1628,7 @@ void cINTERFACE::LButtonDown(int x , int y)
 	ChangeJobButtonclick = 0;
 	ReStartOptionIndex = 0; //인덱스 초기화 
 	//채팅창올리기 
-	if(x > 7 && 22 > x && y > 579-SubChatHeight && y < 579+19-SubChatHeight){ 
+	if(!(PtPageUi&PT_PAGE_CHAT) && x > 7 && 22 > x && y > 579-SubChatHeight && y < 579+19-SubChatHeight){ 
 		if(!ChatFlag)ChatFlag = 1;
 		else ChatFlag = 0;
 		if(ChatFlag)sinChatEnter = 1;

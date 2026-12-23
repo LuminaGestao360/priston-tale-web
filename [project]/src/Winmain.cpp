@@ -135,6 +135,7 @@ static void PtWeb_PollOptions()
 
 #include "character.h"
 #include "playmain.h"
+#include "PaginaChat.h"
 #include "srcsound\\dxwav.h"
 #include "effectsnd.h"
 #include "fileread.h"
@@ -3925,6 +3926,7 @@ int SetMousePlay( int flag )
 
 				case 2:
 					//친구 등록
+					if ( PtPage_Call( PT_PAGE_GROUP , "ptAmigoAdd" , chrEachMaster->smCharInfo.szName ) ) return TRUE;
 					InterfaceParty.latest_Insert(chrEachMaster->smCharInfo.szName);	//귓속말한사람의 리스트 추가.
 					InterfaceParty.friend_Insert(chrEachMaster->smCharInfo.szName);		//친구목록
 
@@ -3936,7 +3938,7 @@ int SetMousePlay( int flag )
 				case 3:
 					//클랜 메세지 보내기
 					//SendClanJoinService( 1 , chrEachMaster );
-					g_IsCheckClanMember(chrEachMaster);
+					if ( !PtPage_Call( PT_PAGE_CLAN , "ptClaInvite" , chrEachMaster->smCharInfo.szName ) ) g_IsCheckClanMember(chrEachMaster);
 					return TRUE;
 
 				}
@@ -6721,6 +6723,7 @@ int SetCreateFont()
 //채팅창 문자 설정및 활성화
 int	SetChatingLine( char *szMessage )
 {
+	if ( PtPage_ChatOpen( "" , "" ) ) return TRUE;		// the page's chat (PaginaChat.cpp)
 
 	cInterFace.ChatFlag = TRUE;
 	hFocusWnd = hTextWnd;

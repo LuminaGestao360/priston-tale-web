@@ -1,6 +1,6 @@
-"""Forca, vida, defesa e EXP dos monstros do nivel 117 ao 200 (ver curva.md).
+"""Forca, vida, defesa e EXP dos monstros do nivel 92 ao 200 (ver curva.md).
 
-  python3 tools/curva/curva.py             escreve os Monster/*.inf (LL_, NJ_ e os mapas do 117 ao 145)
+  python3 tools/curva/curva.py             escreve os Monster/*.inf (LL_, NJ_ e os mapas do 92 ao 145)
   python3 tools/curva/curva.py --tabela    so mostra os numeros de cada nivel
   python3 tools/curva/curva.py --voltar 117 138    devolve os numeros antigos (antes.txt) desses niveis
 
@@ -25,6 +25,18 @@ CAMINHO = '''117_IBomber 117_MineGolem 117_TElite 117_Xetan 118_LGuardian 118_Ni
 130_Korpion 130_LavaGiant 130_QuartzSaurus 131_Flamo 132_Amonk 133_UndeadSlave 134_CrystalWraith 134_Tees 134_Toos 135_Raeda
 136_Grangium 137_Roblanko 138_Oblanko'''.split()
 CAMINHO_CHEFE = '120_Devil Shy,130_Draxos,130_Greedy,130_Midranda,130_Tulla,130_Yagditha,132_FlameMaiden,135_Aragonian'.split(',')
+# do 92 ao 116. Ficam como estavam: Hest e Ratoo (nivel 100 no meio de mapas do 80), os chefes, castelo e eventos
+MEIO = '''92_Mystic,93_icegoblin,94_coldeye,95_frozen,96_Incubussummer,96_icegolem,97_cyclopswarrior,97_frost,98_turtlecannon,
+99_blizzardgiant,100_chaoscara,86_Grotesque,88_Ironfist,101_Fireworm,102_Chimera,102_Hellhound,103_Darkguard,
+104_Darkmage,104_devilbird,105_Darkphalanx,105_kingspider,106_Bloodyknight,107_d_ar,107_d_atal,107_d_fi,107_d_kn,
+107_d_magi,107_d_meca,107_d_pa,107_d_pr,107_seto,109_Ruca,110_Naz Senior,110_hobogolem,110_templeguard,111_Igolation,
+111_Kakoa,111_UndeadMiner,112_SealCrasher,112_Sprin,112_UndeadManager,112_gorgon,113_ITechnician,113_IceWorm,
+113_LTechnician,114_LEngineer,115_ISoldier,115_Minebat,115_TSoldier,115_TTechnician,115_Undead Maple,116_TBomber'''.replace('\n', '').split(',')
+MEIO_NIVEL = {'86_Grotesque': 92, '88_Ironfist': 92}    # nivel 100 no arquivo, mas os vizinhos de mapa sao mais fracos
+MEIO_CHEFE = {'Morgonia': 103, 'BlueMountain': 105, 'Redeye': 107, 'Turtledragon': 109, 'Bonehound': 110, 'B_104_Babel': 104,
+              'B_104_Babel2': 104}      # so a EXP: davam menos que um monstro comum
+ABATES = 14000                              # monstros do proprio nivel para passar de nivel
+EXP_TETO = 7250000                          # a do 120. Do 115 ao 119 a tabela pede mais que no 120, e o monstro 120 nao pode render menos
 ANTES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'antes.txt')      # arquivo e os 7 valores de antes da curva
 CAMPOS = ('생명력', '공격력', '기술공격력', '흡수율', '방어력', '물약보유수', '경험치')
 
@@ -35,6 +47,8 @@ MIRA = .85                                  # acerto desse personagem contra a d
 
 def golpe(lv):
     """Dano medio de um golpe de habilidade (arqueira, cavaleiro, lutador; conjunto do nivel em +10), antes da absorcao."""
+    if lv < 117:                            # ate o 116 a arma cresce mais devagar
+        return 1000 + (50 if lv > 100 else 18) * (lv - 100)
     return 4056 + 67 * (lv - 150)
 
 
@@ -54,6 +68,21 @@ def comum(lv, masmorra):
     vida = (GOLPES_MASMORRA if masmorra else GOLPES_MAPA) * golpe(lv) * MIRA * (100 - ab) / 100
     return dict(vida=min(30000, round(vida, -2)), at=faixa(forca), sk=faixa(forca * 1.08), ab=ab, df=1400 + 10 * d, pocoes=0,
                 exp=exp((3200000 if masmorra else 2560000) * 1.06 ** (lv - 124), lv))
+
+
+def pede(lv):
+    """EXP que falta do nivel lv ao seguinte."""
+    t = open(os.path.join(ROOT, '[project]', 'src', 'LevelTable.h'), encoding='latin-1').read()
+    x = [int(v) for v in re.findall(r'\d+', re.sub(r'//.*', '', t))]
+    return x[lv] - x[lv - 1]
+
+
+def meio(lv):
+    """Do 92 ao 116: liga os mapas do 90, que ja estavam bons, ao comeco da curva no 117."""
+    d, ab = lv - 92, round(22 + .36 * (lv - 92))
+    forca = 169 + 7 * d
+    return dict(vida=round(GOLPES_MAPA * golpe(lv) * MIRA * (100 - ab) / 100, -2), at=faixa(forca),
+                sk=faixa(forca * 1.1), ab=ab, df=round(830 + 9.6 * d), pocoes=0, exp=min(EXP_TETO, pede(lv) // ABATES))
 
 
 def chefe(lv, masmorra):
@@ -119,6 +148,19 @@ def main():
         elif nome in CAMINHO:
             lv = int(nome[:3])
             c = dict(comum(lv, False), exp=exp(int(antes[nome][-1]), lv))
+            if lv <= 121:
+                c['exp'] = max(c['exp'], EXP_TETO)
+        elif nome in MEIO:
+            c = meio(MEIO_NIVEL.get(nome) or int(re.match(r'\d+', nome)[0]))
+            for k, velho in (('at', antes[nome][1]), ('sk', antes[nome][2])):
+                if velho.split() == ['0', '0']:     # quem so bate de longe, ou so de perto, continua assim
+                    c[k] = (0, 0)
+        elif nome in MEIO_CHEFE:
+            v = list(antes[nome])
+            v[-1] = max(int(v[-1]), min(EXP_TETO, 5 * meio(MEIO_CHEFE[nome])['exp']))
+            escreve(p, v)
+            n += 1
+            continue
         elif nome in CAMINHO_CHEFE:         # os de EXP alta ficam com a que tinham
             c = chefe(int(nome[:3]), False)
             c['exp'] = max(c['exp'], int(antes[nome][-1]))

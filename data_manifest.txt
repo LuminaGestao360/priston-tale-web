@@ -14971,6 +14971,15 @@ char/npc/stella/stella_ghost.smb	16984	c134560c16303029
 char/npc/stella/stella_ghost.smd	11102	e86662e530fc3301
 char/npc/stella/stella_ghost.tga	65580	47cf25ec19bd146c
 char/npc/stella/stella_head.tga	262188	4232982c6da6c3b9
+char/npc/cavalo/cavalo.inx	95268	9853e99ad24556d8
+char/npc/cavalo/cavalo.smb	638388	90e5468e7bc26ed1
+char/npc/cavalo/cavalo.smd	132410	9aebb2be1ae4042c
+char/npc/galinha/galinha.inx	95268	1552507091fb9b61
+char/npc/galinha/galinha.smb	397040	f855b00b73e61c52
+char/npc/galinha/galinha.smd	115972	c9399eae162f490c
+char/npc/porco/porco.inx	95268	b5d749b60ba60e66
+char/npc/porco/porco.smb	269468	7c7b67eeb8c5f031
+char/npc/porco/porco.smd	232410	71172272e00ef423
 char/tmABCD/A001.inx	95268	0b31add34abcf880
 char/tmABCD/A001t.inx	95268	e2f47cc7870b0790
 char/tmABCD/A002.inx	95268	a524287362d4fed1

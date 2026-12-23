@@ -3193,6 +3193,62 @@ int	smPAT3D::LoadFile( char *szFile , char *szNodeName )
 	return TRUE;
 }
 
+
+#ifdef PT_WEB
+#include <emscripten.h>
+// Reads a model's file a few of its parts at a time (modelload.h): a big skeleton takes more than a tenth of a second.
+// 1 when it is all in, 0 when there is more, -1 when the file is no good. *lplpFile (0 at first) keeps the file open
+// from one call to the next: closed, the browser's copy is dropped and it would be downloaded again (ptwin_fs.cpp).
+struct PTMODELFILE { HANDLE hFile; int Next, Count; smDFILE_OBJINFO *Info; };
+
+static int smPAT3D_EndSome( PTMODELFILE **lplpFile , int Result )
+{
+	CloseHandle( (*lplpFile)->hFile );
+	delete [] (*lplpFile)->Info;
+	delete *lplpFile;
+	*lplpFile = 0;
+	return Result;
+}
+
+int smPAT3D_LoadSome( smPAT3D *pat , char *szFile , PTMODELFILE **lplpFile , double Milliseconds )
+{
+	double Start = emscripten_get_now();
+	PTMODELFILE *f = *lplpFile;
+	if ( !f ) {
+		DWORD dwAcess = 0;
+		smDFILE_HEADER FileHeader;
+		HANDLE hFile = CreateFile( szFile , GENERIC_READ , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_EXISTING , FILE_ATTRIBUTE_NORMAL , NULL );
+		if ( hFile==INVALID_HANDLE_VALUE ) return -1;
+		f = *lplpFile = new PTMODELFILE;
+		f->hFile = hFile; f->Next = 0; f->Info = 0;
+		ReadFile( hFile , &FileHeader , sizeof( smDFILE_HEADER ) , &dwAcess , NULL );
+		if ( dwAcess!=sizeof( smDFILE_HEADER ) || lstrcmp( FileHeader.szHeader , szSMDFileHeader )!=0 || FileHeader.ObjCounter<0 )
+			return smPAT3D_EndSome( lplpFile , -1 );
+		f->Count = FileHeader.ObjCounter;
+		f->Info = new smDFILE_OBJINFO [ f->Count ];
+		ReadFile( hFile , f->Info , sizeof( smDFILE_OBJINFO ) * f->Count, &dwAcess , NULL );
+		pat->TmFrameCnt = FileHeader.TmFrameCounter;
+		memcpy( pat->TmFrame , FileHeader.TmFrame , sizeof( smFRAME_POS ) * OBJ_FRAME_SEARCH_MAX );
+		if ( FileHeader.MatCounter ) {
+			pat->smMaterialGroup = new smMATERIAL_GROUP;
+			pat->smMaterialGroup->LoadFile( hFile );
+		}
+	}
+
+	smPAT3D *BipPat = smASE_GetPhysique();
+	while ( f->Next<f->Count ) {
+		smOBJ3D *obj = new smOBJ3D;
+		SetFilePointer( f->hFile , f->Info[f->Next++].ObjFilePoint , NULL , FILE_BEGIN );
+		if ( obj->LoadFile( f->hFile , BipPat )>0 ) pat->AddObject( obj );
+		else delete obj;
+		if ( f->Next<f->Count && emscripten_get_now()-Start>=Milliseconds ) return 0;
+	}
+	pat->LinkObject();
+	pat->TmParent = BipPat;
+	return smPAT3D_EndSome( lplpFile , 1 );
+}
+#endif
+
 //패턴 저장 파일을 찾아 올바른지 확인 (버전 확인) 
 int smFindPatFile( char *szfile , char *FileExt )
 {

@@ -255,6 +255,7 @@ static void AsaUse( rsPLAYINFO *p , sASA *w , int n )
 	if ( n==w->chosen ) return;
 	w->chosen = n;
 	AsaSave( p , w );
+	if ( n ) Cartas_On( p , "asa" , n );
 	Aura_SendMap( p );		// at once on his own screen; the others see it at their next question
 }
 

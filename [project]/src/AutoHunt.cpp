@@ -12,6 +12,7 @@
 
 #ifdef PT_WEB
 #include <emscripten.h>
+#include <string>
 #endif
 
 extern int	AttFlag;					// playmain.cpp: attack button held
@@ -19,7 +20,7 @@ extern int	AutoCameraFlag;				// Winmain.cpp: the camera follows the walk
 extern int	rsCompString( char *src1 , char *src2 );
 extern char *rsGetWord( char *q , char *p );
 
-sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, AH_LOOT_GOLD, 1500, 0, 10, 0, FALSE, TRUE, TRUE };
+sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, AH_LOOT_GOLD, 1500, 0, 10, 0, FALSE, TRUE, TRUE, 3, 60 };
 
 static DWORD dwNextPotionTime = 0;
 
@@ -322,7 +323,196 @@ static smCHAR *NearestMonster( int onlyHittingMe )
 	return lpBest;
 }
 
+//////////////////////////////////////////////////////////////////////////////
+// The skills the player chose (celular.md, autohunt.md)
+//////////////////////////////////////////////////////////////////////////////
+#include "SkillSub.h"
+#ifndef SIN_SKILL_USE_NOT
+#define SIN_SKILL_USE_NOT		0x04000000		// passive skill (sinbaram/sinSkill_Info.h)
+#endif
+int sinCheckSkillUseOk( sSKILL *lpSkill );		// sinbaram/SkillFunction/Morayion.cpp
+
+struct sAH_SKILL {
+	DWORD	CODE;
+	DWORD	dwNext;			// not again before this
+	int		Seen;			// it shows among the active skills while it lasts
+};
+static sAH_SKILL AhSkill[SIN_MAX_USE_SKILL];
+static int AhSkillN = 0;
+
+// Cast on the spot, hitting around the character (OpenPlaySkill, SkillSub.cpp)
+static DWORD dwAhAreaSelf[] = { SKILL_PIKE_WIND, SKILL_GROUND_PIKE, SKILL_VENOM_SPEAR, SKILL_ROAR, SKILL_DIASTROPHISM,
+	SKILL_EXTINCTION, SKILL_COMPULSION, SKILL_DISTORTION, SKILL_DIVINE_LIGHTNING, 0 };
+// Cast on a monster, hitting others too (PlaySkillAttack, and the events of the motion in character.cpp)
+static DWORD dwAhAreaTarget[] = { SKILL_GREAT_SMASH, SKILL_CYCLONE_STRIKE, SKILL_MECHANIC_BOMB, SKILL_SPARK, SKILL_EXPANSION, SKILL_TORNADO,
+	SKILL_ELEMENTAL_SHOT, SKILL_BOMB_SHOT, SKILL_PERFORATION, SKILL_ARROW_OF_RAGE, SKILL_PHOENIX_SHOT, SKILL_SWORD_BLAST,
+	SKILL_BRANDISH, SKILL_PIERCING, SKILL_SWORD_OF_JUSTICE, SKILL_SHIELD_STRIKE, SKILL_SOUL_SUCKER,
+	SKILL_LIGHTNING_JAVELIN, SKILL_STORM_JAVELIN, SKILL_FIRE_BALL, SKILL_WATORNADO, SKILL_M_METEO, SKILL_FLAME_WAVE,
+	SKILL_CHAIN_LIGHTNING, SKILL_GLACIAL_SPIKE, SKILL_RAGE_OF_ZECRAM, SKILL_X_RAGE, SKILL_IMPULSION, SKILL_LAND_MINING,
+	SKILL_MORTAL_BLOW, SKILL_GALAXY_COUP, SKILL_CIRCLE_TRAP, SKILL_FINAL_SPEAR, SKILL_NATURE_SPLASH, 0 };
+// On oneself
+static DWORD dwAhBuff[] = { SKILL_EXTREME_SHIELD, SKILL_PHYSICAL_ABSORB, SKILL_SCOUT_HAWK, SKILL_MAXIMIZE, SKILL_AUTOMATION,
+	SKILL_FALCON, SKILL_GOLDEN_FALCON, SKILL_CONCENTRATION, SKILL_SWIFT_AXE, SKILL_METAL_ARMOR, SKILL_SPARK_SHIELD,
+	SKILL_HOLY_BODY, SKILL_HOLY_VALOR, SKILL_DRASTIC_SPIRIT, SKILL_DIVINE_INHALATION, SKILL_WINDY, SKILL_TRIUMPH_OF_VALHALLA,
+	SKILL_HOLY_REFLECTION, SKILL_VIRTUAL_LIFE, SKILL_AGONY, SKILL_ZENITH, SKILL_ENCHANT_WEAPON, SKILL_ENERGY_SHIELD,
+	SKILL_SPIRIT_ELEMENTAL, SKILL_DANCING_SWORD, SKILL_MAGNETIC_SPHERE, SKILL_METAL_GOLEM, SKILL_BERSERKER,
+	SKILL_BLOODY_BERSERKER, SKILL_HYPER_SONIC, SKILL_POWER_ENHANCEMENT, SKILL_AMPLIFIED, SKILL_HOLY_BENEDIC, SKILL_TALARIA,
+	SKILL_SUMMON_ARCUDA, SKILL_SUMMON_RAMIEL, SKILL_BLESSING_KRISHNA, SKILL_THIRD_ANIMA, SKILL_VAGUE,
+	SKILL_RECALL_WOLVERIN, SKILL_FORCE_OF_NATURE, SKILL_GODLY_SHIELD, SKILL_GOD_BLESS, SKILL_HALL_OF_VALHALLA,
+	SKILL_FROST_JAVELIN, SKILL_REGENERATION_FIELD, SKILL_SUMMON_MUSPELL, SKILL_FIRE_ELEMENTAL, 0 };
+
+static int InCodes( DWORD *lpList, DWORD CODE )
+{
+	for ( ; *lpList; lpList++ ) if ( *lpList==CODE ) return TRUE;
+	return FALSE;
+}
+
+// AH_SKILL_*, or 0: passive, not learned, or nothing to hunt with. *lpSelf: cast on the spot, without a target
+static int SkillKind( sSKILL *lpSkill, int *lpSelf )
+{
+	*lpSelf = FALSE;
+	if ( !lpSkill->Flag || lpSkill->Point<=0 || !lpSkill->CODE || lpSkill->CODE==SKILL_NORMAL_ATTACK ) return 0;
+	sNCSKILL *nc = NC_FindCode( lpSkill->CODE );
+	if ( nc ) {
+		if ( !nc->Play ) return 0;
+		switch ( nc->Kind ) {
+		case NCK_BUFF: case NCK_SUMMON:	*lpSelf = TRUE; return AH_SKILL_BUFF;
+		case NCK_DEBUFF_SELF: case NCK_POISON_SELF: case NCK_MAGIC_AREA_SELF: *lpSelf = TRUE; return AH_SKILL_AREA;
+		case NCK_AREA_TGT: case NCK_AREA_SELF: case NCK_MAGIC_AREA: return AH_SKILL_AREA;
+		case NCK_HIT: case NCK_MAGIC: case NCK_DEBUFF_TGT: return AH_SKILL_HIT;
+		}
+		return 0;
+	}
+	if ( ( lpSkill->Skill_Info.USECODE & SIN_SKILL_USE_NOT ) || lpSkill->CODE==SKILL_RESURRECTION || lpSkill->CODE==SKILL_VANISH ) return 0;
+	if ( lpSkill->CODE==SKILL_HEALING || lpSkill->CODE==SKILL_GRAND_HEALING ) { *lpSelf = TRUE; return AH_SKILL_HEAL; }
+	if ( InCodes( dwAhBuff, lpSkill->CODE ) ) { *lpSelf = TRUE; return AH_SKILL_BUFF; }
+	if ( InCodes( dwAhAreaSelf, lpSkill->CODE ) ) { *lpSelf = TRUE; return AH_SKILL_AREA; }
+	if ( InCodes( dwAhAreaTarget, lpSkill->CODE ) ) return AH_SKILL_AREA;
+	return AH_SKILL_HIT;
+}
+
+static sSKILL *LearnedSkill( DWORD CODE )
+{
+	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ )
+		if ( sinSkill.UseSkill[i].Flag && sinSkill.UseSkill[i].CODE==CODE ) return &sinSkill.UseSkill[i];
+	return 0;
+}
+
+// The game lets only one buff of each line of this table be active: casting one drops the other (SwitchSkill,
+// Tempskron.cpp). The line, from 1, or 0.
+extern DWORD sinSkillswitchCODE[10][10];
+static int SwitchLine( DWORD CODE )
+{
+	for ( int i=0; i<10; i++ ) for ( int j=0; j<10; j++ )
+		if ( sinSkillswitchCODE[i][j]==CODE ) return i+1;
+	return 0;
+}
+static int SwitchedByAnother( DWORD CODE )
+{
+	int line = SwitchLine( CODE );
+	if ( !line ) return FALSE;
+	for ( int j=0; j<10; j++ ) {
+		DWORD other = sinSkillswitchCODE[line-1][j];
+		if ( other && other!=CODE && cSkill.SearchContiueSkill( other ) ) return TRUE;
+	}
+	return FALSE;
+}
+
+// Charged, with the mana, stamina and weapon it asks for
+static int SkillReady( sSKILL *lpSkill )
+{
+	return lpSkill->UseSkillFlag && lpSkill->Point<=10 && sinCheckSkillUseOk( lpSkill );
+}
+
+static int MonstersAround( smCHAR *lpCenter )
+{
+	int n = 0;
+	for ( int cnt=0; cnt<OTHER_PLAYER_MAX; cnt++ ) {
+		smCHAR *lpChar = &chrOtherPlayer[cnt];
+		if ( !lpChar->Flag || !IsTarget( lpChar ) ) continue;
+		int dx = ( lpChar->pX - lpCenter->pX )>>FLOATNS, dz = ( lpChar->pZ - lpCenter->pZ )>>FLOATNS;
+		if ( dx*dx+dz*dz<=100*100 ) n++;
+	}
+	return n;
+}
+
+static int SkillManaOk()
+{
+	int manaMax = sinChar->Mana[1];
+	return manaMax<=0 || sinGetMana()*100>=manaMax*AutoHunt.SkillManaPct;
+}
+
+// The chosen skill to cast on the spot now: a buff that ran out, a heal when life is low, an area with enough
+// monsters around. 0 when there is none.
+static sAH_SKILL *SelfCastDue( sSKILL **lplpSkill )
+{
+	for ( int pass=AH_SKILL_HEAL; pass; pass = pass==AH_SKILL_HEAL ? AH_SKILL_BUFF : pass==AH_SKILL_BUFF ? AH_SKILL_AREA : 0 )
+		for ( int i=0; i<AhSkillN; i++ ) {
+			int self;
+			sSKILL *lpSkill = LearnedSkill( AhSkill[i].CODE );
+			if ( !lpSkill || SkillKind( lpSkill, &self )!=pass || !self ) continue;
+			if ( pass==AH_SKILL_BUFF && cSkill.SearchContiueSkill( lpSkill->CODE ) ) {
+				AhSkill[i].Seen = TRUE;
+				AhSkill[i].dwNext = 0;
+				continue;
+			}
+			if ( AhSkill[i].dwNext>dwPlayTime ) continue;
+			if ( pass==AH_SKILL_BUFF && SwitchedByAnother( lpSkill->CODE ) ) continue;
+			if ( pass==AH_SKILL_HEAL && ( sinChar->Life[1]<=0 || sinGetLife()*100>=sinChar->Life[1]*AutoHunt.HealPct ) ) continue;
+			if ( pass==AH_SKILL_AREA && ( !AutoHunt.UseSkill || !SkillManaOk() || MonstersAround( lpCurPlayer )<AutoHunt.AreaMin ) ) continue;
+			if ( !SkillReady( lpSkill ) ) continue;
+			*lplpSkill = lpSkill;
+			return &AhSkill[i];
+		}
+	return 0;
+}
+
+static int SelfCast( sAH_SKILL *lpAh, sSKILL *lpSkill )
+{
+	int self, kind = SkillKind( lpSkill, &self );
+	if ( !OpenPlaySkill( lpSkill ) ) {
+		lpAh->dwNext = dwPlayTime+15000;		// something it asks for is missing: not at every step
+		return FALSE;
+	}
+	// a buff that never shows among the active skills cannot be watched: once a minute
+	lpAh->dwNext = dwPlayTime + ( kind==AH_SKILL_BUFF ? ( lpAh->Seen ? 3000 : 60000 ) : 1500 );
+	return TRUE;
+}
+
+int AutoHunt_OwnSkills()
+{
+	if ( !AutoHunt.On || AhPaused || !AutoHunt.UseSkill ) return FALSE;
+	for ( int i=0; i<AhSkillN; i++ ) {
+		int self;
+		sSKILL *lpSkill = LearnedSkill( AhSkill[i].CODE );
+		int kind = lpSkill ? SkillKind( lpSkill, &self ) : 0;
+		if ( kind==AH_SKILL_AREA || kind==AH_SKILL_HIT ) return TRUE;
+	}
+	return FALSE;
+}
+
+sSKILL *AutoHunt_AttackSkill( smCHAR *lpTarget )
+{
+	if ( !lpTarget || !SkillManaOk() ) return 0;
+	int around = -1;
+	for ( int pass=AH_SKILL_AREA; pass<=AH_SKILL_HIT; pass++ )
+		for ( int i=0; i<AhSkillN; i++ ) {
+			int self;
+			sSKILL *lpSkill = LearnedSkill( AhSkill[i].CODE );
+			if ( !lpSkill || SkillKind( lpSkill, &self )!=pass || self ) continue;
+			if ( pass==AH_SKILL_AREA ) {
+				if ( around<0 ) around = MonstersAround( lpTarget );
+				if ( around<AutoHunt.AreaMin ) continue;
+			}
+			if ( SkillReady( lpSkill ) ) return lpSkill;
+		}
+	return 0;
+}
+
 static void GoTo_Frame();
+#ifdef PT_WEB
+static void SkillButton_Frame();		// the phone's skill buttons
+#endif
 
 static void Titles_Frame();
 void PtAura_Frame();		// auravisual.cpp
@@ -332,6 +522,9 @@ void sinCostumeBonus_Frame();	// sinInvenTory.cpp
 void AutoHunt_Frame()
 {
 	GoTo_Frame();
+#ifdef PT_WEB
+	SkillButton_Frame();
+#endif
 	Titles_Frame();
 	Wardrobe_Frame();
 	PtAura_Frame();
@@ -409,7 +602,27 @@ void AutoHunt_Frame()
 	if ( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_VILLAGE ) return;
 	if ( cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ) return;
 	if ( lpCurPlayer->PlayStunCount ) return;
-	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;
+	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) {
+		// one blow follows the other without a pause: this one is the last when there is something to cast
+		sSKILL *lpSkill = 0;
+		if ( AttAutoCont && SelfCastDue( &lpSkill ) ) AttAutoCont = FALSE;
+		return;
+	}
+	// the chosen buffs, heals and areas around the character, between one blow and the next
+	{
+		sSKILL *lpSkill = 0;
+		sAH_SKILL *lpAh = SelfCastDue( &lpSkill );
+		if ( lpAh ) {
+			if ( MsTraceMode && ( lpCharMsTrace || lpMsTraceItem ) ) {		// let go of the target: picked again afterwards
+				AttAutoCont = FALSE;
+				CancelAttack();
+				MsTraceMode = FALSE;
+				lpCharMsTrace = 0;
+				lpMsTraceItem = 0;
+			}
+			if ( SelfCast( lpAh, lpSkill ) ) return;
+		}
+	}
 	// already going for something: give up on it if nothing has changed for too long
 	if ( MsTraceMode && lpCharMsTrace ) {
 		if ( Stuck( lpCharMsTrace, lpCharMsTrace->dwObjectSerial, lpCharMsTrace->smCharInfo.Life[0], 8000 ) ) {
@@ -452,7 +665,7 @@ void AutoHunt_Frame()
 	// as if the player had clicked the monster (TraceAttackPlay) and held Shift (keep attacking)
 	// the right-button skill while there is mana for it; the normal attack otherwise
 	int manaMax = sinChar->Mana[1];
-	int skillOk = AutoHunt.UseSkill && sinSkill.pRightSkill && ( manaMax<=0 || sinGetMana()*100>=manaMax*AutoHunt.SkillManaPct );
+	int skillOk = AutoHunt.UseSkill && !AutoHunt_OwnSkills() && sinSkill.pRightSkill && ( manaMax<=0 || sinGetMana()*100>=manaMax*AutoHunt.SkillManaPct );
 	SelMouseButton = skillOk ? 2 : 1;
 	MsTraceMode = TRUE;
 	lpCharMsTrace = lpTarget;
@@ -561,6 +774,144 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntOpt( int id, int value )
 	case AH_OPT_STOPNOPOT:	AutoHunt.StopNoPotion = value ? TRUE : FALSE; break;
 	case AH_OPT_NOSTEAL:	AutoHunt.NoSteal = value ? TRUE : FALSE; break;
 	case AH_OPT_HITMEFIRST:	AutoHunt.HitMeFirst = value ? TRUE : FALSE; break;
+	case AH_OPT_AREAMIN:	AutoHunt.AreaMin = value<1 ? 1 : value>10 ? 10 : value; break;
+	case AH_OPT_HEAL:		AutoHunt.HealPct = value<10 ? 10 : value>95 ? 95 : value; break;
+	}
+}
+
+std::string PtFs_DataName( const char *szRel );		// web/ptwin/src/ptwin_fs.cpp
+
+// The picture of a skill's button, as the game data names it
+static std::string SkillPicture( sSKILL *lpSkill )
+{
+	static const char *szDir[] = { "Mecha", "Fighter", "Pikeman", "Archer", "Knight", "Atalanta", "Priestess", "Magician", "Assassin", "Shaman", "Martial" };
+	static DWORD dwGroup[] = { GROUP_MECHANICIAN, GROUP_FIGHTER, GROUP_PIKEMAN, GROUP_ARCHER, GROUP_KNIGHT, GROUP_ATALANTA, GROUP_PRIESTESS, GROUP_MAGICIAN,
+		GROUP_ASSASSIN, GROUP_SHAMAN, GROUP_MARTIALARTIST };
+	char szFile[128];
+	const char *szClass = "";
+	for ( int j=0; j<11; j++ ) if ( ( lpSkill->CODE & 0xFF000000 )==dwGroup[j] ) szClass = szDir[j];
+	wsprintf( szFile, "Image/SinImage/Skill/%s/Button/%s.bmp", szClass, lpSkill->FileName );
+	return PtFs_DataName( szFile );
+}
+
+// Learned, and one the player casts (not a passive one)
+static int SkillForButton( sSKILL *lpSkill )
+{
+	return lpSkill->Flag && lpSkill->Point>0 && lpSkill->CODE && lpSkill->CODE!=SKILL_NORMAL_ATTACK &&
+		!( lpSkill->Skill_Info.USECODE & SIN_SKILL_USE_NOT );
+}
+
+// The skills the player can put on the keys F1 to F8, for the phone's buttons: Module.ptSkillKeys =
+// [{ code, name, file, point, key, ready }, ...]; key 1 to 8, 0 without one; ready 0 while it recharges. How many.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillKeys()
+{
+	int n = 0;
+	EM_ASM( { Module['ptSkillKeys'] = Array(); } );
+	if ( !lpCurPlayer || GameMode!=2 ) return 0;
+	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ ) {
+		sSKILL *lpSkill = &sinSkill.UseSkill[i];
+		if ( !SkillForButton( lpSkill ) ) continue;
+		EM_ASM( {
+			var latin = function ( p ) { var s = ''; for ( ; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] ); return s; };
+			var o = {}; o.code = $0>>>0; o.name = latin( $1 ); o.file = latin( $2 ); o.point = $3; o.key = $4; o.ready = $5;
+			Module['ptSkillKeys'].push( o );
+		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, SkillPicture( lpSkill ).c_str(), lpSkill->Point,
+			lpSkill->ShortKey>=1 && lpSkill->ShortKey<=8 ? lpSkill->ShortKey : 0, lpSkill->UseSkillFlag ? 1 : 0 );
+		n++;
+	}
+	return n;
+}
+
+// Puts a skill on a key, 1 to 8, as holding the right mouse button on it and pressing F1 to F8 does; the key's old
+// skill loses it. code 0 empties the key. Saved with the character, as always.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillKeySet( int code, int key )
+{
+	if ( !lpCurPlayer || GameMode!=2 || key<1 || key>8 ) return FALSE;
+	sSKILL *lpNew = code ? LearnedSkill( (DWORD)code ) : 0;
+	if ( code && ( !lpNew || !SkillForButton( lpNew ) ) ) return FALSE;
+	for ( int i=0; i<SIN_MAX_USE_SKILL; i++ )
+		if ( sinSkill.UseSkill[i].ShortKey==key ) sinSkill.UseSkill[i].ShortKey = 0;
+	if ( lpNew ) {
+		lpNew->ShortKey = key;
+		lpNew->MousePosi = 2;		// SIN_MOUSE_POSI_RIGHT, sinSkill.cpp
+	}
+	return TRUE;
+}
+
+// A phone button's skill: it becomes the right button's one, and one that is cast on the spot (buff, heal, area around)
+// is cast in the next step, without a target. The game itself does that with a right click; the page may not, because
+// casting opens files. Returns 0 the key is empty, 1 needs a target (PtWeb_Attack 2), 2 cast on the spot, 3 recharging,
+// 4 not in town.
+static sSKILL *lpSkillButton = 0;
+static DWORD dwSkillButtonTime = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillButton( int key )
+{
+	if ( !lpCurPlayer || GameMode!=2 || key<1 || key>8 ) return 0;
+	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ ) {
+		int self = FALSE;
+		sSKILL *lpSkill = &sinSkill.UseSkill[i];
+		if ( lpSkill->ShortKey!=key || !SkillForButton( lpSkill ) ) continue;
+		sinSkill.pRightSkill = lpSkill;
+		SkillKind( lpSkill, &self );
+		if ( lpSkill->CODE==SKILL_VANISH ) self = TRUE;
+		if ( !self ) return 1;
+		if ( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_VILLAGE ) return 4;
+		if ( !lpSkill->UseSkillFlag ) return 3;
+		lpSkillButton = lpSkill;
+		dwSkillButtonTime = dwPlayTime;
+		return 2;
+	}
+	return 0;
+}
+
+static void SkillButton_Frame()
+{
+	if ( !lpSkillButton ) return;
+	if ( !lpCurPlayer || !lpCurPlayer->MotionInfo || dwPlayTime-dwSkillButtonTime>1500 || !lpSkillButton->UseSkillFlag ) { lpSkillButton = 0; return; }
+	int state = lpCurPlayer->MotionInfo->State;
+	if ( state==CHRMOTION_STATE_DEAD ) { lpSkillButton = 0; return; }
+	// as the right click: not in the middle of a blow (it waits for its end, up to 1,5 s)
+	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;
+	sSKILL *lpSkill = lpSkillButton;
+	lpSkillButton = 0;
+	OpenPlaySkill( lpSkill );
+}
+
+// The skills the character learned that the hunt can use: Module.ptAutoHuntSkills = [{ code, name, kind, point, on, file, line }],
+// kind AH_SKILL_*; line: buffs of the same line drop each other, 0 none; file is the button's picture in the game data. How many.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AutoHuntSkills()
+{
+	int n = 0;
+	EM_ASM( { Module['ptAutoHuntSkills'] = Array(); } );
+	if ( !lpCurPlayer || GameMode!=2 ) return 0;
+	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ ) {
+		sSKILL *lpSkill = &sinSkill.UseSkill[i];
+		int self, kind = SkillKind( lpSkill, &self ), on = 0;
+		if ( !kind ) continue;
+		for ( int j=0; j<AhSkillN; j++ ) if ( AhSkill[j].CODE==lpSkill->CODE ) on = 1;
+		EM_ASM( {
+			var latin = function ( p ) { var s = ''; for ( ; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] ); return s; };
+			var o = {}; o.code = $0>>>0; o.name = latin( $1 ); o.kind = $2; o.point = $3; o.on = $4; o.file = latin( $5 ); o.line = $6;
+			Module['ptAutoHuntSkills'].push( o );
+		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, kind, lpSkill->Point, on, SkillPicture( lpSkill ).c_str(), kind==AH_SKILL_BUFF ? SwitchLine( lpSkill->CODE ) : 0 );
+		n++;
+	}
+	return n;
+}
+
+// Chooses a skill for the hunt (in the order asked: the first ones go first) or drops it; code 0 drops all.
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntSkill( int code, int on )
+{
+	int i;
+	if ( !code ) { AhSkillN = 0; return; }
+	for ( i=0; i<AhSkillN; i++ ) if ( AhSkill[i].CODE==(DWORD)code ) break;
+	if ( on && i==AhSkillN && AhSkillN<SIN_MAX_USE_SKILL ) {
+		AhSkill[AhSkillN].CODE = (DWORD)code;
+		AhSkill[AhSkillN].dwNext = 0;
+		AhSkill[AhSkillN++].Seen = FALSE;
+	}
+	if ( !on && i<AhSkillN ) {
+		for ( AhSkillN--; i<AhSkillN; i++ ) AhSkill[i] = AhSkill[i+1];
 	}
 }
 
@@ -618,6 +969,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_DailyRequest()
 {
 	char szBuff[32] = "/diarias_dados";
 	if ( !lpCurPlayer || GameMode!=2 ) return FALSE;
+	// the little dragon this character met: 0 none, 1 Terry, 2 Nepsys, 3 Io, 4 Mute (site cartas.js signs the letters)
+	EM_ASM( { Module['ptDragon'] = $0; } , cHelpPet.PetKind );
 	return SendChatMessageToServer( szBuff );
 }
 
@@ -851,12 +1204,21 @@ static int GpCanStep1( int x, int y, int z, int angle, int dist, POINT3D *lpEnd 
 	return FALSE;
 }
 
-// Spots where the character really got jammed on this walk (map units): the search goes round them.
+// Spots where the character got jammed on this walk, or would (GpCheckPath), in map units: the search goes round them.
 // Why: the walk test and the real movement disagree at some posts and fences.
-#define GP_BAD_MAX	16
+#define GP_BAD_MAX	32
 #define GP_BAD_NEAR	22
 static int GpBadX[GP_BAD_MAX], GpBadZ[GP_BAD_MAX];
 static int GpBadN = 0;
+
+// a little ahead of (x, z)
+static void GpAddBad( int x, int z, int angle )
+{
+	if ( GpBadN>=GP_BAD_MAX ) return;
+	GpBadX[GpBadN] = x + ( ( ( GetSin[angle&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
+	GpBadZ[GpBadN] = z + ( ( ( GetCos[angle&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
+	GpBadN++;
+}
 
 static int GpBadSpot( int x, int z )
 {
@@ -883,23 +1245,34 @@ static int GpCanStep( int x, int y, int z, int angle, int dist, int *lpY )
 	return TRUE;
 }
 
-// Walk test along a straight line from a point to another (map units), in steps of one cell.
-static int GpLineClear( int x1, int z1, int y1, int x2, int z2 )
+// One step of a running character, as MoveAngle2 takes it (it slides along walls). FALSE = the wall stops it.
+static int GpWalkStep( POINT3D *lpPosi, int angle )
 {
-	int dx = x2-x1, dz = z2-z1;
-	int len = (int)sqrt( (double)dx*dx + (double)dz*dz );
-	if ( len<=0 ) return TRUE;
-	int angle = GetRadian2D( x1, z1, x2, z2 );
-	int steps = ( len+GP_CELL-1 )/GP_CELL;
-	int x = x1, z = z1, y = y1;
-	for ( int i=1; i<=steps; i++ ) {
-		int nx = x1 + dx*i/steps, nz = z1 + dz*i/steps;
-		int sl = (int)sqrt( (double)(nx-x)*(nx-x) + (double)(nz-z)*(nz-z) );
-		int ny;
-		if ( !GpCanStep( x<<FLOATNS, y, z<<FLOATNS, angle, sl<<FLOATNS, &ny ) ) return FALSE;
-		x = nx; z = nz; y = ny;
+	POINT3D Angle, End;
+	if ( !lpCurPlayer->Pattern ) return FALSE;
+	Angle.x = 0; Angle.y = angle & ANGCLIP; Angle.z = 0;
+	for ( int s=0; s<2; s++ ) {
+		if ( !smGameStage[s] || smGameStage[s]->CheckNextMove( lpPosi, &Angle, &End, ( lpCurPlayer->MoveSpeed*460 )>>8,
+			lpCurPlayer->Pattern->SizeWidth, lpCurPlayer->Pattern->SizeHeight, 0 )<=0 ) continue;
+		if ( lpPosi->y-End.y > 32*fONE ) return FALSE;
+		*lpPosi = End;
+		return TRUE;
 	}
-	return TRUE;
+	return FALSE;
+}
+
+// Would the character get there (map units), always aiming at it? lpPosi is left where it ends up.
+#define GP_NEAR		(GP_CELL*3/4)
+static int GpWalks( POINT3D *lpPosi, int tx, int tz )
+{
+	int x = lpPosi->x>>FLOATNS, z = lpPosi->z>>FLOATNS;
+	int left = (int)sqrt( (double)(tx-x)*(tx-x) + (double)(tz-z)*(tz-z) ) + GP_CELL;		// steps are longer than 1 unit
+	for ( ; left>0; left-- ) {
+		x = lpPosi->x>>FLOATNS; z = lpPosi->z>>FLOATNS;
+		if ( (tx-x)*(tx-x)+(tz-z)*(tz-z) <= GP_NEAR*GP_NEAR ) return TRUE;
+		if ( !GpWalkStep( lpPosi, GetRadian2D( x, z, tx, tz ) ) ) return FALSE;
+	}
+	return FALSE;
 }
 
 static void GpCellXZ( int c, int *x, int *z )
@@ -977,6 +1350,23 @@ static void GpBegin( int gx, int gz )
 	GpPathN = 0; GpPathI = 0;
 }
 
+// Walks the path found with the steps of a real character. Where it would jam, that spot is marked and the search
+// starts again. Why: the search tries longer steps, to be fast, and some stairs and posts pass only those; the
+// character then stopped at each of them for GO_JAM_MS.
+static void GpCheckPath()
+{
+	POINT3D Posi;
+	Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
+	for ( int i=GpPathI; i<GpPathN; i++ ) {
+		if ( GpWalks( &Posi, GpPathX[i], GpPathZ[i] ) ) continue;
+		int x = Posi.x>>FLOATNS, z = Posi.z>>FLOATNS;
+		if ( GpBadN>=GP_BAD_MAX || Posi.x==lpCurPlayer->pX && Posi.z==lpCurPlayer->pZ ) return;	// jammed right here: Go steps aside
+		GpAddBad( x, z, GetRadian2D( x, z, GpPathX[i], GpPathZ[i] ) );
+		GpBegin( GpGoalX, GpGoalZ );
+		return;
+	}
+}
+
 static void GpFinish( int c )
 {
 	int n = 0;
@@ -988,6 +1378,7 @@ static void GpFinish( int c )
 	GpActive = FALSE;
 	dwGpLook = 0;
 	GoBestDist = 0x7FFFFFFF;		// a new way to go: progress is measured along it from now
+	GpCheckPath();
 }
 
 static const int GpDX[8] = { 1, -1, 0, 0, 1, 1, -1, -1 };
@@ -1045,6 +1436,29 @@ static DWORD dwGoJam = 0;			// 0 = no place measured yet
 static int   GoJams = 0;
 
 static void GoJamReset() { dwGoJam = 0; GoJams = 0; GpBadN = 0; }
+
+// Which way to step aside when jammed: the turn from the wanted angle, nearest to it first, that really leads
+// somewhere, walked in the steps of a running character (MoveAngle2), not in the longer ones of the search.
+// Why: on the wall step near Ricarten's warehouse the search found a way that the character could not take, and
+// the fixed turns to the back were blocked too, so a new player's first "Ir e cacar" ended there.
+#define GO_FREE_STEPS	60
+#define GO_FREE_ENOUGH	90
+static int GoFreeTurn( int wish, int first )
+{
+	int best = 0, bestLen = -1;
+	for ( int k=1; k<16; k++ ) {
+		int turn = ( ( k+1 )>>1 )*( ANGLE_45>>1 );
+		if ( ( k&1 )==first ) turn = -turn;
+		POINT3D Posi;
+		Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
+		for ( int i=0; i<GO_FREE_STEPS && GpWalkStep( &Posi, wish+turn ); i++ );
+		int dx = ( Posi.x-lpCurPlayer->pX )>>FLOATNS, dz = ( Posi.z-lpCurPlayer->pZ )>>FLOATNS;
+		int len = (int)sqrt( (double)dx*dx + (double)dz*dz );
+		if ( len>bestLen ) { bestLen = len; best = turn; }
+		if ( len>=GO_FREE_ENOUGH ) break;
+	}
+	return best;
+}
 
 static void GpReset()
 {
@@ -1108,11 +1522,19 @@ static void GoStop( const char *szState )
 	GoPoint = FALSE;
 }
 
+// Module.ptField.near: the map files of the maps its gates lead to and of their moving pieces, which the page downloads ahead (site preload.js)
 static void FieldReport( int idx )
 {
 	if ( idx<0 || !lpCurPlayer ) return;
 #ifdef PT_WEB
-	EM_ASM( { var o = {}; o.idx = $0; o.name = UTF8ToString( $1 ); o.village = $2; o.level = $3; o.player = UTF8ToString( $4 ); o.walking = $5;
+	EM_ASM( { Module['ptFieldNear'] = Array(); } );
+	for ( int g=0; g<sField[idx].GateCount; g++ )
+		if ( sFIELD *lpNear = sField[idx].FieldGate[g].lpsField ) {
+			EM_ASM( { var n = UTF8ToString( $0 ); var a = Module['ptFieldNear']; if ( a.indexOf( n )<0 ) a.push( n ); }, lpNear->szName );
+			for ( int s=0; s<lpNear->StgObjCount; s++ )		// its moving pieces, each a file of its own
+				EM_ASM( { var a = Module['ptFieldNear']; var n = UTF8ToString( $0 ); if ( a.indexOf( n )<0 ) a.push( n ); }, lpNear->lpStageObjectName[s] );
+		}
+	EM_ASM( { var o = {}; o.idx = $0; o.name = UTF8ToString( $1 ); o.village = $2; o.level = $3; o.player = UTF8ToString( $4 ); o.walking = $5; o.near = Module['ptFieldNear'];
 		Module['ptField'] = o; var f = Module['ptFieldChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
 		idx, sField[idx].szName, sField[idx].State==FIELD_STATE_VILLAGE ? 1 : 0, lpCurPlayer->smCharInfo.Level, lpCurPlayer->smCharInfo.szName, GoTarget>=0 ? 1 : 0 );
 #endif
@@ -1172,15 +1594,18 @@ static void GoTo_Frame()
 		// reached a waypoint: on to the next
 		while ( GpPathI<GpPathN ) {
 			int ddx = GpPathX[GpPathI]-px, ddz = GpPathZ[GpPathI]-pz;
-			if ( ddx*ddx+ddz*ddz > (GP_CELL*3/4)*(GP_CELL*3/4) ) break;
+			if ( ddx*ddx+ddz*ddz > GP_NEAR*GP_NEAR ) break;
 			GpPathI++;
 		}
 		// waypoints in plain view are skipped: the walk goes straight to the farthest one it can
 		if ( dwGpLook<dwPlayTime && GpPathI<GpPathN-1 ) {
 			dwGpLook = dwPlayTime + 300;
 			int last = GpPathI+8 < GpPathN-1 ? GpPathI+8 : GpPathN-1;
-			for ( int k=last; k>GpPathI; k-- )
-				if ( GpLineClear( px, pz, lpCurPlayer->pY, GpPathX[k], GpPathZ[k] ) ) { GpPathI = k; break; }
+			for ( int k=last; k>GpPathI; k-- ) {
+				POINT3D Posi;
+				Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
+				if ( GpWalks( &Posi, GpPathX[k], GpPathZ[k] ) ) { GpPathI = k; break; }
+			}
 		}
 		if ( GpPathI<GpPathN ) { wx = GpPathX[GpPathI]; wz = GpPathZ[GpPathI]; }
 		else if ( GpPartial ) { GpBegin( GoNextX, GoNextZ ); }		// end of a partial path: look further
@@ -1201,13 +1626,9 @@ static void GoTo_Frame()
 	else if ( dwGoJam<dwPlayTime ) {
 		if ( ++GoJams>GO_JAM_MAX ) { GoStop( "stuck" ); return; }
 		int a = GetRadian2D( px, pz, wx, wz );
-		if ( GpBadN<GP_BAD_MAX ) {
-			GpBadX[GpBadN] = px + ( ( ( GetSin[a&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
-			GpBadZ[GpBadN] = pz + ( ( ( GetCos[a&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
-			GpBadN++;
-		}
-		// step back and aside, then the new way
-		GoSideAngle = ( GoJams&1 ) ? ANGLE_90+ANGLE_45 : -( ANGLE_90+ANGLE_45 );
+		GpAddBad( px, pz, a );
+		// out of here, then the new way
+		GoSideAngle = GoFreeTurn( a, GoJams&1 );
 		dwGoSide = dwPlayTime + 500 + ( GoJams%4 )*250;
 		dwGoJam = dwPlayTime + GO_JAM_MS;
 		GpReset();
@@ -1235,7 +1656,7 @@ static void GoTo_Frame()
 		}
 		else {
 			// no path: step aside, alternately left and right, a little longer each time
-			GoSideAngle = ( GoStuck&1 ) ? ANGLE_90 : -ANGLE_90;
+			GoSideAngle = GoFreeTurn( GetRadian2D( px, pz, wx, wz ), GoStuck&1 );
 			dwGoSide = dwPlayTime + 700 + GoStuck*300;
 		}
 		dwGoCheck = dwPlayTime + 3000;

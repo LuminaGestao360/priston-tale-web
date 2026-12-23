@@ -81,6 +81,7 @@ public:
 extern int	 quit;
 extern int	 MouseButton[3];	//마우스 배열 
 extern BYTE  VRKeyBuff[256];    //키입력 버퍼  
+int sinTopWindowAt( int x , int y );	// the cursor is over a window drawn with dsARRAY_TOP (sinMain.cpp)
 extern POINT pCursorPos;		//마우스 좌표 	
 extern POINT pRealCursorPos;    //확장 마우스 좌표
 

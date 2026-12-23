@@ -5,6 +5,9 @@
  *  File: directx.cpp
  *
  ***************************************************************************/
+#ifdef PT_WEB
+#include <emscripten/threading.h>
+#endif
 #include "dxWav.h"
 #include <windowsx.h>
 #include <mmsystem.h>
@@ -59,9 +62,16 @@ int chk_load_sangJuWav(char *wavName)
 
 
 //플레그를 이용해 중간 로드함.
+#ifdef PT_WEB
+extern "C" int PtFs_Want( const char *szPath );		// web\ptwin\src\ptwin_fs.cpp
+#endif
 int chk_load_sangJuWav(int wavN) 
 {
 	if(sangJuWav_F[wavN-1] == 1) return 1;			//이미 로드됨
+#ifdef PT_WEB
+	// not here yet: this time without it, instead of stopping the game for its download (celular.md)
+	if ( emscripten_is_main_runtime_thread() && !PtFs_Want( sangJuWav[wavN-1] ) ) return 0;
+#endif
 	sangJuWav_F[wavN-1] = 1;		//플레그 셋팅
 	CreateBufferFromWaveFile(sangJuWav[wavN-1], wavN);
 	
@@ -1457,7 +1467,7 @@ void LSFillDataBuffer(void)
                     cbReadLoopTotal -= uActualBytesWritten;
                     WaveStartDataRead(&m_wiWave.hmmio, &m_wiWave.mmck, &m_wiWave.mmckInRIFF);
                     WaveReadFile(m_wiWave.hmmio, (UINT)cbReadLoopTotal, lpTemp, &m_wiWave.mmck, &uActualBytesWritten);
-                }while(uActualBytesWritten < cbReadLoopTotal);
+                }while(uActualBytesWritten && uActualBytesWritten < cbReadLoopTotal);	// nothing read: it would never end
             }else{
                 m_wiWave.bFoundEnd        = TRUE;
                 m_wiWave.dwBytesRemaining = (DWORD)uActualBytesWritten;
@@ -1638,7 +1648,7 @@ void CALLBACK LSTimeRunFuncForDSound(UINT uTimerID, UINT uMsg, DWORD_PTR dwUser,
                     dwLeftToRead -= uChkErr;
                     WaveStartDataRead(&m_wiWave.hmmio, &m_wiWave.mmck, &m_wiWave.mmckInRIFF);
                     WaveReadFile(m_wiWave.hmmio, (UINT)dwLeftToRead, lpTemp, &m_wiWave.mmck, &uChkErr);
-                }while(uChkErr < dwLeftToRead);
+                }while(uChkErr && uChkErr < dwLeftToRead);	// nothing read: it would never end
             }
         }
     }
@@ -1682,7 +1692,7 @@ void CALLBACK LSTimeRunFuncForDSound(UINT uTimerID, UINT uMsg, DWORD_PTR dwUser,
                     dwLeftToRead -= uChkErr;
                     WaveStartDataRead(&m_wiWave.hmmio, &m_wiWave.mmck, &m_wiWave.mmckInRIFF);
                     WaveReadFile(m_wiWave.hmmio, (UINT)dwLeftToRead, lpTemp, &m_wiWave.mmck, &uChkErr);
-                }while(uChkErr < dwLeftToRead);
+                }while(uChkErr && uChkErr < dwLeftToRead);	// nothing read: it would never end
             }
         }
     }else if(lpWrite2 && dwLen2 && m_wiWave.bDonePlaying){

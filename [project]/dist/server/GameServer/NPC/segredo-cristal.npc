@@ -1,0 +1,13 @@
+*속성		NPC
+*모양파일	"char\npc\TN-016\TN-016.ini"
+*계급		100
+
+*이름		"Mirela dos Cristais"
+*Name		"Mirela dos Cristais"
+
+*무기판매	PR201 PR202 PR203 PR204 PR205 PR206 PR207 PR208
+
+*대화		"Cada cristal guarda uma cor que a nevoa tentou levar."
+*대화		"Voce tambem ouve? A terra canta quando a gente para de correr."
+*대화		"As abelhas sabem uma palavra que os homens esqueceram."
+*대화		"Volte amanha. Se me achar, claro."

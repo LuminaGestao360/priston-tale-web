@@ -897,7 +897,7 @@ int SetChrArmor( smCHAR *lpChar , int ItemNum )
 //	if ( lpCurPlayer->PatLoading ) return FALSE;
 
 	if ( !lpChar->DisplayFlag || lpChar->wStickItems[smPLAYBUFF_ITEM_BODY]==ItemNum ) return FALSE;
-	if ( lpChar->PatLoading ) return FALSE; 
+	if ( lpChar->PatLoading==TRUE ) return FALSE; 
 	if ( !lpChar->smCharInfo.szModelName2[0] ) return FALSE;		//머리 없는 캐릭터 값옷 설정 금지 // 얼큰이 오류 수정
 
 	if ( ItemNum>=0 ){
@@ -1943,7 +1943,7 @@ INT64 ExpLevelTable[] = {
 //INT64 LevelTableSum = 23422506775620;
 //INT64 LevelTableSum = 1025409293731028;	// levels 1..120
 //INT64 LevelTableSum = 506871725618431790;	// levels 1..200 (LevelTable.h)
-INT64 LevelTableSum = 540325443303370118;	// levels 1..200 + the level-201 ceiling row (LevelTable.h, 2026-12-15)
+INT64 LevelTableSum = 527922377931626757;	// levels 1..200 + the level-201 ceiling row (LevelTable.h, 2026-12-15)
 
 
 //경험치 데이타를 반전
@@ -2054,6 +2054,11 @@ int	SetExp64( smCHAR_INFO *smCharInfo , INT64 Exp64 )
 
 //경험치 추가
 int AddExp( int Exp )
+{
+	return AddExp64( Exp );
+}
+
+int AddExp64( INT64 Exp )
 {
 	int Level;
 	INT64 iexp;

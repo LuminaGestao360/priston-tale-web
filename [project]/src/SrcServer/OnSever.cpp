@@ -1183,6 +1183,11 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
 void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
+int Segredos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Segredos.cpp
+int Segredos_OnSay( rsPLAYINFO *p , const char *szSaid );
+void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c );
+void Segredos_Tick();
+void Segredos_PointsReopen();		// the birth places closed around the hidden merchants open again
 void Cacadas_Tick();							// Cacadas.cpp
 void Cacadas_OnDeath( smCHAR *lpChar );
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
@@ -1199,6 +1204,8 @@ int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
 void Jornada_OnDeath( smCHAR *lpChar );
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Jornada.cpp
+void Cartas_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Cartas.cpp
+int Cartas_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );
 int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Jornada.cpp
 DWORD MapDrops_Roll( smCHAR *lpChar );							// MapDrops.cpp
 int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode );
@@ -3175,7 +3182,10 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	//rnd = (rand()%lpMonInfo->FallItemPerMax);
 	static const char *volatile szExpCap = "EXP-TETO-2B";		// same check, for the EXP of the level 140-200 curve (tools/curva)
 	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
-	(void)szExpCap; (void)szExpCount;
+	static const char *volatile szCurve80 = "CURVA-80-119";		// same check, for the EXP table that goes with the level 80-119 monsters (tools/curva/faixa80.py)
+	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
+	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
+	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szLetters;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
@@ -8312,6 +8322,8 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 {
 	int cnt;
 
+	Segredos_PointsReopen();		// the file must never be saved without them
+
 	//이미 위치에 존재함
 	cnt = FindStartPoint( x, z );
 	if ( cnt>=0 ) return FALSE;
@@ -8334,6 +8346,8 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 int STG_AREA::DeleteStartPoint( int x, int z )
 {
 	int cnt;
+
+	Segredos_PointsReopen();		// the file must never be saved without them
 
 	cnt = FindStartPoint( x, z );
 	if ( cnt>=0 ) {
@@ -9921,7 +9935,9 @@ int srAutoCharMain( smCHAR *lpChar )
 					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
 					Pets_OnKill( lprsPlayInfo , lpChar );		// companions: the young ones and their growth (Pets.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
+					Segredos_OnKill( lprsPlayInfo , lpChar );	// rare creature (Segredos.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
+					Cartas_OnKill( lprsPlayInfo , lpChar );		// letters of the little dragon (Cartas.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
 					if ( rsPushKillMonster( lpChar , lprsPlayInfo , ((STG_AREA *)lpChar->lpExt1) )==FALSE ) {
@@ -13534,12 +13550,14 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				}
 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].Flag = 0;
+				rsSavePostBox( lpPlayInfo );		// out of the file too
 				break;
 			}
 		}
 		if ( cnt<lpPlayInfo->lpPostBoxItem->ItemCounter ) {
 
 			lpPlayInfo->PostPassFailCount = 0;
+			Cartas_On( lpPlayInfo , "distribuidor" , 0 );
 
 			if ( dwItemCode==(sinGG1|sin01) ) {
 				lpTransPostItem->dwItemFlag = TRUE;
@@ -14196,6 +14214,7 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 
 	if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
 		lpPlayInfo->lpsmSock->Send2( (char *)&sAging_Recv , sAging_Recv.size , TRUE );
+		if ( QuestMode!=TRUE ) Cartas_On( lpPlayInfo , "aging" , 0 );		// lucky or not, he has tried it
 	}
 
 	return TRUE;
@@ -14411,6 +14430,7 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 				//아이템 로그 믹스쳐 및 에이징으로 변경된 아이템 ( 출/입 기록 )
 				rsRecord_ItemLog_Change( lpPlayInfo , sItemInfo.CODE , sItemInfo.ItemHeader.Head , sItemInfo.ItemHeader.dwChkSum , 
 						sCraftItem_Recv.DesCraftItem.sItemInfo.CODE , sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.Head , sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.dwChkSum ,	ITEMLOG_MIXING );
+				Cartas_On( lpPlayInfo , "mix" , 0 );
 			}
 
 			//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
@@ -19350,6 +19370,8 @@ static const sBEGINNER_BUFF_RANGE BeginnerBuffRanges[] = {
 };
 #define BEGINNER_BUFF_RANGES	(int)(sizeof(BeginnerBuffRanges)/sizeof(BeginnerBuffRanges[0]))
 static const int BeginnerBuffExp[3]     = { 50, 75, 100 };	// EXP %
+#define BEGINNER_BUFF_HIGH		100				// above this level the EXP part is smaller (curva.md)
+static const int BeginnerBuffExpHigh    = 25;
 static const int BeginnerBuffDrop       = 30;				// drop rate %, every blessing
 static const int BeginnerBuffMinutes[3] = { 60, 120, 180 };
 static const char *BeginnerBuffHelper[4] = { "", "Pria", "Stonia", "Tairee" };
@@ -19383,7 +19405,9 @@ int rsBeginnerBuff_ExpUp( rsPLAYINFO *lpPlayInfo )
 {
 	int Hat = rsXmasHat_Info( lpPlayInfo , 16 );
 	if ( !lpPlayInfo->dwBeginnerBuff_Time || lpPlayInfo->dwBeginnerBuff_Time<=(DWORD)tServerTime ) return Hat;
-	return ((lpPlayInfo->dwBeginnerBuff_Info>>16)&0xFF) + Hat;
+	int Exp = (lpPlayInfo->dwBeginnerBuff_Info>>16)&0xFF;
+	if ( lpPlayInfo->smCharInfo.Level>BEGINNER_BUFF_HIGH && Exp>BeginnerBuffExpHigh ) Exp = BeginnerBuffExpHigh;		// also who passed 100 with it on
+	return Exp + Hat;
 }
 
 // drop rate % while the buffs last: the chance of one more item, as Third Eyes (rsOpen_MonsterItemExp)
@@ -19480,10 +19504,11 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( Streak<1 ) Streak = 1;
 	if ( Streak>3 ) Streak = 3;
 	int Tier = Streak-1;
+	int Exp = lpPlayInfo->smCharInfo.Level>BEGINNER_BUFF_HIGH ? BeginnerBuffExpHigh : BeginnerBuffExp[Tier];
 
 	lpPlayInfo->dwBeginnerBuff_Day    = Today|(Streak<<24);
 	lpPlayInfo->dwBeginnerBuff_Time   = (DWORD)tServerTime+BeginnerBuffMinutes[Tier]*60;
-	lpPlayInfo->dwBeginnerBuff_Info   = lpRange->Helper|((Tier+1)<<8)|(BeginnerBuffExp[Tier]<<16)|(BeginnerBuffDrop<<24);
+	lpPlayInfo->dwBeginnerBuff_Info   = lpRange->Helper|((Tier+1)<<8)|(Exp<<16)|(BeginnerBuffDrop<<24);
 	lpPlayInfo->dwBeginnerBuff_HpMp   = lpRange->HP[Tier]|(lpRange->MP[Tier]<<16);
 	lpPlayInfo->dwBeginnerBuff_Absorb = lpRange->Absorb[Tier]|(BeginnerBuffMinutes[Tier]<<16);
 
@@ -19492,6 +19517,7 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	wsprintf( szMsg , "B\352n\347\343o %s de %s: +%d%% de EXP por %d minutos. Volte amanh\343!" ,
 		BeginnerBuffTier[Tier] , BeginnerBuffHelper[lpRange->Helper] , BeginnerBuffExp[Tier] , BeginnerBuffMinutes[Tier] );
 	rsBeginnerBuff_Say( lpPlayInfo , lpChar , szMsg );
+	Cartas_On( lpPlayInfo , "bencao" , 0 );
 	return TRUE;
 }
 
@@ -20260,6 +20286,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
 	if ( Casamento_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Casamento.cpp
+	if ( Segredos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Segredos.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
@@ -20267,6 +20294,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Pvp_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pvp.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
+	if ( Cartas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cartas.cpp
 	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
 	if ( Daily_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /diarias (Daily.cpp)
@@ -22632,6 +22660,7 @@ pRetry:
 			if ( RecvCommand( lpPlayInfo , lpBuff )>=0 ) break;
 		}
 		else {
+			if ( Segredos_OnSay( lpPlayInfo , lpBuff ) ) break;		// the answer to a secret: nobody else hears it (Segredos.cpp)
 			lstrcpy( lpPlayInfo->szChatMessage , lpBuff );
 		}
 
@@ -27780,7 +27809,6 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 		tpInfo->lpRecordBase = 0;
 	}
 	if ( tpInfo->lpPostBoxItem ) {
-		rsSavePostBox( tpInfo );		//아이템 우편 저장
 		delete	tpInfo->lpPostBoxItem;
 		tpInfo->lpPostBoxItem = 0;
 	}
@@ -27945,7 +27973,6 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 			tpInfo->lpRecordBase = 0;
 		}
 		if ( tpInfo->lpPostBoxItem ) {
-			rsSavePostBox( tpInfo );		//아이템 우편 저장
 			delete	tpInfo->lpPostBoxItem;
 			tpInfo->lpPostBoxItem = 0;
 		}
@@ -28158,6 +28185,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			FixedEvents_Tick();
 			Mare_Tick();
 			Cacadas_Tick();
+			Segredos_Tick();
 			Chefes_Tick();
 			Torneio_Tick();
 			Pvp_Tick();

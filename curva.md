@@ -46,13 +46,26 @@ Contas feitas com as fórmulas do jogo e o melhor conjunto de cada nível (arque
 - Os números antigos estão em `tools/curva/antes.txt`. Para devolver uma faixa: `python3 tools/curva/curva.py --voltar 117 138`,
   depois refaça as somas de `arquivos.txt`. Rodar `curva.py` sem opção põe a curva de novo.
 
-## Do 92 ao 116
+## Do 80 ao 119
 
-- Antes, do 95 ao 119 cada nível pedia de 30 a 90 mil abates, com 20 a 75 golpes por monstro. Era um muro no meio do jogo.
-- 54 monstros comuns usam `meio(lv)`: 10 golpes por monstro com o conjunto do nível em +10, vida de 5.700 (92) a 10.600 (116).
-  A EXP mira 14 mil abates por nível (`ABATES`), lida da tabela `LevelTable.h`.
-- A tabela de EXP pede 20% a mais por nível até o 119 e **cai** no 120. Por isso a EXP dos comuns até o 121 para em `EXP_TETO`
-  (7,25 milhões): sem o teto, um monstro 119 daria mais que um 122. Do 115 ao 119 sobram de 17 a 34 mil abates por nível.
-- Chefes desses mapas (Babel, Bonehound, Morgonia, BlueMountain, Redeye, Turtledragon) só mudam na EXP, nunca para menos.
-- Fora da conta: Omicronos, Fury, Ratoo Lord, Valento, Mokova, Hest e Ratoo do nível 100 (mapas do 80), castelo e eventos.
-- É conta, não medida em jogo. Para devolver: `python3 tools/curva/curva.py --voltar 92 116` e refaça as somas.
+`tools/curva/faixa80.py` (números antigos dos monstros em `antes80.txt`, tabela antiga em `tabela-antes80.txt`).
+
+O que estava errado: do 100 ao 116 cada monstro pedia de 50 a 100 golpes (de 117 em diante são 10), a EXP pedida saltava do 88 para
+o 89 e o 119 pedia quase o triplo do 120. Pela conta desta página, eram perto de 2.000 horas do 100 ao 119.
+
+- **Tabela** (`LevelTable.h`, `LevelTableSum` em `playsub.cpp`): do 89 ao 119 cada nível pede 17,6% a mais que o anterior, até 84
+  bilhões no 119. Do 120 em diante cada nível pede o mesmo de antes. Fica no **jogo e no servidor**: os dois têm de ir ao ar juntos.
+  Personagem já criado não perde nível; do 100 ao 169 pode ganhar alguns (até 8).
+- **Monstros** (96, nos 17 mapas da lista `MAPAS`): vida, ataque e defesa só diminuem, e emendam com o 117. A EXP segue o nível do
+  mapa, não o número no nome. Os que `curva.py` escreve não são tocados.
+- Sete chefes e 11 monstros que também vivem em mapas de nível menor ficam em `curva.py` (`MEIO`, `MEIO_CHEFE`): 10 golpes por monstro, a
+  mesma conta de abates, e o chefe dá até 5 vezes a EXP de um monstro do mapa. Os do 117 ao 121 dão no mínimo `EXP_TETO`.
+- **Resultado estimado**, sozinho, sem bônus: 4 a 11 mil monstros por nível, 10 a 17 golpes, 4 a 11 horas por nível, perto de 140
+  horas do 100 ao 119. É conta, não medida em jogo. Abaixo do 100 não há conta de golpes, só de monstros.
+- A chance de drop não mudou, e os outros chefes também não.
+- O texto `CURVA-80-119` no server.exe diz ao atualizador dos conjuntos que ele tem a tabela nova.
+
+Para mudar o ritmo, o número é o `abates()`.
+- A bênção das ajudantes (Pria, Stonia, Tairee) continua em +50%, +75% e +100% até o nível 100. Do 101 em diante a parte de EXP é
+  +25% (`BeginnerBuffExpHigh` em `OnSever.cpp`); tempo, drop, vida e mana não mudaram.
+- A EXP que não vem de monstro está em `aventura.md`.

@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "sinItemWant.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\tjboy\\clanmenu\\clan_Enti.h"
 #include "..\\CurseFilter.h"		//IsCurse 함수(해외)
@@ -2526,6 +2527,7 @@ int cCHARSHOP::RecvShopItem(sMYSHOP *sMyShop)
 	
 	char szFilePath[256];
 	sITEM TempItem;
+	for(int w=0; w < 30 ; w++) if(sMyShop->sMyShopItem[w].Price) sinWantItemImage( sMyShop->sMyShopItem[w].sItem.CODE );
 	for(int i=0; i < 30 ; i++){  
 		if(sMyShop->sMyShopItem[i].Price){ //일단은 가격으로 체크
 			for(int j=0 ; j < MAX_ITEM ; j++){

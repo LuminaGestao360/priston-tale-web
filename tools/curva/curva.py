@@ -25,18 +25,13 @@ CAMINHO = '''117_IBomber 117_MineGolem 117_TElite 117_Xetan 118_LGuardian 118_Ni
 130_Korpion 130_LavaGiant 130_QuartzSaurus 131_Flamo 132_Amonk 133_UndeadSlave 134_CrystalWraith 134_Tees 134_Toos 135_Raeda
 136_Grangium 137_Roblanko 138_Oblanko'''.split()
 CAMINHO_CHEFE = '120_Devil Shy,130_Draxos,130_Greedy,130_Midranda,130_Tulla,130_Yagditha,132_FlameMaiden,135_Aragonian'.split(',')
-# do 92 ao 116. Ficam como estavam: Hest e Ratoo (nivel 100 no meio de mapas do 80), os chefes, castelo e eventos
-MEIO = '''92_Mystic,93_icegoblin,94_coldeye,95_frozen,96_Incubussummer,96_icegolem,97_cyclopswarrior,97_frost,98_turtlecannon,
-99_blizzardgiant,100_chaoscara,86_Grotesque,88_Ironfist,101_Fireworm,102_Chimera,102_Hellhound,103_Darkguard,
-104_Darkmage,104_devilbird,105_Darkphalanx,105_kingspider,106_Bloodyknight,107_d_ar,107_d_atal,107_d_fi,107_d_kn,
-107_d_magi,107_d_meca,107_d_pa,107_d_pr,107_seto,109_Ruca,110_Naz Senior,110_hobogolem,110_templeguard,111_Igolation,
-111_Kakoa,111_UndeadMiner,112_SealCrasher,112_Sprin,112_UndeadManager,112_gorgon,113_ITechnician,113_IceWorm,
-113_LTechnician,114_LEngineer,115_ISoldier,115_Minebat,115_TSoldier,115_TTechnician,115_Undead Maple,116_TBomber'''.replace('\n', '').split(',')
-MEIO_NIVEL = {'86_Grotesque': 92, '88_Ironfist': 92}    # nivel 100 no arquivo, mas os vizinhos de mapa sao mais fracos
+# do 92 ao 116, os que tambem vivem em mapas de nivel menor. Os outros 41 sao de faixa80.py. Ficam como estavam: Hest e Ratoo
+# (nivel 100 no meio de mapas do 80), castelo e eventos
+MEIO = '''93_icegoblin,94_coldeye,96_icegolem,98_turtlecannon,101_Fireworm,102_Hellhound,106_Bloodyknight,
+107_seto,111_Igolation,112_Sprin,112_gorgon'''.replace('\n', '').split(',')
 MEIO_CHEFE = {'Morgonia': 103, 'BlueMountain': 105, 'Redeye': 107, 'Turtledragon': 109, 'Bonehound': 110, 'B_104_Babel': 104,
               'B_104_Babel2': 104}      # so a EXP: davam menos que um monstro comum
-ABATES = 14000                              # monstros do proprio nivel para passar de nivel
-EXP_TETO = 7250000                          # a do 120. Do 115 ao 119 a tabela pede mais que no 120, e o monstro 120 nao pode render menos
+EXP_TETO = 7250000                          # a do 120: os do 117 ao 121 nao dao menos que isso
 ANTES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'antes.txt')      # arquivo e os 7 valores de antes da curva
 CAMPOS = ('생명력', '공격력', '기술공격력', '흡수율', '방어력', '물약보유수', '경험치')
 
@@ -70,6 +65,11 @@ def comum(lv, masmorra):
                 exp=exp((3200000 if masmorra else 2560000) * 1.06 ** (lv - 124), lv))
 
 
+def abates(lv):
+    """Quantos monstros do mesmo nivel o nivel pede, do 80 ao 119. No melhor mapa aberto sao menos, porque ele tem monstros acima do jogador."""
+    return 5600 + 6300 * (lv - 80) / 39
+
+
 def pede(lv):
     """EXP que falta do nivel lv ao seguinte."""
     t = open(os.path.join(ROOT, '[project]', 'src', 'LevelTable.h'), encoding='latin-1').read()
@@ -82,7 +82,7 @@ def meio(lv):
     d, ab = lv - 92, round(22 + .36 * (lv - 92))
     forca = 169 + 7 * d
     return dict(vida=round(GOLPES_MAPA * golpe(lv) * MIRA * (100 - ab) / 100, -2), at=faixa(forca),
-                sk=faixa(forca * 1.1), ab=ab, df=round(830 + 9.6 * d), pocoes=0, exp=min(EXP_TETO, pede(lv) // ABATES))
+                sk=faixa(forca * 1.1), ab=ab, df=round(830 + 9.6 * d), pocoes=0, exp=min(EXP_TETO, int(pede(lv) / abates(lv))))
 
 
 def chefe(lv, masmorra):
@@ -96,12 +96,12 @@ def chefe(lv, masmorra):
 
 
 def escreve(path, valores):
-    """None em pocoes = o arquivo nao tinha a linha."""
+    """None = o arquivo nao tinha a linha."""
     b = open(path, 'rb').read()
     for k, v in zip(CAMPOS, valores):
         linha = rb'(?m)^(\*' + k.encode('cp949') + rb'[ \t]+)[^\r\n/]*?([ \t]*(?://[^\r\n]*)?\r?)$'
         n = len(re.findall(linha, b))
-        if n == 0 and k == '물약보유수':
+        if n == 0 and (v is None or k == '물약보유수'):
             if v not in (0, None):
                 raise SystemExit('%s: sem linha de pocoes' % path)
             continue
@@ -151,7 +151,7 @@ def main():
             if lv <= 121:
                 c['exp'] = max(c['exp'], EXP_TETO)
         elif nome in MEIO:
-            c = meio(MEIO_NIVEL.get(nome) or int(re.match(r'\d+', nome)[0]))
+            c = meio(int(re.match(r'\d+', nome)[0]))
             for k, velho in (('at', antes[nome][1]), ('sk', antes[nome][2])):
                 if velho.split() == ['0', '0']:     # quem so bate de longe, ou so de perto, continua assim
                     c[k] = (0, 0)

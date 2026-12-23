@@ -38,9 +38,26 @@ def certo(arq):
     a, b = struct.unpack_from('<II', d, o + 4)
     return a == f and (l is None or b == l)
 
-def corrigir(arq):
+def movimentos(d, o, de, para):                     # MotionKeyWordDecode com a chave antiga, MotionKeyWordEncode com a nova
+    for i in range(10, struct.unpack_from('<I', d, o)[0]):
+        p = 396 + i * ((o - 396) // 512) + 4        # MotionKeyWord_1, StartFrame, MotionKeyWord_2, EndFrame
+        k1, ini, k2, fim = struct.unpack_from('<4I', d, p)
+        if k1 or ini:
+            assert (k1 & 0xff000000 | (k1 & 0xff00) << 8 | ini & 0xff00 | ini >> 24) == de, 'movimento %d: a chave nao e a do nome antigo' % i
+            q = (ini & 0xff) << 24 | ini & 0xff0000 | (k1 & 0xff0000) >> 8 | k1 & 0xff
+            struct.pack_into('<II', d, p, para & 0xff000000 | (q & 0xff00) << 8 | (para & 0xff0000) >> 8 | q & 0xff,
+                             (para & 0xff) << 24 | q & 0xff0000 | para & 0xff00 | q >> 24)
+        if k2 or fim:
+            assert ((fim & 0xff00) << 16 | (fim & 0xff000000) >> 8 | k2 & 0xff00 | k2 >> 24) == de, 'movimento %d: a chave nao e a do nome antigo' % i
+            q = (k2 & 0xff0000) << 8 | (k2 & 0xff) << 16 | (fim & 0xff0000) >> 8 | fim & 0xff
+            struct.pack_into('<II', d, p + 8, (para & 0xff) << 24 | (q & 0xff000000) >> 8 | para & 0xff00 | (q & 0xff0000) >> 16,
+                             (para & 0xff0000) << 8 | (q & 0xff00) << 8 | (para & 0xff000000) >> 16 | q & 0xff)
+
+def corrigir(arq, antigo=None):                     # antigo: nome no jogo do arquivo copiado, preciso so se ele tem movimentos proprios
     d = bytearray(open(arq, 'rb').read()); o = onde(d)
-    assert struct.unpack_from('<I', d, o)[0] <= 10, '%s tem movimentos proprios: a chave deles tambem muda' % arq
+    if struct.unpack_from('<I', d, o)[0] > 10:
+        assert antigo, '%s tem movimentos proprios: diga o nome antigo' % arq
+        movimentos(d, o, soma(antigo), soma(nome_no_jogo(arq)))
     f, l = chaves(nome_no_jogo(arq), texto(d, o + 12))
     struct.pack_into('<I', d, o + 4, f)
     if l is not None: struct.pack_into('<I', d, o + 8, l)

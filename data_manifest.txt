@@ -24263,7 +24263,7 @@ image/Sinimage/MessageBox/CutBox/BoxCenter.tga	4140	a32ec7008bf9f6e9
 image/Sinimage/MessageBox/CutBox/BoxLeft.tga	8236	e5535750b8801a42
 image/Sinimage/MessageBox/CutBox/BoxRight.tga	8236	3230536935edf46d
 image/Sinimage/PetData/Pet-mute-pose.tga	16428	7e9f66515c4f6c68
-image/Sinimage/PetData/PetMessage.txt	14856	0d2f6d65351d0f7b
+image/Sinimage/PetData/PetMessage.txt	12361	e37aac471785b75f
 image/Sinimage/PetData/Pet_io-pose.tga	16428	4eacc6a998035069
 image/Sinimage/PetData/Pet_nepsys-pose.tga	16428	8b225c6af731028a
 image/Sinimage/PetData/Pet_terry-pose.tga	16428	eee358e3cf9b5639

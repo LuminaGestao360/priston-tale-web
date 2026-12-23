@@ -28,7 +28,7 @@ BICHOS = [
 ]
 # cidade: arquivo, tratador e posicoes (x, z, altura do chao, tirada do modelo do mapa), em unidades do mapa
 CIDADES = {
-    "Ricarten": ("village-2.ase.spc", LYRA, [(600, -17185, 206), (530, -17200, 206), (610, -17280, 206), (540, -17330, 206)]),
+    "Ricarten": ("village-2.ase.spc", LYRA, [(800, -19250, 207), (870, -19245, 206), (875, -19325, 206), (785, -19355, 210)]),
     "Pillai": ("pilai.ase.spc", THEO, [(1950, 75090, 542.5), (1888, 75082, 543.3), (2008, 75068, 540.8), (1974, 75152, 545.6)]),
 }
 

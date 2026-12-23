@@ -8,9 +8,9 @@ Quem fica onde, quando o dono pede para mudar um NPC de lugar. As posições fic
 | Sacerdote do Templo (Pillai) | Perto da fonte: x 1698, z 75247 | Não mudou |
 | Ajudante Pria (Ricarten) | Ao lado do portão de saída: x 2300, z -15650, altura 156 | A bênção conta em tempo corrido, então o jogador pega na hora de ir caçar |
 | Ajudante Pria (Pillai) | Perto do portão de saída: x 1907, z 73728 | Não mudou |
-| Tratador de Montarias (Ricarten) | Praça ao lado do armazém: x 430, z -17120, altura 206 | Conta como ganhar o Cavalo pela missão e abre a Loja em Montarias |
-| Cavalo, 2 galinhas e porco (Ricarten) | Soltos na mesma praça | Enfeite: andam em volta e respondem ao clique |
-| Lyra, Hopy, Kakoa e Lobo Dourado (Ricarten) | Lado leste da mesma praça: Lyra em x 600, z -17185 | Pedido do dono: não ficar no meio da cidade. Lugares em `tools/pets/npc_pets.py` |
+| Tratador de Montarias (Ricarten) | Fundo da praça ao lado do armazém: x 445, z -17020, altura 206 | Conta como ganhar o Cavalo pela missão e abre a Loja em Montarias |
+| Cavalo, 2 galinhas e porco (Ricarten) | Na mesma praça, perto da grade, todos ao norte de z -17190 | Enfeite: andam em volta e respondem ao clique. Pedido do dono: deixar livre a passagem para a ponte |
+| Lyra, Hopy, Kakoa e Lobo Dourado (Ricarten) | Canto de pedra entre a casa das sacadas e o obelisco, ao sul: Lyra em x 800, z -19250 | Pedido do dono, com print do lugar. O site guarda essa posição em `REFUGES` (`pets-historia.js`). Lugares em `tools/pets/npc_pets.py` |
 | Caçador Owen (Ricarten) | Na calçada: x 2080, z -17860, altura 211 | Ficava dentro da árvore de Natal |
 | Stella (Jardim da Liberdade) | Onde sempre esteve: x 1681, z -13908 | Não fazia nada; agora dá 5 missões (contratos 301 a 305, níveis 1 a 15) |
 | Flautista Noa (Estrada do Vento, 1º mapa de Pillai) | Na chegada: x 1800, z 69780, altura 498 | O mapa não tinha NPC; dá 5 missões (contratos 311 a 315) |

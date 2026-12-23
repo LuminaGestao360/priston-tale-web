@@ -173,8 +173,25 @@ void InitCursor()
 
 
 }
+#ifdef PT_WEB
+#include <emscripten.h>
+// With a finger there is no cursor to show (site mobile.js calls this; celular.md): it stayed on the screen where the
+// last touch, or the joystick, had left the mouse. What it told, the page says in words: Module.ptCursorMode( n ), n
+// SIN_CURSOR_SELL, _BUY or _REPAIR, when the shop starts waiting for an item.
+static int PtTouchCursor = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_HideCursor( int on ) { PtTouchCursor = on; }
+#endif
 void DrawCursor()
 {
+#ifdef PT_WEB
+	static int LastCursor = 0;
+	if ( LastCursor!=CursorClass ) {
+		LastCursor = CursorClass;
+		if ( PtTouchCursor && ( CursorClass==SIN_CURSOR_SELL || CursorClass==SIN_CURSOR_BUY || CursorClass==SIN_CURSOR_REPAIR ) )
+			EM_ASM( { if ( Module['ptCursorMode'] ) Module['ptCursorMode']( $0 ); }, CursorClass );
+	}
+	if ( PtTouchCursor ) return;
+#endif
 
 	
 	POINT sinMousePosi;

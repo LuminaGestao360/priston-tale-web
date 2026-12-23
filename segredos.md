@@ -21,4 +21,4 @@ GM: `/segredos_gm reler`, `/segredos_gm raro N` (no mapa onde está), `/segredos
 
 ## Atualizar a VPS
 
-Publicar o site antes (senão o Hopy dourado fica invisível). Os arquivos vão com o `tools/cidades/atualizar.sh` (lista em `tools/cidades/arquivos.txt`), no mesmo reinício das outras frentes; o `Segredos.txt` e as duas linhas `RARO_*.inf` do `MonsterLoad.txt` vão à parte, antes dele.
+Publicar o site antes (senão o Hopy dourado fica invisível). Os arquivos vão com o `tools/cidades/atualizar.sh` (lista em `tools/cidades/arquivos.txt`, com os do PVP e o `MonsterLoad.txt`), no mesmo reinício das outras frentes; o `Segredos.txt` vai à parte, antes dele.

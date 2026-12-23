@@ -3189,8 +3189,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
 	static const char *volatile szCurve80 = "CURVA-80-119";		// same check, for the EXP table that goes with the level 80-119 monsters (tools/curva/faixa80.py)
 	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
+	static const char *volatile szContracts = "CONTRATOS-48";	// and for the NPCs with contracts above the old limit of 16 (Contratos.cpp)
 	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
-	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szLetters;
+	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szContracts; (void)szLetters;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items

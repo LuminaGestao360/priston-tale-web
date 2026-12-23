@@ -4,6 +4,7 @@ r"""Arruma os NPCs das cidades nos .spc (npc-cidades.md), com o servidor PARADO:
 - tira os NPCs [TESTE] de Ricarten e Pillai;
 - leva o Sacerdote do Templo de Ricarten para a ponte estreita (posicao em tools/casamento/npc_casamento.py);
 - leva a Ajudante Pria de Ricarten para perto do portao de saida;
+- tira o Cacador Owen de Ricarten de dentro da arvore de Natal;
 - poe o Tratador de Montarias e os bichos soltos na praca ao lado do armazem;
 - poe a Flautista Noa na Estrada do Vento (a Stella do Jardim da Liberdade ja esta no mapa, so muda o arquivo dela).
 
@@ -36,18 +37,20 @@ REC, NREC = T.REC, T.NREC
 LUGARES = [
     ("village-2.ase.spc", "casamento.npc", C.T.TOWNS["Ricarten"][1][0], C.ANGULO["Ricarten"]),
     ("village-2.ase.spc", "teacher01.npc", (2300 * 256, -15650 * 256, 156 * 256), 0),
+    # o Cacador Owen ficava dentro da arvore de Natal
+    ("village-2.ase.spc", "hunter.npc", (2080 * 256, -17860 * 256, 211 * 256), 2434),
 ]
 # NPCs que entram no mapa se ainda nao estiverem la: mapa, arquivo, nome, modelo, (x, z, altura), angulo.
 # O mesmo arquivo em varias linhas = varios iguais (2 galinhas).
 NOVOS = [
-    ("village-2.ase.spc", "tratador.npc", "Tratador de Montarias", r"char\npc\TN-006\TN-006.INI", (470, -17110, 206), 0),
-    ("village-2.ase.spc", "cavalo.npc", "Cavalo", r"char\npc\cavalo\cavalo.INI", (420, -17270, 206), 0),
-    ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (600, -17200, 206), 0),
-    ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (330, -17380, 206), 0),
-    ("village-2.ase.spc", "porco.npc", "Porco", r"char\npc\porco\porco.INI", (560, -17370, 206), 0),
+    ("village-2.ase.spc", "tratador.npc", "Tratador de Montarias", r"char\npc\TN-006\TN-006.INI", (430, -17120, 206), 0),
+    ("village-2.ase.spc", "cavalo.npc", "Cavalo", r"char\npc\cavalo\cavalo.INI", (400, -17220, 206), 0),
+    ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (340, -17290, 206), 0),
+    ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (470, -17440, 206), 0),
+    ("village-2.ase.spc", "porco.npc", "Porco", r"char\npc\porco\porco.INI", (410, -17335, 206), 0),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
-# Refugio dos Companheiros (pets.md): entra se faltar; se ja estiver no mapa, fica como esta (angulo None)
+# Refugio dos Companheiros (pets.md), ao lado do estabulo em Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)
 for _spc, _tratador, _pos in P.CIDADES.values():
     NOVOS += [(_spc, f + ".npc", nome, ini, pos, None) for (f, nome, ini), pos in zip([_tratador] + P.BICHOS, _pos)]
 MAPAS = ("village-2.ase.spc", "pilai.ase.spc", "forever-fall-01.ase.spc")
@@ -73,8 +76,6 @@ def por_novos(data, spc, modo):
     for _, npc, nome, ini, (x, z, h), ang in quer:
         if tem.get(npc):
             i = tem[npc].pop(0)
-            if ang is None:
-                continue
         else:
             faltam += 1
             if modo != "aplicar":

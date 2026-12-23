@@ -1,7 +1,5 @@
-//Skadi.npc
+//Skadi.NPC
 
-*E_NAME		"Adventurer Skadi"
+*E_NAME		"Aventureira Skadi"
 
-*E_CHAT		"Hello! I'm Scady who has traveled all over the Priston continent." 
-*E_CHAT		"I was born from a traveler family with a twin. I'm doing volunteer work at the village during this dangerous time."
-*E_CHAT		"Could you please say 'Hello' to my younger brother? ^0^"
+*E_CHAT		"Eu viajei por todo o continente! Já viu um cavalo por aqui?"

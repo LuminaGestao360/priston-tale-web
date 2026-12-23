@@ -1,4 +1,5 @@
-*E_NAME		"Snake Hunter"
+//SHunter.NPC
 
-*E_CHAT		"All the snakes that I captured has escaped" 
-*E_CHAT		"Black snakes have strong power we never knew."
+*E_NAME		"Caçador de Cobras"
+
+*E_CHAT		"As cobras negras fugiram! Me ajuda aachar o rastro delas?"

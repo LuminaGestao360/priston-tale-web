@@ -1,7 +1,5 @@
-*E_NAME		"Pillai Guard"
+//phillay-guard2.npc
 
-*E_CHAT		"Monsters sneak in through the Warp  Gate from time to time."
-*E_CHAT		"The city of Pillai is a serene and  simple place. Try not to make a     scene and get yourself in trouble."
-*E_CHAT		"You must not get in the way of otherwarriors just for your own benefit."
-*E_CHAT		"It seems that the guard over there  is dozing off. Wake him up! I've    never seen him awake... tut tut..."
+*E_NAME		"Guarda da Fonte"
 
+*E_CHAT		"Aquele guarda está dormindo de novo!Você me ajuda na ronda?"

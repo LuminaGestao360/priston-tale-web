@@ -14,4 +14,7 @@
 
 	
 
-*연결파일	"name\ricarden-guard2.zhoon"
+*연결파일	"name\yura-guard2.zhoon"
+
+// Contratos.txt, npc 51: o servidor manda a pagina abrir a janela de contratos (npc-cidades.md).
+*텔레포트	51

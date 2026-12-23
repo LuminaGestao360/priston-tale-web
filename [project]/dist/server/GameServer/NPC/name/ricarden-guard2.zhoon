@@ -1,6 +1,5 @@
-*E_NAME		"Ricarten Guard"
+//ricarden-guard2.npc
 
-*E_CHAT		"Keep in mind that interfering other warriors' training or deceiving themis shameful thing to do."
-*E_CHAT		"Wake up the guard next you if he    dozes off."
-*E_CHAT		"Ricarten lies on the southmost of   the Priston Land."
-*E_CHAT		"Beware! Monsters will attack you    beyond the bridge."
+*E_NAME		"Guarda do Portão"
+
+*E_CHAT		"As criaturas esperam do outro lado  da ponte. Me ajuda na ronda?"

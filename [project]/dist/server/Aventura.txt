@@ -12,8 +12,9 @@ selo 5 10 15
 topo 140 200 50
 // Os contratos tem a porcentagem no fim da linha deles, em Contratos.txt
 // EXP a mais por monstro nos primeiros niveis: "comeco NIVEL PORCENTAGEM". Entre dois pontos vai mudando aos poucos;
-// depois do ultimo nao ha extra. Vale ate o nivel 10: 200% a mais (3 vezes).
-comeco 10 200
+// depois do ultimo nao ha extra. Vale ate o nivel 10: 400% a mais (5 vezes).
+comeco 10 400
+comeco 20 300
 comeco 30 170
 comeco 50 130
 comeco 70 80

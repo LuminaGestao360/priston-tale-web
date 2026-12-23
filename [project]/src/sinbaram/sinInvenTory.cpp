@@ -5310,6 +5310,8 @@ static void SetEffect_Resolve()
 // The costumes' bonuses (sinCostumeBonus.h): the costume slot's item, by its code.
 #include "sinCostumeBonus.h"
 #include "sinAsaBonus.h"
+#include "sinPetBonus.h"
+#include "..\\Pet.h"
 int PtAura_MyWings( int *lpLevel );		// auravisual.cpp
 
 int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
@@ -5337,12 +5339,14 @@ int sinCostumeBonus_Here()
 	return StageField[lpCurPlayer->OnStageField]->FieldCode!=COSTUME_NO_BONUS_FIELD;
 }
 
-// Every frame: walking into or out of the tournament's map, or changing wings, works the stats out again.
+// Every frame: walking into or out of the tournament's map, or changing wings or pet, works the stats out again.
 void sinCostumeBonus_Frame()
 {
 	static int Here = TRUE, Wings = 0;
-	int now = sinCostumeBonus_Here(), lv, wings = PtAura_MyWings( &lv );
-	wings = wings*8 + lv;
+	int now = sinCostumeBonus_Here(), lv, wings = PtAura_MyWings( &lv ), pet = 0;
+	sPETNOW Mine;
+	if ( PtPet_My( &Mine ) ) pet = ( ( ( Mine.Kind*32 + Mine.Level )*4 + Mine.Stage )*8 + Mine.Star )*2 + Mine.Hungry;
+	wings = ( wings*8 + lv )*65536 + pet;
 	if ( now==Here && wings==Wings ) return;
 	int again = wings!=Wings || wings || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
 	Here = now; Wings = wings;
@@ -5693,6 +5697,18 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		if ( b.RegenLife ) sinfRegenLife += b.RegenLife + up;
 		if ( b.RegenMana ) sinfRegenMana += b.RegenMana + up;
 		if ( b.RegenStamina ) sinfRegenStamina += b.RegenStamina + up;
+	}
+
+	// the companion's (sinPetBonus.h), by its role; it grows with the pet
+	sPETNOW Mine;
+	if ( PtPet_My( &Mine ) && sinCostumeBonus_Here() ) {
+		int v = sinPet_Stat( Mine );
+		switch ( sinPetBonus[Mine.Kind].Role ) {
+		case PET_ATAQUE:	sinAttack_Rating += v; break;
+		case PET_CURA:		sinfRegenMana += (float)sinPet_Regen( Mine ); break;
+		case PET_DEFESA:	sinDefense += v; sinAbsorption += (float)sinPet_Absorb( Mine ); break;
+		case PET_BUFF:		sinfIncreLife += (float)v; sinfIncreMana += (float)v; sinAttack_Rating += v; sinfRegenStamina += (float)sinPet_Regen( Mine ); break;
+		}
 	}
 
 	// the helper NPCs' beginner blessing and the Santa Hat's (HaPremiumItem.cpp; the server

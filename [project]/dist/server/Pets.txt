@@ -1,0 +1,41 @@
+// Pets, os companheiros (pets.md). O servidor le de novo a cada 5 minutos: nao precisa reiniciar.
+//
+// Chance de 1 em N, por monstro morto da especie, de ganhar o filhote (0 desliga)
+comum 600
+raro 2000
+prime 5000
+// Boss: Dama das Chamas, Furia e Najan, cada um pelo proprio chefe derrotado (boss). Fada do Outono, por chefe de mapa. Lobo Ancestral, por chefe
+// de masmorra. Lord Hopy, por chefe de Grande Cacada
+boss 100
+fada 150
+lobo 150
+lordhopy 120
+// Ultimate: Babel, Kelvezu, Midranda, Aragonian, Samsara, Eragon, Deius, Draxos e Yagditha, cada um pelo proprio chefe derrotado
+ultimate 60
+//
+// pontos A B C = pontos de crescimento por monstro, por chefe, e quantos niveis abaixo do jogador o monstro ainda conta
+pontos 1 25 30
+//
+// petisco A B C = preco em Lembrancas, preco em gemas (0 tira da venda), quantos por dia fazem crescer (depois, so matam a fome)
+petisco 40 15 5
+// curativo A = Lembrancas. reanimar A B = Lembrancas, gemas (sem pagar, ele levanta em 2 horas)
+curativo 40
+reanimar 200 50
+//
+// evolucao N Lembrancas gemas (1 jovem, 2 adulto, 3 desperto)
+evolucao 1 300 190
+evolucao 2 1200 490
+evolucao 3 4000 1490
+//
+// forca N Lembrancas gemas (cada estrela; nunca falha)
+forca 1 300 190
+forca 2 900 490
+forca 3 2000 990
+forca 4 4000 1900
+forca 5 8000 3900
+//
+// preco N gemas Lembrancas = companheiro a venda (0 tira da venda). 1 Terry, 2 Nepsys, 3 Io, 4 Mute
+preco 1 1900 6000
+preco 2 1900 6000
+preco 3 1900 6000
+preco 4 1900 6000

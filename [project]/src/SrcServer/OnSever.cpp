@@ -1183,6 +1183,11 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
 void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
+int Segredos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Segredos.cpp
+int Segredos_OnSay( rsPLAYINFO *p , const char *szSaid );
+void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c );
+void Segredos_Tick();
+void Segredos_PointsReopen();		// the birth places closed around the hidden merchants open again
 void Cacadas_Tick();							// Cacadas.cpp
 void Cacadas_OnDeath( smCHAR *lpChar );
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
@@ -8312,6 +8317,8 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 {
 	int cnt;
 
+	Segredos_PointsReopen();		// the file must never be saved without them
+
 	//이미 위치에 존재함
 	cnt = FindStartPoint( x, z );
 	if ( cnt>=0 ) return FALSE;
@@ -8334,6 +8341,8 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 int STG_AREA::DeleteStartPoint( int x, int z )
 {
 	int cnt;
+
+	Segredos_PointsReopen();		// the file must never be saved without them
 
 	cnt = FindStartPoint( x, z );
 	if ( cnt>=0 ) {
@@ -9921,6 +9930,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
 					Pets_OnKill( lprsPlayInfo , lpChar );		// companions: the young ones and their growth (Pets.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
+					Segredos_OnKill( lprsPlayInfo , lpChar );	// rare creature (Segredos.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
@@ -13534,6 +13544,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				}
 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].Flag = 0;
+				rsSavePostBox( lpPlayInfo );		// out of the file too
 				break;
 			}
 		}
@@ -20260,6 +20271,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
 	if ( Casamento_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Casamento.cpp
+	if ( Segredos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Segredos.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
@@ -22632,6 +22644,7 @@ pRetry:
 			if ( RecvCommand( lpPlayInfo , lpBuff )>=0 ) break;
 		}
 		else {
+			if ( Segredos_OnSay( lpPlayInfo , lpBuff ) ) break;		// the answer to a secret: nobody else hears it (Segredos.cpp)
 			lstrcpy( lpPlayInfo->szChatMessage , lpBuff );
 		}
 
@@ -27780,7 +27793,6 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 		tpInfo->lpRecordBase = 0;
 	}
 	if ( tpInfo->lpPostBoxItem ) {
-		rsSavePostBox( tpInfo );		//아이템 우편 저장
 		delete	tpInfo->lpPostBoxItem;
 		tpInfo->lpPostBoxItem = 0;
 	}
@@ -27945,7 +27957,6 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 			tpInfo->lpRecordBase = 0;
 		}
 		if ( tpInfo->lpPostBoxItem ) {
-			rsSavePostBox( tpInfo );		//아이템 우편 저장
 			delete	tpInfo->lpPostBoxItem;
 			tpInfo->lpPostBoxItem = 0;
 		}
@@ -28158,6 +28169,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			FixedEvents_Tick();
 			Mare_Tick();
 			Cacadas_Tick();
+			Segredos_Tick();
 			Chefes_Tick();
 			Torneio_Tick();
 			Pvp_Tick();

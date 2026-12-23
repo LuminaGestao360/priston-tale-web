@@ -243,6 +243,19 @@ static int PetSlot( rsPLAYINFO *p )
 }
 
 // What the character has (NULL: not a player in the game)
+// Every character of a GM account has them all, to test and to show (a new one at level 1)
+static sPETS *PetGmAll( rsPLAYINFO *p , sPETS *w )
+{
+	if ( !Aura_IsGm( p ) ) return w;
+	for ( int n=1; n<=PET_KINDS; n++ ) {
+		sPET *q = &w->pet[n];
+		if ( q->level ) continue;
+		q->level = 1; q->life = q->food = 100;
+		w->dirty = 1;
+	}
+	return w;
+}
+
 static sPETS *PetGet( rsPLAYINFO *p )
 {
 	int slot = p && p->smCharInfo.szName[0] ? PetSlot( p ) : -1;
@@ -258,7 +271,7 @@ static sPETS *PetGet( rsPLAYINFO *p )
 	char szFile[128], line[120]; FILE *fp;
 	PetFile( PetsFor[slot] , szFile );
 	fp = fopen( szFile , "r" );
-	if ( !fp ) return w;
+	if ( !fp ) return PetGmAll( p , w );
 	if ( fgets( line , sizeof(line) , fp ) ) sscanf( line , "%d %d %d" , &w->active , &w->day , &w->treats );
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		int kind; sPET q;
@@ -272,7 +285,7 @@ static sPETS *PetGet( rsPLAYINFO *p )
 	}
 	fclose( fp );
 	if ( w->active<0 || w->active>PET_KINDS || !w->pet[w->active].level || !w->pet[w->active].life ) w->active = 0;
-	return w;
+	return PetGmAll( p , w );
 }
 
 // ---- what they give (OnSever.cpp) ----

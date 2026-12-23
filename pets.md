@@ -48,4 +48,4 @@ A Maré do Esquecimento fez os donos esquecerem os seus animais, mas os animais 
 
 ## Testar
 
-Conta de GM: `/pet_dar N`, `/pet_usar N`, `/pet_nivel N`, `/pet_testar vida fome minutos`.
+Todo personagem de uma conta de GM (`*GM_ACCOUNT`) tem os 56 pets (os que faltam entram no nível 1) e gemas que não acabam. Comandos: `/pet_dar N`, `/pet_usar N`, `/pet_nivel N`, `/pet_testar vida fome minutos`.

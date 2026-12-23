@@ -4,6 +4,7 @@
 # Outra frente que precise entrar no mesmo reinicio acrescenta as suas linhas aqui, no proprio PR.
 marca de EXP por %d minutos
 marca #PTDAILY|K|A|
+marca /segredos_dados
 [project]/dist/server/Contratos.txt
 [project]/dist/server/GameServer/NPC/Stella.npc
 [project]/dist/server/GameServer/NPC/casamento.npc
@@ -31,3 +32,17 @@ data/char/npc/galinha/galinha.smd
 data/char/npc/porco/porco.inx
 data/char/npc/porco/porco.smb
 data/char/npc/porco/porco.smd
+[project]/dist/server/GameServer/Monster/RARO_Morif.inf
+[project]/dist/server/GameServer/Monster/RARO_HopyDourado.inf
+[project]/dist/server/GameServer/NPC/segredo-minerio.npc
+[project]/dist/server/GameServer/NPC/segredo-cristal.npc
+[project]/dist/server/GameServer/NPC/segredo-receita.npc
+[project]/dist/server/GameServer/NPC/segredo-sheltom.npc
+[project]/dist/server/GameServer/NPC/segredo-viagem.npc
+[project]/dist/server/char/monster/hopz/hopy.inx
+[project]/dist/server/char/monster/hopz/hopy.smb
+[project]/dist/server/char/monster/hopz/hopy.smd
+data/char/monster/hopz/hopy.inx
+data/char/monster/hopz/hopy.smb
+data/char/monster/hopz/hopy.smd
+data/char/monster/hopz/Monhobi.bmp

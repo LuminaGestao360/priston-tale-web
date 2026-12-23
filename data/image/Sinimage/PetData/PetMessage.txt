@@ -1,498 +1,456 @@
 *PetKind
-"Fire Dragon   ASTERYAN"
-"Water Dragon  KRONAPSYS"
-"Wind Dragon   RINDBEOR"
-"Earth Dragon BAHAMUT"
+"Dragão de Fogo ASTERYAN"
+"Dragão da Água KRONAPSYS"
+"Dragão do Vento RINDBEOR"
+"Dragão da Terra BAHAMUT"
 end
 
 *PetName
 "Terry"
-"Napsys"
-"EOR"
-"Mut"
+"Nepsys"
+"Io"
+"Mute"
 end
 
 *Welcom_ALL
-"Nice to meet you! I am a descendant of( %s )."
-"I don't have a name yet, but You just call me like( %s )."
-"I heard you're one of selected warriors, but you seem to be weak." 
-"That's fine~ Human and Dragon grow together" 
-"Don't worry, I can help you. Learn together"
+"Oi! Que bom te encontrar! Eu sou descendente do %s ."
+"Ainda não tenho um nome de verdade, mas pode me chamar de %s ."
+"Dizem que você se lembra de quem é. Com essa névoa, é raro!"
+"Você ainda é fraco? Eu também! A gente cresce junto."
+"Eu te ajudo até o nível 10. Vamos aprender um com o outro!"
 end
 
 *Welcom_Tems
-"Welcome to PristonTale." 
-"This is Ricarten town, it's located South of Priston Land." 
-"You can buy any equipments for hunting." 
-"The low level players should come in the shops frequently." 
-"First, you look around Ricarten Town and talk with citizens."
+"Bem-vindo a Priston!"
+"Esta é Ricarten, a cidade dos Tempskron, no sul do continente."
+"Aqui tem loja, ferreiro e armazém. Volte sempre!"
+"O Guia, no alto da tela, mostra o próximo passo da sua Jornada."
+"Seu primeiro presente está no Distribuidor de Itens. Vamos ver?"
 end
 
 *Welcom_Mora
-"Welcome to PristonTale." 
-"This is Phillai town, it's located North of Priston Land." 
-"You can buy any equipments for hunting." 
-"The low level players should come in the shops frequently" 
-"First, look around in this town and talk with citizens."
+"Bem-vindo a Priston!"
+"Esta é Pillai, a cidade dos Morion, no norte do continente."
+"Aqui tem loja, ferreiro e armazém. Volte sempre!"
+"O Guia, no alto da tela, mostra o próximo passo da sua Jornada."
+"Seu primeiro presente está no Distribuidor de Itens. Vamos ver?"
 end
-
 
 *ChatBox
-"You can see our chatting"
-"What do you want to ask?"
-"Can we talk now?"
-"Just type what do you want to talk?"
+"Aqui aparecem as conversas."
+"O que você quer perguntar?"
+"Vamos conversar?"
+"Aperte Enter e escreva o que quiser."
 end
-
 
 *ChatTab_All
-"Do you want talk with eveyone?"
-"Everyone listens to you"
-"Do you want more infomation?"
+"Quer falar com todo mundo?"
+"Quem está perto escuta você."
+"Quer saber mais?"
 end
-
 
 *ChatTab_Clan
-"Do you want to talk with your clan?"
-"Only clan players listen to you."
-"Do you want more infomation?"
+"Quer falar com o seu clã?"
+"Só o clã escuta você."
+"Quer saber mais?"
 end
-
 
 *ChatTab_Party
-"Do you want to talk with your party players?"
-"Only party members listen to you."
-"I'm your party player too^^"
+"Quer falar com o seu grupo?"
+"Só o grupo escuta você."
+"Eu também sou do seu grupo ^^"
 end
-
 
 *ChatTab_Trade
-"It's so convenient when you sell or buy something."
-"Write down what you want to trade."
-"Do you want to sell your equipments?"
+"Bom para comprar e vender."
+"Escreva o que você quer trocar."
+"Quer vender algum equipamento?"
 end
-
 
 *ChatTab_Whisper
-"Do you want to talk with particular person?"
-"Only a person listens to you."
-"whispering whispering..."
+"Quer falar com uma pessoa só?"
+"Só ela escuta você."
+"Psiu, psiu, psiu..."
 end
-
 
 *Bar_Stamina
-"You see your Stamina at sight."
-"The Stamina will be decreased when you run or move."
-"Can you run with me?"
+"Este é o seu vigor."
+"Correr gasta vigor. Andar recupera."
+"Consegue correr comigo?"
 end
-
 
 *Bar_Life
-"You see your HP at sight."
-"The HP Will be decreased when a Monster attacks you."
-"If you don't have enough HP, will fell down.-_-"
+"Esta é a sua vida."
+"Ela cai quando um monstro acerta você."
+"Se ela acabar, você cai. Cuidado!"
 end
-
 
 *LeftSkill
-"You can use the skill by cliking the left mouse."
-"¡®Punch¡¯ the image is for the Normal ATK."
-"Oops!, Don't attack me!"
+"Esta é a técnica do botão esquerdo do mouse."
+"O desenho do punho é o ataque normal."
+"Ei! Não bata em mim!"
 end
-
 
 *RightSkill
-"You can use the skill by clicking the right mouse."
-"After learning the skill, you register here and use it easily."
-"After level 10, you can learn a skill."
+"Esta é a técnica do botão direito do mouse."
+"Aprendeu uma técnica? Coloque aqui para usar rápido."
+"A primeira técnica vem no nível 10."
 end
-
 
 *Bar_Mana
-"You see your Mana at sight."
-"MA will be decreaed when you use Skill or Magic."
-"You can't buy MA in any store."
+"Esta é a sua mana."
+"Técnicas e magias gastam mana."
+"Leve sempre uma poção de mana."
 end
-
 
 *DayandNight
-"This bar is for real time of Priston Land."
-"If you see Sun, it means a daytime.."
-"IF you see Moon, it means a night-_-"
+"Aqui passa o tempo de Priston."
+"Com o Sol, é dia."
+"Com a Lua, é noite. Que sono..."
 end
-
 
 *Bar_Exp
-"You see your Exp at sight."
-"If the bar is filled with, you level up!!"
-"How long I have to wait for next level up?"
+"Esta é a sua experiência."
+"Quando a barra enche, você sobe de nível!"
+"Falta muito para o próximo nível?"
 end
-
 
 *Exp_Num
-"You can see your level EXP(%)."
-"When you reach the Exp of 100%, it means level up!"
-"Is it far to level up?"
+"Quanto do nível você já fez, em porcento."
+"Em 100% você sobe de nível!"
+"Falta muito?"
 end
-
 
 *Potion_ShortKey
-"It can be useful for hunting."
-"The number of Potions will depend on an Armlet."
-"Gulping Gulping¡¦"
-"You have used the Potion of First PlaceHolder."
-"You have used the Potion of Second PlaceHolder."
-"You have used the Potion of Third PlaceHolder."
+"Muito útil na caçada!"
+"Quantas poções cabem depende do seu bracelete."
+"Glub, glub, glub..."
+"Você usou a poção do primeiro espaço."
+"Você usou a poção do segundo espaço."
+"Você usou a poção do terceiro espaço."
 end
-
 
 *RunAndWalk
-"You can select Run or Walk."
-"RUN? WALK?"
-"Run quickly! We have to do many things!"
-"This short key is for Run or Walk."
+"Aqui você escolhe correr ou andar."
+"Correr ou andar?"
+"Corre! Temos muito o que fazer!"
+"Este atalho troca entre correr e andar."
 end
-
 
 *Camera_Hand
-"You're watching the Screen by Passive Mode."
-"You can select other side view."
-"Do you like this one?"
+"A câmera está no modo manual."
+"Dá para trocar o modo da câmera."
+"Gostou deste?"
 end
 
-
 *Camera_Auto
-"You're watching the Screen by Auto Mode."
-"You can select other side view."
-"Don't spin too much.Dizzy¡¦"
+"A câmera está no modo automático."
+"Dá para trocar o modo da câmera."
+"Não gire muito, fico tonto..."
 end
 
 *Camera_Fix
-"You're watching the Screen by Lock Mode."
-"You can select other side view."
-"Can you see me well?"
+"A câmera está parada."
+"Dá para trocar o modo da câmera."
+"Está me vendo bem?"
 end
-
 
 *Mini_Map
-"This map shows your stand simply."
-"You see friend, shops, warehouse and Warpgate at sight."
-"You can't find me in the map. I always be with you..^^"
-"You can open and close."
+"O mapa mostra onde você está."
+"Aqui você vê amigos, lojas, armazém e portais."
+"Eu não apareço no mapa, mas estou sempre com você ^^"
+"Dá para abrir e fechar o mapa."
 end
-
 
 *CarStatus
-"Do you wanna know your Exp and level?"
-"See! You can confirm your ATK Power, Defense and Etc..."
-"Do you wonder my level?"
-"This short key is for opening or closing Info of Inventory."
+"Quer ver o seu nível e a sua experiência?"
+"Aqui estão o seu ataque, a sua defesa e muito mais."
+"Quer saber o meu nível? Segredo!"
+"Este atalho abre e fecha os dados do personagem."
 end
-
 
 *InvenTory
-"Can I see your item?"
-"You can't pick up an item if your inventory is full or has no space."
-"Please gimmy some-_-;;;"
-"This short key is for opening or closing the item inventory."
+"Posso ver os seus itens?"
+"Com a mochila cheia não dá para pegar mais nada."
+"Me dá um? Por favor?"
+"Este atalho abre e fecha a mochila."
 end
-
 
 *Skill
-"Can I see your Skills?"
-"All skills can be registered in this inventory for Future."
-"OMG! You don't have any skills yet."
-"This short key is for opening or closing the skill inventory."
+"Posso ver as suas técnicas?"
+"Todas as que você aprender ficam aqui."
+"Puxa! Você ainda não tem nenhuma."
+"Este atalho abre e fecha as técnicas."
 end
-
 
 *Party
-"You can see your party players."
-"The party can be Maxium 6 persons."
-"You can party wiht 6 persons at Maxium."
-"This short key is for opening or closing Party inventory."
+"Aqui você vê o seu grupo."
+"Um grupo tem até 6 pessoas."
+"Dá para juntar até 6 pessoas."
+"Este atalho abre e fecha o grupo."
 end
-
 
 *Quest
-"You can confirm the Quest in progress."
-"You should confirm your quest in Quest inventory."
-"Do you want me to do it-_-? You should do by yourself!"
-"This is short key for opening or closing Quest inventory."
+"Aqui ficam as missões em andamento."
+"Confira sempre o que falta na missão."
+"Quer que eu faça? Nada disso, a missão é sua!"
+"Este atalho abre e fecha as missões."
 end
-
 
 *System
-"You can see Guide or close the game."
-"Do you need a guide? Do you wanna close?"
-"You leave me alone? Hate you..¤Ð_¤Ð"
-"This short key is for opening the system icon." 
+"Aqui ficam a ajuda e o botão de sair."
+"Quer ajuda? Ou já quer sair?"
+"Vai me deixar sozinho? Que maldade..."
+"Este atalho abre o menu do sistema."
 end
-
 
 *InvenTory_Item
-"This is your item."
-"Where do you want to move?"
-"What did you use an item?"
+"Este item é seu."
+"Para onde vai isso?"
+"Para que serve esse aí?"
 end
-
 
 *Drop_Item
-"You can pick up the item!"
-"Pick up all items. Every little helps!"
-"Have you got something? Give me some~"
+"Dá para pegar esse item!"
+"Pegue tudo! De pouquinho em pouquinho a gente enriquece."
+"Pegou algo bom? Me dá um pouco!"
 end
-
 
 *Monster
-"A Monster!! Let's Attack~!!!"
-"Cheer Up! You can win!"
-"You don't have any skill yet...-_-;"
+"Um monstro! Ao ataque!!!"
+"Força! Você consegue!"
+"Você ainda não tem nenhuma técnica..."
 end
-
 
 *Message
-"Do you need my help?"
-"I'm still kid dragon, don't have enough power. Let's become a strong!"
-"The most powerful weapon is my cuteness. Ho Ho"
+"Precisa de ajuda?"
+"Sou um dragão criança. Vamos ficar fortes juntos!"
+"A minha maior arma é a fofura. Hi hi!"
 end
-
 
 *Battle_Message
-"Well done! You can use Auto ATK by pressing the Shift button with clicking mouse right button."
-"Cheer Up~"
-"Cheer Up! You seem to be almost level up~"
-"Just more~ more~ Fighting!"
-"LOOK TIRED~ Take a rest a little." 
-"Now, you don't have a death penalty, but it will be critical for high level."
-"Don't you need a Potion?"
-"You're getting stronger!!"
-"I will grow up with you."
-"If your inventory is full, go to town and sell your items."
-"Yap~ It's my ATK" or "HP~"
-"Huk Huk, It's hard to help someone..¤Ì.¤Ì"
-"Let's play together~"
-"If you get a great item, give me a half!"
-"...You are stronger than I expected."
-"I'am starving! Let's eat something first.."
-"Did you get a great item?"
-"Getting tired..."
-"Powerful ATK or HP~ Yeap!"
-"If you get a crystal, try to use it. a monster becomes your friend."
-"Go Go~Let's play PT until tomorrow!"
-"Be of good cheer~ Cheer Up! Be of good cheer~"
-"Playing game with your sweetheart is more fun, do you have anyone?"
-"It is a good day, isn't it?"
-"La la la~ la la la~"
-"To use a skill, you should be level 10~ Cheer Up~"
-"Oh! You seem to be almost level up! Is it helpful?"
+"Muito bem! Shift + botão direito ataca sem parar."
+"Força!"
+"Vai! Falta pouco para subir de nível!"
+"Só mais um pouco! Vamos lá!"
+"Você parece cansado. Descanse um pouco."
+"Cair agora custa pouco. Nos níveis altos custa caro, viu?"
+"Não quer uma poção?"
+"Você está ficando mais forte!!"
+"Eu vou crescer com você."
+"Mochila cheia? Volte à cidade e venda o que não usa."
+"Iá! Toma o meu ataque!"
+"Ufa... ajudar os outros cansa."
+"Vamos caçar juntos!"
+"Se cair um item incrível, metade é minha!"
+"...Você é mais forte do que eu pensava."
+"Estou com fome! Vamos comer alguma coisa?"
+"Caiu algum item bom?"
+"Estou ficando cansado..."
+"Golpe poderoso! Iá!"
+"Achou um cristal? Use! Um monstro vira seu amigo por um tempo."
+"Vamos, vamos! Marcar todos os Selos!"
+"Coragem! Coragem! Coragem!"
+"Jogar com quem a gente gosta é mais legal. Você tem alguém?"
+"Que dia bonito, né?"
+"Lá lá lá, lá lá lá!"
+"As técnicas começam no nível 10. Falta pouco!"
+"Olha! Quase no próximo nível! Eu ajudei?"
 end
-
 
 *Normal_Message
-"Oh!  When would I become a real Dragon?' 
-"It is a good day to get great item, isn't it?'
-"You feel reliable as long as I stay with you, don't you?"
-"Zzz. I dropped off a doze, sorry."
-"It is not good for you to play game too much."
-"Have you ever heard of Aging and Mixture?" 
-"It is a good day, isn¡¯t it?"
-"La la la~ la la la~" 
-"Playing game with your sweetheart is more fun, do you have anyone?"  
+"Ah... quando é que eu viro um dragão de verdade?"
+"Hoje é um bom dia para achar um item raro, não é?"
+"Comigo do lado você fica mais tranquilo, né?"
+"Zzz... opa, cochilei. Desculpa."
+"Não jogue demais, viu? Beba água."
+"Você já ouviu falar de aging e mix? Um dia eu te conto."
+"Que dia bonito, né?"
+"Lá lá lá, lá lá lá!"
+"Jogar com quem a gente gosta é mais legal. Você tem alguém?"
 end
 
-
 *Level_Message2-1
-"Congratulations! You have leveled up!"
-"As you level up, you can receive 5 stat points. You can distribute the points in the window of character info." 
-"Your character will be grown up by stat distribution evenly among power, spirit, talent, agility, and health." 
-"Now click C."
+"Parabéns! Você subiu de nível!"
+"Cada nível dá 5 pontos. Distribua na janela do personagem."
+"Força, espírito, talento, agilidade ou saúde: siga a sua classe."
+"Aperte C para abrir."
 end
 
 *Level_Message2-2
-"Power :  ATK, ST, recovery of ST, HP, absorb, and weight increased." 
-"Spirit:  magic ATK, MP, and recovery of MP increased."
-"Talent:  ATK RTG, ATK power, defense, STM, speed, and absorb increased." 
-"Agility:  damage of shooting weapon, ATK RTG, defense increased."
-"Health:  HP, recovery of HP, STM, weight, and recovery of MP increased."
+"Força: mais ataque de perto, vida, absorção e peso."
+"Espírito: mais ataque mágico e mana."
+"Talento: mais precisão, ataque, defesa e absorção."
+"Agilidade: mais dano com arco e dardo, precisão e defesa."
+"Saúde: mais vida, vigor e peso. E recupera mais rápido."
 end
 
 *Level_Message3
-"In Pristontale, there are several short keys to use potion easily when you want to recover your character¡¯s POW, STM, MP." 
-"If you assign potion to mini inventory at the center of the bottom, you can use them easily pressing short keys number 1 to 3" 
-"Do you know that number of potions depend on Armlet?"
+"Coloque as poções nos três espaços do meio, embaixo na tela."
+"Aí é só apertar 1, 2 ou 3 para beber na hora do aperto."
+"Um bracelete melhor carrega mais poções. Sabia?"
 end
 
 *Level_Message4
-"There is a mini map in the right side of the bottom." 
-"It is indicating where you are now" 
-"It is indicating where is the field now." 
-"It is indicating NPC are green, you fellows are yellow" 
-"You can look through your circumstance around." 
-"You can turn the mini map on and off pressing tap key."
+"Olhe o mapa pequeno, embaixo, à direita."
+"Ele mostra onde você está."
+"E mostra o nome do lugar."
+"Os moradores são verdes e o seu grupo é amarelo."
+"Dá para ver o que há em volta."
+"A tecla TAB liga e desliga o mapa."
 end
-
 
 *Level_Message5
-"You can arm 2 weapons alternatively."
-"Now let's try to alter your weapon pressing W key or Arrow key in your inventory after pressing V" 
-"And you also try to make weapons altered by condition. " 
-"You will hunter monsters more favorably."
+"Você pode levar dois conjuntos de armas."
+"Troque com a tecla W, ou com a seta na mochila, que abre com V."
+"Use um para bater e outro para se proteger."
+"Assim a caçada fica mais fácil."
 end
 
-
-*Level_Message6-1 
-"In Pristontale, there is a party system" 
-"You can associate with other players enjoying the hunting. 
-"It can be joined 2 to 6" 
-"EXP and Gold will be divided between party players." 
-"You can chat with your party players." 
+*Level_Message6-1
+"Caçar em grupo é mais divertido!"
+"Você pode se juntar com outros jogadores."
+"O grupo vai de 2 a 6 pessoas."
+"A experiência e o ouro são divididos entre todos."
+"E o grupo tem uma conversa só dele."
 end
 
 *Level_Message6-2
-"However if you have a gap over 10 from the character" 
-"There may be an exception you can not have a party."
-"Click the character to join the party" 
-"press Invite button and ask the player to join or not," 
-"He is OK, you have a party!"
+"Se os níveis forem muito diferentes, o grupo não dá certo."
+"Clique em um jogador para convidar."
+"Aperte o botão de convite e espere a resposta."
+"Se a pessoa aceitar, pronto!"
+"Vocês são um grupo!"
 end
-
 
 *Level_Message7
-"The Warp Gate is a way to move place to place in a moment" 
-"You can move to far location using each Warp Gate."  
-"You can use Warp Gates in Pillai and Ricarten for free" 
-"To come and go a lot of fields, you have to get a Wing" 
-"from Warp Gate Inventor in Ricarten. Have you ever met him?"
+"Os portais levam de um lugar a outro num instante."
+"Cada portal alcança lugares diferentes."
+"Ricarten e Pillai são ligadas de graça."
+"Para os outros lugares, use o Teleport Core."
+"Você ganhou alguns no kit de boas-vindas. Já pegou?"
 end
-
 
 *Level_Message8
-"Find the Mixing Craftsman in Ricarten," 
-"and you can do Mixture of your equipments to be strengthened. 
-"Even you have to spend Sheltoms and Gold to do Mixture" 
-"It is the way to raise your equipments' capacity safely." 
-"Be careful! Once you do Mixture, it won't do again."
+"Na cidade há um mestre que faz mix."
+"O mix dá um poder a mais para o seu equipamento."
+"Custa sheltoms e ouro, mas o item não quebra."
+"É o jeito seguro de ficar mais forte."
+"Escolha bem! Cada item só aceita um mix."
 end
 
-
-*Level_Message9-1 
-"Find Aging Craftsman," 
-"you can do Aging, your items to be strengthened." 
-"You have to Spend Sheltoms and Gold to do Aging, "
-"You can do Aging 9 times totally."
-end 
-
+*Level_Message9-1
+"Na cidade também há um mestre do aging."
+"O aging deixa a arma e a armadura mais fortes, passo a passo."
+"Cada passo pede sheltoms e ouro."
+"Os primeiros passos são os mais tranquilos."
+end
 
 *Level_Message9-2
-"The aged item is glittering with various colors at each steps, it is awesome!" 
-"However as Aging step is going on, the possibility of failure gets higher" 
-"If failed, you may lose your Sheltoms, Gold, and the item" 
-"Be careful~!"
+"O item brilha em uma cor diferente a cada passo. É lindo!"
+"Só que cada passo é mais arriscado que o outro."
+"Se falhar, dá para perder os sheltoms, o ouro e até o item."
+"Cuidado!"
 end
 
-
 *Level_Message10-1
-"Congratulations! Your level is 10. Now you are going on as real warrior." 
-"I have told Skill Master in Ricarten or Pillai." 
-"The Skill Master will let you know a skill you need." 
-"You can learn one skill from the Skill Master" 
-"Getting 1 skill point as 2 levels up~"
+"Parabéns, nível 10! Agora você é um guerreiro de verdade."
+"Procure o mestre da sua classe, na cidade."
+"Ele ensina a sua primeira técnica."
+"E há missões novas todos os dias. Veja em Missões, no menu."
+"A cada 2 níveis você ganha 1 ponto de técnica."
 end
 
 *Level_Message10-2
-"As level of skill is higher, the power is stronger too." 
-"Now, it's time to say good bye."
-"We can meet again when you become a great warrior." 
-"Because it is a promise between the warrior and the Dragon." 
-"You promise to be a great warrior^^" 
-"I will miss you so much..."
+"Quanto maior a técnica, maior a força."
+"E agora... chegou a hora de eu partir."
+"Preciso crescer. Mas eu vou escrever cartas para você!"
+"A gente se vê de novo quando você for um grande guerreiro."
+"É uma promessa entre o guerreiro e o dragão."
+"Vou sentir saudade..."
 end
 
 *Special_Message8_Mecha
-"The Mechanician is talented character" 
-"Using the most various weapons in Priston Land."
-"Mechanician use the weapon of Mechanician spec" 
-"When your level is over 20, Skill Master in Ricarten will help you to Rank up to higher class."
+"O Mecânico é cheio de talento!"
+"É quem usa mais tipos de arma em Priston."
+"Prefira armas feitas para Mecânico."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Fighter
-"The Fighter is the toughest character in Priston Land." 
-"The Fighter mainly uses Axe." 
-"For strong damage, use both handed weapon," 
-"Fie defense and ATK POW, use one- handed weapon." 
-"When your level is over 20, Skill Master in Ricarten will help you to Rank up to higher class."
+"O Lutador é o mais bruto de Priston!"
+"A arma dele é o machado."
+"Para bater muito, use arma de duas mãos."
+"Para se proteger, arma de uma mão e escudo."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Pikeman
-"The Pikeman, who fights in many battles with splendid skills and weapons!" 
-"The Pikeman mainly uses Spear"
-"They have the strongest skill to damage enemies in close range¡¦" 
-"However they have no shield as they're weak in defense." 
-"When your level is over 20, the Skill Master in Ricarten will help you to Rank up to higher class."
+"O Pikeman vence as batalhas com técnica e coragem!"
+"A arma dele é a lança."
+"De perto, o golpe dele é dos mais fortes."
+"Ele não usa escudo, então cuide da defesa."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Archer
-"The Archer, show monsters a strong power with your Bow from a distance!" 
-"She mainly uses Bow" 
-"One shot, one kill! Dreaming a sniper~" 
-"When your level is over 20, the Skill Master in Phillai will help you to Rank up to higher class."
+"A Arqueira derruba os monstros de longe!"
+"A arma dela é o arco."
+"Uma flecha, um monstro. Que mira!"
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Assassin
-"Assassin is the only female warrior amongst the Tempskrons." 
-"She uses dual sword to perform swift attacks." 
-"In tight situations, she also utilizes the shadow, poison and traps to threaten her enemies." 
-"Skill Master in Ricarten will be able to help you with class advancements once you reach level 20."
+"A Assassina é rápida e silenciosa."
+"Ela luta com duas lâminas."
+"Sombra, veneno e armadilha são amigos dela."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Knight
-"The Knight, who's going on the way of the Saint Knight of the land." 
-"The Knight manily uses Sword"
-"When your level is over 20, Magic Master in Phillai will help you to Rank up to higher class"
+"O Cavaleiro segue o caminho sagrado."
+"A arma dele é a espada."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Atalanta
-"The Atalanta, a female warrior who's going on the land with Javelin!" 
-"The Atalanta mainly uses Javelin" 
-"When your level is over 20, Magic Master in Phillai will help you to Rank up to higher class."
+"A Atalanta luta com a lança de arremesso!"
+"A arma dela é o dardo."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Priestess
-"The Priestess, a woman saintess who helps other people following Words of God." 
-"The Priestess mainly uses Staff or Wand"
-"The Priestess of the land can do a range attack strongly" 
-"They can also play a roll of healing ." 
-"When your level is over 20, Magic Master in Phillai will help you to Rank up to higher class."
+"A Sacerdotisa cuida de quem luta ao lado dela."
+"As armas dela são o cajado e a varinha."
+"Ela ataca de longe, e com força."
+"E cura os amigos também."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Magician
-"The Magician, who uses magic power with spiritual strength, rather than training physicalness." 
-"The Magician mainly uses Staff or Wand"
-"Though they are weak now, as level's up, they are going to give full play to their gifts." 
-"When your level is over 20, Magic Master in Phillai will help you to Rank up to higher class."
+"O Mago luta com a mente, não com os músculos."
+"As armas dele são o cajado e a varinha."
+"Ele começa fraco e fica assustador depois."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_Shaman
-"Shaman is empowered by sorcery and dark magic." 
-"He uses a different weapon from any other class, called phantom."
-"Even from his accessories like skull, horn and feathers have the demonic aura." 
-"Magic Master in Pillai will be able to help you with class advancements once you reach level 20."
+"O Xamã usa a magia das sombras."
+"A arma dele é o fantasma, que mais ninguém usa."
+"Caveira, chifre e pena: tudo nele dá medo."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message8_MartialArtist
-"Fight using your feet and fists as weapons!" 
-"Use a vambrace to make powerful attacks." 
-"If you're level 20 and above, the skill master in Ricarten will help you."
+"Para o Artista Marcial, mãos e pés são armas!"
+"Use o bracelete de combate para bater mais forte."
+"No nível 20, procure o seu mestre para subir de rank."
 end
 
 *Special_Message9
-"Now, it is the time to say good bye. Oh! Don't be sad." 
-"It's not a farewell. We will surely meet again." 
-"And you are strong enough without my help."   
-"Ok, go for a fight"
+"Logo chega a hora de eu partir. Ei, não fique triste."
+"Não é um adeus. A gente vai se ver de novo."
+"E você já é forte sem a minha ajuda."
+"Vamos aproveitar: mais uma luta!"
 end
-
-
-
 

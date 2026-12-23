@@ -215,6 +215,7 @@ static void OferClaim( rsPLAYINFO *lpPlayInfo )
 	SendQuickMessage2( lpPlayInfo , msg );
 	wsprintf( msg , "> Oferenda do Santuario: dia %d recebido! %s" , box , given ? "Retire os itens no Distribuidor de Itens." : "" );
 	SendQuickMessage2( lpPlayInfo , msg );
+	Cartas_On( lpPlayInfo , "oferenda" , 0 );
 }
 
 // Returns TRUE when the message was an Oferenda command. /diarias_dados returns FALSE after the lines.

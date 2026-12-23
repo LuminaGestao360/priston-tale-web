@@ -450,6 +450,7 @@ static int Reward( rsPLAYINFO *p , int band , const char *name )
 	wsprintf( msg , "> Grande Cacada: +%d Lembrancas e itens no Distribuidor de Itens." , Cfg.lemb );
 	SendQuickMessage2( p , msg );
 	if ( first ) Aventura_Prize( p , AV_HUNT , 0 , "Grande Cacada" );
+	Cartas_On( p , "cacada" , 0 );
 	return TRUE;
 }
 

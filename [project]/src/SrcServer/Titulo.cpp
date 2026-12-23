@@ -169,6 +169,7 @@ int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		CacheSet( p );
 		SendState( p );
 		SendMapTitles( p );
+		if ( v>=1 ) Cartas_On( p , "titulo" , 0 );
 		return TRUE;
 	}
 	return FALSE;

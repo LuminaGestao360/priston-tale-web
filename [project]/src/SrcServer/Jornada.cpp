@@ -414,6 +414,7 @@ static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 			CheckChapter( lpPlayInfo , pl , m->cap );
 		}
 		if ( !PlayerSave( lpPlayInfo , pl ) ) seal = was;		// not written down: no EXP, or it could be taken again
+		if ( seal>was ) Cartas_On( lpPlayInfo , "selo" , seal );
 		for ( int s=was+1; s<=seal && s<=3; s++ ) {
 			wsprintf( text , "selo de %s" , s==1 ? "Bronze" : s==2 ? "Prata" : "Ouro" );
 			Aventura_Prize( lpPlayInfo , AV_BRONZE+s-1 , ChapterTop( m->cap ) , text );
@@ -579,9 +580,33 @@ int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max )
 }
 
 // /jornada : a short summary in the chat. Returns TRUE when the message was this command.
+// "/onde_cacar": the nearest place of the map where monsters are born, "#PTDAILY|ONDE|field|x|z". Nothing when it is
+// already in reach. Why: most gates are far from the first monsters, so "Ir e cacar" (site guia.js) left the
+// character at the gate with the hunt on and nothing to hit.
+#define HUNT_REACH	600
+static void SendHuntPlace( rsPLAYINFO *p )
+{
+	char msg[80]; double best = -1; int bx = 0, bz = 0, field = 0;
+	int px = p->Position.x>>FLOATNS, pz = p->Position.z>>FLOATNS;
+	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
+		STG_AREA *a = &StageArea[i];
+		if ( !a->lpStage || !a->lpField || a->lpField->FieldCode!=p->Position.Area ) continue;
+		field = (int)( a->lpField-sField );
+		for ( int k=0; k<STG_START_POINT_MAX; k++ ) {
+			if ( !a->StartPoint[k].state ) continue;
+			double dx = a->StartPoint[k].x-px, dz = a->StartPoint[k].z-pz, d = dx*dx+dz*dz;
+			if ( best<0 || d<best ) { best = d; bx = a->StartPoint[k].x; bz = a->StartPoint[k].z; }
+		}
+	}
+	if ( best<(double)HUNT_REACH*HUNT_REACH ) return;
+	wsprintf( msg , "#PTDAILY|ONDE|%d|%d|%d" , field , bx , bz );
+	SendQuickMessage2( p , msg );
+}
+
 int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
 	char msg[256], plain[120]; sJORPLAYER *pl;
+	if ( !lstrcmpi( szChatCommand , "/onde_cacar" ) ) { SendHuntPlace( lpPlayInfo ); return TRUE; }
 	if ( lstrcmpi( szChatCommand , "/jornada" )!=0 ) return FALSE;
 	CheckLoad();
 	if ( !CapCount ) {

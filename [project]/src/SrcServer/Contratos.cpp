@@ -314,6 +314,7 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 			wsprintf( note , "Contrato entregue! %s. Itens no Distribuidor." , ct->prizeText );
 			Notice( p , note );
 			if ( ct->exp>0 ) Aventura_Give( p , ct->exp , ct->lvB , "contrato" );
+			Cartas_On( p , "contrato" , ct->id );
 		}
 		if ( ct ) SendNpc( p , ct->npc );
 		return TRUE;

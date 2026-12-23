@@ -1171,6 +1171,8 @@ int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
 void Jornada_OnDeath( smCHAR *lpChar );
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Jornada.cpp
+void Cartas_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Cartas.cpp
+int Cartas_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );
 int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Jornada.cpp
 DWORD MapDrops_Roll( smCHAR *lpChar );							// MapDrops.cpp
 int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode );
@@ -3149,7 +3151,8 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
 	static const char *volatile szCurve80 = "CURVA-80-119";		// same check, for the EXP table that goes with the level 80-119 monsters (tools/curva/faixa80.py)
 	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
-	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure;
+	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
+	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szLetters;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
@@ -9888,6 +9891,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
+					Cartas_OnKill( lprsPlayInfo , lpChar );		// letters of the little dragon (Cartas.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
 					if ( rsPushKillMonster( lpChar , lprsPlayInfo , ((STG_AREA *)lpChar->lpExt1) )==FALSE ) {
@@ -13488,6 +13492,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 		if ( cnt<lpPlayInfo->lpPostBoxItem->ItemCounter ) {
 
 			lpPlayInfo->PostPassFailCount = 0;
+			Cartas_On( lpPlayInfo , "distribuidor" , 0 );
 
 			if ( dwItemCode==(sinGG1|sin01) ) {
 				lpTransPostItem->dwItemFlag = TRUE;
@@ -14144,6 +14149,7 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 
 	if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
 		lpPlayInfo->lpsmSock->Send2( (char *)&sAging_Recv , sAging_Recv.size , TRUE );
+		if ( QuestMode!=TRUE ) Cartas_On( lpPlayInfo , "aging" , 0 );		// lucky or not, he has tried it
 	}
 
 	return TRUE;
@@ -14359,6 +14365,7 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 				//아이템 로그 믹스쳐 및 에이징으로 변경된 아이템 ( 출/입 기록 )
 				rsRecord_ItemLog_Change( lpPlayInfo , sItemInfo.CODE , sItemInfo.ItemHeader.Head , sItemInfo.ItemHeader.dwChkSum , 
 						sCraftItem_Recv.DesCraftItem.sItemInfo.CODE , sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.Head , sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.dwChkSum ,	ITEMLOG_MIXING );
+				Cartas_On( lpPlayInfo , "mix" , 0 );
 			}
 
 			//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
@@ -19422,6 +19429,7 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	wsprintf( szMsg , "%s's %s blessing is upon you for %d minutes. Visit me again tomorrow!" ,
 		BeginnerBuffHelper[lpRange->Helper] , BeginnerBuffTier[Tier] , BeginnerBuffMinutes[Tier] );
 	rsBeginnerBuff_Say( lpPlayInfo , lpChar , szMsg );
+	Cartas_On( lpPlayInfo , "bencao" , 0 );
 	return TRUE;
 }
 
@@ -20195,6 +20203,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
+	if ( Cartas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cartas.cpp
 	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
 	if ( Daily_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /diarias (Daily.cpp)

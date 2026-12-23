@@ -631,6 +631,7 @@ static void Finish( sRUN *r )
 			}
 		}
 		CharSave( r->name[k] , &c );
+		if ( !r->over ) Cartas_On( p , "masmorra" , m->id );
 	}
 	if ( r->mode==1 && !r->over ) {
 		cls = 0;

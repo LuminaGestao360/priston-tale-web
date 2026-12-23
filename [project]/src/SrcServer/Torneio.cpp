@@ -438,6 +438,7 @@ static void TorEnter( rsPLAYINFO *p )
 	if ( why ) { SendQuickMessage2( p , (char *)why ); return; }
 	int i = rand()%DUEL_SPOTS;		// (at the two corners the rocks hide the character)
 	TorWarp( p , TorArena() , Spots[i][0]+rand()%200-100 , Spots[i][1]+rand()%200-100 );
+	if ( ev==TOR_EV_OPEN && p->smCharInfo.Level>=TOR_MIN_LEVEL ) Cartas_On( p , "arena" , 0 );
 }
 
 static sDUEL *DuelOf( rsPLAYINFO *p , int *side );

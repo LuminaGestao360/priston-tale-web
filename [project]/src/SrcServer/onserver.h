@@ -271,6 +271,8 @@ inline void rsCountExpOut( rsPLAYINFO *lpPlayInfo , int Exp )
 enum { AV_DAY , AV_DUNGEON , AV_HUNT , AV_BRONZE , AV_SILVER , AV_GOLD , AV_KINDS };
 int Aventura_Prize( rsPLAYINFO *p , int kind , int maxLevel , const char *what );
 int Aventura_Give( rsPLAYINFO *p , int percent , int maxLevel , const char *what );
+// Cartas do Dragao (Cartas.cpp): the character did something a letter may ask for
+void Cartas_On( rsPLAYINFO *p , const char *what , int n );
 int rsBeginnerBuff_DropUp( rsPLAYINFO *lpPlayInfo );
 int rsBeginnerBuff_Send( rsPLAYINFO *lpPlayInfo );
 int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );

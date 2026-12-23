@@ -216,6 +216,7 @@
     <ClCompile Include="SrcServer\Ordem.cpp" />
     <ClCompile Include="SrcServer\Contratos.cpp" />
     <ClCompile Include="SrcServer\Aventura.cpp" />
+    <ClCompile Include="SrcServer\Cartas.cpp" />
     <ClCompile Include="SrcServer\Masmorras.cpp" />
     <ClCompile Include="SrcServer\Boas.cpp" />
     <ClCompile Include="SrcServer\gameSQL.cpp" />

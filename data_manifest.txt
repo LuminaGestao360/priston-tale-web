@@ -6617,7 +6617,7 @@ Field/Title/o_ruin-3t.tga	8236	9e20da1b8f8dd222
 Field/Title/o_ruin-4t.tga	8236	ee47f03d0640e8ca
 Field/Title/o_village-1t.tga	8236	22934cb120090d79
 Field/Title/o_village-2ft.tga	8236	60dbdb9a9b1b2ad5
-Field/Title/o_village-2t.tga	8236	60dbdb9a9b1b2ad5
+Field/Title/o_village-2t.tga	8236	7287089a85b5e0f0
 Field/Title/pilait.tga	8236	b8e7a01920776acb
 Field/Title/ruin-1t.tga	8236	f4a96ee694869d57
 Field/Title/ruin-2t.tga	8236	94c6df19ee87f163

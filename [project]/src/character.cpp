@@ -6908,7 +6908,7 @@ Skip_5:
 						if ( ((cnt>>2)&3)==0 ) {
 							//때때로 하는 동작
 								if ( !SetMotionFromCode( TRUE ) ) {
-									if ( MoveSpeed ) Angle.y = cnt&ANGCLIP;
+									if ( MoveSpeed && DistAroundDbl ) Angle.y = cnt&ANGCLIP;		// a move range of 0 in the .npc file: stays and does not turn
 
 									if ( DistAroundDbl )
 										SetMotionFromCode( CHRMOTION_STATE_WALK );

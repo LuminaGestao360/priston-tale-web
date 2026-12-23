@@ -5,6 +5,7 @@
 marca de EXP por %d minutos
 marca #PTDAILY|K|A|
 marca /segredos_dados
+marca ORDEM-2
 marca CONTRATOS-48
 [project]/dist/server/Contratos.txt
 [project]/dist/server/GameServer/NPC/Stella.npc
@@ -270,6 +271,25 @@ data/image/Sinimage/PetData/PetMessage.txt
 [project]/dist/server/Asas.txt
 [project]/dist/server/Auras.txt
 [project]/dist/server/Loja.txt
+# Sede das Ordens (ordem.md)
+[project]/dist/server/Ordem.txt
+[project]/dist/server/Field/old/Ricarten/o_village-2.smd
+[project]/dist/server/GameServer/Field/o_village-2.ase.spc
+[project]/dist/server/GameServer/Field/o_village-2.ase.spm
+[project]/dist/server/GameServer/Field/o_village-2.ase.spp
+[project]/dist/server/GameServer/NPC/sede-lutador.npc
+[project]/dist/server/GameServer/NPC/sede-mecanico.npc
+[project]/dist/server/GameServer/NPC/sede-arqueira.npc
+[project]/dist/server/GameServer/NPC/sede-pikeman.npc
+[project]/dist/server/GameServer/NPC/sede-atalanta.npc
+[project]/dist/server/GameServer/NPC/sede-cavaleiro.npc
+[project]/dist/server/GameServer/NPC/sede-mago.npc
+[project]/dist/server/GameServer/NPC/sede-sacerdotisa.npc
+[project]/dist/server/GameServer/NPC/sede-assassina.npc
+[project]/dist/server/GameServer/NPC/sede-xama.npc
+[project]/dist/server/GameServer/NPC/sede-artista-marcial.npc
+data/Field/Title/o_village-2t.tga
+data/Field/old/Ricarten/o_village-2.smd
 # Primeira rodada de consertos: chat, grupo e cla (PR 165), relogio dos chefes (PR 169), bolsa, loja e kit do nivel 20 (PR 170)
 marca devolve a voz
 marca #PTDAILY|H|K|%d;%s

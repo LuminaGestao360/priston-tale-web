@@ -510,6 +510,7 @@ sSKILL *AutoHunt_AttackSkill( smCHAR *lpTarget )
 }
 
 static void GoTo_Frame();
+static void SkillButton_Frame();
 
 static void Titles_Frame();
 void PtAura_Frame();		// auravisual.cpp
@@ -519,6 +520,7 @@ void sinCostumeBonus_Frame();	// sinInvenTory.cpp
 void AutoHunt_Frame()
 {
 	GoTo_Frame();
+	SkillButton_Frame();
 	Titles_Frame();
 	Wardrobe_Frame();
 	PtAura_Frame();
@@ -788,24 +790,87 @@ static std::string SkillPicture( sSKILL *lpSkill )
 	return PtFs_DataName( szFile );
 }
 
-// The skills on the keys F1 to F8, for the phone's buttons: Module.ptSkillKeys = [{ file, name, ready }, ...] (8, null when
-// the key is empty); ready 0 while it recharges.
+// Learned, and one the player casts (not a passive one)
+static int SkillForButton( sSKILL *lpSkill )
+{
+	return lpSkill->Flag && lpSkill->Point>0 && lpSkill->CODE && lpSkill->CODE!=SKILL_NORMAL_ATTACK &&
+		!( lpSkill->Skill_Info.USECODE & SIN_SKILL_USE_NOT );
+}
+
+// The skills the player can put on the keys F1 to F8, for the phone's buttons: Module.ptSkillKeys =
+// [{ code, name, file, point, key, ready }, ...]; key 1 to 8, 0 without one; ready 0 while it recharges. How many.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillKeys()
 {
 	int n = 0;
-	EM_ASM( { var a = Array( 8 ); for ( var i = 0; i < 8; i++ ) a[i] = null; Module['ptSkillKeys'] = a; } );
+	EM_ASM( { Module['ptSkillKeys'] = Array(); } );
 	if ( !lpCurPlayer || GameMode!=2 ) return 0;
 	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ ) {
 		sSKILL *lpSkill = &sinSkill.UseSkill[i];
-		if ( !lpSkill->Flag || lpSkill->Point<=0 || lpSkill->ShortKey<1 || lpSkill->ShortKey>8 ) continue;
+		if ( !SkillForButton( lpSkill ) ) continue;
 		EM_ASM( {
 			var latin = function ( p ) { var s = ''; for ( ; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] ); return s; };
-			var o = {}; o.file = latin( $1 ); o.name = latin( $2 ); o.ready = $3;
-			Module['ptSkillKeys'][$0] = o;
-		}, lpSkill->ShortKey-1, SkillPicture( lpSkill ).c_str(), lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, lpSkill->UseSkillFlag ? 1 : 0 );
+			var o = {}; o.code = $0>>>0; o.name = latin( $1 ); o.file = latin( $2 ); o.point = $3; o.key = $4; o.ready = $5;
+			Module['ptSkillKeys'].push( o );
+		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, SkillPicture( lpSkill ).c_str(), lpSkill->Point,
+			lpSkill->ShortKey>=1 && lpSkill->ShortKey<=8 ? lpSkill->ShortKey : 0, lpSkill->UseSkillFlag ? 1 : 0 );
 		n++;
 	}
 	return n;
+}
+
+// Puts a skill on a key, 1 to 8, as holding the right mouse button on it and pressing F1 to F8 does; the key's old
+// skill loses it. code 0 empties the key. Saved with the character, as always.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillKeySet( int code, int key )
+{
+	if ( !lpCurPlayer || GameMode!=2 || key<1 || key>8 ) return FALSE;
+	sSKILL *lpNew = code ? LearnedSkill( (DWORD)code ) : 0;
+	if ( code && ( !lpNew || !SkillForButton( lpNew ) ) ) return FALSE;
+	for ( int i=0; i<SIN_MAX_USE_SKILL; i++ )
+		if ( sinSkill.UseSkill[i].ShortKey==key ) sinSkill.UseSkill[i].ShortKey = 0;
+	if ( lpNew ) {
+		lpNew->ShortKey = key;
+		lpNew->MousePosi = 2;		// SIN_MOUSE_POSI_RIGHT, sinSkill.cpp
+	}
+	return TRUE;
+}
+
+// A phone button's skill: it becomes the right button's one, and one that is cast on the spot (buff, heal, area around)
+// is cast in the next step, without a target. The game itself does that with a right click; the page may not, because
+// casting opens files. Returns 0 the key is empty, 1 needs a target (PtWeb_Attack 2), 2 cast on the spot, 3 recharging,
+// 4 not in town.
+static sSKILL *lpSkillButton = 0;
+static DWORD dwSkillButtonTime = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillButton( int key )
+{
+	if ( !lpCurPlayer || GameMode!=2 || key<1 || key>8 ) return 0;
+	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ ) {
+		int self = FALSE;
+		sSKILL *lpSkill = &sinSkill.UseSkill[i];
+		if ( lpSkill->ShortKey!=key || !SkillForButton( lpSkill ) ) continue;
+		sinSkill.pRightSkill = lpSkill;
+		SkillKind( lpSkill, &self );
+		if ( lpSkill->CODE==SKILL_VANISH ) self = TRUE;
+		if ( !self ) return 1;
+		if ( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_VILLAGE ) return 4;
+		if ( !lpSkill->UseSkillFlag ) return 3;
+		lpSkillButton = lpSkill;
+		dwSkillButtonTime = dwPlayTime;
+		return 2;
+	}
+	return 0;
+}
+
+static void SkillButton_Frame()
+{
+	if ( !lpSkillButton ) return;
+	if ( !lpCurPlayer || !lpCurPlayer->MotionInfo || dwPlayTime-dwSkillButtonTime>1500 || !lpSkillButton->UseSkillFlag ) { lpSkillButton = 0; return; }
+	int state = lpCurPlayer->MotionInfo->State;
+	if ( state==CHRMOTION_STATE_DEAD ) { lpSkillButton = 0; return; }
+	// as the right click: not in the middle of a blow (it waits for its end, up to 1,5 s)
+	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;
+	sSKILL *lpSkill = lpSkillButton;
+	lpSkillButton = 0;
+	OpenPlaySkill( lpSkill );
 }
 
 // The skills the character learned that the hunt can use: Module.ptAutoHuntSkills = [{ code, name, kind, point, on, file, line }],

@@ -26,7 +26,18 @@ justamente quem a música espera. Agora só avisa a thread para parar (`web/ptwi
 - `Module._PtWeb_BagItem(x, y, perto)` acha o item naquele ponto da tela de 800x600.
 - Dois toques seguidos usam o item (montaria, poção, globo) ou equipam.
 
-## Figuras das habilidades nos botões
+## Habilidades nos botões F1 a F8 (`AutoHunt.cpp`, site `botoes.js` e `mobile.js`)
 
-`Module._PtWeb_SkillKeys()` escreve em `Module.ptSkillKeys` as 8 habilidades de F1 a F8:
-`{file, name, ready}` ou `null`. Só chame depois de `Module.ptFrames > 0`.
+No jogo original uma habilidade vai para uma tecla segurando o botão direito do mouse em cima dela e
+apertando F1 a F8. Com o dedo isso não existe, então o jogo oferece à página:
+
+- `Module._PtWeb_SkillKeys()`: escreve em `Module.ptSkillKeys` as habilidades aprendidas que se usam:
+  `{code, name, file, point, key, ready}` (`key` 0 sem tecla, `ready` 0 recarregando).
+- `Module._PtWeb_SkillKeySet(code, tecla)`: põe a habilidade na tecla (1 a 8); `code` 0 esvazia.
+  Fica salvo no personagem, como sempre.
+- `Module._PtWeb_SkillButton(tecla)`: usa a habilidade. Devolve 0 tecla vazia, 1 precisa de um alvo
+  (a página chama `_PtWeb_Attack(2, raio)`), 2 usada na hora (buff, cura, área em volta), 3
+  recarregando, 4 não funciona na cidade. A magia sai no próximo passo do jogo, porque uma função
+  chamada pela página não pode abrir arquivos.
+
+Só chame depois de `Module.ptFrames > 0`.

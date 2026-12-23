@@ -58,7 +58,7 @@ for f in 2_WD109 2_WN109 2_WV109; do
 done
 # avisos de Bellatra e Ardor em portugues (so se a pasta existir)
 if [ -d Bellatra ]; then for f in bellatra.ini ardor.ini; do mkdir -p "$T/novo/Bellatra"; curl -fsSL --retry 3 -o "$T/novo/Bellatra/$f" "$R/Bellatra/$f" || falhou "$f"; done; fi
-grep -q '^cacada ' "$T/novo/Cacadas.txt" && grep -q '^capitulo 8 ' "$T/novo/Jornada.txt" && grep -q '^dia10 ' "$T/novo/Daily.txt" && grep -q '^mapa ' "$T/novo/Daily.txt" || falhou "listas do jogo"
+grep -q '^cacada ' "$T/novo/Cacadas.txt" && grep -q '^capitulo 12 ' "$T/novo/Jornada.txt" && grep -q '^dia10 ' "$T/novo/Daily.txt" && grep -q '^mapa ' "$T/novo/Daily.txt" || falhou "listas do jogo"
 curl -fsSL --retry 3 -o "$T/s1.txt" $M/tools/masmorras/arquivos-servidor.txt && curl -fsSL --retry 3 -o "$T/s2.txt" $M/tools/cacadas/arquivos-servidor.txt \
   && curl -fsSL --retry 3 -o "$T/m1.txt" $M/tools/masmorras/arquivos-modelos.txt && curl -fsSL --retry 3 -o "$T/lista.txt" $M/data_manifest.txt || falhou "listas"
 curl -fsSL --retry 3 -o "$T/s3.txt" $M/tools/pvp/arquivos-servidor.txt || falhou "listas"

@@ -40,6 +40,16 @@ estamina (%), 3 mana mínima para a skill (%), 4 ficar perto de onde ligou (dist
 7 atacar primeiro quem está batendo. `_PtWeb_AutoHuntState` também manda `paused` e `name` (o
 personagem), e a página guarda as opções por personagem.
 
+## Habilidades escolhidas (site `autohunt.js`, aba Habilidades)
+
+O jogador escolhe quais habilidades a caça usa, separadas em buffs, área e alvo único
+(`dwAhAreaTarget`, `dwAhAreaSelf` e a lista de buffs em `AutoHunt.cpp`). Os buffs são renovados quando
+acabam, as de área entram com um grupo de monstros perto e as de alvo único nos outros casos. Dois
+buffs que se cancelam não ficam ligados juntos: escolher um solta o outro. A escolha fica guardada
+por personagem. **Uma habilidade nova precisa entrar na lista certa**, senão conta como alvo único.
+`SKILL_CYCLONE_STRIKE` é de área em volta do alvo, não do personagem: o caso dela em `OpenPlaySkill`
+está comentado no jogo.
+
 ## Página escondida (desempenho)
 
 Com a aba escondida ou minimizada o jogo continua rodando (auto caça, chat, conexão) mas não desenha

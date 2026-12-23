@@ -14,7 +14,7 @@ Quem fica onde, quando o dono pede para mudar um NPC de lugar. As posições fic
 | Caçador Owen (Ricarten) | Na calçada: x 2080, z -17860, altura 211 | Ficava dentro da árvore de Natal |
 | Baldur, Cavaleiro Lendário (Ricarten) | Na frente da fonte: x 2455, z -16345, altura 164,5 | Veterano de enfeite, nível 160 |
 | Nyra, Assassina Lendária (Ricarten) | Ao lado do Baú: x 20, z -17130, altura 205,5 | Veterana de enfeite, nível 170, com asas |
-| Aldren, Mago Lendário, e o Guardião de Gelo (Ricarten) | Do outro lado do portão da Pria: x 2550, z -15600 e x 2640, z -15560, altura 155 | Veterano de enfeite, nível 190, com a fera ao lado |
+| Aldren, Mago Lendário, e o Guardião de Gelo (Ricarten) | Perto do portão de saída, no canto aberto depois da árvore de Natal: x 2740, z -15610 e x 2830, z -15580, altura 155 | Veterano de enfeite, nível 190, com a fera ao lado |
 | Stella (Jardim da Liberdade) | Onde sempre esteve: x 1681, z -13908 | Não fazia nada; agora dá 5 missões (contratos 301 a 305, níveis 1 a 15) |
 | Flautista Noa (Estrada do Vento, 1º mapa de Pillai) | Na chegada: x 1800, z 69780, altura 498 | O mapa não tinha NPC; dá 5 missões (contratos 311 a 315) |
 | Lojas [TESTE] | Fora das duas cidades | Os itens estão na Loja |

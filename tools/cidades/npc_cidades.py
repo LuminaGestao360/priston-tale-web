@@ -52,8 +52,8 @@ NOVOS = [
     # veteranos lendarios, de enfeite (veteranos.py e [project]/src/Veteranos.cpp): fora do caminho, parados, e longe das arvores do mapa de Natal
     ("village-2.ase.spc", "veterano-cavaleiro.npc", "Baldur, Cavaleiro Lendário", r"char\npc\veterano-cavaleiro\veterano-cavaleiro.INI", (2455, -16345, 164.5), 2048),
     ("village-2.ase.spc", "veterana-assassina.npc", "Nyra, Assassina Lendária", r"char\npc\veterana-assassina\veterana-assassina.INI", (20, -17130, 205.5), 0),
-    ("village-2.ase.spc", "veterano-mago.npc", "Aldren, Mago Lendário", r"char\npc\veterano-mago\veterano-mago.INI", (2550, -15600, 155), 0),
-    ("village-2.ase.spc", "veterano-guardiao.npc", "Guardião de Gelo", r"char\monster\Sabertooth\Sabertooth.ini", (2640, -15560, 155), 0),
+    ("village-2.ase.spc", "veterano-mago.npc", "Aldren, Mago Lendário", r"char\npc\veterano-mago\veterano-mago.INI", (2740, -15610, 155), 0),
+    ("village-2.ase.spc", "veterano-guardiao.npc", "Guardião de Gelo", r"char\monster\Sabertooth\Sabertooth.ini", (2830, -15580, 155), 0),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
 # Refugio dos Companheiros (pets.md), no canto de pedra ao sul de Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)

@@ -34,6 +34,9 @@ forca 3 2000 990
 forca 4 4000 1900
 forca 5 8000 3900
 //
+// refugio 1 = escolher, evoluir, fortalecer e reanimar so perto da Lyra (Ricarten) ou do Theo (Pillai). 0 = em qualquer lugar
+refugio 1
+//
 // preco N gemas Lembrancas = companheiro a venda (0 tira da venda). 1 Terry, 2 Nepsys, 3 Io, 4 Mute
 preco 1 1900 6000
 preco 2 1900 6000

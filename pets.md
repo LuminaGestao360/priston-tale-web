@@ -26,6 +26,15 @@ Boss e Ultimate só contam do chefe de verdade (o que o horário do mapa, a masm
 
 Os quatro mascotes de aluguel da Loja (BI152 a BI172) saíram da venda. Quem alugou usa até o fim.
 
+## Refúgio dos Companheiros
+
+A Maré do Esquecimento fez os donos esquecerem os seus animais, mas os animais não esqueceram os donos. **Lyra**, em Ricarten, e **Theo**, em Pillai, cuidam deles até alguém voltar a chamá-los por um nome. Em volta de cada um ficam um Hopy, um Kakoa e um Lobo Dourado. Clicar em qualquer um abre a janela Pets, que ali também leva às Montarias.
+
+- **Só no Refúgio** (até 500 passos do tratador, por 30 minutos depois da conversa): escolher, comprar, evoluir, fortalecer e reanimar.
+- **Em qualquer lugar**: chamar, dar petisco, curativo e nome. Longe do Refúgio, a janela tem o botão que leva o personagem até lá.
+- `refugio 0` no `Pets.txt` libera tudo em qualquer lugar.
+- NPCs: `GameServer/NPC/refugio-*.npc` com `*텔레포트 11` (`Svr_Damge.cpp` chama `Pets_OnRefuge`). `tools/pets/npc_pets.py` põe nos mapas das cidades; o `tools/noite/atualizar.sh` já faz isso. Os `.spc` do repositório continuam sem eles.
+
 ## Onde está
 
 - `SrcServer/Pets.cpp`: servidor inteiro; o cabeçalho lista os comandos e as linhas `#PTDAILY|PET|`. Grava em `DataServer\Pets\NN\<personagem>.txt`.

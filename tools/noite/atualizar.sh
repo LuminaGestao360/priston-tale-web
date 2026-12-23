@@ -74,6 +74,15 @@ if [ -d data/Effect ]; then
   grep -E '^(Effect/Particle/Script/Montaria|image/Sinimage/Items/Event/itSP1[89])' "$T/lista.txt" | cut -f1 > "$T/mt.txt"
   baixar "$T/mt.txt" "$M/data" "$T/novo/data" || falhou "montarias"
 fi
+# Refugio dos Companheiros (Lyra em Ricarten, Theo em Pillai): os mapas das cidades com os NPCs novos, feitos numa copia
+curl -fsSL --retry 3 -o "$T/npc_teste.py" $M/tools/npc-teste/npc_teste.py && curl -fsSL --retry 3 -o "$T/npc_pets.py" $M/tools/pets/npc_pets.py || falhou "Refugio"
+NP=$(ls -d "$G"/[Nn][Pp][Cc] | head -1); [ -n "$NP" ] || falhou "pasta dos NPCs"
+for f in village-2.ase.spc pilai.ase.spc; do
+  C=$(find "$FLD" -maxdepth 1 -iname "$f" | head -1); [ -n "$C" ] || falhou "$f"
+  cp -f "$C" "$T/novo/$C"
+done
+for f in lyra theo hopy kakoa lobo; do curl -fsSL --retry 3 --create-dirs -o "$T/novo/$NP/refugio-$f.npc" "$R/GameServer/NPC/refugio-$f.npc" || falhou "refugio-$f"; done
+python3 "$T/npc_pets.py" ligar "$T/novo" || falhou "Refugio"
 # modelos dos pets, que so a pagina usa (quase todos ja estao la)
 if [ -d data/char/monster ]; then
   curl -fsSL --retry 3 -o "$T/p1.txt" $M/tools/pets/arquivos.txt || falhou "lista dos pets"

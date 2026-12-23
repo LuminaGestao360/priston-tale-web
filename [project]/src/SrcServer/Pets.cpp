@@ -13,10 +13,11 @@
 // "kind level points stage star life food minutes since name" for each. Nothing goes in the character's save. Pets.txt
 // (server folder, read again every 5 minutes) has the odds and the prices.
 //   /pets_dados            answers (what is inside a field is parted by ;)
-//      #PTDAILY|PET|S|active;character's level;lembrancas;gems;treats left today
+//      #PTDAILY|PET|S|active;character's level;lembrancas;gems;treats left today;1 when he is at the refuge
 //      #PTDAILY|PET|C|food;food in gems;bandage;revive;revive in gems|kind:gems:lembrancas,..|3 evolutions lembrancas:gems,..|5 stars, the same
 //      #PTDAILY|PET|P|kind;level;points;points to the next;stage;star;life;food;minutes;minutes till it gets up;name    (one for each)
 //      #PTDAILY|PET|F      (end)
+//   and #PTDAILY|PET|G|      a keeper of the Refugio was clicked: open the window
 //   /pet_usar N            calls (0: sends home)
 //   /pet_escolher N        the first little dragon, free
 //   /pet_comprar N         a dragon                 (these three, and the next four: _gemas after the word pays with gems)
@@ -138,12 +139,12 @@ struct sPET {
 	int since;						// time(): when it went home, or fell (0: walking with him)
 	char name[16];
 };
-struct sPETS { int active, day, treats, dirty; DWORD dwSaved, dwMinute, dwFell; int foodKills, lifeKills; sPET pet[PET_KINDS+1]; };
+struct sPETS { int active, day, treats, dirty; DWORD dwSaved, dwMinute, dwFell; int foodKills, lifeKills; int refuge, refugeX, refugeZ; sPET pet[PET_KINDS+1]; };		// refuge: the tick of his last word with a keeper, and where
 static sPETS Pets[CONNECTMAX];
 static char PetsFor[CONNECTMAX][32];		// the character Pets[] was read for
 
 // ---- Pets.txt ----
-struct sPET_CFG { int one[6], fada, lobo, lordHopy, kill, boss, below, treatLemb, treatGems, treats, bandage, reviveLemb, reviveGems, evoLemb[3], evoGems[3], starLemb[PET_STARS], starGems[PET_STARS]; int gems[PET_KINDS+1], lemb[PET_KINDS+1]; };
+struct sPET_CFG { int refuge, one[6], fada, lobo, lordHopy, kill, boss, below, treatLemb, treatGems, treats, bandage, reviveLemb, reviveGems, evoLemb[3], evoGems[3], starLemb[PET_STARS], starGems[PET_STARS]; int gems[PET_KINDS+1], lemb[PET_KINDS+1]; };
 
 static sPET_CFG *PetConfig()
 {
@@ -155,7 +156,7 @@ static sPET_CFG *PetConfig()
 	c.one[1] = 600; c.one[2] = 2000; c.one[3] = 5000; c.one[4] = 100; c.one[5] = 60; c.fada = 150; c.lobo = 150; c.lordHopy = 120;
 	c.kill = 1; c.boss = 25; c.below = 30;
 	c.treatLemb = 40; c.treatGems = 15; c.treats = 5;
-	c.bandage = 40; c.reviveLemb = 200; c.reviveGems = 50;
+	c.refuge = 1; c.bandage = 40; c.reviveLemb = 200; c.reviveGems = 50;
 	static const int evo[3][2] = { { 300, 190 }, { 1200, 490 }, { 4000, 1490 } };
 	static const int star[PET_STARS][2] = { { 300, 190 }, { 900, 490 }, { 2000, 990 }, { 4000, 1900 }, { 8000, 3900 } };
 	for ( int i=0; i<3; i++ ) { c.evoLemb[i] = evo[i][0]; c.evoGems[i] = evo[i][1]; }
@@ -176,6 +177,7 @@ static sPET_CFG *PetConfig()
 		else if ( !lstrcmpi( k , "lordhopy" ) ) c.lordHopy = a;
 		else if ( !lstrcmpi( k , "pontos" ) ) { c.kill = a; c.boss = b; c.below = d; }
 		else if ( !lstrcmpi( k , "petisco" ) ) { c.treatLemb = a; c.treatGems = b; c.treats = d; }
+		else if ( !lstrcmpi( k , "refugio" ) ) c.refuge = a;
 		else if ( !lstrcmpi( k , "curativo" ) ) c.bandage = a;
 		else if ( !lstrcmpi( k , "reanimar" ) ) { c.reviveLemb = a; c.reviveGems = b; }
 		else if ( !lstrcmpi( k , "evolucao" ) && a>=1 && a<=3 ) { c.evoLemb[a-1] = b; c.evoGems[a-1] = d; }
@@ -362,11 +364,20 @@ static char *PageName( const char *s , char *out )
 	return out;
 }
 
+// The Refugio dos Companheiros: Lyra in Ricarten, Theo in Pillai (tools/pets/npc_pets.py). To choose, evolve, strengthen
+// and revive he talks to one of them and stays near. "refugio 0" in Pets.txt: anywhere
+static int AtRefuge( rsPLAYINFO *p , sPETS *w )
+{
+	if ( !PetConfig()->refuge ) return 1;
+	if ( !w->refuge || GetTickCount()-(DWORD)w->refuge>30*60*1000 ) return 0;
+	return abs( p->Position.x-w->refugeX )<500*fONE && abs( p->Position.z-w->refugeZ )<500*fONE;
+}
+
 static void PetSend( rsPLAYINFO *p , sPETS *w )
 {
 	char msg[256], name[50]; sPET_CFG *c = PetConfig(); int i;
 	PetRest( w );
-	wsprintf( msg , "#PTDAILY|PET|S|%d;%d;%d;%d;%d" , w->active , p->smCharInfo.Level , Oferenda_GetLemb( p->szID ) , Loja_GetGems( p->szID ) , TreatsLeft( w ) );
+	wsprintf( msg , "#PTDAILY|PET|S|%d;%d;%d;%d;%d;%d" , w->active , p->smCharInfo.Level , Oferenda_GetLemb( p->szID ) , Loja_GetGems( p->szID ) , TreatsLeft( w ) , AtRefuge( p , w ) );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|PET|C|%d;%d;%d;%d;%d|" , c->treatLemb , c->treatGems , c->bandage , c->reviveLemb , c->reviveGems );
 	for ( i=1; i<=PET_STARTERS; i++ )
@@ -555,10 +566,17 @@ static void PetUse( rsPLAYINFO *p , sPETS *w , int n )
 	Pets_SendMap( p );		// at once on his own screen; the others see it at their next question
 }
 
+static int PetKeeper( rsPLAYINFO *p , sPETS *w )
+{
+	if ( AtRefuge( p , w ) ) return TRUE;
+	PetResult( p , FALSE , "Isso se faz no Refugio: fale com Lyra em Ricarten ou com Theo em Pillai." );
+	return FALSE;
+}
+
 static void PetChoose( rsPLAYINFO *p , sPETS *w , int n )
 {
 	char msg[160];
-	if ( n<1 || n>PET_STARTERS ) return;
+	if ( n<1 || n>PET_STARTERS || !PetKeeper( p , w ) ) return;
 	for ( int i=1; i<=PET_STARTERS; i++ ) if ( w->pet[i].level ) { PetResult( p , FALSE , "Voce ja escolheu o seu dragaozinho." ); return; }
 	if ( p->smCharInfo.Level<PET_FIRST_LEVEL ) { PetResult( p , FALSE , "O dragaozinho espera por voce no nivel 10." ); return; }
 	if ( !PetGive( p , w , n ) ) { PetResult( p , FALSE , "Nao consegui salvar. Tente de novo." ); return; }
@@ -590,6 +608,7 @@ static void PetBuy( rsPLAYINFO *p , sPETS *w , int n , int inGems )
 	char msg[160];
 	if ( n<1 || n>PET_STARTERS ) { PetResult( p , FALSE , "Esse companheiro nao esta a venda." ); return; }
 	if ( w->pet[n].level ) { PetResult( p , FALSE , "Voce ja tem esse companheiro." ); return; }
+	if ( !PetKeeper( p , w ) ) return;
 	wsprintf( msg , "pet-%d" , n );
 	if ( !PetPay( p , inGems , PetConfig()->lemb[n] , PetConfig()->gems[n] , msg ) ) return;
 	if ( !PetGive( p , w , n ) ) {			// not written: he has it all the same
@@ -636,7 +655,7 @@ static void PetEvolve( rsPLAYINFO *p , sPETS *w , int n , int inGems )
 	if ( !PetNamed( p , w , n ) ) return;
 	if ( q->stage>=3 ) { PetResult( p , FALSE , "Ele ja chegou a ultima forma." ); return; }
 	if ( q->level<( q->stage+1 )*10 ) { wsprintf( msg , "Ele evolui no nivel %d." , ( q->stage+1 )*10 ); PetResult( p , FALSE , msg ); return; }
-	if ( !PetPay( p , inGems , c->evoLemb[q->stage] , c->evoGems[q->stage] , "pet-evolucao" ) ) return;
+	if ( !PetKeeper( p , w ) || !PetPay( p , inGems , c->evoLemb[q->stage] , c->evoGems[q->stage] , "pet-evolucao" ) ) return;
 	q->stage++;
 	q->life = q->food = 100;
 	PetPaid( p , w );
@@ -655,7 +674,7 @@ static void PetStrengthen( rsPLAYINFO *p , sPETS *w , int n , int inGems )
 	char msg[160]; sPET *q = &w->pet[n]; sPET_CFG *c = PetConfig();
 	if ( !PetNamed( p , w , n ) ) return;
 	if ( q->star>=PET_STARS ) { PetResult( p , FALSE , "Ele ja tem as 5 estrelas." ); return; }
-	if ( !PetPay( p , inGems , c->starLemb[q->star] , c->starGems[q->star] , "pet-forca" ) ) return;
+	if ( !PetKeeper( p , w ) || !PetPay( p , inGems , c->starLemb[q->star] , c->starGems[q->star] , "pet-forca" ) ) return;
 	q->star++;
 	PetPaid( p , w );
 	wsprintf( msg , "%s esta mais forte: %d de 5 estrelas!" , NameOf( w , n ) , q->star );
@@ -680,7 +699,7 @@ static void PetRevive( rsPLAYINFO *p , sPETS *w , int n , int inGems )
 	if ( n<1 || n>PET_KINDS || !q->level ) return;
 	PetRest( w );
 	if ( q->life ) { PetResult( p , FALSE , "Ele ja esta de pe." ); return; }
-	if ( !PetPay( p , inGems , c->reviveLemb , c->reviveGems , "pet-reanimar" ) ) return;
+	if ( !PetKeeper( p , w ) || !PetPay( p , inGems , c->reviveLemb , c->reviveGems , "pet-reanimar" ) ) return;
 	q->life = 100; q->since = (int)time( NULL );
 	if ( q->food<50 ) q->food = 50;
 	if ( !w->active ) { w->active = n; q->since = 0; }
@@ -737,6 +756,16 @@ static int Word( const char *s , const char *word , int *lpN , int *lpGems )
 	if ( *s && *s!=' ' ) return FALSE;
 	*lpN = *s ? atoi( s+1 ) : 0;
 	return TRUE;
+}
+
+// A keeper of the Refugio, or one of the animals there, was clicked (Svr_Damge.cpp)
+void Pets_OnRefuge( rsPLAYINFO *p )
+{
+	sPETS *w = PetGet( p );
+	if ( !w ) return;
+	w->refuge = (int)( GetTickCount()|1 ); w->refugeX = p->Position.x; w->refugeZ = p->Position.z;
+	PetSend( p , w );
+	SendQuickMessage2( p , "#PTDAILY|PET|G|" );
 }
 
 int Pets_ChatCommand( rsPLAYINFO *p , char *s )

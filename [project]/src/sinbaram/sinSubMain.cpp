@@ -5137,6 +5137,7 @@ int sinCloseInterFace()
 		cMyShop.OpenFlag = 0;
 		memset(cMyShop.MyShopItem,0,sizeof(sITEM)*30); //아이템을 지워준다
 		memset(MyShopItemIndex,0,sizeof(int)*100);
+		if(MyShopSendButton)SendClosePersonalTrade();	// or the balloon stays for the others
 		MyShopSendButton = 0; //등록버튼 초기화
 	}
 	if(cInvenTory.OpenFlag) cInvenTory.OpenFlag = SIN_CLOSE; //인벤토리가 닫혀있으면 열어준다 		 

@@ -1155,6 +1155,8 @@ int Aura_ExpExtra( rsPLAYINFO *p , int existing );
 int Aura_GoldPercent( rsPLAYINFO *p );
 int Aura_DropPercent( rsPLAYINFO *p );
 void Aura_Tick();
+void Casamento_Tick();		// Casamento.cpp
+int Casamento_ExpPercent( rsPLAYINFO *p );
 int Pets_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Pets.cpp
 void Pets_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 int Pets_ExpPercent( rsPLAYINFO *p );
@@ -9597,7 +9599,8 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		evPct += Torneio_ExpPercent( lprsPlayInfo );		// the month's champion (Torneio.cpp)
 		evPct += Mare_Percent( lpChar , 0 );		// A Mare do Esquecimento (Mare.cpp)
 		evPct += Masmorras_ExpPercent( lprsPlayInfo );	// yesterday's dungeon champions (Masmorras.cpp)
-		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
+		evPct += Casamento_ExpPercent( lprsPlayInfo );		// a couple hunting together (Casamento.cpp)
+		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) + Casamento_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
 		evPct += Pets_ExpPercent( lprsPlayInfo );	// the companion (Pets.cpp), up to 10
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
@@ -28108,6 +28111,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Lojinha_Tick();
 			Masmorras_Tick();
 			Aura_Tick();
+			Casamento_Tick();
 			Pets_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {

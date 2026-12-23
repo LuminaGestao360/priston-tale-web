@@ -7,3 +7,9 @@ nivel 40
 oferenda 480
 // dias que quem pediu o divorcio espera para casar de novo
 espera 7
+// EXP% a mais de cada um enquanto os dois estao juntos e em movimento: Bodas de Papel, Cristal, Prata, Ouro, Diamante
+exp 5 6 7 8 10
+// horas juntos fora da cidade para chegar em Cristal, Prata, Ouro e Diamante
+horas 10 40 120 300
+// minutos entre uma viagem ate o par e a outra
+viagem 30

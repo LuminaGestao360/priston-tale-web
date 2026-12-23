@@ -1,0 +1,11 @@
+*속성		NPC
+*모양파일	"char\npc\Bcn06\Bcn06.ini"
+*레벨		100
+
+*이름		"Theo, Tratador de Pets"
+*Name		"Theo, Tratador de Pets"
+
+*대화		"A Mare levou a memoria deles, nao o coracao. Traga o seu, que eu cuido."
+
+// Abre a janela Pets (Pets.cpp, pets.md): 11 = o servidor avisa a pagina, sem mudar o jogo.
+*텔레포트	11

@@ -5803,6 +5803,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		sinfIncreMana += (float)sinBeginnerBuff.MP;
 		sinAbsorption += (float)sinBeginnerBuff.Absorb;
 	}
+	sinfIncreLife += (float)( SELO_GRAU( sinQuest_levelLog )*SELO_VIDA );		// the seals of the Jornada
 	if ( sinXmasHat_On() ) {
 		sinfIncreLife += (float)sinXmasHat.HP;
 		sinfIncreMana += (float)sinXmasHat.MP;

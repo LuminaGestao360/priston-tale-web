@@ -269,6 +269,7 @@ inline void rsCountExpOut( rsPLAYINFO *lpPlayInfo , int Exp )
 }
 // EXP de aventura (Aventura.cpp): a share of the level for what is not a kill
 enum { AV_DAY , AV_DUNGEON , AV_HUNT , AV_BRONZE , AV_SILVER , AV_GOLD , AV_KINDS };
+int Aventura_StartExp( int exp , int level );		// the extra EXP of the first levels
 int Aventura_Prize( rsPLAYINFO *p , int kind , int maxLevel , const char *what );
 int Aventura_Give( rsPLAYINFO *p , int percent , int maxLevel , const char *what );
 // Cartas do Dragao (Cartas.cpp): the character did something a letter may ask for

@@ -681,6 +681,7 @@ int GetSkillPoint_LevelQuest( int Level , DWORD dwLevelQuestLog )
 	if ( dwLevelQuestLog&QUESTBIT_LEVEL_80 && Level>=80 ) {
 		Point+=2;
 	}
+	Point += SELO_GRAU( dwLevelQuestLog )/2;		// the seals of the Jornada
 
 	return Point;
 }
@@ -710,6 +711,7 @@ int GetStatePoint_LevelQuest( int Level , DWORD dwLevelQuestLog )
 	if ( dwLevelQuestLog&QUESTBIT_LEVEL_90_2 && Level>=90 ) {		//90렙 이상 스텟10씩 준다 (+2+3)
 		Point += (Level-89)*3;
 	}
+	Point += SELO_GRAU( dwLevelQuestLog )*SELO_STATUS;		// the seals of the Jornada
 
 	return Point;
 }
@@ -2266,6 +2268,7 @@ int rsRECORD_DBASE::SendRecordDataToServer( smWINSOCK *lpsmSock  )
 
 //돈 기록 파일로 남김
 extern int RecordHackLogMoney( smCHAR_INFO *lpCharInfo );
+int Jornada_Grade( const char *szName );		// SrcServer\\Jornada.cpp: the strength of the seals
 //저장할 데이타를 분할하여 클라이언트로 전송
 int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szName , smWINSOCK *lpsmSock , int Mode )
 {
@@ -2284,6 +2287,7 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 
 	lpData = (char *)&TransRecordData;
 	lpTransRecord = &TransRecordData;
+	lpPlayInfo->SealGrade = 0;
 
 	switch( Mode ) {
 		case 0:
@@ -2393,6 +2397,11 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	lpTransRecord->smCharInfo.Next_Exp = (int)GetNextExp( lpTransRecord->smCharInfo.Level );
 
 	//캐릭터 스테이트 값을 새롭게 보정한다
+	// the grade of the seals: the best of what was saved and what the seals are worth now (it never goes down)
+	lpPlayInfo->SealGrade = Jornada_Grade( lpTransRecord->smCharInfo.szName );
+	if ( lpPlayInfo->SealGrade<SELO_GRAU( lpTransRecord->GameSaveInfo.dwLevelQuestLog ) )
+		lpPlayInfo->SealGrade = SELO_GRAU( lpTransRecord->GameSaveInfo.dwLevelQuestLog );
+	lpTransRecord->GameSaveInfo.dwLevelQuestLog = ( lpTransRecord->GameSaveInfo.dwLevelQuestLog&~SELO_GRAU_MASK )|( lpPlayInfo->SealGrade<<16 );
 	ReformCharStatePoint( &lpTransRecord->smCharInfo , lpTransRecord->GameSaveInfo.dwLevelQuestLog );
 
 	lpTransRecord->smCharInfo.ClassClan = 0;			//클랜 정보 초기화
@@ -2855,6 +2864,8 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		}
 */
 
+		// the grade of the seals is the server's, never the one the game says
+		TransRecordData.GameSaveInfo.dwLevelQuestLog = ( TransRecordData.GameSaveInfo.dwLevelQuestLog&~SELO_GRAU_MASK )|( lpPlayInfo->SealGrade<<16 );
 		if ( ReformCharStatePoint( &TransRecordData.smCharInfo , TransRecordData.GameSaveInfo.dwLevelQuestLog )==FALSE ) {
 			//캐릭터 정보 문제 발생
 			TransRecordData.code=0;

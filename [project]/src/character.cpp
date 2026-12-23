@@ -8287,7 +8287,7 @@ int smCHAR::Draw()
 	// (dwXmasHat_T: the end, set by their own client; HaPremiumItem.cpp).
 	if ( RendSucess ) {
 		int bUser = smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER;
-		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas )
+		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas && !Veterano_Of( this ) )	// (the veterans show their helmets)
 			DrawXmasHat( AnimPattern, Pattern, bUser ? Pattern2 : 0, &Posi, &angle, &CameraPosi, &CameraAngle );
 		if ( smCharInfo.State==smCHAR_STATE_USER || Veterano_Of( this ) ) PtAura_Body( this, AnimPattern );		// where the wings go (auravisual.cpp)
 		if ( smCharInfo.State==smCHAR_STATE_USER ) PtPet_Draw( this );		// the companion beside him (Pet.cpp)

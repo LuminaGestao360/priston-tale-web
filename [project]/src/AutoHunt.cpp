@@ -510,7 +510,9 @@ sSKILL *AutoHunt_AttackSkill( smCHAR *lpTarget )
 }
 
 static void GoTo_Frame();
-static void SkillButton_Frame();
+#ifdef PT_WEB
+static void SkillButton_Frame();		// the phone's skill buttons
+#endif
 
 static void Titles_Frame();
 void PtAura_Frame();		// auravisual.cpp
@@ -520,7 +522,9 @@ void sinCostumeBonus_Frame();	// sinInvenTory.cpp
 void AutoHunt_Frame()
 {
 	GoTo_Frame();
+#ifdef PT_WEB
 	SkillButton_Frame();
+#endif
 	Titles_Frame();
 	Wardrobe_Frame();
 	PtAura_Frame();

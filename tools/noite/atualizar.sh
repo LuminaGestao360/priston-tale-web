@@ -36,8 +36,18 @@ MON=$(ls -d "$G"/[Mm]onster | head -1); FLD=$(ls -d "$G"/[Ff]ield | head -1)
 
 echo "1/4 Baixando (ate 120 MB na primeira vez)..."
 mkdir -p "$T/novo/$MON" "$T/novo/$FLD"
-curl -fsSL --retry 3 -o "$T/novo/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/novo/SDL2.dll" $U/SDL2.dll || falhou "programa"
-grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF 'gemas_aura' "$T/novo/server.exe" && grep -aqF '/casamento_casais' "$T/novo/server.exe" && grep -aqF '#PTDAILY|PET|' "$T/novo/server.exe" && grep -aqF '#PTDAILY|LJ|' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
+# o programa e gerado uns 6 minutos depois de cada mudanca: se ainda for o anterior, espera em vez de recusar
+baixarprog() { curl -fsSL --retry 3 -o "$T/novo/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/novo/SDL2.dll" $U/SDL2.dll; }
+progcerto() {
+  grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF 'gemas_aura' "$T/novo/server.exe" && grep -aqF '/casamento_casais' "$T/novo/server.exe" && grep -aqF '#PTDAILY|PET|' "$T/novo/server.exe" && grep -aqF '#PTDAILY|LJ|' "$T/novo/server.exe"
+}
+baixarprog 2>/dev/null || true
+for i in $(seq 1 30); do
+  progcerto && break
+  [ $i = 1 ] && echo "O programa novo ainda esta sendo gerado. Deixe a janela aberta: eu espero e continuo sozinho (ate 15 minutos, o jogo segue no ar)."
+  echo "  esperando... $(date +%H:%M)"; sleep 30; baixarprog 2>/dev/null || true
+done
+progcerto || falhou "o programa novo nao ficou pronto em 15 minutos, avise na conversa"
 for f in $TXT; do curl -fsSL --retry 3 -o "$T/novo/$f" "$R/$f" || falhou "$f"; done
 # armas da missao de classe do nivel 40 da Assassina, do Xama e do Artista Marcial (so as que faltam)
 OI=$(ls -d "$G"/[Oo]pen[Ii]tem 2>/dev/null | head -1); [ -n "$OI" ] || falhou "pasta dos itens"

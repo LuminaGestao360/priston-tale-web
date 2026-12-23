@@ -773,12 +773,43 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntOpt( int id, int value )
 
 std::string PtFs_DataName( const char *szRel );		// web/ptwin/src/ptwin_fs.cpp
 
+// The picture of a skill's button, as the game data names it
+static std::string SkillPicture( sSKILL *lpSkill )
+{
+	static const char *szDir[] = { "Mecha", "Fighter", "Pikeman", "Archer", "Knight", "Atalanta", "Priestess", "Magician", "Assassin", "Shaman", "Martial" };
+	static DWORD dwGroup[] = { GROUP_MECHANICIAN, GROUP_FIGHTER, GROUP_PIKEMAN, GROUP_ARCHER, GROUP_KNIGHT, GROUP_ATALANTA, GROUP_PRIESTESS, GROUP_MAGICIAN,
+		GROUP_ASSASSIN, GROUP_SHAMAN, GROUP_MARTIALARTIST };
+	char szFile[128];
+	const char *szClass = "";
+	for ( int j=0; j<11; j++ ) if ( ( lpSkill->CODE & 0xFF000000 )==dwGroup[j] ) szClass = szDir[j];
+	wsprintf( szFile, "Image/SinImage/Skill/%s/Button/%s.bmp", szClass, lpSkill->FileName );
+	return PtFs_DataName( szFile );
+}
+
+// The skills on the keys F1 to F8, for the phone's buttons: Module.ptSkillKeys = [{ file, name, ready }, ...] (8, null when
+// the key is empty); ready 0 while it recharges.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillKeys()
+{
+	int n = 0;
+	EM_ASM( { var a = Array( 8 ); for ( var i = 0; i < 8; i++ ) a[i] = null; Module['ptSkillKeys'] = a; } );
+	if ( !lpCurPlayer || GameMode!=2 ) return 0;
+	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ ) {
+		sSKILL *lpSkill = &sinSkill.UseSkill[i];
+		if ( !lpSkill->Flag || lpSkill->Point<=0 || lpSkill->ShortKey<1 || lpSkill->ShortKey>8 ) continue;
+		EM_ASM( {
+			var latin = function ( p ) { var s = ''; for ( ; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] ); return s; };
+			var o = {}; o.file = latin( $1 ); o.name = latin( $2 ); o.ready = $3;
+			Module['ptSkillKeys'][$0] = o;
+		}, lpSkill->ShortKey-1, SkillPicture( lpSkill ).c_str(), lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, lpSkill->UseSkillFlag ? 1 : 0 );
+		n++;
+	}
+	return n;
+}
+
 // The skills the character learned that the hunt can use: Module.ptAutoHuntSkills = [{ code, name, kind, point, on, file, line }],
 // kind AH_SKILL_*; line: buffs of the same line drop each other, 0 none; file is the button's picture in the game data. How many.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AutoHuntSkills()
 {
-	static const char *szDir[] = { "Mecha", "Fighter", "Pikeman", "Archer", "Knight", "Atalanta", "Priestess", "Magician" };
-	static DWORD dwGroup[] = { GROUP_MECHANICIAN, GROUP_FIGHTER, GROUP_PIKEMAN, GROUP_ARCHER, GROUP_KNIGHT, GROUP_ATALANTA, GROUP_PRIESTESS, GROUP_MAGICIAN };
 	int n = 0;
 	EM_ASM( { Module['ptAutoHuntSkills'] = Array(); } );
 	if ( !lpCurPlayer || GameMode!=2 ) return 0;
@@ -787,16 +818,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AutoHuntSkills()
 		int self, kind = SkillKind( lpSkill, &self ), on = 0;
 		if ( !kind ) continue;
 		for ( int j=0; j<AhSkillN; j++ ) if ( AhSkill[j].CODE==lpSkill->CODE ) on = 1;
-		DWORD dwGr = lpSkill->CODE & 0xFF000000;
-		const char *szClass = dwGr==GROUP_ASSASSIN ? "Assassin" : dwGr==GROUP_SHAMAN ? "Shaman" : dwGr==GROUP_MARTIALARTIST ? "Martial" : "";
-		for ( int j=0; j<8; j++ ) if ( dwGr==dwGroup[j] ) szClass = szDir[j];
-		char szFile[128];
-		wsprintf( szFile, "Image/SinImage/Skill/%s/Button/%s.bmp", szClass, lpSkill->FileName );
 		EM_ASM( {
 			var latin = function ( p ) { var s = ''; for ( ; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] ); return s; };
 			var o = {}; o.code = $0>>>0; o.name = latin( $1 ); o.kind = $2; o.point = $3; o.on = $4; o.file = latin( $5 ); o.line = $6;
 			Module['ptAutoHuntSkills'].push( o );
-		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, kind, lpSkill->Point, on, PtFs_DataName( szFile ).c_str(), kind==AH_SKILL_BUFF ? SwitchLine( lpSkill->CODE ) : 0 );
+		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, kind, lpSkill->Point, on, SkillPicture( lpSkill ).c_str(), kind==AH_SKILL_BUFF ? SwitchLine( lpSkill->CODE ) : 0 );
 		n++;
 	}
 	return n;

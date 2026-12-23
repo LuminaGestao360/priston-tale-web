@@ -31,3 +31,10 @@ data/char/npc/galinha/galinha.smd
 data/char/npc/porco/porco.inx
 data/char/npc/porco/porco.smb
 data/char/npc/porco/porco.smd
+# Refugio dos Companheiros (pets.md): so chega aqui se o tools/noite/atualizar.sh ainda nao tiver trazido
+[project]/dist/server/Pets.txt
+[project]/dist/server/GameServer/NPC/refugio-hopy.npc
+[project]/dist/server/GameServer/NPC/refugio-kakoa.npc
+[project]/dist/server/GameServer/NPC/refugio-lobo.npc
+[project]/dist/server/GameServer/NPC/refugio-lyra.npc
+[project]/dist/server/GameServer/NPC/refugio-theo.npc

@@ -29,6 +29,7 @@ def modulo(nome, pasta):
 T = modulo("npc_teste", "npc-teste")
 is_test = T.is_test
 C = modulo("npc_casamento", "casamento")
+P = modulo("npc_pets", "pets")
 REC, NREC = T.REC, T.NREC
 
 # mapa, arquivo do NPC, (x, z, altura) na escala do .spc (256 = 1), angulo
@@ -46,6 +47,9 @@ NOVOS = [
     ("village-2.ase.spc", "porco.npc", "Porco", r"char\npc\porco\porco.INI", (560, -17370, 206), 0),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
+# Refugio dos Companheiros (pets.md): entra se faltar; se ja estiver no mapa, fica como esta (angulo None)
+for _spc, _tratador, _pos in P.CIDADES.values():
+    NOVOS += [(_spc, f + ".npc", nome, ini, pos, None) for (f, nome, ini), pos in zip([_tratador] + P.BICHOS, _pos)]
 MAPAS = ("village-2.ase.spc", "pilai.ase.spc", "forever-fall-01.ase.spc")
 
 
@@ -63,10 +67,14 @@ def por_novos(data, spc, modo):
         tem.setdefault(arquivo(data[i * REC:(i + 1) * REC]), []).append(i)
     vazios = tem.get("", [])
     modelo = next(i for f, l in tem.items() if f for i in l)
+    # o angulo do Refugio e o do Sod_05, como em tools/npc-teste/npc_teste.py
+    angulo = struct.unpack_from("<i", data, tem.get("sod_05.npc", [modelo])[0] * REC + 492)[0]
     faltam = 0
     for _, npc, nome, ini, (x, z, h), ang in quer:
         if tem.get(npc):
             i = tem[npc].pop(0)
+            if ang is None:
+                continue
         else:
             faltam += 1
             if modo != "aplicar":
@@ -80,7 +88,7 @@ def por_novos(data, spc, modo):
             struct.pack_into("<I", rec, 472, 0)
             data[i * REC:(i + 1) * REC] = rec
         if modo == "aplicar":
-            struct.pack_into("<6i", data, i * REC + 476, x * 256, h * 256, z * 256, 0, ang, 0)
+            struct.pack_into("<6i", data, i * REC + 476, int(x * 256), int(h * 256), int(z * 256), 0, angulo if ang is None else ang, 0)
     if quer:
         print("%s: %d NPCs novos, %d %s" % (spc, len(quer), faltam, "postos agora" if modo == "aplicar" else "ainda faltam"))
 

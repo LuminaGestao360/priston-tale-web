@@ -323,6 +323,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	} else if ( it->KitN ) {
 		int total = 0;
 		for ( int k=0; k<it->KitN; k++ ) total += it->KitQty[k];
+		if ( rsPostBoxFree( lpTo )<total ) { LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." ); return; }		// all of it or nothing: what fitted used to be free
 		for ( int k=0; k<it->KitN; k++ )
 			for ( int q=0; q<it->KitQty[k]; q++ )
 				if ( !rsAddPostBoxItem( lpTo , it->Kit[k] , doc ) ) { LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." ); return; }

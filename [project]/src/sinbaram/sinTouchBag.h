@@ -2,13 +2,14 @@
 // Included at the end of sinInvenTory.cpp after sinBagSort.h, browser client only. See celular.md.
 //
 //   PtWeb_BagInfo()		FALSE while the bag is closed; else Module.ptBagInfo = { page 1..2, set 1..2 (weapon set),
+//							shop 0/1 (only an NPC's shop is open and the pointer neither sells nor repairs: the right button sells),
 //							costume 0/1 (costume view), hand 0/1 (an item is on the pointer), locked 0/1 (table, trade,
 //							shop...), arrows: the game's own little buttons, [x,y] of the middle of each }
 //   PtWeb_BagItem(x,y,near)	the item under that point of the 800x600 design, or the nearest within "near" of it.
 //							Returns its number (1..) or 0; Module.ptBagItem = { id, code, name, count, x, y (its middle),
 //							w, h, use 0/1 (the right button does something with it), worn 0/1,
 //							slot: [x,y] where it goes when worn or 0, busy 0/1 (something is there already),
-//							view 1 when the costume/gear page has to be turned first, potion 0/1, home: [x,y] a free place in the bag or 0 }
+//							view 1 when the costume/gear page has to be turned first, potion 0/1, sell 0/1 (the shop buys it), home: [x,y] a free place in the bag or 0 }
 //
 // They only read. The page does the rest with the same mouse events a click makes, so every rule of the game's own
 // clicks (levels, weight, two hands, the server's checks) keeps working.
@@ -70,9 +71,10 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_BagInfo()
 	EM_ASM( {
 		var a = Array( 10 );
 		for ( var i = 0; i<10; i++ ) a[i] = Array( ( HEAP32[($5>>2)+i*4]+HEAP32[($5>>2)+i*4+2] )/2 , ( HEAP32[($5>>2)+i*4+1]+HEAP32[($5>>2)+i*4+3] )/2 );
-		var o = {}; o.page = $0; o.set = $1; o.costume = $2; o.hand = $3; o.locked = $4; o.arrows = a;
+		var o = {}; o.shop = $6; o.page = $0; o.set = $1; o.costume = $2; o.hand = $3; o.locked = $4; o.arrows = a;
 		Module['ptBagInfo'] = o;
-	} , sinChar->ArrowPosi[0]==2 ? 2 : 1 , sinChar->ArrowPosi[1]==4 ? 2 : 1 , sinCostumeView ? 1 : 0 , Hand , Locked , ArrowPosi );
+	} , sinChar->ArrowPosi[0]==2 ? 2 : 1 , sinChar->ArrowPosi[1]==4 ? 2 : 1 , sinCostumeView ? 1 : 0 , Hand , Locked , ArrowPosi ,
+		OnlyShopOpen() && !SpecialItemShowFlag && !sinMessageBoxShowFlag && CursorClass!=SIN_CURSOR_SELL && CursorClass!=SIN_CURSOR_REPAIR ? 1 : 0 );
 	return TRUE;
 }
 
@@ -99,11 +101,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_BagItem( int x , int y , int Near )
 		var o = {}; var s = ''; var c;
 		for ( var i = $2; i<$2+63 && ( c = HEAPU8[i] ); i++ ) s += String.fromCharCode( c );		// names are Windows-1252
 		o.id = $0; o.code = $1>>>0; o.name = s; o.count = $3; o.x = $4; o.y = $5; o.w = $6; o.h = $7;
-		o.use = $8; o.worn = $9&1; o.slot = $10 ? Array( $10 , $11 ) : 0; o.busy = $12; o.view = $13; o.home = $14 ? Array( $14 , $15 ) : 0; o.potion = $9>>1;
+		o.use = $8; o.worn = $9&1; o.slot = $10 ? Array( $10 , $11 ) : 0; o.busy = $12; o.view = $13; o.home = $14 ? Array( $14 , $15 ) : 0; o.potion = ( $9>>1 )&1; o.sell = $9>>2;
 		Module['ptBagItem'] = o;
 	} , Best , pItem->CODE , pItem->sItemInfo.ItemName , Potion ? pItem->sItemInfo.PotionCount : 1 ,
 		pItem->x+pItem->w/2 , pItem->y+pItem->h/2 , pItem->w , pItem->h ,
-		TouchBagUsable( pItem ) , ( pItem->ItemPosition ? 1 : 0 )+( Potion ? 2 : 0 ) , sx , sy ,
+		TouchBagUsable( pItem ) , ( pItem->ItemPosition ? 1 : 0 )+( Potion ? 2 : 0 )+( ShopBuys( pItem )==1 ? 4 : 0 ) , sx , sy ,
 		Slot>=0 && sInven[Slot].ItemIndex ? 1 : 0 , Slot>=0 && InvenSlotHidden( Slot ) ? 1 : 0 , hx , hy );
 	return Best;
 }

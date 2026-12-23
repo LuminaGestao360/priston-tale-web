@@ -25,6 +25,8 @@ justamente quem a música espera. Agora só avisa a thread para parar (`web/ptwi
 - `Module._PtWeb_BagInfo()` escreve em `Module.ptBagInfo` a página e o conjunto de armas abertos.
 - `Module._PtWeb_BagItem(x, y, perto)` acha o item naquele ponto da tela de 800x600.
 - Dois toques seguidos usam o item (montaria, poção, globo) ou equipam.
+- Com a loja de um NPC aberta, um toque mostra o botão Vender e dois toques vendem. No computador, o botão direito vende.
+  O jogo diz isso em `ptBagInfo.shop` e `ptBagItem.sell`. Itens valiosos (envelhecidos, nível 41 ou mais, cristais) perguntam antes.
 
 ## Habilidades nos botões F1 a F8 (`AutoHunt.cpp`, site `botoes.js` e `mobile.js`)
 

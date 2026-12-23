@@ -662,6 +662,10 @@ if ( lpPlayInfo->AdminMode>2 )
 							smTransCommand.SParam = 0;
 							rsSendDataServer( lpsmSock , &smTransCommand );
 							//SendOpenGiftExpress( lpPlayInfo , 0 );
+							{	// the page opens its window at every click (distribuidor.js). The packet above has an answer only when something waits.
+								extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+								SendQuickMessage2( lpPlayInfo , "#PTDAILY|X|A|" );
+							}
 						}
 
 						if ( lpChar->smMonsterInfo.WingQuestNpc ) {

@@ -58,11 +58,18 @@ static void MarkerFile( const char *szName , char *szFile )
 }
 
 // Kit por nivel e classe (KitNivel.txt): "<nivel> <classe> CODIGO CODIGO ...", classe = mecanico lutador pique arqueira cavaleiro
-// atalanta sacerdotisa mago assassina xama todas. Cada nivel e entregue uma vez por personagem (marcador .n<nivel>).
-#define KIT_MAX 48
+// atalanta sacerdotisa mago assassina xama marcial todas. Todas as linhas de um nivel que servem ao personagem sao entregues juntas,
+// uma vez por personagem (marcador .n<nivel>), e so ele pode retirar. "<nivel> ouro <valor> <sacos>": ouro, uma vez por conta
+// (DataServer\Boas\Contas), para nao render criando personagens.
+extern char *rsPostBoxCharName;		// record.cpp: only this character may take the next item
+extern int rsPostBoxKit;			// record.cpp: the next item is always of the class and asks for no attributes
+#define KIT_MAX 64
+#define KIT_GOLD_MAX 100000000		// what a bag holds (sinMoneyLimit)
 struct sKIT { int level; DWORD job; char code[6][12]; int n; int aging[6]; };
+struct sKITGOLD { int level; int money; int bags; };
 static sKIT Kits[KIT_MAX];
-static int KitCount = 0, KitLoaded = 0;
+static sKITGOLD Gold[8];
+static int KitCount = 0, GoldCount = 0, KitLoaded = 0;
 static DWORD dwKitLoaded = 0;
 
 static DWORD KitJob( const char *s )
@@ -79,7 +86,7 @@ static void LoadKits()
 {
 	char line[200]; FILE *fp;
 	if ( KitLoaded && GetTickCount()-dwKitLoaded<300000 ) return;
-	KitLoaded = 1; dwKitLoaded = GetTickCount(); KitCount = 0;
+	KitLoaded = 1; dwKitLoaded = GetTickCount(); KitCount = GoldCount = 0;
 	fp = fopen( "KitNivel.txt" , "r" );
 	if ( !fp ) return;
 	while ( fgets( line , sizeof(line) , fp ) && KitCount<KIT_MAX ) {
@@ -88,6 +95,13 @@ static void LoadKits()
 		memset( c , 0 , sizeof(c) );
 		n = sscanf( line , "%d %23s %11s %11s %11s %11s %11s %11s" , &lv , cls , c[0] , c[1] , c[2] , c[3] , c[4] , c[5] );
 		if ( n<3 || lv<1 ) continue;
+		if ( !lstrcmpi( cls , "ouro" ) ) {
+			int money = atoi( c[0] ), bags = n>3 ? atoi( c[1] ) : 1;
+			if ( GoldCount<8 && money>0 && money<=KIT_GOLD_MAX && bags>0 && bags<=KIT_GOLD_MAX/money ) {
+				Gold[GoldCount].level = lv; Gold[GoldCount].money = money; Gold[GoldCount].bags = bags; GoldCount++;
+			}
+			continue;
+		}
 		DWORD j = KitJob( cls );
 		if ( j==0xFFFFFFFF ) continue;
 		Kits[KitCount].level = lv; Kits[KitCount].job = j; Kits[KitCount].n = n-2;
@@ -101,36 +115,84 @@ static void LoadKits()
 	fclose( fp );
 }
 
-static void GiveLevelKits( rsPLAYINFO *p )
+// TRUE the first time only. The mark is written before the prize: a server that falls in between must not give it twice.
+static int MarkOnce( const char *szMark )
 {
-	char szFile[128], mk[140]; FILE *fp; int given[8], ng = 0;
-	LoadKits();
-	if ( !KitCount ) return;
-	MarkerFile( p->smCharInfo.szName , szFile );
-	for ( int k=0; k<KitCount; k++ ) {
-		sKIT *K = &Kits[k];
-		if ( (int)p->smCharInfo.Level < K->level ) continue;
-		if ( K->job && K->job!=(DWORD)p->smCharInfo.JOB_CODE ) continue;
-		wsprintf( mk , ( K->level==10 ? "%s.k%d" : "%s.n%d" ) , szFile , K->level );	// .k10 = kit de nivel 10 v3 (luva, bota, bracelete +10, pocao de EXP)
-		fp = fopen( mk , "r" );
-		if ( fp ) { fclose( fp ); continue; }
-		fp = fopen( mk , "w" );
-		if ( !fp ) continue;
-		fprintf( fp , "1\n" ); fclose( fp );
-		for ( int i=0; i<K->n; i++ ) { rsPostBoxSpecJob = p->smCharInfo.JOB_CODE; rsPostBoxAging = K->aging[i]; rsAddPostBoxItem( p , K->code[i] , "Kit de nivel" ); }
-		if ( ng<8 ) given[ng++] = K->level;
-	}
-	if ( ng ) {
-		char msg[120];
-		wsprintf( msg , "> Kit de nivel %d da sua classe esta no Distribuidor de Itens." , given[ng-1] );
+	FILE *fp = fopen( szMark , "r" );
+	if ( fp ) { fclose( fp ); return FALSE; }
+	fp = fopen( szMark , "w" );
+	if ( !fp ) return FALSE;
+	int ok = fprintf( fp , "1\n" )>0;
+	if ( fclose( fp ) ) ok = FALSE;
+	return ok;
+}
+
+static int KitFits( const sKIT *K , rsPLAYINFO *p , int level )
+{
+	return K->level==level && ( !K->job || K->job==(DWORD)p->smCharInfo.JOB_CODE );
+}
+
+static void GiveLevelGold( rsPLAYINFO *p )
+{
+	char dir[64], mk[160], msg[140];
+	for ( int g=0; g<GoldCount; g++ ) {
+		unsigned h = 0; char id[80]; int n = 0;
+		if ( (int)p->smCharInfo.Level<Gold[g].level ) continue;
+		for ( const char *q=p->szID; *q && n<72; q++ ) {		// two different IDs never share a mark
+			unsigned char c = (unsigned char)tolower( (unsigned char)*q );
+			h = h*31 + c;
+			if ( isalnum( c ) && c<128 ) id[n++] = (char)c;
+			else { wsprintf( id+n , "_%02x" , (int)c ); n += 3; }
+		}
+		id[n] = 0;
+		CreateDirectory( "DataServer\\Boas" , NULL );
+		CreateDirectory( "DataServer\\Boas\\Contas" , NULL );
+		wsprintf( dir , "DataServer\\Boas\\Contas\\%02d" , h%100 );
+		CreateDirectory( dir , NULL );
+		wsprintf( mk , "%s\\%s.ouro%d" , dir , id , Gold[g].level );
+		if ( rsPostBoxFree( p )<Gold[g].bags || !MarkOnce( mk ) ) continue;
+		for ( int i=0; i<Gold[g].bags; i++ ) rsAddPostBoxMoney( p , Gold[g].money , "Ouro para comecar" );
+		wsprintf( msg , "> Voce ganhou ouro para comecar: %d saco(s) no Distribuidor de Itens." , Gold[g].bags );
 		SendQuickMessage2( p , msg );
 	}
+}
+
+static void GiveLevelKits( rsPLAYINFO *p )
+{
+	char szFile[128], mk[140]; int last = 0, k, i;
+	LoadKits();
+	if ( !p->smCharInfo.szName[0] ) return;
+	MarkerFile( p->smCharInfo.szName , szFile );
+	for ( int level=1; level<=(int)p->smCharInfo.Level && KitCount; level++ ) {
+		int need = 0;
+		for ( k=0; k<KitCount; k++ ) if ( KitFits( &Kits[k] , p , level ) ) need += Kits[k].n;
+		if ( !need ) continue;
+		wsprintf( mk , "%s.n%d" , szFile , level );
+		if ( rsPostBoxFree( p )<need || !MarkOnce( mk ) ) continue;		// a full mailbox: it comes when there is room
+		for ( k=0; k<KitCount; k++ ) {
+			if ( !KitFits( &Kits[k] , p , level ) ) continue;
+			for ( i=0; i<Kits[k].n; i++ ) {
+				rsPostBoxSpecJob = p->smCharInfo.JOB_CODE; rsPostBoxAging = Kits[k].aging[i];
+				rsPostBoxCharName = p->smCharInfo.szName; rsPostBoxKit = 1;
+				rsAddPostBoxItem( p , Kits[k].code[i] , "Kit de nivel" );
+			}
+		}
+		last = level;
+	}
+	if ( last ) {
+		char msg[120];
+		wsprintf( msg , "> Kit de nivel %d da sua classe esta no Distribuidor de Itens." , last );
+		SendQuickMessage2( p , msg );
+	}
+	GiveLevelGold( p );
 }
 
 
 // ---- Item Distributor window (site distribuidor.js): the list of what waits for the character ----
 //   #PTDAILY|X|L|itemCode;codeText;name;qty;aging;doc      one per kind of item
+//                                                          (MONEY and EXP: name = how much, the first waiting one)
 //   #PTDAILY|X|E|                                          end
+//   #PTDAILY|X|A|                                          the player clicked the NPC: open the window (Svr_Damge.cpp)
 extern sDEF_ITEMINFO *DefaultItems;
 extern int DefaultItemCount;
 int rsLoadPostBox( rsPLAYINFO *lpPlayInfo );		// record.cpp
@@ -160,13 +222,14 @@ static void SendDistribuidor( rsPLAYINFO *p )
 	static sG g[80];
 	int ng = 0, i, k;
 	if ( !p->szName[0] ) return;
+	GiveLevelKits( p );			// the page asks once a minute: a kit arrives soon after the level
 	if ( rsLoadPostBox( p )==FALSE || !p->lpPostBoxItem ) { SendQuickMessage2( p , "#PTDAILY|X|E|" ); return; }
 	for ( i=0; i<p->lpPostBoxItem->ItemCounter; i++ ) {
 		_POST_BOX_ITEM *it = &p->lpPostBoxItem->PostItem[i];
 		if ( !it->Flag ) continue;
 		if ( it->szCharName[0]!='*' && lstrcmpi( p->szName , it->szCharName )!=0 ) continue;
-		if ( it->dwItemCode==(sinGG1|sin01) || it->dwItemCode==(sinGG1|sin02) ) continue;		// money / exp gifts: the NPC's own box
-		for ( k=0; k<ng; k++ ) if ( g[k].code==it->dwItemCode ) break;
+		if ( it->dwPassCode ) continue;		// asks for a password: not from this window
+		for ( k=0; k<ng; k++ ) if ( g[k].code==it->dwItemCode && ( ( it->dwItemCode&sinITEM_MASK2 )!=sinGG1 || g[k].job==(int)it->dwJobCode ) ) break;
 		if ( k<ng ) { g[k].qty++; continue; }
 		if ( ng>=80 ) continue;
 		g[ng].code = it->dwItemCode; g[ng].qty = 1; g[ng].job = (int)it->dwJobCode; g[ng].idx = i; ng++;
@@ -175,9 +238,10 @@ static void SendDistribuidor( rsPLAYINFO *p )
 		_POST_BOX_ITEM *it = &p->lpPostBoxItem->PostItem[ g[k].idx ];
 		char name[72] = "", doc[48], cd[24], msg[240]; int aging = 0, c;
 		DWORD fam = g[k].code&sinITEM_MASK2;
-		if ( g[k].job>=100 && ( (fam>=sinWA1 && fam<=sinDA2) || fam==sinOA2 || fam==sinOM1 ) ) aging = g[k].job/100;
+		if ( fam>=sinWA1 && fam<=sinOR2 ) aging = g[k].job%POST_JOB_KIT/100;
 		for ( c=0; c<DefaultItemCount; c++ )
 			if ( DefaultItems[c].Item.CODE==g[k].code && !DefaultItems[c].Item.UniqueItem ) { CleanName( name , DefaultItems[c].Item.ItemName , sizeof(name) ); break; }
+		if ( g[k].code==(sinGG1|sin01) || g[k].code==(sinGG1|sin02) ) wsprintf( name , "%d" , g[k].job );
 		Clean( doc , it->szDoc , sizeof(doc) ); Clean( cd , it->szItemCode , sizeof(cd) );
 		wsprintf( msg , "#PTDAILY|X|L|%u;%s;%s;%d;%d;%s" , g[k].code , cd , name , g[k].qty , aging , doc );
 		SendQuickMessage2( p , msg );
@@ -193,9 +257,8 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )!=0 ) return FALSE;
 	MarkerFile( p->smCharInfo.szName , szFile );
 	fp = fopen( szFile , "r" );
-	if ( fp ) { fclose( fp ); GiveLevelKits( p ); return FALSE; }
-	Load();
-	if ( !Count ) return FALSE;
+	if ( !fp ) Load();
+	if ( fp || !Count ) { if ( fp ) fclose( fp ); GiveLevelKits( p ); return FALSE; }
 	fp = fopen( szFile , "w" );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "1\n" );

@@ -1023,12 +1023,16 @@ static int ExpressRoom( DWORD dwCode )
 	return cTrade.TradeCheckEmptyArea( &it ) ? 1 : -1;
 }
 
-// 1 asked, 0 failed, -1 no room in the bag, -2 item unknown to this game (it stays in the Distributor)
-extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_ExpressTake( int code )
+// 1 asked, 0 failed, -1 no room in the bag, -3 too much gold for the bag (amount: how much this one is), -2 item unknown to this game (it stays in the Distributor)
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_ExpressTake( int code , int amount )
 {
 	if ( !lpCurPlayer || GameMode!=2 || !code ) return 0;
-	int room = ExpressRoom( (DWORD)code );
-	if ( room!=1 ) return room;
+	if ( (DWORD)code==(sinGG1|sin01) ) {
+		if ( sinChar->Money>sinMoneyLimit()-amount ) return -3;
+	} else if ( (DWORD)code!=(sinGG1|sin02) ) {		// EXP takes no room
+		int room = ExpressRoom( (DWORD)code );
+		if ( room!=1 ) return room;
+	}
 	if ( !SendItemExpress( (DWORD)code ) ) return 0;
 	PtExpressWait++; PtExpressTime = dwPlayTime;
 	return 1;
@@ -1038,7 +1042,6 @@ int PtWeb_ExpressReply( DWORD dwItemCode )
 {
 	if ( PtExpressWait>0 && dwPlayTime-PtExpressTime>8000 ) PtExpressWait = 0;
 	if ( PtExpressWait>0 ) { PtExpressWait--; return TRUE; }
-	if ( !dwItemCode || dwItemCode==(sinGG1|sin01) || dwItemCode==(sinGG1|sin02) ) return FALSE;		// nothing waiting, or money/exp: the old box
 	EM_ASM({ if ( Module.ptOpenDistribuidor ) Module.ptOpenDistribuidor(); });
 	return TRUE;
 }

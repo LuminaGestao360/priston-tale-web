@@ -5944,8 +5944,12 @@ sSPECIAL_REVISION	sSpecialRevision[sSPECIAL_REVISION_MAX] = {
 */
 
 //아이템 생성
+int CreateDefItem_AnyJob = 0;		// set before CreateDefItem: SpJobCode counts even if the item's own list of classes lacks it (class kits); then cleared
+
 int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode , int ItemNormam )
 {
+	int AnyJob = CreateDefItem_AnyJob;
+	CreateDefItem_AnyJob = 0;
 	int is,ie;
 	int cnt;
 	JOB_DATA_CODE	*lpJobDataCode = 0;
@@ -6080,7 +6084,7 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 				if ( lpDefItem->dwJobBitCode_Random[cnt]==dwSpecialJob ) break;
 			}
 			if ( cnt>=lpDefItem->JobBitCodeRandomCount ) {
-				if ( dwSpecialJob!=lpItem->JobCodeMask ) SpJobCode = 0;		//특화 발생 불가 아이템
+				if ( dwSpecialJob!=lpItem->JobCodeMask && !AnyJob ) SpJobCode = 0;		//특화 발생 불가 아이템
 			}
 		}
 	}

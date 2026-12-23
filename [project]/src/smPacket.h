@@ -920,6 +920,9 @@ struct TRANS_IPLIST {
 
 /////////////// 아이템 택배 서비스 /////////////////
 #define	POST_ITEM_MAX				500
+// The class number of a mailbox item (szSpeJob / dwJobCode): class + aging*100 + POST_JOB_KIT when it is gear of a class
+// kit, which is always made for that class and asks for no attributes (Boas.cpp).
+#define	POST_JOB_KIT				10000
 
 struct _POST_BOX_ITEM {
 	int		Flag;

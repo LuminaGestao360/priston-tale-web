@@ -1,0 +1,33 @@
+# O que o tools/cidades/atualizar.sh leva para a VPS no mesmo reinicio do server.exe (npc-cidades.md).
+# [project]/dist/server/X vai para /opt/priston/X e data/X vai para /opt/priston/data/X (a pagina baixa de la).
+# marca TEXTO: o server.exe so entra se tiver este texto dentro (prova de que a versao nova ja ficou pronta).
+# Outra frente que precise entrar no mesmo reinicio acrescenta as suas linhas aqui, no proprio PR.
+marca de EXP por %d minutos
+marca #PTDAILY|K|A|
+[project]/dist/server/Contratos.txt
+[project]/dist/server/GameServer/NPC/Stella.npc
+[project]/dist/server/GameServer/NPC/casamento.npc
+[project]/dist/server/GameServer/NPC/name/Teacher01.zhoon
+[project]/dist/server/GameServer/NPC/noa.npc
+[project]/dist/server/GameServer/NPC/tratador.npc
+[project]/dist/server/GameServer/NPC/cavalo.npc
+[project]/dist/server/GameServer/NPC/galinha.npc
+[project]/dist/server/GameServer/NPC/porco.npc
+[project]/dist/server/char/npc/cavalo/cavalo.inx
+[project]/dist/server/char/npc/cavalo/cavalo.smb
+[project]/dist/server/char/npc/cavalo/cavalo.smd
+[project]/dist/server/char/npc/galinha/galinha.inx
+[project]/dist/server/char/npc/galinha/galinha.smb
+[project]/dist/server/char/npc/galinha/galinha.smd
+[project]/dist/server/char/npc/porco/porco.inx
+[project]/dist/server/char/npc/porco/porco.smb
+[project]/dist/server/char/npc/porco/porco.smd
+data/char/npc/cavalo/cavalo.inx
+data/char/npc/cavalo/cavalo.smb
+data/char/npc/cavalo/cavalo.smd
+data/char/npc/galinha/galinha.inx
+data/char/npc/galinha/galinha.smb
+data/char/npc/galinha/galinha.smd
+data/char/npc/porco/porco.inx
+data/char/npc/porco/porco.smb
+data/char/npc/porco/porco.smd

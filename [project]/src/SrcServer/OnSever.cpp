@@ -19337,7 +19337,7 @@ static const int BeginnerBuffExp[3]     = { 50, 75, 100 };	// EXP %
 static const int BeginnerBuffDrop       = 30;				// drop rate %, every blessing
 static const int BeginnerBuffMinutes[3] = { 60, 120, 180 };
 static const char *BeginnerBuffHelper[4] = { "", "Pria", "Stonia", "Tairee" };
-static const char *BeginnerBuffTier[3]   = { "kind", "grand", "divine" };
+static const char *BeginnerBuffTier[3]   = { "leve", "grande", "divina" };
 
 // the server's local day, as days since 1970 (DST-safe: noon of that day / 86400)
 static DWORD rsBeginnerBuff_Today()
@@ -19402,11 +19402,34 @@ int rsBeginnerBuff_Send( rsPLAYINFO *lpPlayInfo )
 	return TRUE;
 }
 
+// The NPC's speech box cuts the text every 36 bytes (playmain.cpp), also inside a word: pads each
+// row with spaces so that it ends at a word, as the *E_CHAT lines of the .zhoon files do.
+static void rsNpcSpeech_Wrap( char *szOut , int Size , const char *szMsg )
+{
+	const int Row = 36;
+	int len = 0, col = 0;
+	while ( *szMsg ) {
+		int word = 0;
+		while ( szMsg[word] && szMsg[word]!=' ' ) word++;
+		if ( col && col+1+word>Row ) {
+			while ( col<Row && len<Size-1 ) { szOut[len++] = ' '; col++; }
+			col = 0;
+		}
+		else if ( col && len<Size-1 ) { szOut[len++] = ' '; col++; }
+		for ( int cnt=0; cnt<word && len<Size-1; cnt++ ) { szOut[len++] = szMsg[cnt]; col++; }
+		if ( col>=Row ) col %= Row;
+		szMsg += word;
+		while ( *szMsg==' ' ) szMsg++;
+	}
+	szOut[len] = 0;
+}
+
 static void rsBeginnerBuff_Say( rsPLAYINFO *lpPlayInfo , smCHAR *lpNpc , const char *szMsg )
 {
 	TRANS_CHATMESSAGE TransChatMessage;
 	ZeroMemory( &TransChatMessage , sizeof(TransChatMessage) );
-	lstrcpyn( TransChatMessage.szMessage , szMsg , 200 );
+	if ( lpNpc ) rsNpcSpeech_Wrap( TransChatMessage.szMessage , 200 , szMsg );
+	else lstrcpyn( TransChatMessage.szMessage , szMsg , 200 );
 	TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	TransChatMessage.dwIP = 0;
@@ -19422,7 +19445,7 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 
 	const sBEGINNER_BUFF_RANGE *lpRange = rsBeginnerBuff_Range( lpPlayInfo->smCharInfo.Level );
 	if ( !lpRange ) {
-		rsBeginnerBuff_Say( lpPlayInfo , lpChar , "You have grown strong, adventurer. You no longer need my blessing." );
+		rsBeginnerBuff_Say( lpPlayInfo , lpChar , "Voc\352 j\341 ficou forte, aventureiro. N\343o precisa mais da minha b\352n\347\343o." );
 		return TRUE;
 	}
 
@@ -19432,7 +19455,7 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	int   Streak  = (lpPlayInfo->dwBeginnerBuff_Day>>24)&0xFF;
 
 	if ( LastDay==Today ) {					// (GM /BeginnerBuff N lets a tester ask again)
-		rsBeginnerBuff_Say( lpPlayInfo , lpChar , "I have already blessed you today. Come back tomorrow!" );
+		rsBeginnerBuff_Say( lpPlayInfo , lpChar , "Voc\352 j\341 recebeu a minha b\352n\347\343o hoje. Volte amanh\343!" );
 		return TRUE;
 	}
 
@@ -19450,8 +19473,8 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 
 	rsBeginnerBuff_Send( lpPlayInfo );
 
-	wsprintf( szMsg , "%s's %s blessing is upon you for %d minutes. Visit me again tomorrow!" ,
-		BeginnerBuffHelper[lpRange->Helper] , BeginnerBuffTier[Tier] , BeginnerBuffMinutes[Tier] );
+	wsprintf( szMsg , "B\352n\347\343o %s de %s: +%d%% de EXP por %d minutos. Volte amanh\343!" ,
+		BeginnerBuffTier[Tier] , BeginnerBuffHelper[lpRange->Helper] , BeginnerBuffExp[Tier] , BeginnerBuffMinutes[Tier] );
 	rsBeginnerBuff_Say( lpPlayInfo , lpChar , szMsg );
 	return TRUE;
 }
@@ -19504,8 +19527,8 @@ int rsXmasHat_Use( rsPLAYINFO *lpPlayInfo )
 	lpPlayInfo->dwXmasHat_Absorb = lpRange->Absorb[Tier]|(XMAS_HAT_MINUTES<<16);
 	rsXmasHat_Send( lpPlayInfo );
 
-	wsprintf( szMsg , "> Ho ho ho! The Santa Hat gives you %s's %s blessing for 24 hours." ,
-		BeginnerBuffHelper[lpRange->Helper] , BeginnerBuffTier[Tier] );
+	wsprintf( szMsg , "> Ho ho ho! O Gorro de Natal d\341 a voc\352 a b\352n\347\343o %s de %s por 24 horas." ,
+		BeginnerBuffTier[Tier] , BeginnerBuffHelper[lpRange->Helper] );
 	rsBeginnerBuff_Say( lpPlayInfo , NULL , szMsg );
 	return TRUE;
 }

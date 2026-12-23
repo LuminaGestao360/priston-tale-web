@@ -102,9 +102,14 @@ static const char *s_AuraFS =
 	"		return lit( c, ring( r, 0.92, 0.012 ) + leaf*0.75, 0.55 ) + lit( c, glow*0.75, 0.1 );\n"
 	"	}\n"
 	"	if ( k==2 ) {\n"								// Estrela da Classe
-	"		vec2 q = rot( p, t*0.4 ); float d = star5( q, 0.88 );\n"
-	"		vec4 o = lit( mix( c, vec3( 1.0 ), 0.12 ), ring( r, 0.92, 0.014 ) + ln( abs( d ), 0.012 ), 1.0 );\n"
-	"		return o + lit( c, clamp( 0.5 - d/gPx, 0.0, 1.0 )*0.38 + glow*0.5, 0.3 );\n"
+	// starlight on the ground: five long rays and five short, a slow whirl of dust, and points that twinkle in it
+	"		vec2 q = rot( p, t*0.12 ); float a = atan( q.y, q.x )/TAU*5.0;\n"
+	"		float s1 = abs( sin( ( fract( a + 0.5 ) - 0.5 )*TAU/5.0 ) )*r, s2 = abs( sin( ( fract( a ) - 0.5 )*TAU/5.0 ) )*r, k1 = max( 0.0, 1.0 - r ), k2 = max( 0.0, 1.0 - r*1.7 );\n"
+	"		float ray = exp( -s1/( 0.006 + 0.075*k1*k1 ) )*sqrt( k1 ) + 0.6*exp( -s2/( 0.004 + 0.05*k2*k2 ) )*sqrt( k2 );\n"
+	"		vec2 w = rot( p, r*3.4 - t*0.35 ); float dust = smoothstep( 0.4, 0.85, fbm( w*vec2( 2.2, 4.6 ) + 2.0 ) )*smoothstep( 1.0, 0.5, r );\n"
+	"		vec2 g = w*7.0, id = floor( g ), f = fract( g ) - 0.5; float h = hash( id.x + id.y*57.0 );\n"
+	"		float spark = h>0.62 ? exp( -dot( f, f )*46.0 )*( 0.5 + 0.5*sin( t*2.6 + h*90.0 ) )*smoothstep( 1.0, 0.75, r ) : 0.0;\n"
+	"		return lit( mix( c, vec3( 1.0 ), 0.45*k1 ), ray*1.25, 0.15 ) + lit( c, dust*0.6 + glow*0.55, 0.15 ) + lit( mix( c, vec3( 1.0 ), 0.6 ), spark, 0.0 );\n"
 	"	}\n"
 	"	if ( k==3 ) {\n"								// Brasao do Castelo: a shield, upright to the viewer (vSeed: the camera's turn)
 	"		vec2 q = rot( p, vSeed ); q.x = abs( q.x );\n"
@@ -112,10 +117,12 @@ static const char *s_AuraFS =
 	"		if ( q.y>0.28 ) side = 0.5;\n"
 	"		float d = max( ( q.x - side )*0.8, q.y - 0.56 ); d = max( d, -0.72 - q.y );\n"
 	"		float in_ = clamp( 0.5 - d/gPx, 0.0, 1.0 );\n"
-	"		float gold = ln( abs( d ), 0.02 ) + in_*max( ln( q.x, 0.016 ), ln( abs( q.y - 0.12 ), 0.016 ) );\n"
-	"		vec4 o = lit( mix( c, vec3( 1.0 ), 0.2 ), ring( r, 0.94, 0.014 ), 1.0 );\n"
-	"		o += lit( c*0.9, in_*0.6, 0.6 );\n"
-	"		return o + lit( vec3( 1.0, 0.86, 0.5 ), gold, 0.8 ) + lit( c, glow*0.45, 0.1 );\n"
+	// the arms as if burnt into the stone: soft edges glowing gold, quartered, blue light welling up inside
+	"		float edge = exp( -abs( d )*30.0 ) + 0.3*exp( -abs( d + 0.09 )*55.0 );\n"
+	"		float keep = in_*0.75*max( exp( -q.x*42.0 ), exp( -abs( q.y - 0.12 )*42.0 ) );\n"
+	"		float up = fbm( vec2( q.x*3.0 + 4.0, q.y*2.2 - t*0.35 ) );\n"
+	"		vec4 o = lit( c, in_*( 0.16 + 0.42*up ), 0.35 ) + lit( mix( c, vec3( 1.0 ), 0.25 ), exp( -abs( r - 0.93 )*38.0 )*0.6, 0.2 );\n"
+	"		return o + lit( vec3( 1.0, 0.76, 0.36 ), edge*0.85 + keep*0.6, 0.25 ) + lit( c, glow*0.35, 0.1 );\n"
 	"	}\n"
 	"	if ( k==4 ) {\n"								// Chama do Sobrevivente
 	"		float a = atan( p.y, p.x ), n = 0.5 + 0.25*sin( a*5.0 + t*1.7 ) + 0.25*sin( a*9.0 - t*2.3 + r*8.0 );\n"
@@ -157,8 +164,9 @@ static const char *s_AuraFS =
 	"		o *= mix( 0.3, 1.0, smoothstep( 0.3, 0.62, fbm( p*4.5 + vec2( t*0.07, 3.0 ) ) ) )*( 0.62 + 0.6*fbm( p*24.0 ) )*smoothstep( 1.0, 0.9, r );\n"
 	"	}\n"
 	"	else if ( vKind==0 ) { float g = max( 0.0, 1.0 - r ); o = lit( mix( c, vec3( 1.0, 0.97, 0.9 ), smoothstep( 0.55, 0.95, g ) ), g*g*1.5, 0.25 ); }\n"
-	"	else if ( vKind==1 ) { float d = star5( p, 0.6 ), g = max( 0.0, 1.0 - r );\n"
-	"		o = lit( mix( vec3( 1.0 ), c*0.85, smoothstep( -0.13, -0.03, d ) ), clamp( 0.5 - d/gPx, 0.0, 1.0 ), 1.0 ) + lit( c, g*g*0.9, 0.1 ); }\n"
+	"	else if ( vKind==1 ) { float g = max( 0.0, 1.0 - r ), a = atan( p.x, p.y )/TAU*5.0;\n"		// a star as the eye sees one: a bright point with five thin rays
+	"		float s = abs( sin( ( fract( a + 0.5 ) - 0.5 )*TAU/5.0 ) )*r, v = exp( -s/( 0.01 + 0.11*g*g ) )*g;\n"
+	"		o = lit( mix( c, vec3( 1.0 ), 0.7*g ), v*1.3 + g*g*g*1.6, 0.15 ) + lit( c, g*g*0.5, 0.05 ); }\n"
 	"	else if ( vKind==2 ) { float w = 0.34*sqrt( max( 0.0, 1.0 - p.y*p.y ) )*( 0.75 - 0.25*p.y );\n"
 	"		float b = clamp( 0.5 + ( w - abs( p.x ) )/gPx, 0.0, 1.0 )*step( abs( p.y ), 0.98 ), g = max( 0.0, 1.0 - r );\n"
 	"		o = lit( mix( c, vec3( 1.0, 0.97, 0.85 ), 0.6 )*( 0.72 + 0.28*smoothstep( 0.02, 0.08, abs( p.x ) ) ), b*0.95, 0.85 ) + lit( c, g*g*0.4, 0.0 ); }\n"
@@ -177,8 +185,10 @@ static const char *s_AuraFS =
 	"		float u = p.x*0.5 + 0.5, w = sin( t*4.0 + vSeed - u*4.0 )*0.16*u, y = p.y - w;\n"
 	"		float d = max( abs( y ) - 0.74, ( u - 0.98 ) + 0.3*( 1.0 - abs( y )/0.74 ) );\n"
 	"		float b = clamp( 0.5 - d/gPx, 0.0, 1.0 );\n"
-	"		vec3 k = mix( c, vec3( 1.0, 0.87, 0.52 ), max( ln( abs( abs( y ) - 0.62 ), 0.05 ), ln( abs( length( vec2( u - 0.36, y*0.5 ) ) - 0.13 ), 0.035 ) ) );\n"
-	"		o = lit( k*( 0.86 + 0.5*cos( t*4.0 + vSeed - u*4.0 )*u*0.5 ), b*0.95, 0.95 ); }\n"
+	"		vec3 k = mix( c, vec3( 1.0, 0.87, 0.52 ), max( ln( abs( abs( y ) - 0.62 ), 0.05 ), 0.0 ) );\n"
+	"		float fold = 0.72 + 0.42*cos( t*4.0 + vSeed - u*7.0 )*( 0.35 + u*0.65 );\n"
+	"		k *= fold*( 0.7 + 0.6*fbm( vec2( u*5.0 + vSeed, y*4.0 ) ) );\n"		// worn cloth, and its end going up in light
+	"		o = lit( k, b*smoothstep( 1.02, 0.35, u + 0.35*fbm( vec2( u*6.0 - t, y*5.0 + vSeed ) ) - 0.1 )*0.95, 0.8 ); }\n"
 	"	else if ( vKind==7 ) {\n"
 	"		float x = abs( p.x ), top = x<0.33 ? mix( 0.62, 0.02, x/0.33 ) : mix( 0.02, 0.42, ( x - 0.33 )/0.42 );\n"
 	"		float d = max( max( x - 0.75 + 0.1*( 0.42 - p.y ), p.y - top ), -0.48 - 0.12*( 1.0 - x*x*1.7 ) - p.y );\n"
@@ -460,7 +470,7 @@ static const float s_ClassColor[12][3] = {
 static void Build( const PtAura *w )
 {
 	static const float violet[3] = { 0.66f, 0.42f, 1 }, gold[3] = { 1, 0.74f, 0.26f }, amber[3] = { 1, 0.55f, 0.1f };
-	static const float blue[3] = { 0.24f, 0.44f, 1 }, sky[3] = { 0.55f, 0.72f, 1 }, brass[3] = { 1, 0.88f, 0.6f };
+	static const float blue[3] = { 0.24f, 0.44f, 1 }, sky[3] = { 0.55f, 0.72f, 1 }, brass[3] = { 1, 0.88f, 0.6f }, wood[3] = { 0.55f, 0.4f, 0.24f };
 	static const float red[3] = { 1, 0.33f, 0.05f }, ember[3] = { 1, 0.45f, 0.12f }, orange[3] = { 1, 0.5f, 0.17f };
 	static const float green[3] = { 0.13f, 0.85f, 0.52f }, mint[3] = { 0.4f, 1, 0.75f };
 	const int lv = w->AuraLevel;						// strengthened: more light, more of everything (0..5)
@@ -506,7 +516,7 @@ static void Build( const PtAura *w )
 		Curtain( 31, body*0.32f*more, sky, 0.7f, 0 );
 		for ( int i=0; i<4; i++ ) {
 			V3 c = At( t*0.7f + i*1.5708f, 25, 0 );
-			Stand( c, 0.45f, 12.5f, FX_LINE, brass, 0.95f );
+			Stand( c, 0.32f, 12.5f, FX_LINE, wood, 0.9f );
 			float l = sqrtf( A.Right.x*A.Right.x + A.Right.z*A.Right.z );
 			V3 side = l>1e-3f ? Vec( A.Right.x/l, 0, A.Right.z/l ) : A.Right;
 			Stand( Add( Add( c, Vec( 0, 15*A.S, 0 ) ), Mul( side, 5.2f*A.S ) ), 5, 4.8f, FX_BANNER, blue, 0.95f, i*1.9f );

@@ -433,6 +433,12 @@ int SodLedger_ClanFlag( int ClanID )
 	return Flag;
 }
 
+// When the season of an arena closes, and with it the places that give the auras (Aura.cpp); 0: it does not close by itself
+time_t SodLedger_NextClose( int Arena )
+{
+	return Arena<0 || Arena>1 ? 0 : Ledger[Arena].NextClose;
+}
+
 int SodLedger_TaxRate( int Arena )
 {
 	if ( Arena<0 || Arena>1 ) return 0;

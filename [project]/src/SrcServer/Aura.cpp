@@ -11,7 +11,8 @@
 //   7 Mestre do Jogo         only the accounts named by *GM_ACCOUNT in server.ini: damage, EXP, gold and drop
 //                            (Auras.txt, "gm"), outside the players' cap. "/aura_gm off" plays as a common player.
 // The GM accounts never enter a ranking, with the aura on or off: Estrela (here), Masmorras, Torneio, SOD.
-// One aura is shown (the lowest number), but the bonuses add up, capped (Auras.txt, "teto").
+// One aura is shown (the lowest number, or the one the player picks in the Guarda-roupa; he may also hide it, Asas.cpp),
+// but the bonuses of every one earned add up, shown or not, capped (Auras.txt, "teto").
 // Torneio and Masmorras already pay their own EXP/gold: the aura only counts them for the cap.
 //
 // Auras.txt (server folder, reread every 5 minutes):
@@ -52,6 +53,9 @@ void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );	// Torneio.c
 int  Masmorras_Place( rsPLAYINFO *p );							// Masmorras.cpp: 0 to 2 yesterday's place, -1 none
 int  Torneio_ExpPercent( rsPLAYINFO *p );
 int  Masmorras_ExpPercent( rsPLAYINFO *p );
+int  Torneio_ChampionUntil( rsPLAYINFO *p );					// Torneio.cpp
+time_t SodLedger_NextClose( int Arena );						// SodScore.cpp
+int  Asa_AuraShow( rsPLAYINFO *p );							// Asas.cpp: 0 the lowest number, -1 none, n that one
 int  Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
 
 #define AU_CLASSES	11
@@ -274,11 +278,11 @@ static int AuIsStar( rsPLAYINFO *p )
 
 // ---- who wears what ---------------------------------------------------------------------------
 // bit n of the result: aura n earned (n 1 to 6). *sodPlace: the best place (1 to 3) in a SOD arena, 0 none
-static int AuEarned( rsPLAYINFO *p , int *sodPlace )
+static int AuEarned( rsPLAYINFO *p , int *sodPlace , int *sodArena )
 {
 	int mask = 0, best = 0;
 	char title[48];
-	*sodPlace = 0;
+	*sodPlace = 0; *sodArena = 0;
 	Torneio_ChampionTitle( p , title , sizeof(title) );
 	if ( title[0] ) mask |= 1<<1;
 	if ( !Aura_IsGm( p ) && AuIsStar( p ) ) mask |= 1<<2;
@@ -288,7 +292,8 @@ static int AuEarned( rsPLAYINFO *p , int *sodPlace )
 		int clan = rsClan_OfChar( p->smCharInfo.szName , NULL );
 		int flag = clan>0 ? SodLedger_ClanFlag( clan ) : 0;
 		int bel = flag & 15, ard = (flag>>4) & 15;
-		best = bel && ( !ard || bel<ard ) ? bel : ard;
+		best = bel && ( !ard || bel<=ard ) ? bel : ard;
+		*sodArena = best && best!=bel;
 	}
 	if ( best==1 ) mask |= 1<<4;
 	else if ( best>=2 ) mask |= 1<<5;
@@ -310,6 +315,7 @@ static int AuSlot( rsPLAYINFO *p )
 	return ( i>=0 && i<CONNECTMAX ) ? i : -1;
 }
 
+static int Arena[CONNECTMAX];				// the SOD arena of that place: 0 Bellatra, 1 Ardor
 static int Place[CONNECTMAX];				// SOD place (1 to 3) behind Mask[]
 
 // EXP and gold percent the player's auras give
@@ -382,7 +388,7 @@ int Aura_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage )
 	return big>damage ? (int)big : damage;
 }
 
-// The aura to draw on p (0 none): the lowest number earned.
+// The first of p's auras (0: he has none), whether he shows it or not.
 int Aura_Of( rsPLAYINFO *p )
 {
 	int slot = p ? AuSlot( p ) : -1;
@@ -398,18 +404,44 @@ int Aura_Mask( rsPLAYINFO *p )
 	return Mask[slot];
 }
 
+// The aura to draw on p (0 none): as he picked. One he no longer has gives way to the first of the others.
+int Aura_Shown( rsPLAYINFO *p )
+{
+	int a = Aura_Of( p ), pick = a ? Asa_AuraShow( p ) : 0;
+	if ( pick<0 ) return 0;
+	return pick && ( Aura_Mask( p ) & (1<<pick) ) ? pick : a;
+}
+
+// Minutes until aura n of p comes up for renewal; -1: no date (the castle, the GM)
+int Aura_MinutesLeft( rsPLAYINFO *p , int n )
+{
+	int slot = AuSlot( p ); time_t now = time( NULL ), end = 0;
+	struct tm t = *localtime( &now );
+	t.tm_hour = 0; t.tm_min = 0; t.tm_sec = 0; t.tm_isdst = -1;
+	if ( n==2 || n==6 ) { t.tm_mday++; end = mktime( &t ); }
+	else if ( n==1 ) {
+		int d = Torneio_ChampionUntil( p );
+		if ( !d ) return -1;
+		t.tm_year = d/10000-1900; t.tm_mon = d/100%100-1; t.tm_mday = d%100+1;		// that whole day still counts
+		end = mktime( &t );
+	}
+	else if ( ( n==4 || n==5 ) && slot>=0 ) end = SodLedger_NextClose( Arena[slot] );
+	if ( end<=now ) return -1;
+	return (int)( ( end-now )/60 );
+}
+
 static void AuRefresh( const sAU_CFG *c )
 {
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
-		int mask, place, top, old;
+		int mask, place, arena = 0, top, old;
 		if ( !p->lpsmSock || !p->TransInfoFlag || !p->smCharInfo.szName[0] ) { Said[i][0] = 0; Have[i] = 0; Mask[i] = 0; continue; }
-		mask = c->on ? AuEarned( p , &place ) : 0;
+		mask = c->on ? AuEarned( p , &place , &arena ) : 0;
 		if ( !c->on ) place = 0;
 		top = AuTop( mask );
 		old = lstrcmpi( Said[i] , p->smCharInfo.szName )==0 ? Have[i] : -1;		// -1: just arrived
 		Mask[i] = (BYTE)mask;
-		Place[i] = place;
+		Place[i] = place; Arena[i] = arena;
 		Have[i] = top;
 		lstrcpyn( Said[i] , p->smCharInfo.szName , sizeof(Said[i]) );
 		if ( old>=0 && old!=top ) {
@@ -431,7 +463,7 @@ void Aura_SendMap( rsPLAYINFO *p )
 		rsPLAYINFO *o = i<0 ? p : &rsPlayInfo[i];
 		if ( i>=0 && o==p ) continue;
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
-		int wingLevel, auraLevel, aura = Aura_Of( o ), wing = Asa_Of( o , &wingLevel , &auraLevel );
+		int wingLevel, auraLevel, aura = Aura_Shown( o ), wing = Asa_Of( o , &wingLevel , &auraLevel );
 		if ( aura<=0 && !wing ) continue;
 		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d" , o->smCharInfo.szName , aura , wing , wingLevel , auraLevel );		// an older game reads only the first ones
 		SendQuickMessage2( p , msg );

@@ -1171,6 +1171,11 @@ void Pvp_OnDeath( smCHAR *lpChar );
 void Pvp_BetPaid( rsPLAYINFO *p , int gold , int id );
 void Pvp_Tick();
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
+int Conversa_OnLine( rsPLAYINFO *p , char *szLine );				// Conversa.cpp
+int Conversa_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
+int Grupo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Grupo.cpp
+void Grupo_Asked( rsPLAYINFO *from , rsPLAYINFO *to , rsPLAYINFO *about );
+void Grupo_Tick();
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
 int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
 int Casamento_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Casamento.cpp
@@ -1193,6 +1198,7 @@ void Cacadas_OnDeath( smCHAR *lpChar );
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );
 void Chefes_Tick();								// Chefes.cpp
+void Chefes_OnDeath( smCHAR *c );
 int Chefes_Point( STG_AREA *a , sBOSS_MONSTER *b , POINT3D *pos , int *known );
 void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c );
 void Masmorras_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Masmorras.cpp
@@ -3184,8 +3190,9 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
 	static const char *volatile szCurve80 = "CURVA-80-119";		// same check, for the EXP table that goes with the level 80-119 monsters (tools/curva/faixa80.py)
 	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
+	static const char *volatile szContracts = "CONTRATOS-48";	// and for the NPCs with contracts above the old limit of 16 (Contratos.cpp)
 	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
-	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szLetters;
+	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szContracts; (void)szLetters;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
@@ -3363,6 +3370,7 @@ int	OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAY
 
 	lpStgArea = FindStageField( x, z );
 
+	if ( !lpStgArea ) return FALSE;		// outside the maps: the lines below need it
 	if ( lpStgArea ) 
 	{
 		// 몬스터크리스탈 역버전 사용할 수 없는 필드(3, 21, 29, 33, 16)
@@ -9891,6 +9899,7 @@ int srAutoCharMain( smCHAR *lpChar )
 
 			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
 			Pvp_OnDeath( lpChar );			// the boss of the Zona de Guerra (Pvp.cpp)
+			Chefes_OnDeath( lpChar );		// when the boss of a map fell, and who hit it most (Chefes.cpp)
 			Jornada_OnDeath( lpChar );		// everyone who hit the boss of a map (Jornada.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억
@@ -9929,6 +9938,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					//몬스터 사냥정보 보관
 					Daily_OnKill( lprsPlayInfo , lpChar );		// daily missions (Daily.cpp)
 					Oferenda_OnKill( lprsPlayInfo , lpChar );		// Oferenda / Lembrancas (Oferenda.cpp)
+					rsClan_OnKill( lprsPlayInfo , lpChar );		// clan level (ClanInGame.cpp)
 					Ordem_OnKill( lprsPlayInfo , lpChar );		// class Order ranks (Ordem.cpp)
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
@@ -13508,6 +13518,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 	psITEM	psItem;
 	int		spJobCode;
 	int		agingNum = 0;
+	int		KitItem = 0;
 	DWORD	dwPassCode;
 	DWORD	dwFormCode;
 	char	*szPassCode;
@@ -13586,15 +13597,28 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 			else {
 				{	// weapons and armor from the kits come as job + aging*100 (Boas.cpp)
 					DWORD dwFam = dwItemCode&sinITEM_MASK2;
-					if ( spJobCode>=100 && ( (dwFam>=sinWA1 && dwFam<=sinDA2) || dwFam==sinOA2 || dwFam==sinOM1 ) ) { agingNum = spJobCode/100; spJobCode %= 100; }
+					if ( dwFam>=sinWA1 && dwFam<=sinOR2 ) {
+						if ( spJobCode>=POST_JOB_KIT ) { KitItem = TRUE; spJobCode %= POST_JOB_KIT; }
+						if ( spJobCode>=100 ) { agingNum = spJobCode/100; spJobCode %= 100; }
+					}
 				}
 				for(cnt=0;cnt<DefaultItemCount;cnt++) {
 					if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) {
+						if ( KitItem ) {
+							extern int CreateDefItem_AnyJob;		// fileread.cpp
+							CreateDefItem_AnyJob = 1;
+						}
 						CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] , spJobCode , 1 );
 						if ( agingNum>0 ) {
 							int lvl = psItem.ItemInfo.Level;
 							SetAgingItem( &psItem.ItemInfo , agingNum );
 							psItem.ItemInfo.Level = lvl;			// still wearable
+							ReformItem( &psItem.ItemInfo );
+						}
+						if ( KitItem ) {		// the kit is worn at once, whatever attributes the player raised
+							psItem.ItemInfo.Strength = psItem.ItemInfo.Spirit = psItem.ItemInfo.Talent = 0;
+							psItem.ItemInfo.Dexterity = psItem.ItemInfo.Health = 0;
+							psItem.ItemInfo.Durability[0] = psItem.ItemInfo.Durability[1];
 							ReformItem( &psItem.ItemInfo );
 						}
 						lpTransPostItem->dwItemFlag = TRUE;
@@ -19150,13 +19174,13 @@ static int GmCheats_CreateItem( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2
 				if ( DefaultItems[cnt].Item.CODE==dwCode ) break;
 			}
 			if ( cnt>=DefaultItemCount )
-				wsprintf( szMsg , "> '%s' is not in the server's item files (GameServer\\OpenItem)." , szItem );
+				wsprintf( szMsg , "> '%s' nao esta nos itens do servidor (GameServer\\OpenItem)." , szItem );
 			else if ( DefaultItems[cnt].Item.UniqueItem )
-				wsprintf( szMsg , "> '%s' is a unique item: it can't be made with /@get." , szItem );
+				wsprintf( szMsg , "> '%s' e um item unico: nao da para criar com /@get." , szItem );
 			else if ( !FindStageField( lpPlayInfo->Position.x, lpPlayInfo->Position.z ) )
 				wsprintf( szMsg , "> No map under you to drop '%s' on." , szItem );
 			else
-				wsprintf( szMsg , "> '%s' could not be made." , szItem );
+				wsprintf( szMsg , "> Nao foi possivel criar '%s'." , szItem );
 		}
 		GmCheats_Whisper( lpPlayInfo , szMsg );
 	}
@@ -19318,7 +19342,7 @@ static int GmDeckOut( rsPLAYINFO *lpPlayInfo , int Aging )
 	}
 
 	if ( !Count ) {
-		GmCheats_Whisper( lpPlayInfo , "> Nothing to wear was found for your level." );
+		GmCheats_Whisper( lpPlayInfo , "> Nao achei equipamento para o seu nivel." );
 		return FALSE;
 	}
 
@@ -19334,9 +19358,9 @@ static int GmDeckOut( rsPLAYINFO *lpPlayInfo , int Aging )
 		rsPutItem2( lpPlayInfo , &Items[cnt] );
 
 	if ( Aging>0 )
-		wsprintf( szMsg , "> Decked out: %d items for level %d, aged +%d." , Count , lpChar->Level , Aging );
+		wsprintf( szMsg , "> Equipado: %d itens para o nivel %d, com aging +%d." , Count , lpChar->Level , Aging );
 	else
-		wsprintf( szMsg , "> Decked out: %d items for level %d." , Count , lpChar->Level );
+		wsprintf( szMsg , "> Equipado: %d itens para o nivel %d." , Count , lpChar->Level );
 	GmCheats_Whisper( lpPlayInfo , szMsg );
 	return TRUE;
 }
@@ -19622,7 +19646,7 @@ int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode )
 static int GmXmasHat( rsPLAYINFO *lpPlayInfo )
 {
 	rsPutItem( lpPlayInfo , sinSP1|sin70 );
-	rsBeginnerBuff_Say( lpPlayInfo , NULL , "> A Santa Hat is in your bag" );
+	rsBeginnerBuff_Say( lpPlayInfo , NULL , "> Um Gorro de Natal esta na sua bolsa" );
 	return TRUE;
 }
 
@@ -19634,7 +19658,7 @@ static int GmBeginnerBuff( rsPLAYINFO *lpPlayInfo , const char *szArg )
 	if ( lstrcmpiA( szArg , "off" )==0 ) {
 		lpPlayInfo->dwBeginnerBuff_Time = 0;
 		rsBeginnerBuff_Send( lpPlayInfo );
-		rsBeginnerBuff_Say( lpPlayInfo , NULL , "> Beginner buff ended" );
+		rsBeginnerBuff_Say( lpPlayInfo , NULL , "> A bencao de iniciante acabou" );
 		return TRUE;
 	}
 	int Days = szArg[0] ? atoi( szArg ) : 0;
@@ -19707,7 +19731,7 @@ static int GmSetEffect( rsPLAYINFO *lpPlayInfo , int Num )
 
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 	if ( Num<1 || Num>GM_SET_EFFECT_COUNT ) {
-		wsprintf( szMsg , "> Usage: /set_effect 1-%d" , GM_SET_EFFECT_COUNT );
+		wsprintf( szMsg , "> Use assim: /set_effect 1-%d" , GM_SET_EFFECT_COUNT );
 		GmCheats_Whisper( lpPlayInfo , szMsg );
 		for ( cnt=0; cnt<GM_SET_EFFECT_COUNT; cnt++ ) {
 			wsprintf( szMsg , ">  %d: %s" , cnt+1 , GmSetEffects[cnt].szName );
@@ -19837,12 +19861,14 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 							smTransCharCommand.WParam  = lpPlayInfo2->dwObjectSerial;
 							if ( lpPlayInfo->lpPartyMaster->lpsmSock )
 								lpPlayInfo->lpPartyMaster->lpsmSock->Send( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
+							Grupo_Asked( lpPlayInfo , lpPlayInfo->lpPartyMaster , lpPlayInfo2 );
 						}
 					}
 					else {
 						//wsprintf( TransChatMessage.szMessage , "%s님께 동료 신청을 했습니다" , lpPlayInfo2->smCharInfo.szName );
 						wsprintf( TransChatMessage.szMessage , srMsg_002 , lpPlayInfo2->smCharInfo.szName );
 						lpPlayInfo2->lpsmSock->Send( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
+						Grupo_Asked( lpPlayInfo , lpPlayInfo2 , NULL );
 					}
 				}
 				else {
@@ -20278,6 +20304,8 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 	// Player commands (the pages of the site type them): before the GM check below, or only a GM could
 	// use the Loja, the Passe, the missions... Each one checks the GM level of its own GM commands.
+	if ( Conversa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Conversa.cpp
+	if ( Grupo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Grupo.cpp
 	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
@@ -20349,7 +20377,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	//보스출현 분 표시
 	len = rsCompString( "/get_bosstime" , szChatCommand );
 	if ( len ) {
-		wsprintf( TransChatMessage.szMessage , "%d> Boss Time ( %d min.)", rsServerConfig.ServerCode , OpenBossTimeMin );
+		wsprintf( TransChatMessage.szMessage , "%d> Os chefes nascem no minuto %d de cada hora", rsServerConfig.ServerCode , OpenBossTimeMin );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -20517,7 +20545,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		smTransCommand.EParam = 0;
 		rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );	
 
-		wsprintf( TransChatMessage.szMessage , "(%s)Item Init Success", UpKeepItemName[primeum_cnt-1] );
+		wsprintf( TransChatMessage.szMessage , "(%s) Item reiniciado", UpKeepItemName[primeum_cnt-1] );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -20617,7 +20645,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		if ( GmCheats_CreateItem( lpPlayInfo , 0 , lpBuff )==TRUE ) {
 			if ( rsServerConfig.GmCheats ) {
 				char szDropMsg[128];
-				wsprintf( szDropMsg , "> Dropped %s at your feet." , lpBuff );
+				wsprintf( szDropMsg , "> %s caiu aos seus pes." , lpBuff );
 				GmCheats_Whisper( lpPlayInfo , szDropMsg );
 			}
 			//wsprintf( TransChatMessage.szMessage , "아이템 %s를 생성했습니다" , lpBuff );
@@ -21327,7 +21355,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			lpPlayInfo->spExp_Start = GetNextExp( cnt );
 			cnt = (int)lpPlayInfo->spExp_Start;
 
-			wsprintf( TransChatMessage.szMessage , ">Here you go~( %d )" , cnt );
+			wsprintf( TransChatMessage.szMessage , "> Pronto ( %d )" , cnt );
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -21363,10 +21391,10 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			smTransCommand.EParam = 0;
 			lpPlayInfo->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
-			wsprintf( TransChatMessage.szMessage , "> Level %d. Log out and back in if the level doesn't stick." , cnt );
+			wsprintf( TransChatMessage.szMessage , "> Nivel %d aplicado. Se o nivel voltar atras, saia do jogo e entre de novo." , cnt );
 		}
 		else
-			wsprintf( TransChatMessage.szMessage , "> Usage: /MakeMeLevel 1-%d" , CHAR_LEVEL_MAX );
+			wsprintf( TransChatMessage.szMessage , "> Use assim: /MakeMeLevel 1-%d" , CHAR_LEVEL_MAX );
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -21406,7 +21434,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		smTransCommand.EParam = 0;
 		lpPlayInfo->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
-		wsprintf( TransChatMessage.szMessage , "> Tester: level %d, then the fifth rank, every skill, gear and its stats." , cnt );
+		wsprintf( TransChatMessage.szMessage , "> Teste: nivel %d, depois a quinta classe, todas as habilidades, equipamento e atributos." , cnt );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -21506,7 +21534,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			delete lpsItem;
 
 
-			wsprintf( TransChatMessage.szMessage , ">What the hell~!!( %d )" , cnt );
+			wsprintf( TransChatMessage.szMessage , "> Ouro criado no chao ( %d )" , cnt );
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -21632,11 +21660,11 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpBuff = rsGetWord( szCmdBuff , lpBuff );
 		if ( !szCmdBuff[0] ) {
 			rsConnectViewDist = DIST_TRANSLEVEL_HIGH;
-			lstrcpy( TransChatMessage.szMessage , "> Player Sight = [NEAR]" );
+			lstrcpy( TransChatMessage.szMessage , "> Visao dos jogadores = [PERTO]" );
 		}
 		else {
 			rsConnectViewDist = DIST_TRANSLEVEL_CONNECT;
-			lstrcpy( TransChatMessage.szMessage , "> Player Sight = [FAR]" );
+			lstrcpy( TransChatMessage.szMessage , "> Visao dos jogadores = [LONGE]" );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
@@ -22644,6 +22672,8 @@ pRetry:
 		lpBuff = &SockInfo->Buff[8];
 
 		lpPlayInfo->ChatMsgMode = 0;
+
+		if ( Conversa_OnLine( lpPlayInfo , lpBuff ) ) break;		// the page's chat; before the log below, which must not read whispers
 
 		if ( lpBuff[0]=='/' || lpBuff[0]=='`' ) {
 			if ( rsServerConfig.GmCheats ) {
@@ -24472,14 +24502,11 @@ pRetry:
 
 				cnt = OpenMonsterFromCristal( lpTransItemInfo->Item.CODE , lpPlayInfo->Position.x , lpPlayInfo->Position.y , lpPlayInfo->Position.z , lpPlayInfo );
 				if ( cnt==TRUE ) break;
-				if ( cnt==-1 ) {
-					//돌려준다
-					//아이템 특정 유저의 인벤토리보냄
-					lpTransItemInfo->Item.PotionCount=0;
-					rsPutItem2( lpPlayInfo , &lpTransItemInfo->Item );
-					break;
-				}
+				// it could not be used here: always back to the bag. It used to fall on the ground when used in a town.
+				if ( cnt!=-1 ) SendQuickMessage2( lpPlayInfo , "> O cristal nao funciona aqui e voltou para a mochila. Use fora da cidade." );
 				lpTransItemInfo->Item.PotionCount=0;
+				rsPutItem2( lpPlayInfo , &lpTransItemInfo->Item );
+				break;
 			}
 		}
 
@@ -24511,14 +24538,12 @@ pRetry:
 			
 				cnt2 = OpenEnemyMonsterFromCristal( lpTransItemInfo->Item.CODE , lpPlayInfo->Position.x , lpPlayInfo->Position.y , lpPlayInfo->Position.z , lpPlayInfo );
 				if ( cnt2==TRUE ) break;
-				if ( cnt2==-1 ) {
-					//돌려준다
-					//아이템 특정 유저의 인벤토리보냄
-					lpTransItemInfo->Item.PotionCount=0;
-					rsPutItem2( lpPlayInfo , &lpTransItemInfo->Item );
-					break;                                                                                                                                                                   
-				}
+				if ( cnt2!=-1 ) SendQuickMessage2( lpPlayInfo , "> A pedra nao funciona aqui e voltou para a mochila. Use fora da cidade." );
+				//돌려준다
+				//아이템 특정 유저의 인벤토리보냄
 				lpTransItemInfo->Item.PotionCount=0;
+				rsPutItem2( lpPlayInfo , &lpTransItemInfo->Item );
+				break;
 			}
 		}
 
@@ -28193,6 +28218,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Masmorras_Tick();
 			Aura_Tick();
 			Casamento_Tick();
+			Grupo_Tick();
 			Pets_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
@@ -34669,6 +34695,10 @@ int rsRecvGiveMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand )
 
 	TRANS_CHATMESSAGE	TransChatMessage;
 
+	if ( rsClan_IsPayID( lpTransCommand->LParam ) ) {		// a clan being made in the clan window (ClanInGame.cpp)
+		rsClan_Paid( lpPlayInfo , lpTransCommand->WParam );
+		return TRUE;
+	}
 	if ( lpTransCommand->LParam>0 ) {		// the bet of a duel (Pvp.cpp), not a gift
 		Pvp_BetPaid( lpPlayInfo , lpTransCommand->WParam , lpTransCommand->LParam );
 		return TRUE;

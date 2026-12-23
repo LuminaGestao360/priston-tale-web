@@ -30,6 +30,7 @@
 #include "BellatraFontEffect.h"
 #include "srcserver\\onserver.h"
 #include "ClanInGame.h"			// in-game clans (no clan website / SQL)
+#include "PaginaChat.h"			// the page's chat, group and clan windows
 
 //######################################################################################
 //작 성 자 : 오 영 석
@@ -2333,7 +2334,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					ChatBuffCnt++;
 					ChatDispCnt = 70*10;
 
-					if ( lpTransChatMessage->dwIP==1 || lpTransChatMessage->dwIP==3 ) {
+					if ( PtPageUi&PT_PAGE_CHAT ) {
+						if ( lpTransChatMessage->dwIP==1 && strncmp( lpTransChatMessage->szMessage , "To>" , 3 ) ) esPlaySound( 8, 360 );
+					}
+					else if ( lpTransChatMessage->dwIP==1 || lpTransChatMessage->dwIP==3 ) {
 						//귀속말 도착
 						if ( !cInterFace.ChatFlag ) {
 							//귓말 뻐꾹 소리
@@ -2656,7 +2660,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			{
 				extern int sinGM_GodMode;
 				sinGM_GodMode = lpTransCommand->WParam ? 1 : 0;
-				AddChatBuff( (char *)( sinGM_GodMode ? "> God mode ON: life, mana and stamina stay full" : "> God mode OFF" ) , 0 );
+				AddChatBuff( (char *)( sinGM_GodMode ? "> Modo deus LIGADO: vida, mana e vigor sempre cheios" : "> Modo deus DESLIGADO" ) , 0 );
 				ResetEnergyGraph( 4 );
 			}
 			break;
@@ -3147,7 +3151,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 		case smTRANSCODE_PARTY_REQUEST:
 			//파티 신청 받음
-			if ( !cWareHouse.OpenFlag ) {
+			if ( !cWareHouse.OpenFlag && !( PtPageUi&PT_PAGE_GROUP ) ) {		// the page: Grupo.cpp tells it
 				lpTransCharCommand = (smTRANS_CHAR_COMMAND *)pData->Buff;
 				SetInterfaceParty( lpTransCharCommand->szName , lpTransCharCommand->WParam );
 			}
@@ -3159,7 +3163,16 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 			lpTransPartyUsers = (TRANS_PARTY_USERS *)pData->Buff;
 
-			if ( !InterfaceParty.PartyMemberCount ) {
+			if ( PtPageUi&PT_PAGE_GROUP ) {
+				char szParty[1024] = "";
+				for(cnt=0;cnt<lpTransPartyUsers->PartyUserCount && cnt<PARTY_PLAYER_MAX;cnt++) {
+					_PARTY_USER *lpUser = &lpTransPartyUsers->PartyUser[cnt];
+					wsprintf( szParty+lstrlen( szParty ) , "%d;%s;%d;%d;%d;%d\n" , (int)lpUser->dwObjectSerial , lpUser->szName , (int)lpUser->Level ,
+						lpUser->Life[1]>0 ? lpUser->Life[0]*100/lpUser->Life[1] : 0 , lpUser->x>>FLOATNS , lpUser->z>>FLOATNS );
+				}
+				PtPage_Party( 'U' , szParty );
+			}
+			else if ( !InterfaceParty.PartyMemberCount ) {
 				//InterfaceParty.PartyPosState = PARTY_START;
 				InterfaceParty.Main_menuSet(1);	//메인메뉴 퀘스트, 동료, 친구를 바꿈.
 				if ( InterfaceParty.PartyPosState==PARTY_NONE )	ShowParty();
@@ -3215,6 +3228,15 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//파티 플레이 정보 받음
 			TRANS_PARTY_PLAYINFO	*lpTransPartyPlayInfo;
 			lpTransPartyPlayInfo = (TRANS_PARTY_PLAYINFO *)pData->Buff;
+			if ( PtPageUi&PT_PAGE_GROUP ) {
+				char szParty[1024] = "";
+				for(cnt=0;cnt<lpTransPartyPlayInfo->PartyUserCount && cnt<PARTY_PLAYER_MAX;cnt++) {
+					_PARTY_PLAYINFO *lpUser = &lpTransPartyPlayInfo->PlayInfo[cnt];
+					wsprintf( szParty+lstrlen( szParty ) , "%d;%d;%d;%d;%d\n" , (int)lpUser->dwObjectSerial , (int)lpUser->Level ,
+						lpUser->Life[1]>0 ? lpUser->Life[0]*100/lpUser->Life[1] : 0 , lpUser->x>>FLOATNS , lpUser->z>>FLOATNS );
+				}
+				PtPage_Party( 'P' , szParty );
+			}
 /*
 			for(cnt=0;cnt<lpTransPartyPlayInfo->PartyUserCount;cnt++) {
 				if ( InterfaceParty.PartyMember[cnt].ChrCode==lpTransPartyPlayInfo->PlayInfo[cnt].dwObjectSerial ) {
@@ -3259,6 +3281,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			InterfaceParty.MouseDownPartyMember = -1;
 */
 			InterfaceParty.PARTY_RELEASE();
+			PtPage_Party( 'R' , "" );
 
 			//모든 캐릭터 파티 가입여부 확인
 			RequestPartyPlayers( 0 );
@@ -3751,7 +3774,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_OPEN_CLANMENU:
 			//클랜 메뉴 열기
 			void CLANmenu_meetNPC();	//netplay.cpp에서 사용함.
-			CLANmenu_meetNPC();
+			if ( !PtPage_Call( PT_PAGE_CLAN , "ptClaOpen" , "" ) ) CLANmenu_meetNPC();
 
 			///////////////// 테스트 머리커지기 //////////////////
 			if ( !lpCurPlayer->smCharInfo.dwEventTime_T && smConfig.DebugMode && VRKeyBuff[VK_CONTROL] ) {
@@ -4677,6 +4700,9 @@ int rsTRANS_SERVER::SendPlayData( smCHAR *lpChar )
 //서버 통신 클래스 선언
 rsTRANS_SERVER	rsMainServer;
 
+// a line of the page (PaginaChat.cpp), as it is
+int PtSendLine( char *szLine ) { return rsMainServer.SendChat( szLine ); }
+
 
 
 
@@ -5549,6 +5575,9 @@ int SetIpColor( HDC hdc , DWORD dwIP )
 	case 6:
 		SetTextColor( hdc, RGB(200, 255, 255 ) );			//거래채팅
 		break;
+	case 7:
+		SetTextColor( hdc, RGB(255, 200, 90 ) );			// global (SrcServer\Conversa.cpp)
+		break;
 
 	case 9:
 		SetTextColor( hdc, RGB(200, 128, 128 ) );			//보조 정보창
@@ -5646,7 +5675,7 @@ int ChatBuffSort()
 			ChatBuffCnt2[0]++;
 		}
 
-		if ( Col==0 && ChatBuff[mCnt].dwIP<10 ) {
+		if ( Col==0 && ChatBuff[mCnt].dwIP<10 && ChatBuff[mCnt].dwIP!=7 ) {
 			for(cnt2=1;cnt2<5;cnt2++) {
 				nCnt = ChatBuffCnt2[cnt2]&CHATBUFF_MASK;
 				memcpy( &ChatBuff2[cnt2][nCnt] , &ChatBuff[mCnt] , sizeof(CHATBUFF) );
@@ -6391,6 +6420,7 @@ int NetWorkPlay()
 	ZCWAVE_Init();
 	#endif
 
+	PtPage_Frame();			// the lines of the chat, to the page (PaginaChat.cpp)
 	ClanWeb_Pump();			// in-game clans: send a waiting clan request / clan mark (ClanInGame.cpp)
 
 	if ( NetWorkInitFlag==0 ) {
@@ -7707,7 +7737,7 @@ int	TransCheckNetwork()
 			SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockServer );
 
 			char szBuff[256];
-			wsprintf( szBuff , "Reconnect Server(Main)" );
+			wsprintf( szBuff , "Reconectado ao servidor." );
 			AddChatBuff( szBuff );
 
 			if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
@@ -7771,7 +7801,7 @@ int	TransCheckNetwork()
 				SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockUserServer );
 
 				char szBuff[256];
-				wsprintf( szBuff , "Reconnect Server(User)" );
+				wsprintf( szBuff , "Reconectado ao servidor." );
 				AddChatBuff( szBuff );
 				if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
 				if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime2 ) dwLastRecvGameServerTime2 = dwTime2;
@@ -7806,7 +7836,7 @@ int	TransCheckNetwork()
 				SendContinueServer( lpCurPlayer->dwObjectSerial , smWsockExtendServer );
 
 				char szBuff[256];
-				wsprintf( szBuff , "Reconnect Server(Extend)" );
+				wsprintf( szBuff , "Reconectado ao servidor." );
 				AddChatBuff( szBuff );
 				if ( dwLastRecvGameServerTime && dwLastRecvGameServerTime<dwTime2 ) dwLastRecvGameServerTime=dwTime2;
 				if ( dwLastRecvGameServerTime2 && dwLastRecvGameServerTime2<dwTime2 ) dwLastRecvGameServerTime2 = dwTime2;
@@ -7843,7 +7873,7 @@ int	TransCheckNetwork()
 							SendContinueServer( lpCurPlayer->dwObjectSerial , lpWSockServer_Area[cnt] );
 
 							char szBuff[256];
-							wsprintf( szBuff , "Reconnect Server Area (%d)", cnt );
+							wsprintf( szBuff , "Reconectado ao mapa (%d).", cnt );
 							AddChatBuff( szBuff );
 
 						}

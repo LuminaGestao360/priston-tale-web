@@ -18,7 +18,7 @@ parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/n
 echo "1/4 Baixando..."
 curl -fsSL -o /tmp/t.exe $U/server.exe && curl -fsSL -o /tmp/t.dll $U/SDL2.dll && curl -fsSL -o /tmp/KitNivel.txt "$R/KitNivel.txt" \
   || { echo "FALHOU O DOWNLOAD, nada mudou"; exit 1; }
-grep -q "^10 " /tmp/KitNivel.txt || { echo "KitNivel.txt veio estranho, nada mudou"; exit 1; }
+grep -q "^20 " /tmp/KitNivel.txt || { echo "KitNivel.txt veio estranho, nada mudou"; exit 1; }
 
 echo "2/4 Parando o servidor (backup em $BK)..."
 mkdir -p "$BK"

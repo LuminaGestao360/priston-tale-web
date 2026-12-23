@@ -5,6 +5,7 @@
 marca de EXP por %d minutos
 marca #PTDAILY|K|A|
 marca /segredos_dados
+marca CONTRATOS-48
 [project]/dist/server/Contratos.txt
 [project]/dist/server/GameServer/NPC/Stella.npc
 [project]/dist/server/GameServer/NPC/casamento.npc
@@ -14,6 +15,64 @@ marca /segredos_dados
 [project]/dist/server/GameServer/NPC/cavalo.npc
 [project]/dist/server/GameServer/NPC/galinha.npc
 [project]/dist/server/GameServer/NPC/porco.npc
+[project]/dist/server/GameServer/NPC/T_Messenger.NPC
+[project]/dist/server/GameServer/NPC/name/T_Messenger.zhoon
+[project]/dist/server/GameServer/NPC/M_Messenger.NPC
+[project]/dist/server/GameServer/NPC/name/M_Messenger.zhoon
+[project]/dist/server/GameServer/NPC/Hunter.NPC
+[project]/dist/server/GameServer/NPC/name/Hunter.zhoon
+[project]/dist/server/GameServer/NPC/Fraud.npc
+[project]/dist/server/GameServer/NPC/name/Fraud.zhoon
+[project]/dist/server/GameServer/NPC/Celina.NPC
+[project]/dist/server/GameServer/NPC/name/Celina.zhoon
+[project]/dist/server/GameServer/NPC/Soul.NPC
+[project]/dist/server/GameServer/NPC/name/Soul.zhoon
+[project]/dist/server/GameServer/NPC/Skadi.NPC
+[project]/dist/server/GameServer/NPC/name/Skadi.zhoon
+[project]/dist/server/GameServer/NPC/Jin.NPC
+[project]/dist/server/GameServer/NPC/name/Jin.zhoon
+[project]/dist/server/GameServer/NPC/SHunter.NPC
+[project]/dist/server/GameServer/NPC/name/SHunter.zhoon
+[project]/dist/server/GameServer/NPC/ricarden-guard.npc
+[project]/dist/server/GameServer/NPC/name/ricarden-guard.zhoon
+[project]/dist/server/GameServer/NPC/ricarden-guard2.npc
+[project]/dist/server/GameServer/NPC/name/ricarden-guard2.zhoon
+[project]/dist/server/GameServer/NPC/ricarden-civilian1.npc
+[project]/dist/server/GameServer/NPC/name/ricarden-civilian1.zhoon
+[project]/dist/server/GameServer/NPC/Nadia-Removed.NPC
+[project]/dist/server/GameServer/NPC/name/Nadia-Removed.zhoon
+[project]/dist/server/GameServer/NPC/phillay-dragoman1.npc
+[project]/dist/server/GameServer/NPC/name/phillay-dragoman1.zhoon
+[project]/dist/server/GameServer/NPC/phillay-dragoman.npc
+[project]/dist/server/GameServer/NPC/name/phillay-dragoman.zhoon
+[project]/dist/server/GameServer/NPC/phillay-guard2.npc
+[project]/dist/server/GameServer/NPC/name/phillay-guard2.zhoon
+[project]/dist/server/GameServer/NPC/Captured-Midranda.npc
+[project]/dist/server/GameServer/NPC/name/Captured-Midranda.zhoon
+[project]/dist/server/GameServer/NPC/navisko-dragoman.npc
+[project]/dist/server/GameServer/NPC/name/navisko-dragoman.zhoon
+[project]/dist/server/GameServer/NPC/desert-guard.npc
+[project]/dist/server/GameServer/NPC/name/desert-guard.zhoon
+[project]/dist/server/GameServer/NPC/ruiden-civilian1.npc
+[project]/dist/server/GameServer/NPC/name/ruiden-civilian1.zhoon
+[project]/dist/server/GameServer/NPC/lake-guard.npc
+[project]/dist/server/GameServer/NPC/name/lake-guard.zhoon
+[project]/dist/server/GameServer/NPC/bridge-guard.npc
+[project]/dist/server/GameServer/NPC/name/bridge-guard.zhoon
+[project]/dist/server/GameServer/NPC/tmcave-keeper.npc
+[project]/dist/server/GameServer/NPC/name/tmcave-keeper.zhoon
+[project]/dist/server/GameServer/NPC/mrcave-keeper.npc
+[project]/dist/server/GameServer/NPC/name/mrcave-keeper.zhoon
+[project]/dist/server/GameServer/NPC/Sanc-guard.npc
+[project]/dist/server/GameServer/NPC/name/Sanc-guard.zhoon
+[project]/dist/server/GameServer/NPC/yura-guard.npc
+[project]/dist/server/GameServer/NPC/name/yura-guard.zhoon
+[project]/dist/server/GameServer/NPC/yura-guard1.npc
+[project]/dist/server/GameServer/NPC/name/yura-guard1.zhoon
+[project]/dist/server/GameServer/NPC/yura-guard2.npc
+[project]/dist/server/GameServer/NPC/name/yura-guard2.zhoon
+[project]/dist/server/GameServer/NPC/blesscatle-guard.npc
+[project]/dist/server/GameServer/NPC/name/blesscatle-guard.zhoon
 [project]/dist/server/char/npc/cavalo/cavalo.inx
 [project]/dist/server/char/npc/cavalo/cavalo.smb
 [project]/dist/server/char/npc/cavalo/cavalo.smd
@@ -211,3 +270,8 @@ data/image/Sinimage/PetData/PetMessage.txt
 [project]/dist/server/Asas.txt
 [project]/dist/server/Auras.txt
 [project]/dist/server/Loja.txt
+# Primeira rodada de consertos: chat, grupo e cla (PR 165), relogio dos chefes (PR 169), bolsa, loja e kit do nivel 20 (PR 170)
+marca devolve a voz
+marca #PTDAILY|H|K|%d;%s
+marca da sua classe esta no Distribuidor
+[project]/dist/server/KitNivel.txt

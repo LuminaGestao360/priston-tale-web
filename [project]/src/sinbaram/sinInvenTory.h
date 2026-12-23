@@ -103,6 +103,7 @@ struct sWINGQUEST{
 
 };
 
+int sinMoneyLimit();		// how much gold the bag holds
 class cINVENTORY{
 
 public:

@@ -5054,22 +5054,45 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo );
 // name as in GameServer\OpenItem (e.g. BI201). Used by the daily missions (Daily.cpp). The player gets it for any
 // character of the account ('*'). Returns TRUE when it was added.
 int rsPostBoxAging = 0;			// set with rsPostBoxSpecJob: the weapon/armor is delivered aged +N (stored as job+N*100 in the mailbox file)
+char *rsPostBoxCharName = 0;	// set with rsPostBoxSpecJob: only this character of the account may take it (the class kits), then cleared
+int rsPostBoxKit = 0;			// set with rsPostBoxSpecJob: gear of a class kit (POST_JOB_KIT in the job number), then cleared
 int rsPostBoxSpecJob = 0;		// set by a caller just before rsAddPostBoxItem: the item is made for this class (JOB_CODE), then cleared
+
+// How many more items the mailbox takes (it is opened if it was not). The places of items already taken are used again.
+int rsPostBoxFree( rsPLAYINFO *lpPlayInfo )
+{
+	rsPOST_BOX_ITEM *lpBox;
+	int i , n = 0;
+
+	if ( !lpPlayInfo->szID[0] ) return 0;
+	rsLoadPostBox( lpPlayInfo );
+	if ( !lpPlayInfo->lpPostBoxItem ) {
+		lpPlayInfo->lpPostBoxItem = new rsPOST_BOX_ITEM;
+		if ( !lpPlayInfo->lpPostBoxItem ) return 0;
+		ZeroMemory( lpPlayInfo->lpPostBoxItem , sizeof(rsPOST_BOX_ITEM) );
+	}
+	lpBox = lpPlayInfo->lpPostBoxItem;
+	for ( i=0; i<lpBox->ItemCounter; i++ ) {
+		if ( !lpBox->PostItem[i].Flag ) continue;
+		if ( i!=n ) memcpy( &lpBox->PostItem[n] , &lpBox->PostItem[i] , sizeof(_POST_BOX_ITEM) );
+		n++;
+	}
+	if ( n<lpBox->ItemCounter ) ZeroMemory( &lpBox->PostItem[n] , sizeof(_POST_BOX_ITEM)*( lpBox->ItemCounter-n ) );
+	lpBox->ItemCounter = n;
+	return POST_ITEM_MAX-n;
+}
 
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 {
 	_POST_BOX_ITEM *lpPostItem;
 	DWORD dwCode = 0;
 	int cnt;
+	int Job = rsPostBoxSpecJob , Aging = rsPostBoxAging , Kit = rsPostBoxKit;	// for this item only, added or not
+	char *szFor = rsPostBoxCharName;
+	rsPostBoxSpecJob = rsPostBoxAging = rsPostBoxKit = 0;
+	rsPostBoxCharName = 0;
 
-	if ( !lpPlayInfo->szID[0] ) return FALSE;
-	rsLoadPostBox( lpPlayInfo );
-	if ( !lpPlayInfo->lpPostBoxItem ) {
-		lpPlayInfo->lpPostBoxItem = new rsPOST_BOX_ITEM;
-		if ( !lpPlayInfo->lpPostBoxItem ) return FALSE;
-		ZeroMemory( lpPlayInfo->lpPostBoxItem , sizeof(rsPOST_BOX_ITEM) );
-	}
-	if ( lpPlayInfo->lpPostBoxItem->ItemCounter>=POST_ITEM_MAX ) return FALSE;
+	if ( rsPostBoxFree( lpPlayInfo )<1 ) return FALSE;
 	for(cnt=0;cnt<MAX_ITEM;cnt++) {
 		if ( lstrcmpi( sItem[cnt].LastCategory , szItemCode )==0 ) { dwCode = sItem[cnt].CODE; break; }
 	}
@@ -5077,21 +5100,38 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 
 	lpPostItem = &lpPlayInfo->lpPostBoxItem->PostItem[ lpPlayInfo->lpPostBoxItem->ItemCounter ];
 	ZeroMemory( lpPostItem , sizeof(_POST_BOX_ITEM) );
-	lstrcpy( lpPostItem->szCharName , "*" );
+	lstrcpyn( lpPostItem->szCharName , szFor && szFor[0] ? szFor : "*" , 31 );
 	lstrcpyn( lpPostItem->szItemCode , szItemCode , 31 );
 	lstrcpyn( lpPostItem->szDoc , szDoc , 127 );
 	lpPostItem->dwItemCode = dwCode;
-	if ( rsPostBoxSpecJob>0 && rsPostBoxSpecJob<=12 ) {		// forced class specialization instead of a random one
-		int code = rsPostBoxSpecJob + ( rsPostBoxAging>0 && rsPostBoxAging<=25 ? rsPostBoxAging*100 : 0 );
+	if ( Job>0 && Job<=12 ) {		// forced class specialization instead of a random one
+		int code = Job + ( Aging>0 && Aging<=25 ? Aging*100 : 0 ) + ( Kit ? POST_JOB_KIT : 0 );
 		wsprintf( lpPostItem->szSpeJob , "%d" , code );
 		lpPostItem->dwJobCode = code;
 	}
-	rsPostBoxSpecJob = 0;
-	rsPostBoxAging = 0;
 	lpPostItem->Flag = 1;
 	lpPlayInfo->lpPostBoxItem->ItemCounter++;
 	rsSavePostBox( lpPlayInfo );
 	return TRUE;
+}
+
+// The same for gold: one bag of Money, taken by any character of the account.
+int rsAddPostBoxMoney( rsPLAYINFO *lpPlayInfo , int Money , char *szDoc )
+{
+	_POST_BOX_ITEM *lpPostItem;
+
+	if ( Money<1 || rsPostBoxFree( lpPlayInfo )<1 ) return FALSE;
+	lpPostItem = &lpPlayInfo->lpPostBoxItem->PostItem[ lpPlayInfo->lpPostBoxItem->ItemCounter ];
+	ZeroMemory( lpPostItem , sizeof(_POST_BOX_ITEM) );
+	lstrcpy( lpPostItem->szCharName , "*" );
+	lstrcpy( lpPostItem->szItemCode , "MONEY" );
+	lstrcpyn( lpPostItem->szDoc , szDoc , 127 );
+	wsprintf( lpPostItem->szSpeJob , "%d" , Money );
+	lpPostItem->dwItemCode = sinGG1|sin01;
+	lpPostItem->dwJobCode = Money;
+	lpPostItem->Flag = 1;
+	lpPlayInfo->lpPostBoxItem->ItemCounter++;
+	return rsSavePostBox( lpPlayInfo );
 }
 
 // Writes the whole list over the old one, at every change (an item added or taken). It used to be added to the end
@@ -5120,7 +5160,9 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 
 		if ( lpPlayInfo->lpPostBoxItem->PostItem[cnt].Flag ) {
 
-			wsprintf( strBuff , "%s		%s		%s		\"%s\"	%s	%s\r\n", 
+			// a character's name may have a space: in quotes, as rsLoadPostBox reads it
+			wsprintf( strBuff , strchr( lpPlayInfo->lpPostBoxItem->PostItem[cnt].szCharName , ' ' ) ?
+				"\"%s\"		%s		%s		\"%s\"	%s	%s\r\n" : "%s		%s		%s		\"%s\"	%s	%s\r\n", 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szCharName,
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szItemCode, 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob,

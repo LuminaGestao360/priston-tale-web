@@ -2231,9 +2231,9 @@ int Start_QuestArena( DWORD dwQuestCode , int Param1, int Param2 );
 
 // the prey, drawn when each hunt starts: monster class codes (GameServer\Monster *구별코드)
 static const struct { int Code; const char *Name; } sinChangeJob5Prey[3][3] = {
-	{ { 24, "Iron Guard" }, { 35, "Chain Golem" },   { 60, "Spidertrooper" } },
-	{ { 84, "Dead Zone" },  { 88, "Hyper Machine" }, { 85, "Goblin Shaman" } },
-	{ { 11, "Grotesque" },  { 36, "Dark Specter" },  { 10, "Ratoo" } },
+	{ { 24, "Guarda de Ferro" }, { 35, "Golem de Correntes" },   { 60, "Spidertrooper" } },
+	{ { 84, "Dead Zone" },  { 88, "Hiper Maquina" }, { 85, "Goblin Shaman" } },
+	{ { 11, "Grotesco" },  { 36, "Espectro Sombrio" },  { 10, "Ratoo" } },
 };
 
 static char *QuestFilePath5[] = {
@@ -2260,7 +2260,7 @@ static const char *cj5PreyName( int Code )
 	for( int h=0; h<3; h++ )
 		for( int r=0; r<3; r++ )
 			if( sinChangeJob5Prey[h][r].Code==Code ) return sinChangeJob5Prey[h][r].Name;
-	return "monsters";
+	return "monstros";
 }
 
 static void cj5Message( const char *szMsg )
@@ -2292,7 +2292,7 @@ static void cj5StartHunt( int Hunt )
 	sinSetQuestTimer( &sinQuest_ChangeJob5 , CJ5_HUNT_TIME );
 	SetQuestBoard();
 
-	wsprintf( szBuff , "Hunt %d of 3: kill %d %s within %d minutes." , Hunt+1 , CJ5_KILLS , sinChangeJob5Prey[Hunt][r].Name , CJ5_HUNT_TIME/60 );
+	wsprintf( szBuff , "Cacada %d de 3: derrote %d %s em ate %d minutos." , Hunt+1 , CJ5_KILLS , sinChangeJob5Prey[Hunt][r].Name , CJ5_HUNT_TIME/60 );
 	cj5Message( szBuff );
 }
 
@@ -2351,7 +2351,7 @@ int sinChangeJob5Hosean()
 		case 7:
 			if( cInvenTory.SearchItemCode(CJ5_MOONSTONE)>=3 ) cj5ShowDialog( 4 );
 			else {
-				cj5Message( "Elder Hosean: bring me the three Moon Stones first." );
+				cj5Message( "Anciao Hosean: traga primeiro as tres Pedras da Lua." );
 				cj5ShowDialog( 7 );
 			}
 			break;
@@ -2397,7 +2397,7 @@ int sinChangeJob5DialogClosed()
 				sinQuest_ChangeJob5.State = 7;
 				sinQuest_ChangeJob5.Kind = 0;
 				SetQuestBoard();
-				cj5Message( "Take the three Moon Stones to Elder Hosean in the Railway of Chaos." );
+				cj5Message( "Leve as tres Pedras da Lua ao Anciao Hosean, nos Trilhos do Caos." );
 			}
 			SaveGameData();
 			break;
@@ -2408,7 +2408,7 @@ int sinChangeJob5DialogClosed()
 			sinQuest_ChangeJob5.State = 8;
 			sinSetQuestTimer( &sinQuest_ChangeJob5 , CJ5_ARENA_TIME );
 			SetQuestBoard();
-			cj5Message( "Kill Hestian within 7 minutes." );
+			cj5Message( "Derrote Hestian em ate 7 minutos." );
 			Start_QuestArena( SIN_QUEST_CODE_CHANGEJOB5 , 0 , 0 );
 			break;
 
@@ -2419,14 +2419,14 @@ int sinChangeJob5DialogClosed()
 			cInvenTory.CheckWeight();
 			sinQuest_ChangeJob5.State = 10;
 			SetQuestBoard();
-			cj5Message( "Take the Gem of Hestian to your class master." );
+			cj5Message( "Leve a Gema de Hestian ao mestre da sua classe." );
 			SaveGameData();
 			break;
 
 		case 6:			// the master: ask to rank up
 			if( sinQuest_ChangeJob5.State!=10 ) break;
 			if( !cInvenTory.SearchItemCode(CJ5_GEM) ) {
-				cj5Message( "You need the Gem of Hestian." );
+				cj5Message( "Voce precisa da Gema de Hestian." );
 				break;
 			}
 			{
@@ -2482,7 +2482,7 @@ int sinChangeJob5Promote()
 	sinPlaySound(SIN_SOUND_EAT_POTION2);
 	SaveGameData();
 
-	wsprintf( szBuff , "You are now %s! The skill window's second page holds your new skills." , sinJobList ? (const char *)sinJobList->szName2 : "rank 5" );
+	wsprintf( szBuff , "Agora voce e %s! As novas habilidades estao na segunda pagina da janela de habilidades." , sinJobList ? (const char *)sinJobList->szName2 : "classe 5" );
 	cj5Message( szBuff );
 	return TRUE;
 }
@@ -2505,7 +2505,7 @@ int sinChangeJob5Kill( DWORD Monster_CODE )
 		sinQuest_ChangeJob5.Kind = 0;
 		cj5StopTimer();
 		SetQuestBoard();
-		cj5Message( "The hunt is done: report to your class master." );
+		cj5Message( "Cacada cumprida: fale com o mestre da sua classe." );
 		SaveGameData();
 	}
 	return TRUE;
@@ -2520,13 +2520,13 @@ int sinChangeJob5TimerOut()
 		case 1:					// the first hunt: back to the master's question
 			memset( &sinQuest_ChangeJob5 , 0 , sizeof(sQUEST_CHANGEJOB3) );
 			EndQuest_Code( SIN_QUEST_CODE_CHANGEJOB5 );
-			cj5Message( "Time is up: ask your class master for the test again." );
+			cj5Message( "O tempo acabou: peca o teste de novo ao mestre da sua classe." );
 			break;
 		case 3: case 5:			// a later hunt: back to reporting the one before
 			sinQuest_ChangeJob5.State--;
 			sinQuest_ChangeJob5.Kind = 0;
 			sinQuest_ChangeJob5.Monster[0] = 0;
-			cj5Message( "Time is up: report to your class master to hunt again." );
+			cj5Message( "O tempo acabou: fale com o mestre da sua classe para cacar de novo." );
 			break;
 		case 8:					// Hestian's duel
 			sinBattleNpcResult5( 0 );
@@ -2547,11 +2547,11 @@ int sinBattleNpcResult5( int WinFlag )
 	cj5StopTimer();
 	if( WinFlag ) {
 		sinQuest_ChangeJob5.State = 9;
-		cj5Message( "Hestian is defeated! Return to Elder Hosean." );
+		cj5Message( "Hestian foi derrotada! Volte ao Anciao Hosean." );
 	}
 	else {
 		sinQuest_ChangeJob5.State = 7;
-		cj5Message( "Hestian has beaten you. Return to Elder Hosean to try again." );
+		cj5Message( "Hestian venceu voce. Volte ao Anciao Hosean para tentar de novo." );
 	}
 	SetQuestBoard();
 	SaveGameData();
@@ -2568,7 +2568,7 @@ int sinCompleteChangeJob5( int Index )
 		if( sinQuest_ChangeJob5.CODE ) EndQuest_Code( SIN_QUEST_CODE_CHANGEJOB5 );
 		memset( &sinQuest_ChangeJob5 , 0 , sizeof(sQUEST_CHANGEJOB3) );
 		SaveGameData();
-		SendChatMessageToServer( "GM: the fifth rank-up quest is cleared." );
+		SendChatMessageToServer( "GM: a missao da quinta classe foi zerada." );
 		return TRUE;
 	}
 	if( Index>10 ) Index = 10;
@@ -2584,7 +2584,7 @@ int sinCompleteChangeJob5( int Index )
 	}
 	SetQuestBoard();
 	SaveGameData();
-	wsprintf( szBuff , "GM: fifth rank-up quest at step %d" , sinQuest_ChangeJob5.State );
+	wsprintf( szBuff , "GM: missao da quinta classe na etapa %d" , sinQuest_ChangeJob5.State );
 	SendChatMessageToServer( szBuff );
 	return TRUE;
 }

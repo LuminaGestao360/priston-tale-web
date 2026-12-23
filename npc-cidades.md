@@ -8,8 +8,10 @@ Quem fica onde, quando o dono pede para mudar um NPC de lugar. As posições fic
 | Sacerdote do Templo (Pillai) | Perto da fonte: x 1698, z 75247 | Não mudou |
 | Ajudante Pria (Ricarten) | Ao lado do portão de saída: x 2300, z -15650, altura 156 | A bênção conta em tempo corrido, então o jogador pega na hora de ir caçar |
 | Ajudante Pria (Pillai) | Perto do portão de saída: x 1907, z 73728 | Não mudou |
-| Tratador de Montarias (Ricarten) | Praça ao lado do armazém: x 470, z -17110, altura 206 | Conta como ganhar o Cavalo pela missão e abre a Loja em Montarias |
+| Tratador de Montarias (Ricarten) | Praça ao lado do armazém: x 430, z -17120, altura 206 | Conta como ganhar o Cavalo pela missão e abre a Loja em Montarias |
 | Cavalo, 2 galinhas e porco (Ricarten) | Soltos na mesma praça | Enfeite: andam em volta e respondem ao clique |
+| Lyra, Hopy, Kakoa e Lobo Dourado (Ricarten) | Lado leste da mesma praça: Lyra em x 600, z -17185 | Pedido do dono: não ficar no meio da cidade. Lugares em `tools/pets/npc_pets.py` |
+| Caçador Owen (Ricarten) | Na calçada: x 2080, z -17860, altura 211 | Ficava dentro da árvore de Natal |
 | Stella (Jardim da Liberdade) | Onde sempre esteve: x 1681, z -13908 | Não fazia nada; agora dá 5 missões (contratos 301 a 305, níveis 1 a 15) |
 | Flautista Noa (Estrada do Vento, 1º mapa de Pillai) | Na chegada: x 1800, z 69780, altura 498 | O mapa não tinha NPC; dá 5 missões (contratos 311 a 315) |
 | Lojas [TESTE] | Fora das duas cidades | Os itens estão na Loja |
@@ -36,3 +38,16 @@ O casamento funciona em qualquer ponto de Ricarten ou Pillai: o servidor pede os
 Regras em `rsBeginnerBuff_*` (`SrcServer/OnSever.cpp`), uma vez por dia. EXP +50% por 60 min no primeiro dia, +75% por 120 min no segundo seguido e +100% por 180 min do terceiro em diante. A tabela `BeginnerBuffRanges` vai do nível 1 ao 200.
 
 A caixa de fala do jogo corta o texto a cada 36 letras; `rsNpcSpeech_Wrap` completa cada linha com espaços para a quebra cair entre palavras.
+
+## Guardas e moradores com função
+
+Vinte NPCs que só falavam agora abrem os Contratos (`Contratos.txt`, NPCs 33 a 52, contratos 331 a 521). Nome e fala em português ficam em `GameServer/NPC/name/*.zhoon`.
+
+- **Rondas**, uma vez por dia, cada uma no mapa que o guarda vigia, do nível 1 ao 100: os guardas de Ricarten (portão e jaulas), Pillai, Navisko, do deserto, do lago, da ponte, das duas cavernas, do Santuário Congelado, de Eura, dos trilhos e do Castelo. Dão 3% do nível em EXP e poções ou 1 Teleport Core.
+- **Histórias de uma vez só**: Longbo (a estátua que sumiu), Nadia (o perdão), Lost (a vila) e Midranda (os generais traidores).
+
+Os Guardas de Ricarten e de Pillai com `*계급`, Derik, Ray, Minuren e a Guia Ran ficaram como estavam: eles já fazem parte das missões antigas do jogo. O código de NPC 151 a 161 é das Ordens.
+
+## Linhas depois do arquivo de nome
+
+`*연결파일` manda o servidor ler também o arquivo do nome. Antes, o que vinha **depois** dessa linha era ignorado: por isso os NPCs 21 a 29 falavam e não abriam os Contratos, e 115 monstros (lista de itens depois do nome) não derrubavam nada. `smCharDecode` (`fileread.cpp`) agora volta e lê o resto. O texto `CONTRATOS-48` no server.exe diz aos atualizadores que ele tem isso e o limite novo de 48 NPCs e 128 contratos.

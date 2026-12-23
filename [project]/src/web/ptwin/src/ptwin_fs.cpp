@@ -327,6 +327,41 @@ extern "C" int PtFs_Want( const char *szPath )
 	return s_ProbeMissing==n;
 }
 
+// Main thread, once a frame in the world. A skill's effect opens its scripts and shapes in the middle of the blow and
+// cannot do without them, so all of these come in the background as soon as the player is in the world: scripts first
+// (about 1 MB), then shapes. The pictures and sounds can come late (smTexture.cpp PtTex_Later, Dxwav.cpp).
+extern "C" void PtFs_WarmTick()
+{
+	static std::vector<std::string> list;
+	static size_t next = 0;
+	static int state = 0;
+	if ( state==2 ) return;
+	if ( state==0 ) {
+		state = 1;
+		static const char *dirs[] = { "effect/neweffect/", "effect/particle/", "image/sinimage/effect/", "effect/assaeffect/", "image/sinimage/assaeffect/" };
+		static const char *kinds[2][5] = { { ".part", ".lua", ".ini", NULL }, { ".smd", ".smb", ".ase", ".inx", NULL } };
+		std::vector<std::string> pass[2];
+		pthread_mutex_lock( &s_DirLock );
+		LoadManifest();
+		for ( const auto &f : s_ManFiles ) {
+			std::string low = Lower( f.first );
+			bool in = false;
+			for ( const char *d : dirs ) if ( !low.compare( 0, strlen( d ), d ) ) in = true;
+			if ( !in ) continue;
+			for ( int k=0; k<2; k++ ) for ( const char **x = kinds[k]; *x; x++ ) {
+				size_t n = strlen( *x );
+				if ( low.size()>n && !low.compare( low.size()-n, n, *x ) ) pass[k].push_back( f.first );
+			}
+		}
+		pthread_mutex_unlock( &s_DirLock );
+		list = pass[0];
+		list.insert( list.end(), pass[1].begin(), pass[1].end() );
+	}
+	for ( int looked=0; next<list.size() && looked<8 && s_BgOpen<6; next++, looked++ )		// models and sounds in view keep their turn
+		PtFs_Want( ( std::string( PT_GAME_ROOT ) + "/" + list[next] ).c_str() );
+	if ( next>=list.size() ) { state = 2; PtWin_Log( "skill effects: %d files asked for ahead", (int)list.size() ); std::vector<std::string>().swap( list ); }
+}
+
 static void EnsureFetched( const std::string &abs, const std::string &rel )
 {
 	struct stat st;

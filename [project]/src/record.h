@@ -339,6 +339,10 @@ int	CheckSkillPoint( int Level , RECORD_SKILL *lpRecordSkill , int *spTotal , DW
 int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo );
 //아이템 우편 로드
 int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo );
+//How many more items the mailbox takes
+int	rsPostBoxFree( rsPLAYINFO *lpPlayInfo );
+//One bag of gold in the mailbox
+int	rsAddPostBoxMoney( rsPLAYINFO *lpPlayInfo , int Money , char *szDoc );
 //아이템선물 우편 저장
 int	rsAddPostBox_Present( rsPLAYINFO *lpPlayInfo );
 

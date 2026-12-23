@@ -1427,6 +1427,77 @@ void cINVENTORY::LButtonUp(int x , int y)
 *							   RButtonDown
 *-----------------------------------------------------------------------------*/
 
+// A crystal or soul stone that would not work here: says why and keeps it. The server gives a refused one back too.
+static int CristalNotHere(sITEM *pItem)
+{
+	char szMsg[96];
+	if(pItem->sItemInfo.Level > sinChar->Level){
+		wsprintf(szMsg,"Este cristal pede n\355vel %d",pItem->sItemInfo.Level);
+		cMessageBox.ShowMessageEvent(szMsg);
+		return TRUE;
+	}
+	if(lpCurPlayer->OnStageField >= 0 && StageField[lpCurPlayer->OnStageField]->State == FIELD_STATE_VILLAGE){
+		cMessageBox.ShowMessageEvent("Cristais s\363 funcionam fora da cidade");
+		return TRUE;
+	}
+	return FALSE;
+}
+
+// Only the shop of an NPC is open: nothing else that takes the bag's items
+static int OnlyShopOpen()
+{
+	return cShop.OpenFlag && !cWareHouse.OpenFlag && !cTrade.OpenFlag && !cCraftItem.OpenFlag && !cAging.OpenFlag && !cMixtureReset.OpenFlag &&
+		!cMyShop.OpenFlag && !cCharShop.OpenFlag && !MyShopSendButton && !SmeltingItem.OpenFlag && !ManufactureItem.m_OpenFlag;
+}
+
+// 1 the shop buys it, 0 not this kind, -1 potions, -2 it is worn
+static int ShopBuys(sITEM *pItem)
+{
+	int i;
+	if(pItem->ItemPosition)return -2;
+	if(pItem->Class == ITEM_CLASS_POTION)return -1;
+	if(pItem->sItemInfo.CODE == (sinGF1|sin01))return 0;
+	for(i = 0 ; i < NotSell_Item_CODECnt ; i++)if(NotSell_Item_CODE[i] == pItem->sItemInfo.CODE)return 0;
+	for(i = 0 ; i < NotSell_Item_MASKCnt ; i++)if(NotSell_Item_MASK[i] == (pItem->sItemInfo.CODE & sinITEM_MASK2))return 0;
+	for(i = 0 ; i < NotSell_Item_KINDCnt ; i++)if(NotSell_Item_KIND[i] == pItem->sItemInfo.ItemKindCode)return 0;
+	return 1;
+}
+
+// The right button on an item of the bag while the shop is open: sold at once, or after the game's question when it is
+// worth one (CheckHighRankItem: aged, mixed, level 41 or more, crystals...).
+static void QuickSell(int x , int y)
+{
+	sITEM *pItem = 0;
+	int i , Cursor , Buys;
+	if(!cInvenTory.OpenFlag || sinMessageBoxShowFlag)return;
+	for(i = 0 ; i < INVENTORY_MAXITEM && !pItem ; i++){
+		sITEM *p = &cInvenTory.InvenItem[i];
+		if(p->Flag && !InvenItemHidden(p) && p->x < x && p->x+p->w > x && p->y < y && p->y+p->h > y)pItem = p;
+	}
+	if(!pItem)return;
+	Buys = ShopBuys(pItem);
+	if(Buys != 1){
+		cMessageBox.ShowMessageEvent((char *)(Buys == -2 ? "Tire o item do corpo antes de vender" : Buys == -1 ? "A loja n\343o compra po\347\365es" : "A loja n\343o compra este item"));
+		return;
+	}
+	cInvenTory.CheckInvenItemForm();
+	pItem->SellPrice = cInvenTory.GetInvenItemPrice(pItem).SellPrice;
+	if(!cInvenTory.CheckMoneyLimit(pItem->SellPrice))return;
+	Cursor = CursorClass;
+	if(!cShop.CheckHighRankItem(pItem)){
+		CursorClass = SIN_CURSOR_SELL;		// PickUpInvenItem sells with this cursor
+		cInvenTory.PickUpInvenItem(x , y , 1);
+		CursorClass = Cursor;
+		return;
+	}
+	CursorClass = 1;
+	cInvenTory.PickUpInvenItem(x , y , 1);
+	if(!MouseItem.Flag)return;
+	MouseItem.Flag = 0;			// waits for the answer, as when it is dropped on the shop (ThrowInvenItemToField)
+	ResetInvenItemCode();
+	cMessageBox.ShowMessage3(MESSAGE_SELL_HIGHRANK_ITEM , MouseItem.sItemInfo.ItemName);
+}
+
 DWORD dwBoosterItemCode[] = {sin21,sin22,sin23,sin24,sin25,sin26,sin27,sin28,sin29,0}; // 박재원 - 부스터 아이템
 DWORD dwCastlItemCODE[]={sin01,sin02,sin03,sin04,sin05,sin06,sin07,sin08,sin09,sin10,sin11,sin12,sin13,sin14,sin15,sin16,0};
 DWORD dwNotUseVillageItemCODE[3]={(sinBI1|sin05),(sinBI1|sin06),(sinBI1|sin07)};
@@ -1455,7 +1526,10 @@ void cINVENTORY::RButtonDown(int x , int y)
 	if( MouseItem.Flag )return ;
 	char szBuff[128];
 	if(cWareHouse.OpenFlag || cTrade.OpenFlag ||cCraftItem.OpenFlag || cShop.OpenFlag || cMixtureReset.OpenFlag || // 석지용 - 믹스쳐 리셋 추가
-		cMyShop.OpenFlag || cCharShop.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag)return; 
+		cMyShop.OpenFlag || cCharShop.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag){
+		if(OnlyShopOpen())QuickSell(pCursorPos.x , pCursorPos.y);		// in the shop the right button sells
+		return;
+	}
 	UsePotion(x , y);//포션을 사용한다  
 	
 	if(SelectInvenItemIndex){ //귀환 아아템 
@@ -1622,7 +1696,7 @@ void cINVENTORY::RButtonDown(int x , int y)
 					return;
 				}
 			}
-			if(InvenItem[SelectInvenItemIndex-1].sItemInfo.Level > sinChar->Level)return;
+			if(CristalNotHere(&InvenItem[SelectInvenItemIndex-1]))return;
 	
 			//클랜 크리스탈은 클랜원만 사용할수있다 
 			if(InvenItem[SelectInvenItemIndex-1].sItemInfo.CODE  == (sinGP1|sin10) ||
@@ -1638,7 +1712,10 @@ void cINVENTORY::RButtonDown(int x , int y)
 			}
 			if(!sinItemPickUpDelayFlag){ //무한으로 사용할수있음을 방지한다
 				InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 100;
-				sinThrowItemToFeild(&InvenItem[SelectInvenItemIndex-1]);
+				if(!sinThrowItemToFeild(&InvenItem[SelectInvenItemIndex-1])){		// not used: it stays in the bag
+					InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 0;
+					return;
+				}
 				InvenItem[SelectInvenItemIndex-1].Flag = 0;
 				cInvenTory.CheckWeight();//무게를 보정해준다
 				ReFormInvenItem();
@@ -1658,11 +1735,14 @@ void cINVENTORY::RButtonDown(int x , int y)
 				return;
 			}
 
-			if(InvenItem[SelectInvenItemIndex-1].sItemInfo.Level > sinChar->Level)return;
+			if(CristalNotHere(&InvenItem[SelectInvenItemIndex-1]))return;
 			
 			if(!sinItemPickUpDelayFlag){ //무한으로 사용할수있음을 방지한다
 			InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 100;
-			sinThrowItemToFeild(&InvenItem[SelectInvenItemIndex-1]);
+			if(!sinThrowItemToFeild(&InvenItem[SelectInvenItemIndex-1])){		// not used: it stays in the bag
+				InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 0;
+				return;
+			}
 			InvenItem[SelectInvenItemIndex-1].Flag = 0;
 			cInvenTory.CheckWeight();//무게를 보정해준다
 			ReFormInvenItem();
@@ -7767,40 +7847,23 @@ int cINVENTORY::ReFormInvenItem()
 }
 
 //돈을 셋팅할수있는지를 체크한다 
+int sinMoneyLimit()		// how much gold the bag holds. The server takes no more than 100 million (SetServerMoney).
+{
+	if ( sinChar->Level>=20 ) return 100000000;		// the gold of the level 20 kit fits (KitNivel.txt)
+	if ( sinChar->Level<=10 ) return 200000;
+	switch ( sinChar->ChangeJob ) {
+	case 0:		return sinChar->Level*200000-1800000;
+	case 1:		return 10000000;
+	case 2:		return 50000000;
+	}
+	return 100000000;
+}
+
 int cINVENTORY::CheckMoneyLimit(int Money)
 {
+	if ( sinChar->Money<=sinMoneyLimit()-Money ) return TRUE;
 
-	int CheckMoney = 0;  
-	if(sinChar->Level <= 10){
-		if((sinChar->Money + Money) <= 200000 )
-			return TRUE;
-
-	}
-	else{
-		switch(sinChar->ChangeJob){
-			case 0:
-				if((sinChar->Money + Money) <= (sinChar->Level*200000)-1800000) 
-					return TRUE;
-			break;
-
-			case 1:
-				if( ( sinChar->Money + Money) <= 10000000 )return TRUE;
-			break;
-			case 2:
-				if( ( sinChar->Money + Money) <= 50000000 )return TRUE;
-
-			break;
-			//4차 전업(임시)
-			case 3:
-			case 4:		// tier 5: the fifth rank (without this, a rank 5 character could pick up no gold at all)
-			default:
-				if( ( sinChar->Money + Money) <= 100000000 )return TRUE;
-			break;
-
-		}
-	}
-
-	cMessageBox.ShowMessage(MESSAGE_OVER_MONEY);
+	cMessageBox.ShowMessageEvent("Bolsa cheia de ouro: gaste ou guarde no armaz\351m");
 	return FALSE;
 
 /*

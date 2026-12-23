@@ -1,8 +1,5 @@
 //yura-guard1.npc
 
-*E_NAME		"Eura Guard"
+*E_NAME		"Guarda do Ferro"
 
-*E_CHAT		"There is heavy snow in the ice field and it may damage Eura village."
-*E_CHAT		"Because of heavy snow, mosters are  moving slowly, but Eura village     still restricts entry."
-*E_CHAT		"You look so strong, I would like to challenge you one day."
-*E_CHAT		"Priston continent is getting weak, something is gonna happen."
+*E_CHAT		"Depois destes trilhos vem o gelo, e depois do gelo vem Eura."

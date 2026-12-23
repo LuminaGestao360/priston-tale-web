@@ -1,7 +1,5 @@
-//Hunter.npc
+//Hunter.NPC
 
-*E_NAME		"Hunter Owen"
+*E_NAME		"Caçador Owen"
 
-*E_CHAT		"Oh~ Brave soldier. Nice to see you." 
-*E_CHAT		"I'm Owen, a hunter. I'm not superb, but I can kill most monsters!"
-*E_CHAT		"Always, be careful. Monsters are very violent."
+*E_CHAT		"Todo dia tem caçada nova. Pegue um  contrato e volte quando terminar!"

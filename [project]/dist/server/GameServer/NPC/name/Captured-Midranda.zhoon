@@ -1,6 +1,5 @@
-*E_NAME		"Captured Midranda"
+//Captured-Midranda.npc
 
-*E_CHAT		"You have defeated me and my minions!"
-*E_CHAT		"I will escape and seek my revenge!"
-*E_CHAT		"Morions powers are not strong enough to hold me here for ever!"
-*E_CHAT		"Plis Sir, it wasn't me, it was my friend, how long I banned for Sir?"
+*E_NAME		"Midranda, a Prisioneira"
+
+*E_CHAT		"Estas correntes não vão me segurar  para sempre!"

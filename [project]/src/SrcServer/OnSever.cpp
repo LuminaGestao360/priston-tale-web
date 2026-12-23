@@ -3369,6 +3369,7 @@ int	OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAY
 
 	lpStgArea = FindStageField( x, z );
 
+	if ( !lpStgArea ) return FALSE;		// outside the maps: the lines below need it
 	if ( lpStgArea ) 
 	{
 		// 몬스터크리스탈 역버전 사용할 수 없는 필드(3, 21, 29, 33, 16)
@@ -13515,6 +13516,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 	psITEM	psItem;
 	int		spJobCode;
 	int		agingNum = 0;
+	int		KitItem = 0;
 	DWORD	dwPassCode;
 	DWORD	dwFormCode;
 	char	*szPassCode;
@@ -13593,15 +13595,28 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 			else {
 				{	// weapons and armor from the kits come as job + aging*100 (Boas.cpp)
 					DWORD dwFam = dwItemCode&sinITEM_MASK2;
-					if ( spJobCode>=100 && ( (dwFam>=sinWA1 && dwFam<=sinDA2) || dwFam==sinOA2 || dwFam==sinOM1 ) ) { agingNum = spJobCode/100; spJobCode %= 100; }
+					if ( dwFam>=sinWA1 && dwFam<=sinOR2 ) {
+						if ( spJobCode>=POST_JOB_KIT ) { KitItem = TRUE; spJobCode %= POST_JOB_KIT; }
+						if ( spJobCode>=100 ) { agingNum = spJobCode/100; spJobCode %= 100; }
+					}
 				}
 				for(cnt=0;cnt<DefaultItemCount;cnt++) {
 					if ( DefaultItems[cnt].Item.CODE==dwItemCode && !DefaultItems[cnt].Item.UniqueItem ) {
+						if ( KitItem ) {
+							extern int CreateDefItem_AnyJob;		// fileread.cpp
+							CreateDefItem_AnyJob = 1;
+						}
 						CreateDefItem( &psItem.ItemInfo , &DefaultItems[cnt] , spJobCode , 1 );
 						if ( agingNum>0 ) {
 							int lvl = psItem.ItemInfo.Level;
 							SetAgingItem( &psItem.ItemInfo , agingNum );
 							psItem.ItemInfo.Level = lvl;			// still wearable
+							ReformItem( &psItem.ItemInfo );
+						}
+						if ( KitItem ) {		// the kit is worn at once, whatever attributes the player raised
+							psItem.ItemInfo.Strength = psItem.ItemInfo.Spirit = psItem.ItemInfo.Talent = 0;
+							psItem.ItemInfo.Dexterity = psItem.ItemInfo.Health = 0;
+							psItem.ItemInfo.Durability[0] = psItem.ItemInfo.Durability[1];
 							ReformItem( &psItem.ItemInfo );
 						}
 						lpTransPostItem->dwItemFlag = TRUE;
@@ -24485,14 +24500,11 @@ pRetry:
 
 				cnt = OpenMonsterFromCristal( lpTransItemInfo->Item.CODE , lpPlayInfo->Position.x , lpPlayInfo->Position.y , lpPlayInfo->Position.z , lpPlayInfo );
 				if ( cnt==TRUE ) break;
-				if ( cnt==-1 ) {
-					//돌려준다
-					//아이템 특정 유저의 인벤토리보냄
-					lpTransItemInfo->Item.PotionCount=0;
-					rsPutItem2( lpPlayInfo , &lpTransItemInfo->Item );
-					break;
-				}
+				// it could not be used here: always back to the bag. It used to fall on the ground when used in a town.
+				if ( cnt!=-1 ) SendQuickMessage2( lpPlayInfo , "> O cristal nao funciona aqui e voltou para a mochila. Use fora da cidade." );
 				lpTransItemInfo->Item.PotionCount=0;
+				rsPutItem2( lpPlayInfo , &lpTransItemInfo->Item );
+				break;
 			}
 		}
 
@@ -24524,14 +24536,12 @@ pRetry:
 			
 				cnt2 = OpenEnemyMonsterFromCristal( lpTransItemInfo->Item.CODE , lpPlayInfo->Position.x , lpPlayInfo->Position.y , lpPlayInfo->Position.z , lpPlayInfo );
 				if ( cnt2==TRUE ) break;
-				if ( cnt2==-1 ) {
-					//돌려준다
-					//아이템 특정 유저의 인벤토리보냄
-					lpTransItemInfo->Item.PotionCount=0;
-					rsPutItem2( lpPlayInfo , &lpTransItemInfo->Item );
-					break;                                                                                                                                                                   
-				}
+				if ( cnt2!=-1 ) SendQuickMessage2( lpPlayInfo , "> A pedra nao funciona aqui e voltou para a mochila. Use fora da cidade." );
+				//돌려준다
+				//아이템 특정 유저의 인벤토리보냄
 				lpTransItemInfo->Item.PotionCount=0;
+				rsPutItem2( lpPlayInfo , &lpTransItemInfo->Item );
+				break;
 			}
 		}
 

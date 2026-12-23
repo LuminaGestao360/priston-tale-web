@@ -17,6 +17,8 @@
 #include "..\\record.h"
 #include "onserver.h"
 
+int Beta_DropTimes();		// Beta.cpp: 100, or 300 for three times
+
 #define MAPDROP_MAX 128
 
 struct sMAPDROP { char key[48]; DWORD code; int chance; };
@@ -69,7 +71,7 @@ DWORD MapDrops_Roll( smCHAR *lpChar )
 		lstrcpyn( a , p , sizeof(a) ); lstrcpyn( k , Rows[i].key , sizeof(k) );
 		for ( n=0; a[n]; n++ ) a[n] = (char)tolower( (unsigned char)a[n] );
 		for ( n=0; k[n]; n++ ) k[n] = (char)tolower( (unsigned char)k[n] );
-		if ( strstr( a , k ) && (rand()%10000)<Rows[i].chance ) return Rows[i].code;
+		if ( strstr( a , k ) && (rand()%10000)<Rows[i].chance*Beta_DropTimes()/100 ) return Rows[i].code;
 	}
 	return 0;
 }

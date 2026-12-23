@@ -84,6 +84,8 @@ const char *TrajesDrop_Prime( rsPLAYINFO *p )
 	return szCode;
 }
 
+int Beta_DropTimes();		// Beta.cpp: 100, or 300 for three times
+
 static int Has( const char *text , const char *part )
 {
 	char a[128]; int n;
@@ -119,7 +121,9 @@ DWORD TrajesDrop_Roll( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	else return 0;
 
 	int one = Rate[rate].one*mult;
-	if ( one<=0 || rand()%one ) return 0;
+	if ( one<=0 ) return 0;
+	one = one*100/Beta_DropTimes();		// the beta event
+	if ( one>1 && rand()%one ) return 0;
 	DWORD dwCode = CodeOf( Pick( tier , -1 ) );
 	if ( dwCode ) {
 		char msg[120];

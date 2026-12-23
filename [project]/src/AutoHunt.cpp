@@ -231,13 +231,53 @@ static int IsTarget( smCHAR *lpChar )
 }
 
 // A monster next to the character that is swinging: most likely hitting us, so it goes first.
-static int IsHittingMe( smCHAR *lpChar )
+// A monster is seen swinging only for a moment between long pauses, so one seen swinging next to
+// the character is remembered as hitting it for a few seconds.
+#define AH_THREAT_MAX	16
+#define AH_THREAT_NEAR	160
+#define AH_THREAT_KEEP	4000
+struct sAH_THREAT { smCHAR *lpChar; DWORD dwSerial; DWORD dwUntil; };
+static sAH_THREAT AhThreat[AH_THREAT_MAX];
+
+static int IsNearMe( smCHAR *lpChar )
 {
 	int dx = ( lpChar->pX - lpCurPlayer->pX )>>FLOATNS;
 	int dz = ( lpChar->pZ - lpCurPlayer->pZ )>>FLOATNS;
-	if ( dx*dx+dz*dz > 128*128 ) return FALSE;
+	return dx*dx+dz*dz <= AH_THREAT_NEAR*AH_THREAT_NEAR;
+}
+
+static int IsSwinging( smCHAR *lpChar )
+{
 	int st = lpChar->MotionInfo->State;
 	return st==CHRMOTION_STATE_ATTACK || st==CHRMOTION_STATE_SKILL;
+}
+
+static int IsHittingMe( smCHAR *lpChar )
+{
+	if ( !IsNearMe( lpChar ) ) return FALSE;
+	if ( IsSwinging( lpChar ) ) return TRUE;
+	for ( int i=0; i<AH_THREAT_MAX; i++ )
+		if ( AhThreat[i].lpChar==lpChar && AhThreat[i].dwSerial==lpChar->dwObjectSerial && AhThreat[i].dwUntil>dwPlayTime ) return TRUE;
+	return FALSE;
+}
+
+// Each frame: remember the monsters swinging next to the character.
+static void WatchThreats()
+{
+	for ( int cnt=0; cnt<OTHER_PLAYER_MAX; cnt++ ) {
+		smCHAR *lpChar = &chrOtherPlayer[cnt];
+		if ( !lpChar->Flag || !lpChar->MotionInfo || lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) continue;
+		if ( lpChar->smCharInfo.Life[0]<=0 || !IsSwinging( lpChar ) || !IsNearMe( lpChar ) ) continue;
+		int slot = -1, old = 0;
+		for ( int i=0; i<AH_THREAT_MAX; i++ ) {
+			if ( AhThreat[i].lpChar==lpChar && AhThreat[i].dwSerial==lpChar->dwObjectSerial ) { slot = i; break; }
+			if ( AhThreat[i].dwUntil<AhThreat[old].dwUntil ) old = i;
+		}
+		if ( slot<0 ) slot = old;
+		AhThreat[slot].lpChar = lpChar;
+		AhThreat[slot].dwSerial = lpChar->dwObjectSerial;
+		AhThreat[slot].dwUntil = dwPlayTime + AH_THREAT_KEEP;
+	}
 }
 
 // The nearest item worth picking up (gold, or anything with AH_LOOT_ALL): within reach, or the
@@ -547,6 +587,7 @@ void AutoHunt_Frame()
 	dwLastMouseMoveTime = dwPlayTime;
 
 	WatchFight();
+	WatchThreats();
 
 	// potions first: a life potion when low, then mana
 	if ( dwNextPotionTime<dwPlayTime && state!=CHRMOTION_STATE_EAT ) {
@@ -623,7 +664,17 @@ void AutoHunt_Frame()
 			if ( SelfCast( lpAh, lpSkill ) ) return;
 		}
 	}
-	// already going for something: give up on it if nothing has changed for too long
+	// already going for something: give up on it if nothing has changed for too long, or when a
+	// monster is hitting the character and that is not the one it is going for (fight back first)
+	smCHAR *lpHitter = AutoHunt.HitMeFirst ? NearestMonster( TRUE ) : 0;
+	if ( MsTraceMode && lpMsTraceItem && lpHitter ) {
+		CancelAttack();					// the item waits: it is picked up once nothing is hitting
+	}
+	else if ( MsTraceMode && lpCharMsTrace && lpHitter && lpCharMsTrace!=lpHitter &&
+			  !( IsTarget( lpCharMsTrace ) && IsHittingMe( lpCharMsTrace ) ) ) {
+		AttAutoCont = FALSE;
+		CancelAttack();
+	}
 	if ( MsTraceMode && lpCharMsTrace ) {
 		if ( Stuck( lpCharMsTrace, lpCharMsTrace->dwObjectSerial, lpCharMsTrace->smCharInfo.Life[0], 8000 ) ) {
 			Ignore( lpCharMsTrace, lpCharMsTrace->dwObjectSerial, 20000 );
@@ -642,7 +693,7 @@ void AutoHunt_Frame()
 
 	// 1) a monster hitting us; 2) loot, only with life above the potion line (fight and drink first);
 	// 3) the nearest monster
-	smCHAR *lpTarget = AutoHunt.HitMeFirst ? NearestMonster( TRUE ) : 0;
+	smCHAR *lpTarget = lpHitter;
 	if ( !lpTarget ) {
 		int lifeMax = sinChar->Life[1];
 		int lifeOk = lifeMax<=0 || sinGetLife()*100 >= lifeMax*( AutoHunt.LifePct ? AutoHunt.LifePct : 30 );

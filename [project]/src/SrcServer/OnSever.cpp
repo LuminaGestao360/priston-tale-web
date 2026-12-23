@@ -1185,6 +1185,12 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.c
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
+int Beta_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Beta.cpp: the beta event
+int Beta_ExpPercent();
+int Beta_DropTimes();
+int Beta_DropRolls( int rolls );
+void Beta_Buff( rsPLAYINFO *p , smTRANS_COMMAND *t );
+void Beta_Tick();
 void Ordem_Tick();
 void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
@@ -9410,7 +9416,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 	for(cnt=0;cnt<lpChar->smMonsterInfo.FallItemPlusCount;cnt++) {
 		//추가 아이템 떨이지기
-		if ( (rand()%10000)<lpChar->smMonsterInfo.FallItems_Plus[cnt].Percentage ) 
+		if ( (rand()%10000)<lpChar->smMonsterInfo.FallItems_Plus[cnt].Percentage*Beta_DropTimes()/100 ) 
 		{
 			dwCode = lpChar->smMonsterInfo.FallItems_Plus[cnt].dwItemCode;
 			for(cnt2=0;cnt2<DefaultItemCount;cnt2++) {
@@ -9531,6 +9537,8 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 
 
+	FallItemMax = Beta_DropRolls( FallItemMax );			// the beta event (Beta.cpp)
+
 	{	// the GM aura (Aura.cpp): more items, at most 20 more so a boss doesn't flood the map
 		int more = FallItemMax*Aura_DropPercent( lprsPlayInfo )/100;
 		if ( FallItemMax>0 && more>0 ) FallItemMax += more<20 ? more : 20;
@@ -9628,6 +9636,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 	{	// weekly fixed events (FixedEvents.cpp): extra EXP in percent
 		int evPct = FixedEvents_ExpPercent();
+		evPct += Beta_ExpPercent();		// the beta event (Beta.cpp)
 		evPct += Torneio_ExpPercent( lprsPlayInfo );		// the month's champion (Torneio.cpp)
 		evPct += Mare_Percent( lpChar , 0 );		// A Mare do Esquecimento (Mare.cpp)
 		evPct += Pvp_WarPercent( lpChar , 0 );		// the Zona de Guerra (Pvp.cpp)
@@ -19464,6 +19473,7 @@ int rsBeginnerBuff_Send( rsPLAYINFO *lpPlayInfo )
 		smTransCommand.SParam = 0;
 		smTransCommand.EParam = 0;
 	}
+	Beta_Buff( lpPlayInfo , &smTransCommand );		// the beta event's HP and MP go along (Beta.cpp)
 	lpPlayInfo->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
 	return TRUE;
 }
@@ -20320,6 +20330,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
+	if ( Beta_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Beta.cpp: before the Loja, which sends the gems
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Pvp_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pvp.cpp
@@ -28220,6 +28231,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Lojinha_Tick();
 			Masmorras_Tick();
 			Aura_Tick();
+			Beta_Tick();
 			Casamento_Tick();
 			Grupo_Tick();
 			Pets_Tick();

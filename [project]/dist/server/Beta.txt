@@ -1,0 +1,11 @@
+// Evento do beta (beta.md). Vale em ate 1 minuto, sem reiniciar. Quem liga e encerra e o GM, no Painel GM > Eventos.
+// exp e drop: porcentagem do normal (300 = o triplo). ouro e gemas: uma vez por conta.
+// vida e mana: quanto soma no maximo (fixo + por nivel). restaura: porcentagem e de quantos em quantos segundos.
+ligado 1
+exp 300
+drop 300
+ouro 10000000
+gemas 10000
+vida 100 5
+mana 100 5
+restaura 3 6

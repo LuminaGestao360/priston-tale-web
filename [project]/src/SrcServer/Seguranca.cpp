@@ -294,6 +294,29 @@ int Seg_LoginNew( rsPLAYINFO *p , const char *szID )
 	return TRUE;
 }
 
+// The proof that a connection that comes back is the same player's (Seg_MayContinue).
+static void SegNewKey( rsPLAYINFO *p )
+{
+	for ( int cnt=0; cnt<2; cnt++ ) {
+		unsigned int k = 0;
+#ifdef _MSC_VER
+		rand_s( &k );
+#else
+		k = ( rand()<<16 )^rand();
+#endif
+		p->Seg.dwKey[cnt] = k ? k : 1;
+	}
+	p->Seg.KeyKnown = FALSE;
+
+	smTRANS_COMMAND t;
+	ZeroMemory( &t , sizeof(t) );
+	t.size = sizeof(t);
+	t.code = smTRANSCODE_SESSION_KEY;
+	t.WParam = p->Seg.dwKey[0];
+	t.LParam = p->Seg.dwKey[1];
+	if ( p->lpsmSock ) p->lpsmSock->Send2( (char *)&t , t.size , TRUE );
+}
+
 void Seg_LoginResult( rsPLAYINFO *p , const char *szID , int Ok )
 {
 	p->Seg.Logged = Ok;
@@ -316,28 +339,6 @@ void Seg_LoginResult( rsPLAYINFO *p , const char *szID , int Ok )
 // ---- a dropped connection coming back ----
 // A refusal takes the player back to the login screen, so an honest game is never refused: it shows the key it
 // got at the login. A game from before the key has none: its address must be the same, or the older connection quiet.
-
-static void SegNewKey( rsPLAYINFO *p )
-{
-	for ( int cnt=0; cnt<2; cnt++ ) {
-		unsigned int k = 0;
-#ifdef _MSC_VER
-		rand_s( &k );
-#else
-		k = ( rand()<<16 )^rand();
-#endif
-		p->Seg.dwKey[cnt] = k ? k : 1;
-	}
-	p->Seg.KeyKnown = FALSE;
-
-	smTRANS_COMMAND t;
-	ZeroMemory( &t , sizeof(t) );
-	t.size = sizeof(t);
-	t.code = smTRANSCODE_SESSION_KEY;
-	t.WParam = p->Seg.dwKey[0];
-	t.LParam = p->Seg.dwKey[1];
-	if ( p->lpsmSock ) p->lpsmSock->Send2( (char *)&t , t.size , TRUE );
-}
 
 int Seg_MayContinue( rsPLAYINFO *pNew , rsPLAYINFO *pOld , DWORD dwNow , DWORD dwKey1 , DWORD dwKey2 )
 {

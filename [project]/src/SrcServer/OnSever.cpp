@@ -26024,7 +26024,7 @@ pRetry:
 				&rsPlayInfo[cnt]!=lpPlayInfo && rsPlayInfo[cnt].TransInfoFlag &&
 				rsPlayInfo[cnt].lpsmSock->acc_sin.sin_addr.S_un.S_addr==lpPlayInfo->lpsmSock->acc_sin.sin_addr.S_un.S_addr	) {
 
-				if ( lpPlayInfo->Seg.Logged || !Seg_MayContinue( lpPlayInfo , &rsPlayInfo[cnt] , dwTime ) ) { cnt = CONNECTMAX; break; }
+				if ( lpPlayInfo->Seg.Logged || !Seg_MayContinue( lpPlayInfo , &rsPlayInfo[cnt] , dwTime , lpTransCommand->LParam , lpTransCommand->SParam ) ) { cnt = CONNECTMAX; break; }
 				sSEG_INFO	SegOwn = lpPlayInfo->Seg;
 
 				lpBuff = lpPlayInfo->lpRecordDataBuff;

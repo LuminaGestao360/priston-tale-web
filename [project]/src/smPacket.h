@@ -227,6 +227,7 @@
 
 
 //아이템 배달
+#define smTRANSCODE_SESSION_KEY		0x48478B00
 #define smTRANSCODE_ITEM_EXPRESS	0x48478A80
 
 //개인상점 오픈
@@ -1129,6 +1130,8 @@ struct	smTRANS_XTRAP_ADDR {
 
 struct sSEG_INFO {
 	int			Logged;						// the password was right
+	DWORD		dwKey[2];					// smTRANSCODE_SESSION_KEY: only this player's game has it
+	int			KeyKnown;					// the game answered that it keeps the key
 	char		szIP[40];					// the player's address, told by the bridge
 	DWORD		dwLogTime;
 	int			LogSkip;

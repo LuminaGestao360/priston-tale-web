@@ -5,7 +5,9 @@
 // names, the wrong passwords, and the messages and items that must be exactly what this server sent.
 //
 //   LogDebug\Seguranca.log      what was refused (at most one line a second for each connection)
+#define _CRT_RAND_S
 #include <windows.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include "..\\smwsock.h"
@@ -32,7 +34,6 @@
 #define SEG_NEW_TIME		(60*SEG_MINUTE)
 
 #define SEG_SILENT			5000		// the game talks every 4 s: an older connection that is quiet for longer has dropped
-#define SEG_SILENT_OTHER	15000		// the same, coming back from another address
 
 extern DWORD dwPlayServTime;
 extern rsSERVER_CONFIG rsServerConfig;
@@ -296,6 +297,7 @@ int Seg_LoginNew( rsPLAYINFO *p , const char *szID )
 void Seg_LoginResult( rsPLAYINFO *p , const char *szID , int Ok )
 {
 	p->Seg.Logged = Ok;
+	if ( Ok ) SegNewKey( p );
 	if ( Seg_IsLocal( p ) ) return;
 	const char *ip = Seg_Ip( p );
 	SEG_HASH Pair = SegHashText( 'P' , ip , szID );
@@ -312,14 +314,39 @@ void Seg_LoginResult( rsPLAYINFO *p , const char *szID , int Ok )
 }
 
 // ---- a dropped connection coming back ----
-// The game retries every 4 seconds, so a refusal only makes it wait for the next try.
+// A refusal takes the player back to the login screen, so an honest game is never refused: it shows the key it
+// got at the login. A game from before the key has none: its address must be the same, or the older connection quiet.
 
-int Seg_MayContinue( rsPLAYINFO *pNew , rsPLAYINFO *pOld , DWORD dwNow )
+static void SegNewKey( rsPLAYINFO *p )
+{
+	for ( int cnt=0; cnt<2; cnt++ ) {
+		unsigned int k = 0;
+#ifdef _MSC_VER
+		rand_s( &k );
+#else
+		k = ( rand()<<16 )^rand();
+#endif
+		p->Seg.dwKey[cnt] = k ? k : 1;
+	}
+	p->Seg.KeyKnown = FALSE;
+
+	smTRANS_COMMAND t;
+	ZeroMemory( &t , sizeof(t) );
+	t.size = sizeof(t);
+	t.code = smTRANSCODE_SESSION_KEY;
+	t.WParam = p->Seg.dwKey[0];
+	t.LParam = p->Seg.dwKey[1];
+	if ( p->lpsmSock ) p->lpsmSock->Send2( (char *)&t , t.size , TRUE );
+}
+
+int Seg_MayContinue( rsPLAYINFO *pNew , rsPLAYINFO *pOld , DWORD dwNow , DWORD dwKey1 , DWORD dwKey2 )
 {
 	int Silent = (int)( dwNow-pOld->dwLastRecvTime );
-	int Same = lstrcmp( Seg_Ip( pNew ) , Seg_Ip( pOld ) )==0;
-	if ( pOld->Seg.Logged && Silent>=( Same ? SEG_SILENT : SEG_SILENT_OTHER ) ) return TRUE;
-	Seg_Log( pNew , "the older connection is still in use" , (int)pOld->dwObjectSerial , Silent );
+	if ( pOld->Seg.Logged ) {
+		if ( pOld->Seg.dwKey[0] && dwKey1==pOld->Seg.dwKey[0] && dwKey2==pOld->Seg.dwKey[1] ) return TRUE;
+		if ( !pOld->Seg.KeyKnown && ( Silent>=SEG_SILENT || lstrcmp( Seg_Ip( pNew ) , Seg_Ip( pOld ) )==0 ) ) return TRUE;
+	}
+	Seg_Log( pNew , pOld->Seg.KeyKnown ? "came back without the key" : "the older connection is still in use" , (int)pOld->dwObjectSerial , Silent );
 	return FALSE;
 }
 
@@ -385,6 +412,11 @@ int Seg_Packet( rsPLAYINFO *p , char *Buff , int BuffSize , int RecvLen )
 	smTRANS_CHAR_COMMAND2	*c2 = (smTRANS_CHAR_COMMAND2 *)Buff;
 
 	switch ( dwCode ) {
+	case smTRANSCODE_SESSION_KEY:				// the game has the key: from now on nobody comes back without it
+		if ( ((smTRANS_COMMAND *)Buff)->WParam==(int)p->Seg.dwKey[0] && ((smTRANS_COMMAND *)Buff)->LParam==(int)p->Seg.dwKey[1] )
+			p->Seg.KeyKnown = TRUE;
+		return FALSE;
+
 	case smTRANSCODE_SYSTEM:					// between servers: there is only one here
 	case smTRANSCODE_SET_OBJSERIAL:
 		Seg_Log( p , "only for servers" , (int)dwCode , size );

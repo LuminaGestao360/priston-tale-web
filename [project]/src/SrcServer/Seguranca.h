@@ -19,7 +19,7 @@ int  Seg_LoginAllowed( rsPLAYINFO *p , const char *szID );	// FALSE: too many wr
 int  Seg_LoginNew( rsPLAYINFO *p , const char *szID );		// FALSE: too many new accounts
 void Seg_LoginResult( rsPLAYINFO *p , const char *szID , int Ok );
 
-int  Seg_MayContinue( rsPLAYINFO *pNew , rsPLAYINFO *pOld , DWORD dwNow );
+int  Seg_MayContinue( rsPLAYINFO *pNew , rsPLAYINFO *pOld , DWORD dwNow , DWORD dwKey1 , DWORD dwKey2 );
 void Seg_Continued( rsPLAYINFO *pNew , const sSEG_INFO *lpOwn );
 
 extern "C" void Seg_BridgeOpen( unsigned short port , const char *szIp );	// ptwsbridge.cpp

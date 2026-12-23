@@ -7,3 +7,6 @@
 //*대화		"이 뒤로 보이는 고대인의 전장 동쪽에 저주 받은 신전이 있죠, 하지만 아주 위험한 곳이니 그 근처는 얼씬도 하지 마십시오"
 
 *연결파일	"name\desert-guard.zhoon"
+
+// Contratos.txt, npc 42: o servidor manda a pagina abrir a janela de contratos (npc-cidades.md).
+*텔레포트	42

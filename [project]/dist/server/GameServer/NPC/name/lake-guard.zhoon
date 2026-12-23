@@ -1,7 +1,5 @@
-//laki_guard.npc
+//lake-guard.npc
 
-*E_NAME		"Lake Guard"
+*E_NAME		"Guarda do Lago"
 
-*E_CHAT		"This area is open for the warriors  who are approved by the kingdom.    Stay back it's very dangerous."
-*E_CHAT		"Warriors at level 70 may pass here."
-*E_CHAT		"We prohibit this area because there are very dangerous monsters."
+*E_CHAT		"O lago é fechado. Só passa quem tem nível 70."

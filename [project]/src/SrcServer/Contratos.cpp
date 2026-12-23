@@ -34,8 +34,8 @@ extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern void Plain( const char *in , char *out , int max );		// Masmorras.cpp
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 
-#define CT_MAX 64
-#define CT_NPCS 16
+#define CT_MAX 128
+#define CT_NPCS 48
 #define CT_CACHE 256
 #define CT_ACTIVE_MAX 3
 

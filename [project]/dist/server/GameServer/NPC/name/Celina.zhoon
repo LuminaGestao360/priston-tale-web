@@ -1,7 +1,5 @@
-//Celina.npc
+//Celina.NPC
 
-*E_NAME		"Sage Celina"
+*E_NAME		"Sábia Celina"
 
-*E_CHAT		"I will use my knowledge for the Prison continent and its forever peace." 
-*E_CHAT		"You, Can you devote your life for Priston continent?"
-*E_CHAT		"Will there be Absolute good and evil exist."
+*E_CHAT		"O Esquecimento tem um centro. Me    ajude a entender até onde ele chega."

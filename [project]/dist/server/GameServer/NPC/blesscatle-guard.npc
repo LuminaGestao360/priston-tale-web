@@ -12,3 +12,6 @@
 ////*대화           "내 딸 세실리아를 보거든 아버지는 잘 있다고 안부 좀 전해주시오?" 
 
 *연결파일	"name\blesscatle-guard.zhoon"
+
+// Contratos.txt, npc 52: o servidor manda a pagina abrir a janela de contratos (npc-cidades.md).
+*텔레포트	52

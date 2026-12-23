@@ -1,7 +1,5 @@
-//Jin.npc
+//Jin.NPC
 
-*E_NAME		"Adventurer Jin"
+*E_NAME		"Aventureiro Jin"
 
-*E_CHAT		"Hello! I'm Jin. I've traveled all over the Priston continent." 
-*E_CHAT		"I had traveled for few years, but now I've been doing volunteer work after many monsters came out."
-*E_CHAT		"I have a twin sister. We are travelers, and now we are apart. I wonder where she is~ "
+*E_CHAT		"A minha irmã Skadi está em Ricarten.Leva uma notícia para ela?"

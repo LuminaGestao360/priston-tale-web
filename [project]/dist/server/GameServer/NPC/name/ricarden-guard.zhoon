@@ -1,6 +1,5 @@
-*E_NAME		"Ricarten Guard"
+//ricarden-guard.npc
 
-*E_CHAT		"Don't feed them or bully them from  the outside. We don't know what theywould do if they get mad."
-*E_CHAT		"These fellahs disappear at night andshow up again in the morning. They  are weird creatures, you know."
-*E_CHAT		"Tempskron's rank-up quest is to     catch 3 of these fellahs and bring  back 3 tokens."
-*E_CHAT		"Don't get too close to the cage! I'mscared to think what might happen!"
+*E_NAME		"Guarda das Jaulas"
+
+*E_CHAT		"Não chegue perto das jaulas! Se querajudar, tem trabalho lá fora."

@@ -4556,6 +4556,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 {
 
 	FILE	*fp;
+	FILE	*fpRest = NULL;		// the file that linked to the one being read: its lines after the link still count (monster drops, contracts NPCs)
 	//char	*szDirecotry;
 	char strBuff[256];
 	char szFile[128];
@@ -4594,9 +4595,13 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		lpMonInfo->UseEventModel = 0;
 	}
 
-	while( !feof( fp ) )//  feof: file end까지 읽어라 
+	while( TRUE )
 	{
-		if( fgets( line, 255, fp ) == NULL)	break;
+		if( fgets( line, 255, fp ) == NULL) {
+			if ( !fpRest ) break;
+			fclose( fp ); fp = fpRest; fpRest = NULL;
+			continue;
+		}
 
 		p = fileread_GetWord( decode , line);
 
@@ -5634,10 +5639,11 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 			GetDirectoryFromFile( szFile , szNextFile );
 			lstrcat( szNextFile , strBuff );
 			NextFlag = TRUE;
-			fclose(fp);
-
-			fp = fopen( szNextFile , "rb" );
-			if ( fp==NULL ) break;
+			if ( !fpRest ) {
+				fpRest = fp;
+				fp = fopen( szNextFile , "rb" );
+				if ( fp==NULL ) { fp = fpRest; fpRest = NULL; }
+			}
 		}
 
 	}
@@ -5649,6 +5655,7 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		lpCharInfo->lpMonInfo = 0;
 
 
+	if (fpRest) fclose(fpRest);
 	if (fp) fclose(fp);
 
 	return TRUE;

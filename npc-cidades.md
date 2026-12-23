@@ -20,7 +20,7 @@ O casamento funciona em qualquer ponto de Ricarten ou Pillai: o servidor pede os
 
 - `tools/cidades/npc_cidades.py`: lista `LUGARES` (arquivo do NPC, x, z, altura, ângulo; 0 = virado para o sul). O lugar do Sacerdote vem de `tools/casamento/npc_casamento.py`.
 - A altura não é corrigida pelo servidor: tire do relevo do mapa (`data/Field/Ricarten/village-2.smd`), e na ponte use a do piso de cima.
-- NPC que ainda não está no mapa: lista `NOVOS` do mesmo arquivo.
+- NPC que ainda não está no mapa: lista `NOVOS` do mesmo arquivo. O Refúgio dos Companheiros (`pets.md`) também entra por ela quando faltar, com os lugares de `tools/pets/npc_pets.py`.
 - VPS: `tools/cidades/atualizar.sh`. Ensaia numa cópia antes de parar o jogo e só reinicia se algo mudou.
 
 ## O que faz a janela abrir

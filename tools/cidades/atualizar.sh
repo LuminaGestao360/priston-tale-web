@@ -35,6 +35,8 @@ echo "1/3 Baixando e conferindo..."
 curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll \
   && curl -fsSL --retry 3 -o "$T/npc_teste.py" $M/npc-teste/npc_teste.py \
   && curl -fsSL --retry 3 -o "$T/npc_casamento.py" $M/casamento/npc_casamento.py \
+  && curl -fsSL --retry 3 -o "$T/npc_pets.py" $M/pets/npc_pets.py \
+  && curl -fsSL --retry 3 -o "$T/pets.txt" $M/pets/arquivos.txt \
   && curl -fsSL --retry 3 -o "$T/npc_cidades.py" $M/cidades/npc_cidades.py \
   && curl -fsSL --retry 3 -o "$T/arquivos.txt" $M/cidades/arquivos.txt || { echo "FALHOU O DOWNLOAD, nada mudou. Rode de novo."; exit 1; }
 while read -r t; do
@@ -49,6 +51,12 @@ while read -r f; do
   [ -s "$o" ] || { echo "FALTOU $f, nada mudou. Rode de novo."; exit 1; }
   cmp -s "$o" "$d" || { mkdir -p "$T/novo/$(dirname "$d")" && cp -f "$o" "$T/novo/$d"; }
 done < "$T/lista.txt"
+# modelos dos pets que faltarem (so a pagina usa), como no tools/noite/atualizar.sh
+if [ -d data/char/monster ]; then
+  while read -r f; do [ -s "data/$f" ] || echo "$f"; done < "$T/pets.txt" > "$T/pets-faltam.txt"
+  [ ! -s "$T/pets-faltam.txt" ] || xargs -d '\n' -a "$T/pets-faltam.txt" -P 8 -I{} bash -c 'curl -fsSL --retry 3 --create-dirs -o "$2/$1" "$3/${1// /%20}"' _ {} "$T/novo/data" "$R/data" \
+    || { echo "FALHOU O DOWNLOAD DOS PETS, nada mudou. Rode de novo."; exit 1; }
+fi
 [ ! -d "$T/novo" ] || chmod -R a+rX "$T/novo"
 
 # ensaio numa copia: confere os mapas antes de parar o jogo e ve se ha algo para mudar

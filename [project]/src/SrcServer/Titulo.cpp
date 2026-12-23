@@ -24,7 +24,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 
-#define TIT_MAX		40
+#define TIT_MAX		60
 #define TIT_CACHE	512
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );

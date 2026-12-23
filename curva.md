@@ -1,6 +1,6 @@
-# Curva dos monstros do nível 117 ao 200
+# Curva dos monstros do nível 92 ao 200
 
-Uma conta só para os monstros comuns e chefes dos mapas do 117 ao 145, o Novo Jogo+ e as masmorras de Laxe. Está em `tools/curva/curva.py`,
+Uma conta só para os monstros comuns e chefes dos mapas do 92 ao 145, o Novo Jogo+ e as masmorras de Laxe. Está em `tools/curva/curva.py`,
 que troca força, vida, defesa, absorção, poções e EXP dos `Monster/*.inf` sem mexer nos drops. Os geradores
 `tools/masmorras/gerar.py` e `tools/novojogo/gerar.py` usam a mesma conta.
 
@@ -35,7 +35,6 @@ Contas feitas com as fórmulas do jogo e o melhor conjunto de cada nível (arque
   morte não mudou.
 - `rsExpCap` (servidor) segura a EXP de uma morte em 2 bilhões. Sem isso, um chefe 200 no domingo de EXP com poção de 100%
   passava do limite do número e virava EXP negativa. O texto `EXP-TETO-2B` no server.exe diz aos atualizadores que ele tem isso.
-- Os níveis 100 a 116 não mudaram e continuam duros (50 a 100 golpes por monstro).
 
 ## Do 117 ao 138
 
@@ -46,3 +45,14 @@ Contas feitas com as fórmulas do jogo e o melhor conjunto de cada nível (arque
 - Fora da conta: Kelvezu, Mokova, Gorgon Titan, Ouroboros e as versões de castelo, evento e SOD.
 - Os números antigos estão em `tools/curva/antes.txt`. Para devolver uma faixa: `python3 tools/curva/curva.py --voltar 117 138`,
   depois refaça as somas de `arquivos.txt`. Rodar `curva.py` sem opção põe a curva de novo.
+
+## Do 92 ao 116
+
+- Antes, do 95 ao 119 cada nível pedia de 30 a 90 mil abates, com 20 a 75 golpes por monstro. Era um muro no meio do jogo.
+- 54 monstros comuns usam `meio(lv)`: 10 golpes por monstro com o conjunto do nível em +10, vida de 5.700 (92) a 10.600 (116).
+  A EXP mira 14 mil abates por nível (`ABATES`), lida da tabela `LevelTable.h`.
+- A tabela de EXP pede 20% a mais por nível até o 119 e **cai** no 120. Por isso a EXP dos comuns até o 121 para em `EXP_TETO`
+  (7,25 milhões): sem o teto, um monstro 119 daria mais que um 122. Do 115 ao 119 sobram de 17 a 34 mil abates por nível.
+- Chefes desses mapas (Babel, Bonehound, Morgonia, BlueMountain, Redeye, Turtledragon) só mudam na EXP, nunca para menos.
+- Fora da conta: Omicronos, Fury, Ratoo Lord, Valento, Mokova, Hest e Ratoo do nível 100 (mapas do 80), castelo e eventos.
+- É conta, não medida em jogo. Para devolver: `python3 tools/curva/curva.py --voltar 92 116` e refaça as somas.

@@ -70,3 +70,10 @@ data/char/monster/hopz/Monhobi.bmp
 data/Field/R_Ground/R_Ground2.smd
 data/Field/old/castle/o_castle.smd
 data/Field/old/forest/o_village-2f.smd
+# Refugio dos Companheiros (pets.md): so chega aqui se o tools/noite/atualizar.sh ainda nao tiver trazido
+[project]/dist/server/Pets.txt
+[project]/dist/server/GameServer/NPC/refugio-hopy.npc
+[project]/dist/server/GameServer/NPC/refugio-kakoa.npc
+[project]/dist/server/GameServer/NPC/refugio-lobo.npc
+[project]/dist/server/GameServer/NPC/refugio-lyra.npc
+[project]/dist/server/GameServer/NPC/refugio-theo.npc

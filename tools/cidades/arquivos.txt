@@ -141,6 +141,7 @@ data/Field/old/forest/o_village-2f.smd
 marca CURVA-80-119
 marca AVENTURA-EXP-1
 marca CARTAS-1
+marca FORCA-SELOS-1
 [project]/dist/server/Aventura.txt
 [project]/dist/server/Cartas.txt
 data/image/Sinimage/PetData/PetMessage.txt

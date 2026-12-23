@@ -26,6 +26,16 @@ Boss e Ultimate só contam do chefe de verdade (o que o horário do mapa, a masm
 
 Os quatro mascotes de aluguel da Loja (BI152 a BI172) saíram da venda. Quem alugou usa até o fim.
 
+## O movimento
+
+Tudo em `Pet.cpp`, só na tela: nada disto vai ao servidor.
+
+- **Tamanho**: 1,05 / 1,25 / 1,45 / 1,65 da altura da tabela (filhote, jovem, adulto, desperto), com teto por fase. O dono pediu maior: os números antigos (0,68 a 1,12) deixavam o pet do tamanho do pé.
+- **Andar**: cada pet tem velocidade própria, que cresce e morre aos poucos, e vira antes de andar. Perto anda, longe corre (`CLIP_RUN`). O passo do modelo é medido no próprio arquivo (`Measure`), para o pé não escorregar. Os que voam inclinam nas curvas. De uma animação para outra a pose passa em 0,24 s.
+- **Parado**: depois de 3,5 s com o dono parado, ele passeia em volta.
+- **Atacar**: quando o dono luta, o pet corre até o monstro, bate e volta. É só o desenho: o dano dele continua sendo a % que o golpe do dono já leva (papel Ataque), calculada no servidor. O pet é um complemento, não um segundo atacante.
+- **Trocar de pet**: o modelo é lido aos pedaços, um por quadro (`modelload.h`), com o pet antigo na tela até o novo ficar pronto. Lido de uma vez, o jogo parava e o som, que sai da mesma linha de trabalho, falhava.
+
 ## Refúgio dos Companheiros
 
 A Maré do Esquecimento fez os donos esquecerem os seus animais, mas os animais não esqueceram os donos. **Lyra**, em Ricarten, e **Theo**, em Pillai, cuidam deles até alguém voltar a chamá-los por um nome. Em volta de cada um ficam um Hopy, um Kakoa e um Lobo Dourado. Clicar em qualquer um abre a janela Pets, que ali também leva às Montarias.

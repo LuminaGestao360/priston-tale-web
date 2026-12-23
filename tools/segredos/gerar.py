@@ -4,6 +4,8 @@
 With the site's folder it also writes src/lib/segredos-manifest.ts there (the files of the golden Hopy, for the game's file list).
 """
 import colorsys, hashlib, os, re, shutil, sys
+sys.path.insert(0, 'tools/conjuntos')
+import chave_inx
 
 SRV = '[project]/dist/server/'
 MON, NPC = SRV + 'GameServer/Monster/', SRV + 'GameServer/NPC/'
@@ -17,6 +19,8 @@ def golden():
         b = re.sub(rb'(?i)(monster\\)hopy\\', rb'\1Hopz\\', open('data/' + OLD + f, 'rb').read())
         for d in ('data/', SRV):
             open(d + NEW + f, 'wb').write(b)
+    chave_inx.corrigir('data/' + NEW + 'hopy.inx', r'char\monster\hopy\hopy.inx')		# the key inside it comes from the path: with the old one the game refuses the model
+    shutil.copyfile('data/' + NEW + 'hopy.inx', SRV + NEW + 'hopy.inx')
     b = bytearray(open('data/' + OLD + 'Monhobi.bmp', 'rb').read())		# 128 x 256, 24 bits, only the header is scrambled
     for i in range(54, 54 + 128 * 256 * 3, 3):
         h, s, v = colorsys.rgb_to_hsv(b[i + 2] / 255, b[i + 1] / 255, b[i] / 255)
@@ -88,7 +92,7 @@ MERCHANTS = {
         'Receita de armadura boa nao fica em vitrine.',
         'Gorden so queria ouvir uma palavra. Ninguem teve coragem de dizer.',
         'Leve a receita ao mestre da mistura. E nao diga quem vendeu.']),
-    'segredo-sheltom.npc': (r'char\npc\MN-011\MN-011.ini', 'Noa, a Contrabandista', '방어구판매', 'OS121 OS122 OS123 OS124 OS125', [
+    'segredo-sheltom.npc': (r'char\npc\MN-011\MN-011.ini', 'Zaira, a Contrabandista', '방어구판매', 'OS121 OS122 OS123 OS124 OS125', [
         'Sheltom magico, sem pergunta e sem recibo.',
         'O velho do saco ja levou metade do meu estoque. Se o vir, bata por mim.',
         'O Lago da Ganancia devolve o que se pede com jeito. Dinheiro ele ja tem.',
@@ -96,7 +100,7 @@ MERCHANTS = {
     'segredo-viagem.npc': (r'char\npc\Hermit\Hermit.ini', 'Eremita da Ultima Lamparina', '방어구판매', 'EC102 EC103 SE102 SE103 SE104', [
         'Chegou ate aqui? Entao voce precisa mesmo do que eu vendo: o caminho de volta.',
         'A luz acaba, a corda acaba. A teimosia nao.',
-        'De noite certas palavras pesam mais. Experimente em Ruinen.',
+        'De noite certas palavras pesam mais. Experimente nas ruinas.',
         'Ela ainda espera, no fim da praia. So quer saber que nao foi esquecida.']),
 }
 

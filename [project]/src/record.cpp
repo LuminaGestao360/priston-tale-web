@@ -5043,8 +5043,7 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 	}
 	fclose(fp);
 
-	DeleteFile( szFileName );			//파일 제거
-
+	// The file stays: it always holds what waits (rsSavePostBox), so a server that falls loses no item.
 	return TRUE;
 }
 
@@ -5095,6 +5094,8 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 	return TRUE;
 }
 
+// Writes the whole list over the old one, at every change (an item added or taken). It used to be added to the end
+// of the file, and each new item doubled the ones that were waiting.
 int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 {
 	char	szFileName[64];
@@ -5103,7 +5104,6 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 
 	HANDLE	hFile;
 	DWORD	dwAcess;
-	DWORD	FileLength;
 
 
 	if ( !lpPlayInfo->szID[0] ) return FALSE;
@@ -5111,13 +5111,10 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
+	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, CREATE_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
 	if ( hFile==INVALID_HANDLE_VALUE ) {
 		return FALSE;
 	}
-
-	FileLength = GetFileSize( hFile , NULL );
-	SetFilePointer( hFile , FileLength , NULL , FILE_BEGIN );
 
 	for(cnt=0;cnt<lpPlayInfo->lpPostBoxItem->ItemCounter;cnt++) {
 
@@ -5164,6 +5161,8 @@ int	rsAddPostBox_Present( rsPLAYINFO *lpPlayInfo )
 
 	ReadFile( hFile , strBuff, len , &dwAcess , NULL );
 	CloseHandle( hFile );
+
+	if ( lpPlayInfo->lpPostBoxItem ) { delete lpPlayInfo->lpPostBoxItem; lpPlayInfo->lpPostBoxItem = 0; }	// read again, with the presents
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
 

@@ -740,6 +740,32 @@ void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c )
 // ---- hidden merchants ----
 static DWORD MerSerial[SG_MERCH]; static int MerField[SG_MERCH]; static unsigned MerSet = 0;
 
+// No monster is born on top of a merchant: the birth places around are closed while the merchant is there.
+#define SG_CLOSED	64
+#define SG_CLEAR	250
+static struct { int area, point, state; } Closed[SG_CLOSED]; static int ClosedCount = 0;
+
+void Segredos_PointsReopen()
+{
+	for ( int i=0; i<ClosedCount; i++ ) {
+		STG_START_POINT *s = &StageArea[Closed[i].area].StartPoint[Closed[i].point];
+		if ( !s->state ) s->state = Closed[i].state;
+	}
+	ClosedCount = 0;
+}
+static void PointsClose( int area , int x , int z )
+{
+	STG_AREA *a = &StageArea[area]; int count = 0, shut = 0;
+	for ( int i=0; i<STG_START_POINT_MAX; i++ ) if ( a->StartPoint[i].state ) count++;
+	for ( int i=0; i<STG_START_POINT_MAX && ClosedCount<SG_CLOSED && shut<count/3; i++ ) {		// most of the map keeps its monsters
+		STG_START_POINT *s = &a->StartPoint[i];
+		int dx = s->x-x, dz = s->z-z;
+		if ( !s->state || abs( dx )>SG_CLEAR || abs( dz )>SG_CLEAR || dx*dx+dz*dz>SG_CLEAR*SG_CLEAR ) continue;
+		Closed[ClosedCount].area = area; Closed[ClosedCount].point = i; Closed[ClosedCount].state = s->state;
+		ClosedCount++; shut++; s->state = 0;
+	}
+}
+
 static unsigned Hash( unsigned h , const char *s ) { while ( *s ) h = ( h^(unsigned char)*s++ )*16777619u; return h; }
 
 static void MerchantOpen( int i , unsigned seed )
@@ -756,11 +782,12 @@ static void MerchantOpen( int i , unsigned seed )
 	ZeroMemory( &t , sizeof(t) );
 	t.size = sizeof(t); t.code = smTRANSCODE_PLAYERINFO;
 	t.smCharInfo.State = smCHAR_STATE_NPC;
+	t.smCharInfo.Life[0] = t.smCharInfo.Life[1] = 100;		// like the fixed NPCs: with no life the game takes it for dead and nobody can talk to it
 	lstrcpyn( t.smCharInfo.szModelName2 , m->file , sizeof(t.smCharInfo.szModelName2) );
 	t.x = x<<FLOATNS; t.z = z<<FLOATNS;
 	t.y = a->lpStage->GetHeight( t.x , t.z );
 	t.ay = ( seed>>8 )&ANGCLIP;
-	if ( a->OpenNpc( &t ) ) { MerSerial[i] = t.dwObjectSerial; MerField[i] = a->lpField->FieldCode; }
+	if ( a->OpenNpc( &t ) ) { MerSerial[i] = t.dwObjectSerial; MerField[i] = a->lpField->FieldCode; PointsClose( area[seed%count] , x , z ); }
 }
 
 // Each day every merchant is in another place, the same one all day even if the server restarts.
@@ -775,6 +802,7 @@ static void MerchantTick()
 		if ( c && c->smCharInfo.State==smCHAR_STATE_NPC ) c->Close();
 		MerSerial[i] = 0;
 	}
+	Segredos_PointsReopen();
 	for ( int i=0; i<Cfg.merCount; i++ ) MerchantOpen( i , 2166136261u^(unsigned)DayCode() );
 }
 

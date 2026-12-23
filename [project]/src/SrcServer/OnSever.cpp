@@ -1159,6 +1159,7 @@ int Segredos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Segredos.cpp
 int Segredos_OnSay( rsPLAYINFO *p , const char *szSaid );
 void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c );
 void Segredos_Tick();
+void Segredos_PointsReopen();		// the birth places closed around the hidden merchants open again
 void Cacadas_Tick();							// Cacadas.cpp
 void Cacadas_OnDeath( smCHAR *lpChar );
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
@@ -8288,6 +8289,8 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 {
 	int cnt;
 
+	Segredos_PointsReopen();		// the file must never be saved without them
+
 	//이미 위치에 존재함
 	cnt = FindStartPoint( x, z );
 	if ( cnt>=0 ) return FALSE;
@@ -8310,6 +8313,8 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 int STG_AREA::DeleteStartPoint( int x, int z )
 {
 	int cnt;
+
+	Segredos_PointsReopen();		// the file must never be saved without them
 
 	cnt = FindStartPoint( x, z );
 	if ( cnt>=0 ) {
@@ -13485,6 +13490,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				}
 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].Flag = 0;
+				rsSavePostBox( lpPlayInfo );		// out of the file too
 				break;
 			}
 		}
@@ -27686,7 +27692,6 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 		tpInfo->lpRecordBase = 0;
 	}
 	if ( tpInfo->lpPostBoxItem ) {
-		rsSavePostBox( tpInfo );		//아이템 우편 저장
 		delete	tpInfo->lpPostBoxItem;
 		tpInfo->lpPostBoxItem = 0;
 	}
@@ -27849,7 +27854,6 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 			tpInfo->lpRecordBase = 0;
 		}
 		if ( tpInfo->lpPostBoxItem ) {
-			rsSavePostBox( tpInfo );		//아이템 우편 저장
 			delete	tpInfo->lpPostBoxItem;
 			tpInfo->lpPostBoxItem = 0;
 		}

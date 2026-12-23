@@ -9,6 +9,7 @@
 #include "character.h"
 #include "Mount.h"
 #include "auravisual.h"
+#include "Veteranos.h"
 #include "Pet.h"
 #include "srcsound\\dxwav.h"
 #include "particle.h"
@@ -2020,7 +2021,7 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 
 	szX = szN = 0;
 
-	if ( smCharInfo.State!=smCHAR_STATE_USER && PkMode_CharState!=smCHAR_STATE_USER ) return FALSE;
+	if ( smCharInfo.State!=smCHAR_STATE_USER && PkMode_CharState!=smCHAR_STATE_USER && !Veterano_Of( this ) ) return FALSE;
 
 	if ( dwItemCode )
 		sinGetItemInfo( dwItemCode , szToolMeshName );
@@ -8286,9 +8287,9 @@ int smCHAR::Draw()
 	// (dwXmasHat_T: the end, set by their own client; HaPremiumItem.cpp).
 	if ( RendSucess ) {
 		int bUser = smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER;
-		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas )
+		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas && !Veterano_NoHat( this ) )
 			DrawXmasHat( AnimPattern, Pattern, bUser ? Pattern2 : 0, &Posi, &angle, &CameraPosi, &CameraAngle );
-		if ( smCharInfo.State==smCHAR_STATE_USER ) PtAura_Body( this, AnimPattern );		// where the wings go (auravisual.cpp)
+		if ( smCharInfo.State==smCHAR_STATE_USER || Veterano_Of( this ) ) PtAura_Body( this, AnimPattern );		// where the wings go (auravisual.cpp)
 		if ( smCharInfo.State==smCHAR_STATE_USER ) PtPet_Draw( this );		// the companion beside him (Pet.cpp)
 	}
 
@@ -8344,7 +8345,8 @@ int smCHAR::Draw()
 	Rend_HvLeftHand = TRUE;			//무기 렌더링 유무
 	Rend_HvRightHand = TRUE;		//무기 렌더링 유무
 
-  if ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER ) {
+  Veterano_Arm( this );
+  if ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER || Veterano_Of( this ) ) {
 
 	if ( dwItemSetting==0 || (OnStageField>=0 && StageField[OnStageField]->State!=FIELD_STATE_VILLAGE && MotionInfo->State!=CHRMOTION_STATE_YAHOO ) ) {
 		if ( HvLeftHand.PatTool ) { //&& !HideWeapon ) {

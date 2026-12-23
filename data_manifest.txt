@@ -14980,6 +14980,15 @@ char/npc/galinha/galinha.smd	115972	c9399eae162f490c
 char/npc/porco/porco.inx	95268	b5d749b60ba60e66
 char/npc/porco/porco.smb	269468	7c7b67eeb8c5f031
 char/npc/porco/porco.smd	232410	71172272e00ef423
+char/npc/veterana-assassina/cabeca.inx	95268	18173150439c3e4e
+char/npc/veterana-assassina/veterana-assassina.inx	95268	b41372490c68f6a0
+char/npc/veterana-assassina/veterana-assassina.smb	483748	1720b3df666ddf2d
+char/npc/veterano-cavaleiro/cabeca.inx	95268	9aab14e2e344af40
+char/npc/veterano-cavaleiro/veterano-cavaleiro.inx	95268	19ba9bdcd6346151
+char/npc/veterano-cavaleiro/veterano-cavaleiro.smb	259836	34f3ba2e642a7825
+char/npc/veterano-mago/cabeca.inx	95268	5bf0d045d44c79ec
+char/npc/veterano-mago/veterano-mago.inx	95268	d2b59b170490a034
+char/npc/veterano-mago/veterano-mago.smb	360444	3586df24b2981169
 char/tmABCD/A001.inx	95268	0b31add34abcf880
 char/tmABCD/A001t.inx	95268	e2f47cc7870b0790
 char/tmABCD/A002.inx	95268	a524287362d4fed1

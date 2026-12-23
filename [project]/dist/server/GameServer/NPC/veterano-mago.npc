@@ -1,0 +1,11 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\veterano-mago\veterano-mago.INI"
+*·¹º§		190
+
+*ÀÌ¸§		"Aldren, Mago Lendário"
+*Name		"Aldren, Mago Lendário"
+
+*´ëÈ­		"Este cajado só desperta no nível    190. Comece hoje: todo mestre já foium aprendiz em Ricarten."
+
+// npc-cidades.md: veterano de enfeite. 0 = parado, sem virar.
+*ÀÌµ¿¹üÀ§	0

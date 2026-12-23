@@ -1,0 +1,47 @@
+//Carrasco Sombrio. Zona de Guerra (pvp.md, tools/pvp/gerar.py).
+*두목
+*모델크기		2.2
+*속성			적
+*모양파일		"char\monster\DarkStalker\DarkStalker.ini"
+*화면보정		-10	150
+*이름		"Carrasco Sombrio"
+*Name		"Carrasco Sombrio"
+*레벨		75
+*활동시간		제한없음
+*조직			1 1
+*지능			9
+*품성			Evil
+*시야			400
+*생명력		12000
+*기술공격률		30
+*기술공격거리		100
+*기술공격범위		100
+*기술공격력		180 210
+*공격력		120 145
+*흡수율		30
+*블럭율			0
+*방어력		700
+*공격속도		8
+*명중력		1200
+*특수공격률		20
+*크기			중대형
+*공격범위		150
+*생체			90
+*번개			20
+*얼음			50
+*불			50
+*독			50
+*매직			5
+*몬스터종족		디먼
+*이동속도		4
+*이동타입		0
+*효과음			MireKeeper
+*경험치		90000
+*물약보유수		1
+*물약보유률            100
+*아이템카운터		4
+*아이템		1500	돈	9000	12600
+*아이템		4000	da113 da213 wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 om113 db112 ds112 dg112 oa212 or113 oa113
+*아이템		1800	da114 da214 wa113 wc113 wh114 wm114 wp114 ws115 ws215 wt114 wd114 wv114 wn114 om114 db113 ds113 dg113 oa213 or114 oa114
+*아이템		450	da115 da215 wa114 wc114 wh115 wm115 wp115 ws116 ws216 wt115 wd115 wv115 wn115 om115 db114 ds114 dg114 oa214 or115 oa115
+*아이템		900	os107 os108

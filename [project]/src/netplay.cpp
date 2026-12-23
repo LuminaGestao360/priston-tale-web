@@ -2245,6 +2245,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				PtAura_Line( lpTransChatMessage->szMessage );
 				break;
 			}
+			// whose companion walks on the map (SrcServer\Pets.cpp): drawn beside them (Pet.cpp)
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTPET|" , 7 ) ) {
+				extern void PtPet_Line( const char *szLine );
+				lpTransChatMessage->szMessage[255] = 0;
+				PtPet_Line( lpTransChatMessage->szMessage );
+				break;
+			}
 #endif
 
 			lpChar = FindAutoPlayer( lpTransChatMessage->dwObjectSerial );
@@ -12063,6 +12070,16 @@ int	Send_PersonalShopItem( DWORD dwCharCode , void *lpShopItem )
 	return FALSE;
 }
 
+// The server keeps a copy of what is on sale: the shop stays open if this player leaves (SrcServer/Lojinha.cpp)
+static int SendMyShopListToServer()
+{
+	smWINSOCK	*lpsmSock = GetAreaServerSock();
+
+	if ( !lpsmSock || TransTradeItems_MyShop.size<=48 ) return FALSE;
+	TransTradeItems_MyShop.dwRecver = 0;
+	return lpsmSock->Send2( (char *)&TransTradeItems_MyShop , TransTradeItems_MyShop.size , TRUE );
+}
+
 //개인 상점 아이템 정보 업데이트
 int	UpdateMyShopList( void *lpMyShop )
 {
@@ -12085,6 +12102,8 @@ int	UpdateMyShopList( void *lpMyShop )
 	TransTradeItems_MyShop.Temp[1] = 0;
 	TransTradeItems_MyShop.Temp[2] = 0;
 	TransTradeItems_MyShop.Temp[3] = 0;
+
+	SendMyShopListToServer();
 
 	return TRUE;
 }
@@ -12146,6 +12165,7 @@ int SendOpenPersonalTrade( char *szTradeMsg , void *lpPersTrade )
 */
 		wsprintf( lpCurPlayer->szTradeMessage , "%s: %s" , lpCurPlayer->smCharInfo.szName , szTradeMsg );
 		lpCurPlayer->dwTradeMsgCode = dwCode;
+		SendMyShopListToServer();
 	}
 
 	return result;

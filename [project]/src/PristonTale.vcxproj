@@ -118,6 +118,7 @@
     <ClCompile Include="AutoHunt.cpp" />
     <ClCompile Include="Wardrobe.cpp" />
     <ClCompile Include="Mount.cpp" />
+    <ClCompile Include="Pet.cpp" />
     <ClCompile Include="ActionGame.cpp" />
     <ClCompile Include="AreaServer.cpp" />
     <ClCompile Include="BellatraFontEffect.cpp" />
@@ -202,6 +203,7 @@
     <ClCompile Include="SrcServer\TrajesDrop.cpp" />
     <ClCompile Include="SrcServer\Loja.cpp" />
     <ClCompile Include="SrcServer\Armazem.cpp" />
+    <ClCompile Include="SrcServer\Lojinha.cpp" />
     <ClCompile Include="SrcServer\Oferenda.cpp" />
     <ClCompile Include="SrcServer\Aura.cpp" />
     <ClCompile Include="SrcServer\Vip.cpp" />
@@ -211,6 +213,7 @@
     <ClCompile Include="SrcServer\Chefes.cpp" />
     <ClCompile Include="SrcServer\Titulo.cpp" />
     <ClCompile Include="SrcServer\Asas.cpp" />
+    <ClCompile Include="SrcServer\Pets.cpp" />
     <ClCompile Include="SrcServer\Mural.cpp" />
     <ClCompile Include="SrcServer\Segredos.cpp" />
     <ClCompile Include="SrcServer\Casamento.cpp" />

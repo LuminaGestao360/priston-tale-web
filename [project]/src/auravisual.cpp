@@ -3,7 +3,8 @@
 //
 // The server decides (SrcServer\Aura.cpp, auras.md). The game asks "/auras_mapa" when the map
 // changes and every 20 seconds, as for the titles (AutoHunt.cpp); the answer is "#PTAURA|-|"
-// and a line "#PTAURA|name|aura|wings|wings level|aura level" per wearer (0: none of that one). The wings (SrcServer\Asas.cpp,
+// and a line "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse" per wearer (0: none of that one; bodas:
+// SrcServer\Casamento.cpp, a couple near each other). The wings (SrcServer\Asas.cpp,
 // asas.md) sit on the back: smCHAR::Draw tells where it is in this picture (PtAura_Body). The first questions may go unanswered: just after
 // entering, the server does not have the character's name yet. So it asks again soon.
 
@@ -34,6 +35,7 @@ extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near on
 #define AURA_FULL		4			// of those, how many with everything (the others: light)
 #define AURA_FAR		1000.0f		// world units: not drawn from there on
 #define AURA_ASK_MS		20000
+#define PTLOVE_NEAR		500.0f		// a couple this close has petals round both...
 #define AURA_WAIT_MS	4000		// until the first answer, so often...
 #define AURA_TRIES		15			// ...and so many times; then every AURA_ASK_MS like the rest
 
@@ -42,6 +44,9 @@ struct WEARER {
 	int		Kind;
 	int		Wing;
 	int		WingLevel, AuraLevel;	// strengthened, 0..PTWING_LEVELS
+	int		Couple;					// 1..5: petals while the spouse is close
+	char	Mate[32];
+	float	Love;					// 0..1, that comes and goes softly
 	int		Round;					// the answer it last came in
 	float	Fade;					// 0..1, comes and goes softly
 	float	Fold;					// 0..1, wings swept back
@@ -68,7 +73,7 @@ int PtAura_MyWings( int *lpLevel )
 
 static int Level( const char *p ) { int n = p ? atoi( p+1 ) : 0; return n<0 ? 0 : n>PTWING_LEVELS ? PTWING_LEVELS : n; }
 
-void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level"
+void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse"
 {
 	const char *p = szLine+8, *bar = strchr( p , '|' );
 	char name[32];
@@ -80,12 +85,16 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	if ( bar2 ) wing = atoi( bar2+1 );				// a server from before the wings does not send it, nor the levels
 	const char *bar3 = bar2 ? strchr( bar2+1 , '|' ) : NULL, *bar4 = bar3 ? strchr( bar3+1 , '|' ) : NULL;
 	int wingLevel = Level( bar3 ), auraLevel = Level( bar4 );
+	const char *bar5 = bar4 ? strchr( bar4+1 , '|' ) : NULL, *bar6 = bar5 ? strchr( bar5+1 , '|' ) : NULL;
+	int couple = bar6 && bar6[1] ? Level( bar5 ) : 0;
 	if ( kind<0 || kind>AURA_KINDS ) kind = 0;
 	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
 	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; dwMyWait = 0; }
-	if ( !kind && !wing ) return;
+	if ( !kind && !wing && !couple ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {
+			Wearer[i].Couple = couple;
+			lstrcpyn( Wearer[i].Mate , couple ? bar6+1 : "" , sizeof(Wearer[i].Mate) );
 			if ( Wearer[i].Kind!=kind ) { Wearer[i].Kind = kind; Wearer[i].Fade = 0; }
 			if ( Wearer[i].Wing!=wing ) { Wearer[i].Wing = wing; Wearer[i].Fold = 1; }		// the new ones open; the aura stays lit
 			Wearer[i].WingLevel = wingLevel; Wearer[i].AuraLevel = auraLevel;
@@ -99,7 +108,22 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	w->Kind = kind;
 	w->Wing = wing;
 	w->WingLevel = wingLevel; w->AuraLevel = auraLevel;
+	w->Couple = couple;
+	lstrcpyn( w->Mate , couple ? bar6+1 : "" , sizeof(w->Mate) );
 	w->Round = Round;
+}
+
+static smCHAR *Named( const char *szName )		// the character on this screen, NULL: not here
+{
+	if ( !lstrcmpi( lpCurPlayer->smCharInfo.szName , szName ) ) return lpCurPlayer;
+	for ( int k=0; k<OTHER_PLAYER_MAX; k++ )
+		if ( chrOtherPlayer[k].Flag && chrOtherPlayer[k].smCharInfo.State==smCHAR_STATE_USER && !lstrcmpi( chrOtherPlayer[k].smCharInfo.szName , szName ) )
+			return &chrOtherPlayer[k];
+	return NULL;
+}
+static int Standing( smCHAR *c )		// drawn, and alive
+{
+	return c && c->DisplayFlag && c->Pattern && c->MotionInfo && c->PlayVanish<=0 && ( c==lpCurPlayer || c->FlagShow ) && c->MotionInfo->State!=CHRMOTION_STATE_DEAD;
 }
 
 // The page's preview: the player sees this aura on himself (nobody else does). 0: the server's again
@@ -276,14 +300,8 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		if ( w->Fade>1 ) w->Fade = 1;
 		if ( w->Fade<=0 && gone ) { *w = Wearer[--nWearer]; i--; continue; }
 
-		smCHAR *c = NULL;
-		if ( !lstrcmpi( lpCurPlayer->smCharInfo.szName , w->Name ) ) c = lpCurPlayer;
-		else for ( int k=0; k<OTHER_PLAYER_MAX; k++ )
-			if ( chrOtherPlayer[k].Flag && chrOtherPlayer[k].smCharInfo.State==smCHAR_STATE_USER &&
-				!lstrcmpi( chrOtherPlayer[k].smCharInfo.szName , w->Name ) ) { c = &chrOtherPlayer[k]; break; }
-		if ( !c || !c->DisplayFlag || !c->Pattern || !c->MotionInfo || c->PlayVanish>0 ) continue;
-		if ( c!=lpCurPlayer && !c->FlagShow ) continue;		// no news from him for long: not drawn (smCHAR::Draw)
-		if ( c->MotionInfo->State==CHRMOTION_STATE_DEAD ) continue;
+		smCHAR *c = Named( w->Name );
+		if ( !Standing( c ) ) continue;			// also one with no news for long: not drawn (smCHAR::Draw)
 		float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE;
 		float d = sqrtf( dx*dx + dz*dz );
 		if ( d>=AURA_FAR || ( DispCharLimitMode && d>=640 ) ) continue;
@@ -299,6 +317,9 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		self.WingLevel = WingPreview ? PreviewLevel : mine ? mine->WingLevel : 0;
 		self.AuraLevel = Preview ? PreviewLevel : mine ? mine->AuraLevel : 0;
 		self.Fade = 1;
+		self.Couple = mine ? mine->Couple : 0;
+		lstrcpyn( self.Mate , mine ? mine->Mate : "" , sizeof(self.Mate) );
+		lstrcpyn( self.Name , lpCurPlayer->smCharInfo.szName , sizeof(self.Name) );
 		if ( n<AURA_DRAWN ) n++;
 		for ( int i=n-1; i>0; i-- ) seen[i] = seen[i-1];
 		seen[0].w = &self; seen[0].c = lpCurPlayer; seen[0].d = 0;
@@ -336,6 +357,18 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		a->bLight = PtAura_Setting==1 || i>=AURA_FULL;
 		a->Phase = Phase( c->smCharInfo.szName );
 		a->WingLevel = w->WingLevel; a->AuraLevel = w->AuraLevel;
+		// married: the petals while the other one is close, and one thread of light for the two
+		smCHAR *m = w->Couple && w->Mate[0] ? Named( w->Mate ) : NULL;
+		float far_ = 1e9f;
+		if ( m!=c && Standing( m ) ) {
+			a->Mate[0] = (float)( m->pX-c->pX )/fONE; a->Mate[1] = (float)( m->pY-c->pY )/fONE; a->Mate[2] = (float)( m->pZ-c->pZ )/fONE;
+			far_ = sqrtf( a->Mate[0]*a->Mate[0] + a->Mate[1]*a->Mate[1] + a->Mate[2]*a->Mate[2] );
+		}
+		w->Love += far_<PTLOVE_NEAR ? dt : -dt;
+		if ( w->Love>1 ) w->Love = 1;
+		if ( w->Love<0 ) w->Love = 0;
+		a->Couple = w->Couple; a->Love = w->Love;
+		a->bThread = far_<PTLOVE_THREAD && lstrcmpi( w->Name , w->Mate )<0;
 		if ( a->Kind && ( !w->HaveGround || abs( c->pX-w->GroundX )>3*fONE || abs( c->pZ-w->GroundZ )>3*fONE || abs( c->pY-w->GroundY )>2*fONE ) ) {
 			LookGround( w->Heights, ground0, ground1, c->pX, c->pY, c->pZ, PTAURA_GROUND*a->Wide );
 			w->HaveGround = TRUE; w->GroundX = c->pX; w->GroundY = c->pY; w->GroundZ = c->pZ;

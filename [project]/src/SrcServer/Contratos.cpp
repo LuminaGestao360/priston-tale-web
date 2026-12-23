@@ -5,6 +5,7 @@
 //   npc ID | NAME | opening speech
 //   contrato ID | NPC | MINLEVEL | MONSTER LEVEL A-B | BOSSES ONLY 0/1 | KILLS | REPEAT DAYS (0 = once) | TITLE | STORY | PRIZE TEXT | CODE[:QTY] CODE...
 //       | AFTER (optional: only offered once this contract was delivered, 0 = always) | MAPS (optional: only kills there count, stage file names, "a,b")
+//       | EXP (optional: % of the level, Aventura.cpp; a character above the band's B gets the share of level B)
 // Character file DataServer\Contratos\<hash>\<name>.txt: one line per contract "ID state kills nextDay"
 //   (state 1 = accepted, 2 = delivered; a repeating contract is offered again from nextDay).
 // Page protocol (answer to "/contratos_dados NPC", "/contrato_aceitar ID", "/contrato_entregar ID"):
@@ -39,7 +40,7 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );
 #define CT_ACTIVE_MAX 3
 
 struct sCTNPC { int id; char name[32]; char speech[190]; };
-struct sCT { int id, npc, minLevel, lvA, lvB, boss, goal, repeat; char title[40]; char story[200]; char prizeText[80]; char codes[100]; int after; char maps[80]; };
+struct sCT { int id, npc, minLevel, lvA, lvB, boss, goal, repeat; char title[40]; char story[200]; char prizeText[80]; char codes[100]; int after; char maps[80]; int exp; };
 static sCTNPC Npcs[CT_NPCS]; static int NpcCount = 0;
 static sCT Cts[CT_MAX]; static int CtCount = 0;
 static DWORD dwLoaded = 0; static int Loaded = 0;
@@ -93,6 +94,7 @@ static void CheckLoad()
 				lstrcpyn( c->prizeText , f[9] , 80 ); lstrcpyn( c->codes , f[10] , 100 );
 				c->after = n>11 ? atoi( f[11] ) : 0;
 				lstrcpyn( c->maps , n>12 ? f[12] : "" , 80 );
+				c->exp = n>13 ? atoi( f[13] ) : 0;
 				CtCount++;
 			}
 		}
@@ -225,6 +227,7 @@ static void SendNpc( rsPLAYINFO *p , int npc )
 		wsprintf( msg , "#PTDAILY|K|C|%d|%d|%d|%d|%d|%d|%d" , Cts[i].id , st , kills , Cts[i].goal , Cts[i].minLevel , left , active );
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|K|X|%d|%s|%s" , Cts[i].id , Cts[i].title , Cts[i].prizeText );
+		if ( Cts[i].exp>0 ) wsprintf( msg+lstrlen( msg ) , " + %d%% do nível em EXP" , Cts[i].exp );
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|K|S|%d|%s" , Cts[i].id , Cts[i].story );
 		SendQuickMessage2( p , msg );
@@ -310,6 +313,8 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 			Save( c );
 			wsprintf( note , "Contrato entregue! %s. Itens no Distribuidor." , ct->prizeText );
 			Notice( p , note );
+			if ( ct->exp>0 ) Aventura_Give( p , ct->exp , ct->lvB , "contrato" );
+			Cartas_On( p , "contrato" , ct->id );
 		}
 		if ( ct ) SendNpc( p , ct->npc );
 		return TRUE;

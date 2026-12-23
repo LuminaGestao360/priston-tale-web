@@ -969,6 +969,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_DailyRequest()
 {
 	char szBuff[32] = "/diarias_dados";
 	if ( !lpCurPlayer || GameMode!=2 ) return FALSE;
+	// the little dragon this character met: 0 none, 1 Terry, 2 Nepsys, 3 Io, 4 Mute (site cartas.js signs the letters)
+	EM_ASM( { Module['ptDragon'] = $0; } , cHelpPet.PetKind );
 	return SendChatMessageToServer( szBuff );
 }
 
@@ -1202,12 +1204,21 @@ static int GpCanStep1( int x, int y, int z, int angle, int dist, POINT3D *lpEnd 
 	return FALSE;
 }
 
-// Spots where the character really got jammed on this walk (map units): the search goes round them.
+// Spots where the character got jammed on this walk, or would (GpCheckPath), in map units: the search goes round them.
 // Why: the walk test and the real movement disagree at some posts and fences.
-#define GP_BAD_MAX	16
+#define GP_BAD_MAX	32
 #define GP_BAD_NEAR	22
 static int GpBadX[GP_BAD_MAX], GpBadZ[GP_BAD_MAX];
 static int GpBadN = 0;
+
+// a little ahead of (x, z)
+static void GpAddBad( int x, int z, int angle )
+{
+	if ( GpBadN>=GP_BAD_MAX ) return;
+	GpBadX[GpBadN] = x + ( ( ( GetSin[angle&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
+	GpBadZ[GpBadN] = z + ( ( ( GetCos[angle&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
+	GpBadN++;
+}
 
 static int GpBadSpot( int x, int z )
 {
@@ -1234,23 +1245,34 @@ static int GpCanStep( int x, int y, int z, int angle, int dist, int *lpY )
 	return TRUE;
 }
 
-// Walk test along a straight line from a point to another (map units), in steps of one cell.
-static int GpLineClear( int x1, int z1, int y1, int x2, int z2 )
+// One step of a running character, as MoveAngle2 takes it (it slides along walls). FALSE = the wall stops it.
+static int GpWalkStep( POINT3D *lpPosi, int angle )
 {
-	int dx = x2-x1, dz = z2-z1;
-	int len = (int)sqrt( (double)dx*dx + (double)dz*dz );
-	if ( len<=0 ) return TRUE;
-	int angle = GetRadian2D( x1, z1, x2, z2 );
-	int steps = ( len+GP_CELL-1 )/GP_CELL;
-	int x = x1, z = z1, y = y1;
-	for ( int i=1; i<=steps; i++ ) {
-		int nx = x1 + dx*i/steps, nz = z1 + dz*i/steps;
-		int sl = (int)sqrt( (double)(nx-x)*(nx-x) + (double)(nz-z)*(nz-z) );
-		int ny;
-		if ( !GpCanStep( x<<FLOATNS, y, z<<FLOATNS, angle, sl<<FLOATNS, &ny ) ) return FALSE;
-		x = nx; z = nz; y = ny;
+	POINT3D Angle, End;
+	if ( !lpCurPlayer->Pattern ) return FALSE;
+	Angle.x = 0; Angle.y = angle & ANGCLIP; Angle.z = 0;
+	for ( int s=0; s<2; s++ ) {
+		if ( !smGameStage[s] || smGameStage[s]->CheckNextMove( lpPosi, &Angle, &End, ( lpCurPlayer->MoveSpeed*460 )>>8,
+			lpCurPlayer->Pattern->SizeWidth, lpCurPlayer->Pattern->SizeHeight, 0 )<=0 ) continue;
+		if ( lpPosi->y-End.y > 32*fONE ) return FALSE;
+		*lpPosi = End;
+		return TRUE;
 	}
-	return TRUE;
+	return FALSE;
+}
+
+// Would the character get there (map units), always aiming at it? lpPosi is left where it ends up.
+#define GP_NEAR		(GP_CELL*3/4)
+static int GpWalks( POINT3D *lpPosi, int tx, int tz )
+{
+	int x = lpPosi->x>>FLOATNS, z = lpPosi->z>>FLOATNS;
+	int left = (int)sqrt( (double)(tx-x)*(tx-x) + (double)(tz-z)*(tz-z) ) + GP_CELL;		// steps are longer than 1 unit
+	for ( ; left>0; left-- ) {
+		x = lpPosi->x>>FLOATNS; z = lpPosi->z>>FLOATNS;
+		if ( (tx-x)*(tx-x)+(tz-z)*(tz-z) <= GP_NEAR*GP_NEAR ) return TRUE;
+		if ( !GpWalkStep( lpPosi, GetRadian2D( x, z, tx, tz ) ) ) return FALSE;
+	}
+	return FALSE;
 }
 
 static void GpCellXZ( int c, int *x, int *z )
@@ -1328,6 +1350,23 @@ static void GpBegin( int gx, int gz )
 	GpPathN = 0; GpPathI = 0;
 }
 
+// Walks the path found with the steps of a real character. Where it would jam, that spot is marked and the search
+// starts again. Why: the search tries longer steps, to be fast, and some stairs and posts pass only those; the
+// character then stopped at each of them for GO_JAM_MS.
+static void GpCheckPath()
+{
+	POINT3D Posi;
+	Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
+	for ( int i=GpPathI; i<GpPathN; i++ ) {
+		if ( GpWalks( &Posi, GpPathX[i], GpPathZ[i] ) ) continue;
+		int x = Posi.x>>FLOATNS, z = Posi.z>>FLOATNS;
+		if ( GpBadN>=GP_BAD_MAX || Posi.x==lpCurPlayer->pX && Posi.z==lpCurPlayer->pZ ) return;	// jammed right here: Go steps aside
+		GpAddBad( x, z, GetRadian2D( x, z, GpPathX[i], GpPathZ[i] ) );
+		GpBegin( GpGoalX, GpGoalZ );
+		return;
+	}
+}
+
 static void GpFinish( int c )
 {
 	int n = 0;
@@ -1339,6 +1378,7 @@ static void GpFinish( int c )
 	GpActive = FALSE;
 	dwGpLook = 0;
 	GoBestDist = 0x7FFFFFFF;		// a new way to go: progress is measured along it from now
+	GpCheckPath();
 }
 
 static const int GpDX[8] = { 1, -1, 0, 0, 1, 1, -1, -1 };
@@ -1396,6 +1436,29 @@ static DWORD dwGoJam = 0;			// 0 = no place measured yet
 static int   GoJams = 0;
 
 static void GoJamReset() { dwGoJam = 0; GoJams = 0; GpBadN = 0; }
+
+// Which way to step aside when jammed: the turn from the wanted angle, nearest to it first, that really leads
+// somewhere, walked in the steps of a running character (MoveAngle2), not in the longer ones of the search.
+// Why: on the wall step near Ricarten's warehouse the search found a way that the character could not take, and
+// the fixed turns to the back were blocked too, so a new player's first "Ir e cacar" ended there.
+#define GO_FREE_STEPS	60
+#define GO_FREE_ENOUGH	90
+static int GoFreeTurn( int wish, int first )
+{
+	int best = 0, bestLen = -1;
+	for ( int k=1; k<16; k++ ) {
+		int turn = ( ( k+1 )>>1 )*( ANGLE_45>>1 );
+		if ( ( k&1 )==first ) turn = -turn;
+		POINT3D Posi;
+		Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
+		for ( int i=0; i<GO_FREE_STEPS && GpWalkStep( &Posi, wish+turn ); i++ );
+		int dx = ( Posi.x-lpCurPlayer->pX )>>FLOATNS, dz = ( Posi.z-lpCurPlayer->pZ )>>FLOATNS;
+		int len = (int)sqrt( (double)dx*dx + (double)dz*dz );
+		if ( len>bestLen ) { bestLen = len; best = turn; }
+		if ( len>=GO_FREE_ENOUGH ) break;
+	}
+	return best;
+}
 
 static void GpReset()
 {
@@ -1531,15 +1594,18 @@ static void GoTo_Frame()
 		// reached a waypoint: on to the next
 		while ( GpPathI<GpPathN ) {
 			int ddx = GpPathX[GpPathI]-px, ddz = GpPathZ[GpPathI]-pz;
-			if ( ddx*ddx+ddz*ddz > (GP_CELL*3/4)*(GP_CELL*3/4) ) break;
+			if ( ddx*ddx+ddz*ddz > GP_NEAR*GP_NEAR ) break;
 			GpPathI++;
 		}
 		// waypoints in plain view are skipped: the walk goes straight to the farthest one it can
 		if ( dwGpLook<dwPlayTime && GpPathI<GpPathN-1 ) {
 			dwGpLook = dwPlayTime + 300;
 			int last = GpPathI+8 < GpPathN-1 ? GpPathI+8 : GpPathN-1;
-			for ( int k=last; k>GpPathI; k-- )
-				if ( GpLineClear( px, pz, lpCurPlayer->pY, GpPathX[k], GpPathZ[k] ) ) { GpPathI = k; break; }
+			for ( int k=last; k>GpPathI; k-- ) {
+				POINT3D Posi;
+				Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
+				if ( GpWalks( &Posi, GpPathX[k], GpPathZ[k] ) ) { GpPathI = k; break; }
+			}
 		}
 		if ( GpPathI<GpPathN ) { wx = GpPathX[GpPathI]; wz = GpPathZ[GpPathI]; }
 		else if ( GpPartial ) { GpBegin( GoNextX, GoNextZ ); }		// end of a partial path: look further
@@ -1560,13 +1626,9 @@ static void GoTo_Frame()
 	else if ( dwGoJam<dwPlayTime ) {
 		if ( ++GoJams>GO_JAM_MAX ) { GoStop( "stuck" ); return; }
 		int a = GetRadian2D( px, pz, wx, wz );
-		if ( GpBadN<GP_BAD_MAX ) {
-			GpBadX[GpBadN] = px + ( ( ( GetSin[a&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
-			GpBadZ[GpBadN] = pz + ( ( ( GetCos[a&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
-			GpBadN++;
-		}
-		// step back and aside, then the new way
-		GoSideAngle = ( GoJams&1 ) ? ANGLE_90+ANGLE_45 : -( ANGLE_90+ANGLE_45 );
+		GpAddBad( px, pz, a );
+		// out of here, then the new way
+		GoSideAngle = GoFreeTurn( a, GoJams&1 );
 		dwGoSide = dwPlayTime + 500 + ( GoJams%4 )*250;
 		dwGoJam = dwPlayTime + GO_JAM_MS;
 		GpReset();
@@ -1594,7 +1656,7 @@ static void GoTo_Frame()
 		}
 		else {
 			// no path: step aside, alternately left and right, a little longer each time
-			GoSideAngle = ( GoStuck&1 ) ? ANGLE_90 : -ANGLE_90;
+			GoSideAngle = GoFreeTurn( GetRadian2D( px, pz, wx, wz ), GoStuck&1 );
 			dwGoSide = dwPlayTime + 700 + GoStuck*300;
 		}
 		dwGoCheck = dwPlayTime + 3000;

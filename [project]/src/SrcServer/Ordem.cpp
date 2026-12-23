@@ -167,6 +167,12 @@ void Ordem_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 	if ( c->dirty>=25 ) Save( c );
 }
 
+int Ordem_Joined( rsPLAYINFO *p )		// for the letters (Cartas.cpp)
+{
+	CheckLoad();
+	return Get( p )->joined;
+}
+
 int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	if ( !p || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
@@ -180,6 +186,7 @@ int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 			c->joined = 1; c->cls = (int)p->smCharInfo.JOB_CODE; c->kills = 0; c->bosses = 0; c->rank = 0;
 			Save( c );
 			Notice( p , "Juramento feito. Voce e Iniciado da Ordem. Cace para subir de posto." );
+			Cartas_On( p , "ordem" , 0 );
 		}
 		SendState( p );
 		return TRUE;

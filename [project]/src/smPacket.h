@@ -514,6 +514,9 @@
 #define smTRANSCODE_BEGINNER_BUFF	0x50326014
 // server -> client: the Santa Hat's blessing (rsXmasHat_*, OnSever.cpp), as smTRANSCODE_BEGINNER_BUFF
 #define smTRANSCODE_XMAS_HAT		0x50326015
+// server -> client: EXP that is not from a kill (Aventura.cpp). WParam = low 32 bits, LParam = high 32 bits, SParam = ADVENTURE_EXP_SUM
+#define smTRANSCODE_ADVENTURE_EXP	0x50326016
+#define ADVENTURE_EXP_SUM( lo , hi )	( (int)( ( (DWORD)(lo)*3 + (DWORD)(hi)*13 + 7 )*2002 ) )
 
 
 #define TRANS_BUFF_SIZE		4096

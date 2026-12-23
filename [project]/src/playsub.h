@@ -106,6 +106,7 @@ int IsClanChatting();
 
 //경험치 추가
 int AddExp( int Exp );
+int AddExp64( INT64 Exp );
 //다음 경험치 구하기
 INT64 GetNextExp( int Level );
 //레벨과 경험치가 맞는지 확인

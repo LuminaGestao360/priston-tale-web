@@ -2,6 +2,7 @@
 // npc ID | NOME | fala de abertura
 // contrato ID | NPC | NIVEL MINIMO | NIVEL DOS MONSTROS A-B | SO CHEFES 0/1 | QUANTIDADE | REPETE EM N DIAS (0 = uma vez) | TITULO | HISTORIA | TEXTO DO PREMIO | CODIGO[:QTD] ...
 //   No fim, opcionais: | DEPOIS DO CONTRATO (so aparece quando esse ja foi entregue, 0 = sempre) | MAPAS (so contam os abates ali: nome do arquivo do mapa, separados por virgula)
+//   e EXP DE AVENTURA: % do nivel (vazio = nenhuma). Quem passou do nivel B da faixa de monstros ganha sobre o nivel B. O texto do premio ja mostra a porcentagem sozinho.
 // Premios: apoio ao crescimento (potions, Teleport Core, 1 hora de EXP, Aging Stone). Nada de forca permanente nem tempo maior que 3 horas.
 npc 21 | Mensageiro Ian | A Névoa do Esquecimento avança sobre Tempskron. Cada caçador que resiste é uma carta a menos de despedida.
 npc 22 | Mensageira Rucia | Morion também sente a Névoa. Quem caça por nós, caça pelo continente inteiro.
@@ -15,33 +16,33 @@ npc 29 | Caçador de Cobras | As cobras negras que eu capturei fugiram. Elas tê
 npc 31 | Stella | Este jardim tinha uma flor para cada amigo meu. Eu lembro das flores, mas a Névoa levou os nomes. Me ajuda a plantar tudo de novo?
 npc 32 | Flautista Noa | O vento desta estrada cantava uma música de cinco notas. A Névoa espalhou as notas por aí. Eu ouço de longe, mas não consigo buscar.
 // ---- Ian (Tempskron, Ricarten) ----
-contrato 101 | 21 | 19 | 19-40 | 0 | 150 | 0 | Cartas de Ricarten | Os arredores de Ricarten estão cheios de criaturas. Limpe o caminho para os mensageiros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
-contrato 102 | 21 | 40 | 40-60 | 0 | 300 | 0 | A Estrada do Deserto | Os mensageiros não passam do Oásis. Reduza os monstros ao longo da estrada. | 1 hora de EXP e 1 Teleport Core | BI179 BI108
-contrato 103 | 21 | 60 | 60-85 | 1 | 3 | 0 | Os Guardiões da Estrada | Três chefes protegem o caminho. Derrote-os para o correio chegar ao outro lado. | 1 hora de EXP e 1 Aging Stone | BI179 BI110
+contrato 101 | 21 | 19 | 19-40 | 0 | 150 | 0 | Cartas de Ricarten | Os arredores de Ricarten estão cheios de criaturas. Limpe o caminho para os mensageiros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 8
+contrato 102 | 21 | 40 | 40-60 | 0 | 300 | 0 | A Estrada do Deserto | Os mensageiros não passam do Oásis. Reduza os monstros ao longo da estrada. | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 0 | | 8
+contrato 103 | 21 | 60 | 60-85 | 1 | 3 | 0 | Os Guardiões da Estrada | Três chefes protegem o caminho. Derrote-os para o correio chegar ao outro lado. | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 0 | | 8
 // ---- Rucia (Morion, Pillai) ----
-contrato 111 | 22 | 19 | 19-40 | 0 | 150 | 0 | Mensagens de Pillai | As trilhas de Pillai estão perigosas. Abra caminho para as mensagens de Morion. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
-contrato 112 | 22 | 40 | 40-60 | 0 | 300 | 0 | O Caminho de Morion | Os mensageiros de Morion pedem escolta pelas terras do deserto. | 1 hora de EXP e 1 Teleport Core | BI179 BI108
-contrato 113 | 22 | 60 | 60-85 | 1 | 3 | 0 | Os Chefes do Caminho | Três chefes impedem as mensagens de Morion de chegar. Derrote-os. | 1 hora de EXP e 1 Aging Stone | BI179 BI110
+contrato 111 | 22 | 19 | 19-40 | 0 | 150 | 0 | Mensagens de Pillai | As trilhas de Pillai estão perigosas. Abra caminho para as mensagens de Morion. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 8
+contrato 112 | 22 | 40 | 40-60 | 0 | 300 | 0 | O Caminho de Morion | Os mensageiros de Morion pedem escolta pelas terras do deserto. | 1 hora de EXP e 1 Teleport Core | BI179 BI108 | 0 | | 8
+contrato 113 | 22 | 60 | 60-85 | 1 | 3 | 0 | Os Chefes do Caminho | Três chefes impedem as mensagens de Morion de chegar. Derrote-os. | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 0 | | 8
 // ---- Owen: caçadas que repetem todo dia ----
-contrato 121 | 23 | 15 | 15-40 | 0 | 100 | 1 | Caçada de Owen: Iniciante | Cem monstros de campo. É só para esquentar. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3
-contrato 122 | 23 | 40 | 40-70 | 0 | 150 | 1 | Caçada de Owen: Veterano | Cento e cinquenta monstros das terras do meio. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3
-contrato 123 | 23 | 70 | 70-100 | 0 | 200 | 1 | Caçada de Owen: Mestre | Duzentos monstros nas masmorras e nos campos profundos. | 1 Teleport Core | BI108
-contrato 124 | 23 | 100 | 100-130 | 0 | 250 | 1 | Caçada de Owen: Lenda | Duzentos e cinquenta monstros da fronteira com a Névoa. | 1 Teleport Core e 5 Poções Mystic de Vida | BI108 PL104:5
+contrato 121 | 23 | 15 | 15-40 | 0 | 100 | 1 | Caçada de Owen: Iniciante | Cem monstros de campo. É só para esquentar. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | | 5
+contrato 122 | 23 | 40 | 40-70 | 0 | 150 | 1 | Caçada de Owen: Veterano | Cento e cinquenta monstros das terras do meio. | 3 Poções Mystic de Vida e 3 de Mana | PL104:3 PM104:3 | 0 | | 5
+contrato 123 | 23 | 70 | 70-100 | 0 | 200 | 1 | Caçada de Owen: Mestre | Duzentos monstros nas masmorras e nos campos profundos. | 1 Teleport Core | BI108 | 0 | | 5
+contrato 124 | 23 | 100 | 100-130 | 0 | 250 | 1 | Caçada de Owen: Lenda | Duzentos e cinquenta monstros da fronteira com a Névoa. | 1 Teleport Core e 5 Poções Mystic de Vida | BI108 PL104:5 | 0 | | 5
 // ---- Fraud: o chefe da semana ----
-contrato 131 | 24 | 60 | 60-100 | 1 | 5 | 7 | O Oponente da Semana | Cinco chefes entre os níveis 60 e 100. Toda semana eu pergunto de novo. | 1 hora de EXP, 1 hora de Third Eye e 1 Aging Stone | BI179 BI178 BI110
-contrato 132 | 24 | 110 | 100-145 | 1 | 5 | 7 | O Oponente Digno | Cinco chefes acima do nível 100. Só quem lembra de si mesmo volta inteiro. | 1 hora de EXP, 3 horas de Mana Recharging e 1 Aging Stone | BI179 BI121 BI110
+contrato 131 | 24 | 60 | 60-100 | 1 | 5 | 7 | O Oponente da Semana | Cinco chefes entre os níveis 60 e 100. Toda semana eu pergunto de novo. | 1 hora de EXP, 1 hora de Third Eye e 1 Aging Stone | BI179 BI178 BI110 | 0 | | 10
+contrato 132 | 24 | 110 | 100-145 | 1 | 5 | 7 | O Oponente Digno | Cinco chefes acima do nível 100. Só quem lembra de si mesmo volta inteiro. | 1 hora de EXP, 3 horas de Mana Recharging e 1 Aging Stone | BI179 BI121 BI110 | 0 | | 10
 // ---- Celina: a história do 120 em diante ----
-contrato 141 | 25 | 120 | 119-125 | 0 | 500 | 0 | O Eco do Abismo | O Mar do Abismo guarda o que a Névoa roubou. Cace as criaturas de lá para eu entender até onde ela chega. | 1 hora de EXP e 2 Aging Stones | BI179 BI110:2
-contrato 142 | 25 | 126 | 126-135 | 0 | 800 | 0 | O Coração de Fogo e Cristal | Chamas e cristais escondem pedaços da memória do continente. Traga-os de volta caçando. | 1 hora de EXP, 3 horas de Mana Recharging e 2 Aging Stones | BI179 BI121 BI110:2
-contrato 143 | 25 | 134 | 134-145 | 0 | 1200 | 0 | A Praia do Esquecimento | Na praia, o centro da Névoa. Quanto mais monstros daqui caem, mais fraco ele fica. | 1 hora de EXP 100% e 3 Aging Stones | BI180 BI110:3
-contrato 144 | 25 | 139 | 139-145 | 1 | 10 | 0 | A Voz de Samsara | Dez chefes da Praia respondem a ele. Cada um derrotado cala um pouco a voz que apaga o continente. | 1 hora de EXP 100% e 5 Aging Stones | BI180 BI110:5
+contrato 141 | 25 | 120 | 119-125 | 0 | 500 | 0 | O Eco do Abismo | O Mar do Abismo guarda o que a Névoa roubou. Cace as criaturas de lá para eu entender até onde ela chega. | 1 hora de EXP e 2 Aging Stones | BI179 BI110:2 | 0 | | 8
+contrato 142 | 25 | 126 | 126-135 | 0 | 800 | 0 | O Coração de Fogo e Cristal | Chamas e cristais escondem pedaços da memória do continente. Traga-os de volta caçando. | 1 hora de EXP, 3 horas de Mana Recharging e 2 Aging Stones | BI179 BI121 BI110:2 | 0 | | 8
+contrato 143 | 25 | 134 | 134-145 | 0 | 1200 | 0 | A Praia do Esquecimento | Na praia, o centro da Névoa. Quanto mais monstros daqui caem, mais fraco ele fica. | 1 hora de EXP 100% e 3 Aging Stones | BI180 BI110:3 | 0 | | 10
+contrato 144 | 25 | 139 | 139-145 | 1 | 10 | 0 | A Voz de Samsara | Dez chefes da Praia respondem a ele. Cada um derrotado cala um pouco a voz que apaga o continente. | 1 hora de EXP 100% e 5 Aging Stones | BI180 BI110:5 | 0 | | 10
 // ---- Alma Errante ----
-contrato 151 | 26 | 112 | 115-121 | 0 | 400 | 0 | A Missão Que Não Termina | As máquinas antigas ainda marcham. Quebre as que estão em Ancient Weapon e liberte a nossa missão. | 1 hora de EXP e 1 Aging Stone | BI179 BI110
+contrato 151 | 26 | 112 | 115-121 | 0 | 400 | 0 | A Missão Que Não Termina | As máquinas antigas ainda marcham. Quebre as que estão em Ancient Weapon e liberte a nossa missão. | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 0 | | 8
 // ---- Skadi e Jin ----
-contrato 161 | 27 | 15 | 15-30 | 0 | 100 | 0 | O Abraço de Skadi | Ajude a limpar as trilhas para eu poder viajar. Depois o abraço vai com você para Jin. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
-contrato 171 | 28 | 15 | 15-30 | 0 | 100 | 0 | Notícias de Jin | Cace aqui em Pillai e eu te dou algo para levar à minha irmã. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
+contrato 161 | 27 | 15 | 15-30 | 0 | 100 | 0 | O Abraço de Skadi | Ajude a limpar as trilhas para eu poder viajar. Depois o abraço vai com você para Jin. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 5
+contrato 171 | 28 | 15 | 15-30 | 0 | 100 | 0 | Notícias de Jin | Cace aqui em Pillai e eu te dou algo para levar à minha irmã. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 5
 // ---- Caçador de Cobras ----
-contrato 181 | 29 | 20 | 20-35 | 0 | 100 | 0 | As Cobras Negras | Não sei para onde fugiram. Caçando nos arredores de Ruinen você vai encontrar rastros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5
+contrato 181 | 29 | 20 | 20-35 | 0 | 100 | 0 | As Cobras Negras | Não sei para onde fugiram. Caçando nos arredores de Ruinen você vai encontrar rastros. | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 0 | | 5
 // ---- A Lenda do Cavalo: 6 capítulos em ordem, o último dá a primeira montaria (montarias.md) ----
 contrato 201 | 27 | 20 | 1-150 | 0 | 60 | 0 | O Cavalo (1 de 6): Pegadas | Vi pegadas de cavalo na Floresta Acácia. Ninguém aqui lembra o que é um cavalo, só eu. Limpe a floresta para eu seguir o rastro. | 3 Poções Mystic de Vida. Agora fale com Jin, em Pillai | PL104:3 | 0 | fore-3,o_fore-3
 contrato 202 | 28 | 20 | 1-150 | 0 | 60 | 0 | O Cavalo (2 de 6): O Sino | Toda noite toca um sino na Floresta dos Espíritos. Era do arreio dele! Os espíritos o guardam. Traga o sino e avise o Caçador de Cobras. | 3 Poções Mystic de Mana. Agora: Caçador de Cobras, em Ruinen | PM104:3 | 201 | forever-fall-04,o_forever-fall-04

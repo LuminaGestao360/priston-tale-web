@@ -263,7 +263,10 @@ void Chefes_Tick()
 				if ( p->boss->Flag && p->boss->dwObjectSerial==p->serial ) continue;		// Chefes_OnDeath is about to be called
 				p->gone = TRUE; Tell( &StageArea[i] );
 			}
-			else if ( (dwPlayServTime-p->born)<CH_STAY*60000 ) p->boss->ReopenCount = 1000;	// (else a monster with nobody near is removed)
+			else if ( (dwPlayServTime-p->born)<CH_STAY*60000 ) {
+				p->boss->ReopenCount = 1000;				// (else a monster with nobody near is removed)
+				p->boss->dwLastTransTime = dwPlayServTime;	// (else srAutoCharMain removes one that nobody fought for 5 minutes, just as the first player comes near)
+			}
 		}
 		Follow( &StageArea[i] , i );
 	}

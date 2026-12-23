@@ -13566,7 +13566,7 @@ int smCHAR::EventSkill_Monster()
 			AssaParticleClanMonsterHit1( this );
 			/*
 			if ( smConfig.DebugMode ) {
-				AddChatBuff( "Guardian Power" , 0 );
+				AddChatBuff( "Poder do Guardiao" , 0 );
 			}
 			*/
 			break;

@@ -3017,7 +3017,19 @@ void DrawMapMark( int cx, int cy, int kind, int r )
 }
 
 // The bosses' crosses on the minimap (MapMarks, AutoHunt.cpp): red = it is there, gold = it will be born there. One out of the
-// minimap's reach stays on the edge, on the side to walk to.
+// minimap's reach is an arrow head on the edge, pointing at it: a cross there looked like the boss's own place.
+static void DrawMapPointer( int px, int py, float x, float y, int kind )
+{
+	float len = (float)sqrt( x*x+y*y ), ax = x<0 ? -x : x, ay = y<0 ? -y : y;
+	float dx = x/len, dy = y/len, edge = 60/( ax>ay ? ax : ay );		// its tip, just inside the frame
+	float tx = px+x*edge, ty = py+y*edge;
+	int size = kind==2 && (dwPlayTime&512) ? 11 : 9;
+	DWORD color = kind==2 ? RGBA_MAKE(255,48,32,255) : RGBA_MAKE(255,205,64,255);
+	for ( int g=1; g>=0; g-- )
+		for ( int k=0; k<=size; k++ )
+			for ( int s=-k*6/10; s<=k*6/10; s++ )
+				dsDrawColorBox( g ? RGBA_MAKE(0,0,0,255) : color , (int)( tx-dx*k-dy*s )-g , (int)( ty-dy*k+dx*s )-g , 1+g*2 , 1+g*2 );
+}
 static void DrawMapMarks( int px, int py )
 {
 	if ( lpCurPlayer->OnStageField<0 ) return;
@@ -3028,7 +3040,7 @@ static void DrawMapMarks( int px, int py )
 		float sz = (float)(FieldMapViewSize2/64);
 		float x = ( (float)m->x*fONE-lpCurPlayer->pX )/sz, y = -( (float)m->z*fONE-lpCurPlayer->pZ )/sz;
 		float ax = x<0 ? -x : x, ay = y<0 ? -y : y, far_ = ax>ay ? ax : ay;
-		if ( far_>55 ) { x = x*55/far_; y = y*55/far_; }
+		if ( far_>55 ) { DrawMapPointer( px , py , x , y , m->kind ); continue; }
 		DrawMapMark( px+(int)x , py+(int)y , m->kind , 4 );
 	}
 }
@@ -7642,12 +7654,12 @@ int	DisplaySodScore()
 		y = 8+24+8+28;
 		if ( sSodScore.dwNextRoundTime>dwPlayTime ) {
 			tS = (sSodScore.dwNextRoundTime-dwPlayTime)/1000;
-			wsprintf( szBuff , "Next Round %d:%02d" , tS/60 , tS%60 );
+			wsprintf( szBuff , "Proxima rodada %d:%02d" , tS/60 , tS%60 );
 			DrawFontImage( szBuff, x-40, y, RGBA_MAKE( 160,220,255,255 ) , 0.7f );
 			y += 20;
 		}
 		if ( sSodScore.TeamPlace>0 ) {
-			wsprintf( szBuff , "Team Rank %d" , sSodScore.TeamPlace );
+			wsprintf( szBuff , "Lugar da equipe %d" , sSodScore.TeamPlace );
 			DrawFontImage( szBuff, x-40, y, RGBA_MAKE( 255,200,80,255 ) , 0.7f );
 			y += 20;
 		}

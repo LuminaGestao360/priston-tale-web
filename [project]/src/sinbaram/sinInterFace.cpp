@@ -2033,12 +2033,12 @@ int sinGM_ApplyLevel( int Level , int SaveNow )
 		char szGmMsg[80];
 		if ( !SaveNow ) {
 			SetSaveSoon( 3000 );
-			wsprintf( szGmMsg , "GM: level %d, saving in 3 seconds" , sinChar->Level );
+			wsprintf( szGmMsg , "GM: nivel %d, salvando em 3 segundos" , sinChar->Level );
 		}
 		else if ( SaveGameData() )
-			wsprintf( szGmMsg , "GM: level %d, saving" , sinChar->Level );
+			wsprintf( szGmMsg , "GM: nivel %d, salvando" , sinChar->Level );
 		else
-			wsprintf( szGmMsg , "GM: level %d, type /save" , sinChar->Level );
+			wsprintf( szGmMsg , "GM: nivel %d, digite /save" , sinChar->Level );
 		AddChatBuff( szGmMsg );
 	}
 	return TRUE;
@@ -2084,7 +2084,7 @@ int sinGM_MakeTester( int Aging )
 
 	{
 		char szMsg[128];
-		wsprintf( szMsg , "GM: tester: fifth rank, %d skills learned, %d + %d skill points left. Gear next." ,
+		wsprintf( szMsg , "GM: teste: quinta classe, %d habilidades, sobram %d + %d pontos. Agora o equipamento." ,
 			learned , sinSkill.SkillPoint , sinSkill.SkillPoint4 );
 		AddChatBuff( szMsg );
 	}
@@ -2502,7 +2502,7 @@ void cINTERFACE::KeyDown()
 								ChangeJobFace();
 							}
 							SaveGameData();
-							SendChatMessageToServer("GM: rank 5 reset. Reconnect to refund the tier 5 skill points.");
+							SendChatMessageToServer("GM: classe 5 zerada. Entre de novo para receber os pontos.");
 						}
 
 						memset(sinTestBuff5,0,sizeof(sinTestBuff5));

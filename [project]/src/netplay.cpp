@@ -2656,7 +2656,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			{
 				extern int sinGM_GodMode;
 				sinGM_GodMode = lpTransCommand->WParam ? 1 : 0;
-				AddChatBuff( (char *)( sinGM_GodMode ? "> God mode ON: life, mana and stamina stay full" : "> God mode OFF" ) , 0 );
+				AddChatBuff( (char *)( sinGM_GodMode ? "> Modo deus LIGADO: vida, mana e vigor sempre cheios" : "> Modo deus DESLIGADO" ) , 0 );
 				ResetEnergyGraph( 4 );
 			}
 			break;

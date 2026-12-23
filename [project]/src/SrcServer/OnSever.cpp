@@ -1193,6 +1193,7 @@ void Cacadas_OnDeath( smCHAR *lpChar );
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );
 void Chefes_Tick();								// Chefes.cpp
+void Chefes_OnDeath( smCHAR *c );
 int Chefes_Point( STG_AREA *a , sBOSS_MONSTER *b , POINT3D *pos , int *known );
 void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c );
 void Masmorras_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Masmorras.cpp
@@ -9891,6 +9892,7 @@ int srAutoCharMain( smCHAR *lpChar )
 
 			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
 			Pvp_OnDeath( lpChar );			// the boss of the Zona de Guerra (Pvp.cpp)
+			Chefes_OnDeath( lpChar );		// when the boss of a map fell, and who hit it most (Chefes.cpp)
 			Jornada_OnDeath( lpChar );		// everyone who hit the boss of a map (Jornada.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억
@@ -19150,13 +19152,13 @@ static int GmCheats_CreateItem( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2
 				if ( DefaultItems[cnt].Item.CODE==dwCode ) break;
 			}
 			if ( cnt>=DefaultItemCount )
-				wsprintf( szMsg , "> '%s' is not in the server's item files (GameServer\\OpenItem)." , szItem );
+				wsprintf( szMsg , "> '%s' nao esta nos itens do servidor (GameServer\\OpenItem)." , szItem );
 			else if ( DefaultItems[cnt].Item.UniqueItem )
-				wsprintf( szMsg , "> '%s' is a unique item: it can't be made with /@get." , szItem );
+				wsprintf( szMsg , "> '%s' e um item unico: nao da para criar com /@get." , szItem );
 			else if ( !FindStageField( lpPlayInfo->Position.x, lpPlayInfo->Position.z ) )
 				wsprintf( szMsg , "> No map under you to drop '%s' on." , szItem );
 			else
-				wsprintf( szMsg , "> '%s' could not be made." , szItem );
+				wsprintf( szMsg , "> Nao foi possivel criar '%s'." , szItem );
 		}
 		GmCheats_Whisper( lpPlayInfo , szMsg );
 	}
@@ -19318,7 +19320,7 @@ static int GmDeckOut( rsPLAYINFO *lpPlayInfo , int Aging )
 	}
 
 	if ( !Count ) {
-		GmCheats_Whisper( lpPlayInfo , "> Nothing to wear was found for your level." );
+		GmCheats_Whisper( lpPlayInfo , "> Nao achei equipamento para o seu nivel." );
 		return FALSE;
 	}
 
@@ -19334,9 +19336,9 @@ static int GmDeckOut( rsPLAYINFO *lpPlayInfo , int Aging )
 		rsPutItem2( lpPlayInfo , &Items[cnt] );
 
 	if ( Aging>0 )
-		wsprintf( szMsg , "> Decked out: %d items for level %d, aged +%d." , Count , lpChar->Level , Aging );
+		wsprintf( szMsg , "> Equipado: %d itens para o nivel %d, com aging +%d." , Count , lpChar->Level , Aging );
 	else
-		wsprintf( szMsg , "> Decked out: %d items for level %d." , Count , lpChar->Level );
+		wsprintf( szMsg , "> Equipado: %d itens para o nivel %d." , Count , lpChar->Level );
 	GmCheats_Whisper( lpPlayInfo , szMsg );
 	return TRUE;
 }
@@ -19622,7 +19624,7 @@ int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode )
 static int GmXmasHat( rsPLAYINFO *lpPlayInfo )
 {
 	rsPutItem( lpPlayInfo , sinSP1|sin70 );
-	rsBeginnerBuff_Say( lpPlayInfo , NULL , "> A Santa Hat is in your bag" );
+	rsBeginnerBuff_Say( lpPlayInfo , NULL , "> Um Gorro de Natal esta na sua bolsa" );
 	return TRUE;
 }
 
@@ -19634,7 +19636,7 @@ static int GmBeginnerBuff( rsPLAYINFO *lpPlayInfo , const char *szArg )
 	if ( lstrcmpiA( szArg , "off" )==0 ) {
 		lpPlayInfo->dwBeginnerBuff_Time = 0;
 		rsBeginnerBuff_Send( lpPlayInfo );
-		rsBeginnerBuff_Say( lpPlayInfo , NULL , "> Beginner buff ended" );
+		rsBeginnerBuff_Say( lpPlayInfo , NULL , "> A bencao de iniciante acabou" );
 		return TRUE;
 	}
 	int Days = szArg[0] ? atoi( szArg ) : 0;
@@ -19707,7 +19709,7 @@ static int GmSetEffect( rsPLAYINFO *lpPlayInfo , int Num )
 
 	if ( !lpPlayInfo->lpsmSock ) return FALSE;
 	if ( Num<1 || Num>GM_SET_EFFECT_COUNT ) {
-		wsprintf( szMsg , "> Usage: /set_effect 1-%d" , GM_SET_EFFECT_COUNT );
+		wsprintf( szMsg , "> Use assim: /set_effect 1-%d" , GM_SET_EFFECT_COUNT );
 		GmCheats_Whisper( lpPlayInfo , szMsg );
 		for ( cnt=0; cnt<GM_SET_EFFECT_COUNT; cnt++ ) {
 			wsprintf( szMsg , ">  %d: %s" , cnt+1 , GmSetEffects[cnt].szName );
@@ -20349,7 +20351,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	//보스출현 분 표시
 	len = rsCompString( "/get_bosstime" , szChatCommand );
 	if ( len ) {
-		wsprintf( TransChatMessage.szMessage , "%d> Boss Time ( %d min.)", rsServerConfig.ServerCode , OpenBossTimeMin );
+		wsprintf( TransChatMessage.szMessage , "%d> Os chefes nascem no minuto %d de cada hora", rsServerConfig.ServerCode , OpenBossTimeMin );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -20517,7 +20519,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		smTransCommand.EParam = 0;
 		rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );	
 
-		wsprintf( TransChatMessage.szMessage , "(%s)Item Init Success", UpKeepItemName[primeum_cnt-1] );
+		wsprintf( TransChatMessage.szMessage , "(%s) Item reiniciado", UpKeepItemName[primeum_cnt-1] );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -20617,7 +20619,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		if ( GmCheats_CreateItem( lpPlayInfo , 0 , lpBuff )==TRUE ) {
 			if ( rsServerConfig.GmCheats ) {
 				char szDropMsg[128];
-				wsprintf( szDropMsg , "> Dropped %s at your feet." , lpBuff );
+				wsprintf( szDropMsg , "> %s caiu aos seus pes." , lpBuff );
 				GmCheats_Whisper( lpPlayInfo , szDropMsg );
 			}
 			//wsprintf( TransChatMessage.szMessage , "아이템 %s를 생성했습니다" , lpBuff );
@@ -21327,7 +21329,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			lpPlayInfo->spExp_Start = GetNextExp( cnt );
 			cnt = (int)lpPlayInfo->spExp_Start;
 
-			wsprintf( TransChatMessage.szMessage , ">Here you go~( %d )" , cnt );
+			wsprintf( TransChatMessage.szMessage , "> Pronto ( %d )" , cnt );
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -21363,10 +21365,10 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			smTransCommand.EParam = 0;
 			lpPlayInfo->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
-			wsprintf( TransChatMessage.szMessage , "> Level %d. Log out and back in if the level doesn't stick." , cnt );
+			wsprintf( TransChatMessage.szMessage , "> Nivel %d aplicado. Se o nivel voltar atras, saia do jogo e entre de novo." , cnt );
 		}
 		else
-			wsprintf( TransChatMessage.szMessage , "> Usage: /MakeMeLevel 1-%d" , CHAR_LEVEL_MAX );
+			wsprintf( TransChatMessage.szMessage , "> Use assim: /MakeMeLevel 1-%d" , CHAR_LEVEL_MAX );
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -21406,7 +21408,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		smTransCommand.EParam = 0;
 		lpPlayInfo->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
-		wsprintf( TransChatMessage.szMessage , "> Tester: level %d, then the fifth rank, every skill, gear and its stats." , cnt );
+		wsprintf( TransChatMessage.szMessage , "> Teste: nivel %d, depois a quinta classe, todas as habilidades, equipamento e atributos." , cnt );
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 		TransChatMessage.dwIP = 0;
@@ -21506,7 +21508,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			delete lpsItem;
 
 
-			wsprintf( TransChatMessage.szMessage , ">What the hell~!!( %d )" , cnt );
+			wsprintf( TransChatMessage.szMessage , "> Ouro criado no chao ( %d )" , cnt );
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -21632,11 +21634,11 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpBuff = rsGetWord( szCmdBuff , lpBuff );
 		if ( !szCmdBuff[0] ) {
 			rsConnectViewDist = DIST_TRANSLEVEL_HIGH;
-			lstrcpy( TransChatMessage.szMessage , "> Player Sight = [NEAR]" );
+			lstrcpy( TransChatMessage.szMessage , "> Visao dos jogadores = [PERTO]" );
 		}
 		else {
 			rsConnectViewDist = DIST_TRANSLEVEL_CONNECT;
-			lstrcpy( TransChatMessage.szMessage , "> Player Sight = [FAR]" );
+			lstrcpy( TransChatMessage.szMessage , "> Visao dos jogadores = [LONGE]" );
 		}
 
 		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;

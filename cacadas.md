@@ -24,4 +24,6 @@ Os chefes que nascem nas horas do `.spm` de cada mapa (os dos selos da Jornada) 
 - **Lugar**: o servidor escolhe antes o próximo ponto de nascimento. Babel, Death Knight, Kelvezu, Mokova e Fury têm lugar fixo.
 - **Hora**: todos os chefes vêm no mesmo minuto da hora, sorteado por dia. O minuto de hoje e o de amanhã vão para a página, que mostra o relógio.
 - **Espera**: o chefe fica até 60 minutos no mapa mesmo sem ninguém perto. Antes sumia. Enquanto está vivo, não nasce outro igual.
-- **Marca**: X dourado, vai nascer ali; X vermelho, está lá. No minimapa (na borda, quando está longe) e no mapa grande (`DrawMapMark` em playsub.cpp, `DrawFullZoomMapMarks` em FullZoomMap.cpp). A página põe as marcas com `PtWeb_MapMark`. As Grandes Caçadas usam as mesmas.
+- **Relógio**: a placa em cima do minimapa (no celular, embaixo dos botões do alto) diz quando o chefe caiu, quem mais bateu nele e quando nasce o próximo. O servidor guarda em `DataServer/Chefes.txt` (mapa, chefe, código, hora, nome), então reiniciar não apaga.
+- **Posição**: enquanto o chefe anda ou apanha, o servidor manda o lugar dele a cada 2 segundos (`#PTDAILY|H|P|`) e o X acompanha. Longe do alcance do minimapa, no lugar do X aparece uma seta na borda apontando para ele, e a placa diz a distância (`PtWeb_MapMarkDist`).
+- **Marca**: X dourado, vai nascer ali; X vermelho, está lá. No minimapa e no mapa grande (`DrawMapMark` em playsub.cpp, `DrawFullZoomMapMarks` em FullZoomMap.cpp). A página põe as marcas com `PtWeb_MapMark`. As Grandes Caçadas usam as mesmas.

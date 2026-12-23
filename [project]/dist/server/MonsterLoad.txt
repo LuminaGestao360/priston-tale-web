@@ -447,6 +447,16 @@ NJ_197_FuriadeSlaughter.inf
 NJ_198_FuriadeFigon.inf
 NJ_199_FuriadeStoneGiant.inf
 NJ_200_FuriadeVermunActarun.inf
+GUERRA_MoradorEsquecido.inf
+GUERRA_SoldadoEsquecido.inf
+GUERRA_CavaleiroPerdido.inf
+GUERRA_VigiadaRuina.inf
+GUERRA_GuardadoReiMorto.inf
+GUERRA_MagodoReiMorto.inf
+GUERRA_LanceirodoReiMorto.inf
+GUERRA_EscudeirodoReiMorto.inf
+GUERRA_CarrascoSombrio.inf
+GUERRA_ReiSemNome.inf
 LL_145_LaxeScout.inf
 LL_147_LaxeChampion.inf
 LL_149_LaxeDoctor.inf

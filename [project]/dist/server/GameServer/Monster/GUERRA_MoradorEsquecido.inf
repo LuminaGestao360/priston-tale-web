@@ -1,0 +1,43 @@
+//Morador Esquecido. Zona de Guerra (pvp.md, tools/pvp/gerar.py).
+*속성			적
+*모양파일		"char\monster\MonMummy\MonMummy.ini"
+*화면보정		-0	45
+*이름		"Morador Esquecido"
+*Name		"Morador Esquecido"
+*레벨			64
+*활동시간		제한없음
+*조직			1
+*지능			8
+*품성			Evil
+*시야			360
+*생명력			1400
+*공격력			64 82
+*흡수율			14
+*블럭율			2
+*방어력			600
+*공격속도		7
+*명중력			800
+*특수공격률		20
+*크기			중형
+*공격범위		70
+*생체			40
+*번개			0
+*얼음			25
+*불			15
+*독			100
+*매직			-15
+*몬스터종족		언데드
+*이동력			3
+*이동타입		0
+*효과음			Mummy
+*물약보유수		0
+*물약보유률		0
+*경험치			18920
+*아이템카운터		1
+*아이템		2000	돈	1400	2400
+*아이템		2000	pl104 pl103 ps103
+*아이템		1000	wa106 wc106 wh107 wm107 wp107 ws108 ws208 wt107 wd107 wv107 wn107 da108 da208 pm101 or109 oa109 pl102
+*아이템		700	wa107 wc107 wh108 wm108 wp108 ws109 ws209 wt108 wd108 wv108 wn108 da109 da209 om108 db107 ds107 dg107 oa207 os104 pm101 or110 oa110 pl102 os104
+*아이템		340	wa108 wc108 wh109 wm109 wp109 ws110 ws210 wt109 wd109 wv109 wn109 da110 da210 om109 db108 ds108 dg108 oa208 os105 pm101 or110 oa110 pl103 gp111 os105 ec105
+*아이템		100	wa109 wc109 wh110 wm110 wp110 ws111 ws211 wt110 wd110 wv110 wn110 da111 da211 om110 db109 ds109 dg109 oa209 pm102 or111 oa111 pl104 gp105 os105 ec105 os125 ec106
+*아이템		60	wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 da112 da212 om111 db110 ds110 dg110 oa210 oa112 gp106 os106 os106 gp109 os126

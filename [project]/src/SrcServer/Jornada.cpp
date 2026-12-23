@@ -343,7 +343,7 @@ static void CheckGrade( rsPLAYINFO *p , sJORPLAYER *pl )
 	cmd.size = sizeof(cmd);
 	cmd.WParam = g;
 	if ( p->lpsmSock ) p->lpsmSock->Send2( (char *)&cmd , cmd.size , TRUE );
-	wsprintf( text , "Força dos Selos %d! +%d pontos de status, +%d de vida" , g , ( g-was )*SELO_STATUS , ( g-was )*SELO_VIDA );
+	wsprintf( text , "For\xC3\xA7" "a dos Selos %d! +%d pontos de status, +%d de vida" , g , ( g-was )*SELO_STATUS , ( g-was )*SELO_VIDA );
 	int skill = g/2-was/2;
 	if ( skill>0 ) wsprintf( text+lstrlen( text ) , " e +%d de habilidade" , skill );
 	Notice( p , "forca" , text );

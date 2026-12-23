@@ -2719,6 +2719,9 @@ int TraceCameraMain()
 }
 
 
+#ifdef PT_WEB
+static int PtPhoto_Cells();		// PhotoMode.h
+#endif
 int RendSightPos = 0;
 int RendSightOffset = 0;
 
@@ -2727,6 +2730,8 @@ int SetRendSight()
 {
 #ifdef PT_WEB
 	int cells = s_WebViewCells;					// page draw distance setting (map cells), 0 = the game's
+	int photo = PtPhoto_Cells();				// photo mode may ask for more
+	if ( photo>cells && photo>38 ) cells = photo;
 	// The Laxe Lore dungeons and caves pack ~700k faces into a small area. The render buffers
 	// are guarded and filled nearest-first, but a very long sight there still costs frame rate,
 	// so cap it. The usual fade (20+ cells) would darken nearly all of a short sight, so these
@@ -2751,12 +2756,10 @@ int SetRendSight()
 			// The far colour fade starts here and everything is gone FADE_CELLS (8) further on
 			// (SetColorZclip: 256 steps in 512 units). The game's own start, 20 cells before the
 			// end, left the last 12 cells of the view undrawn: with 24 cells the world ended 16
-			// cells away. Now the whole distance is used, up to 38 cells; longer views keep the
-			// old start until it is the further one (their cost stays as it was).
-			const int FADE_CELLS = 8, FULL_CELLS = 38;
-			int start = ( cells<FULL_CELLS ? cells : FULL_CELLS ) - FADE_CELLS;
-			int old = cells - (20 + cells/8);
-			ccDistZMin = ( start>old ? start : old ) * SizeMAPCELL;
+			// cells away. Now the whole distance is used, whatever it is: from the castle a view of
+			// 64 cells showed only 44 of them.
+			const int FADE_CELLS = 8;
+			ccDistZMin = ( cells - FADE_CELLS ) * SizeMAPCELL;
 		}
 		if ( ccDistZMin<ViewPointLen/3 ) ccDistZMin = ViewPointLen/3;
 		return TRUE;
@@ -3414,6 +3417,8 @@ static void PtLerp_Restore()
 struct PtLerpGuard { ~PtLerpGuard() { PtLerp_Restore(); } };	// every return out of PlayD3D
 BOOL g_PtExtraFrame = FALSE;		// drawing without a game tick since the last frame (smooth motion)
 
+#include "PhotoMode.h"				// photo mode (modofoto.md)
+
 // The settings that used to need a restart, applied while the game runs (PtWeb_PollOptions).
 static void PtWeb_ApplyOptions()
 {
@@ -3675,6 +3680,8 @@ void PlayD3D()
 		PtLerp_Apply( fLerpT );
 		PtLerp_Camera( fLerpT, &camAny, &camAnx, &camDist );
 	}
+	PtPhotoGuard photoGuard;			// the real ones back at every return
+	PtPhoto_Apply();
 #endif
 	GetMoveLocation( 0 , 0, -(camDist<<FLOATNS), camAnx&ANGCLIP, camAny, 0 );
 	//GetMoveLocation( 0 , 0, -(dist<<FLOATNS), anx, any, 0 );
@@ -6065,6 +6072,13 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
+#ifdef PT_WEB
+	if ( s_Photo.bOn ) {
+		VirtualDrawGameState();			// no interface, names or damage numbers
+		EM_ASM( { if ( Module['ptPhotoFrame'] ) Module['ptPhotoFrame'](); } );
+	}
+	else
+#endif
 	if( g_IsDxProjectZoomIn <= 0 )
         DrawGameState();
 	else
@@ -6224,7 +6238,11 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	}
 	else if ( !DebugPlayer )
 	{
-		MakeTraceMatrix( &eTrace, x,y,z, lpCurPlayer->pX, ey, lpCurPlayer->pZ );
+		int etx = lpCurPlayer->pX, etz = lpCurPlayer->pZ;
+#ifdef PT_WEB
+		PtPhoto_Camera( &x, &y, &z, &etx, &ey, &etz );
+#endif
+		MakeTraceMatrix( &eTrace, x,y,z, etx, ey, etz );
 
 		ax = eTrace.AngX;
 		ay = eTrace.AngY;
@@ -6374,6 +6392,9 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 		if ( cInterFace.sInterFlags.MapOnFlag )
 		{
 			//필드 맵 그리기
+#ifdef PT_WEB
+			if ( !s_Photo.bOn )
+#endif
 			if ( DispInterface ) DrawFieldMap();
 		}
 	}

@@ -5,7 +5,6 @@
 // names, the wrong passwords, and the messages and items that must be exactly what this server sent.
 //
 //   LogDebug\Seguranca.log      what was refused (at most one line a second for each connection)
-#define _CRT_RAND_S
 #include <windows.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -37,6 +36,10 @@
 
 extern DWORD dwPlayServTime;
 extern rsSERVER_CONFIG rsServerConfig;
+
+#ifdef _MSC_VER
+extern "C" int __cdecl rand_s( unsigned int * );		// <stdlib.h> came in without _CRT_RAND_S (compat.h)
+#endif
 
 typedef unsigned long long SEG_HASH;
 

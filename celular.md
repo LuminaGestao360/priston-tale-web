@@ -41,3 +41,10 @@ apertando F1 a F8. Com o dedo isso não existe, então o jogo oferece à página
   chamada pela página não pode abrir arquivos.
 
 Só chame depois de `Module.ptFrames > 0`.
+
+## Sem cursor de mouse
+
+`Module._PtWeb_HideCursor(1)` faz o jogo não desenhar o cursor (`DrawCursor`, `sinSubMain.cpp`); 0 volta a
+desenhar. O site liga isso no toque e desliga se um mouse de verdade se mexer. Na loja, o formato do cursor dizia
+que o jogo esperava um item: agora o jogo avisa a página com `Module.ptCursorMode(n)` (`SIN_CURSOR_SELL`, `_BUY`,
+`_REPAIR`) e ela escreve "Toque no item para vender", "comprar" ou "consertar".

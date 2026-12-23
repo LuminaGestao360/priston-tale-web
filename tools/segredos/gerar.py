@@ -77,27 +77,27 @@ CREATURES = {
 
 # ---- merchants: file, model, name, what they sell, what they say (one of the lines at each click). ASCII: the game's chat ----
 MERCHANTS = {
-    'segredo-minerio.npc': (r'char\npc\TN-011\TN-011.ini', 'Baruk, o Minerador', '방어구판매', 'PR101 PR102 PR103 PR104 PR105 PR106 PR107 PR108', [
+    'segredo-minerio.npc': (r'char\npc\TN-011\TN-011.ini', 'Baruk, o Minerador', '무기판매', 'PR101 PR102 PR103 PR104 PR105 PR106 PR107 PR108', [
         'Shhh! Se a guarda souber que tem veio aqui embaixo, acabou meu negocio.',
         'Minerio bom nao se compra na cidade. Se compra de quem tem a mao suja.',
         'Na Prisao Antiga 3 tem coisa escrita na parede. Eu li. Nao gostei.',
         'Amanha ja estou em outro lugar. Pedra parada cria musgo.']),
-    'segredo-cristal.npc': (r'char\npc\TN-016\TN-016.ini', 'Mirela dos Cristais', '방어구판매', 'PR201 PR202 PR203 PR204 PR205 PR206 PR207 PR208', [
+    'segredo-cristal.npc': (r'char\npc\TN-016\TN-016.ini', 'Mirela dos Cristais', '무기판매', 'PR201 PR202 PR203 PR204 PR205 PR206 PR207 PR208', [
         'Cada cristal guarda uma cor que a nevoa tentou levar.',
         'Voce tambem ouve? A terra canta quando a gente para de correr.',
         'As abelhas sabem uma palavra que os homens esqueceram.',
         'Volte amanha. Se me achar, claro.']),
-    'segredo-receita.npc': (r'char\npc\TN-009\TN-009.ini', 'Mestre Tome, o Sumido', '방어구판매', 'DR101 DR102 DR103 DR104 DR105 DR106 DR107', [
+    'segredo-receita.npc': (r'char\npc\TN-009\TN-009.ini', 'Mestre Tome, o Sumido', '무기판매', 'DR101 DR102 DR103 DR104 DR105 DR106 DR107', [
         'Dizem na cidade que eu morri. Deixe que digam: ninguem cobra imposto de morto.',
         'Receita de armadura boa nao fica em vitrine.',
         'Gorden so queria ouvir uma palavra. Ninguem teve coragem de dizer.',
         'Leve a receita ao mestre da mistura. E nao diga quem vendeu.']),
-    'segredo-sheltom.npc': (r'char\npc\MN-011\MN-011.ini', 'Zaira, a Contrabandista', '방어구판매', 'OS121 OS122 OS123 OS124 OS125', [
+    'segredo-sheltom.npc': (r'char\npc\MN-011\MN-011.ini', 'Zaira, a Contrabandista', '무기판매', 'OS121 OS122 OS123 OS124 OS125', [
         'Sheltom magico, sem pergunta e sem recibo.',
         'O velho do saco ja levou metade do meu estoque. Se o vir, bata por mim.',
         'O Lago da Ganancia devolve o que se pede com jeito. Dinheiro ele ja tem.',
         'Nunca durmo duas noites no mesmo mapa.']),
-    'segredo-viagem.npc': (r'char\npc\Hermit\Hermit.ini', 'Eremita da Ultima Lamparina', '방어구판매', 'EC102 EC103 SE102 SE103 SE104', [
+    'segredo-viagem.npc': (r'char\npc\Hermit\Hermit.ini', 'Eremita da Ultima Lamparina', '무기판매', 'EC102 EC103 SE102 SE103 SE104', [
         'Chegou ate aqui? Entao voce precisa mesmo do que eu vendo: o caminho de volta.',
         'A luz acaba, a corda acaba. A teimosia nao.',
         'De noite certas palavras pesam mais. Experimente nas ruinas.',

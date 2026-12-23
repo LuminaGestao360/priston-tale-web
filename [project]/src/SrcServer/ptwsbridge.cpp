@@ -104,6 +104,8 @@ static void Base64( const unsigned char *in, int len, char *out )
 
 // ---- helpers ----
 
+enum { WSB_WS = 0, WSB_TCP = 1 };		// the two sides of a connection
+
 struct WsbConn;
 static bool ConnSend( WsbConn *c, int side, const char *p, int n );
 
@@ -179,8 +181,6 @@ static void HttpError( WsbConn *s, const char *status, const char *text )
 // megabytes of the 4 GB address space), and a pool made at start-up leaves too little for the maps.
 // So one thread serves every web player with select(): it is made at start-up (PtWsBridge_Prepare)
 // and starts accepting once the game port listens (PtWsBridge_Start).
-
-enum { WSB_WS = 0, WSB_TCP = 1 };
 
 #define WSB_CONN_MAX	500			// web players at once (2 sockets each, under FD_SETSIZE)
 

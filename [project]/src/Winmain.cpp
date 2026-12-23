@@ -5155,6 +5155,11 @@ int DrawGameState()
 		EndLabelTextBatch();
 	}
 
+	{
+		extern void PtPet_Names();		// Pet.cpp
+		PtPet_Names();
+	}
+
 	if ( lpSelItem && !lpCharSelPlayer && !lpCharMsTrace ) {
 		//아이템 이름 표시
 		Disp_tx = MsSelPos.x;

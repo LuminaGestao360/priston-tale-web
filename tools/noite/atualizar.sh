@@ -1,6 +1,6 @@
 #!/bin/bash
 # Um comando so para por na VPS tudo o que entrou na main: server.exe, Masmorras (niveis 20 a 200), Grandes Cacadas,
-# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, montarias e, no fim, os conjuntos 150 a 200 (tools/conjuntos/atualizar.sh, com os .inx corrigidos), os trajes (tools/trajes/atualizar.sh)
+# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, Pets, montarias e, no fim, os conjuntos 150 a 200 (tools/conjuntos/atualizar.sh, com os .inx corrigidos), os trajes (tools/trajes/atualizar.sh)
 # e as telas de carregamento em portugues (tools/telas-pt/atualizar.sh). Rodar ANTES do Publish no Lovable.
 #
 # Na VPS, como root:
@@ -17,12 +17,12 @@ M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
 R=$M/%5Bproject%5D/dist/server
 T=$(mktemp -d /tmp/noite.XXXXXX)
 BK=$DIR/backup-noite-$(date +%Y%m%d-%H%M%S)
-TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt TrajesDrop.txt Asas.txt"
+TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt TrajesDrop.txt Asas.txt Pets.txt"
 
 parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
 falhou() { echo "FALHOU O DOWNLOAD ($1), nada mudou. Rode de novo."; rm -rf "$T"; exit 1; }
 # baixa a lista $1 (um caminho por linha) de $2 para a pasta $3, 8 por vez
-baixar() { [ -s "$1" ] || return 0; xargs -a "$1" -P 8 -I{} curl -fsSL --retry 3 --create-dirs -o "$3/{}" "$2/{}"; }
+baixar() { [ -s "$1" ] || return 0; xargs -d '\n' -a "$1" -P 8 -I{} bash -c 'curl -fsSL --retry 3 --create-dirs -o "$3/$1" "$2/${1// /%20}"' _ {} "$2" "$3"; }
 religar() {
   systemctl restart priston
   for i in $(seq 1 40); do ss -ltn | grep -q ':10017' && return 0; sleep 3; done
@@ -37,7 +37,7 @@ MON=$(ls -d "$G"/[Mm]onster | head -1); FLD=$(ls -d "$G"/[Ff]ield | head -1)
 echo "1/4 Baixando (ate 120 MB na primeira vez)..."
 mkdir -p "$T/novo/$MON" "$T/novo/$FLD"
 curl -fsSL --retry 3 -o "$T/novo/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/novo/SDL2.dll" $U/SDL2.dll || falhou "programa"
-grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF 'gemas_aura' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
+grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF 'gemas_aura' "$T/novo/server.exe" && grep -aqF '#PTDAILY|PET|' "$T/novo/server.exe" || falhou "o programa novo ainda nao ficou pronto, tente em 10 minutos"
 for f in $TXT; do curl -fsSL --retry 3 -o "$T/novo/$f" "$R/$f" || falhou "$f"; done
 # armas da missao de classe do nivel 40 da Assassina, do Xama e do Artista Marcial (so as que faltam)
 OI=$(ls -d "$G"/[Oo]pen[Ii]tem 2>/dev/null | head -1); [ -n "$OI" ] || falhou "pasta dos itens"
@@ -73,6 +73,21 @@ fi
 if [ -d data/Effect ]; then
   grep -E '^(Effect/Particle/Script/Montaria|image/Sinimage/Items/Event/itSP1[89])' "$T/lista.txt" | cut -f1 > "$T/mt.txt"
   baixar "$T/mt.txt" "$M/data" "$T/novo/data" || falhou "montarias"
+fi
+# Refugio dos Companheiros (Lyra em Ricarten, Theo em Pillai): os mapas das cidades com os NPCs novos, feitos numa copia
+curl -fsSL --retry 3 -o "$T/npc_teste.py" $M/tools/npc-teste/npc_teste.py && curl -fsSL --retry 3 -o "$T/npc_pets.py" $M/tools/pets/npc_pets.py || falhou "Refugio"
+NP=$(ls -d "$G"/[Nn][Pp][Cc] | head -1); [ -n "$NP" ] || falhou "pasta dos NPCs"
+for f in village-2.ase.spc pilai.ase.spc; do
+  C=$(find "$FLD" -maxdepth 1 -iname "$f" | head -1); [ -n "$C" ] || falhou "$f"
+  cp -f "$C" "$T/novo/$C"
+done
+for f in lyra theo hopy kakoa lobo; do curl -fsSL --retry 3 --create-dirs -o "$T/novo/$NP/refugio-$f.npc" "$R/GameServer/NPC/refugio-$f.npc" || falhou "refugio-$f"; done
+python3 "$T/npc_pets.py" ligar "$T/novo" || falhou "Refugio"
+# modelos dos pets, que so a pagina usa (quase todos ja estao la)
+if [ -d data/char/monster ]; then
+  curl -fsSL --retry 3 -o "$T/p1.txt" $M/tools/pets/arquivos.txt || falhou "lista dos pets"
+  while read -r f; do [ -s "data/$f" ] || echo "$f"; done < "$T/p1.txt" > "$T/p.txt"
+  baixar "$T/p.txt" "$M/data" "$T/novo/data" || falhou "pets"
 fi
 [ -d "$T/novo/data" ] && chmod -R a+rX "$T/novo/data"
 

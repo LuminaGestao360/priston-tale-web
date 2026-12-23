@@ -3,6 +3,9 @@
 // custo = Lembrancas para chegar ao brilho 1, 2, 3, 4 e 5 (asas e aura)
 custo 300 900 2000 4000 8000
 //
+// gemas = o mesmo, pago em gemas: da o mesmo brilho, so poupa tempo (0 tira da venda)
+gemas 490 990 1900 2900 4900
+//
 // preco N gemas = asas a venda no Guarda-roupa (0 tira da venda). 10 Corvo, 11 Fada, 12 Dragao, 13 Mare, 14 Fenix
 preco 11 4900
 preco 12 6900

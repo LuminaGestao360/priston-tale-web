@@ -5043,8 +5043,7 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 	}
 	fclose(fp);
 
-	DeleteFile( szFileName );			//파일 제거
-
+	// The file stays: it always holds what waits (rsSavePostBox), so a server that falls loses no item.
 	return TRUE;
 }
 
@@ -5095,73 +5094,42 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 	return TRUE;
 }
 
+// Writes the whole list over the old one, at every change (an item added or taken). It used to be added to the end
+// of the file, and each new item doubled the ones that were waiting.
 int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 {
-	// The file is written over, never appended to: this runs at every new prize and again at logout, with the
-	// whole box in memory, and appending gave every box one more copy of everything per call. dwHead is the size
-	// of what the last call wrote; anything after it was put there by somebody else and is kept.
 	char	szFileName[64];
 	char	strBuff[512];
 	int		cnt;
 
 	HANDLE	hFile;
 	DWORD	dwAcess;
-	DWORD	FileLength;
-	DWORD	dwWritten = 0;
-	DWORD	dwOther = 0;
-	char	*lpOther = 0;
-	rsPOST_BOX_ITEM	*lpBox = lpPlayInfo->lpPostBoxItem;
+
 
 	if ( !lpPlayInfo->szID[0] ) return FALSE;
-	if ( !lpBox ) return FALSE;
+	if ( !lpPlayInfo->lpPostBoxItem ) return FALSE;
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
 
-	hFile = CreateFile( szFileName , GENERIC_READ , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_EXISTING , FILE_ATTRIBUTE_NORMAL , NULL );
-	if ( hFile!=INVALID_HANDLE_VALUE ) {
-		FileLength = GetFileSize( hFile , NULL );
-		if ( FileLength!=0xFFFFFFFF && FileLength>lpBox->dwHead ) {
-			dwOther = FileLength-lpBox->dwHead;
-			lpOther = new char[ dwOther ];
-			SetFilePointer( hFile , lpBox->dwHead , NULL , FILE_BEGIN );
-			dwAcess = 0;
-			ReadFile( hFile , lpOther , dwOther , &dwAcess , NULL );
-			if ( dwAcess!=dwOther ) {			// could not be read: better not to write over it
-				CloseHandle( hFile );
-				delete[] lpOther;
-				return FALSE;
-			}
-		}
-		CloseHandle( hFile );
-	}
-
 	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, CREATE_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
 	if ( hFile==INVALID_HANDLE_VALUE ) {
-		delete[] lpOther;
 		return FALSE;
 	}
 
-	for(cnt=0;cnt<lpBox->ItemCounter;cnt++) {
+	for(cnt=0;cnt<lpPlayInfo->lpPostBoxItem->ItemCounter;cnt++) {
 
-		if ( lpBox->PostItem[cnt].Flag ) {
+		if ( lpPlayInfo->lpPostBoxItem->PostItem[cnt].Flag ) {
 
 			wsprintf( strBuff , "%s		%s		%s		\"%s\"	%s	%s\r\n", 
-				lpBox->PostItem[cnt].szCharName,
-				lpBox->PostItem[cnt].szItemCode, 
-				lpBox->PostItem[cnt].szSpeJob,
-				lpBox->PostItem[cnt].szDoc ,
-				lpBox->PostItem[cnt].szFormCode,
-				lpBox->PostItem[cnt].szPassCode );
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szCharName,
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szItemCode, 
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob,
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc ,
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode,
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szPassCode );
 
 			WriteFile( hFile , strBuff , lstrlen(strBuff) , &dwAcess , NULL );
-			dwWritten += dwAcess;
 		}
-	}
-	lpBox->dwHead = dwWritten;
-
-	if ( lpOther ) {
-		WriteFile( hFile , lpOther , dwOther , &dwAcess , NULL );
-		delete[] lpOther;
 	}
 
 	CloseHandle( hFile );
@@ -5193,6 +5161,8 @@ int	rsAddPostBox_Present( rsPLAYINFO *lpPlayInfo )
 
 	ReadFile( hFile , strBuff, len , &dwAcess , NULL );
 	CloseHandle( hFile );
+
+	if ( lpPlayInfo->lpPostBoxItem ) { delete lpPlayInfo->lpPostBoxItem; lpPlayInfo->lpPostBoxItem = 0; }	// read again, with the presents
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
 

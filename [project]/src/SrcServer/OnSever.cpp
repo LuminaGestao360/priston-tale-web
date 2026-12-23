@@ -13513,6 +13513,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				}
 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].Flag = 0;
+				rsSavePostBox( lpPlayInfo );		// out of the file too
 				break;
 			}
 		}
@@ -27744,7 +27745,6 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 		tpInfo->lpRecordBase = 0;
 	}
 	if ( tpInfo->lpPostBoxItem ) {
-		rsSavePostBox( tpInfo );		//아이템 우편 저장
 		delete	tpInfo->lpPostBoxItem;
 		tpInfo->lpPostBoxItem = 0;
 	}
@@ -27909,7 +27909,6 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 			tpInfo->lpRecordBase = 0;
 		}
 		if ( tpInfo->lpPostBoxItem ) {
-			rsSavePostBox( tpInfo );		//아이템 우편 저장
 			delete	tpInfo->lpPostBoxItem;
 			tpInfo->lpPostBoxItem = 0;
 		}

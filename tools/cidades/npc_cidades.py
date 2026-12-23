@@ -43,14 +43,14 @@ LUGARES = [
 # NPCs que entram no mapa se ainda nao estiverem la: mapa, arquivo, nome, modelo, (x, z, altura), angulo.
 # O mesmo arquivo em varias linhas = varios iguais (2 galinhas).
 NOVOS = [
-    ("village-2.ase.spc", "tratador.npc", "Tratador de Montarias", r"char\npc\TN-006\TN-006.INI", (430, -17120, 206), 0),
-    ("village-2.ase.spc", "cavalo.npc", "Cavalo", r"char\npc\cavalo\cavalo.INI", (400, -17220, 206), 0),
-    ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (340, -17290, 206), 0),
-    ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (470, -17440, 206), 0),
-    ("village-2.ase.spc", "porco.npc", "Porco", r"char\npc\porco\porco.INI", (410, -17335, 206), 0),
+    ("village-2.ase.spc", "tratador.npc", "Tratador de Montarias", r"char\npc\TN-006\TN-006.INI", (445, -17020, 206), 0),
+    ("village-2.ase.spc", "cavalo.npc", "Cavalo", r"char\npc\cavalo\cavalo.INI", (375, -16930, 206), 0),
+    ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (370, -17130, 206), 0),
+    ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (520, -17115, 206), 0),
+    ("village-2.ase.spc", "porco.npc", "Porco", r"char\npc\porco\porco.INI", (605, -17190, 206), 0),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
-# Refugio dos Companheiros (pets.md), ao lado do estabulo em Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)
+# Refugio dos Companheiros (pets.md), no canto de pedra ao sul de Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)
 for _spc, _tratador, _pos in P.CIDADES.values():
     NOVOS += [(_spc, f + ".npc", nome, ini, pos, None) for (f, nome, ini), pos in zip([_tratador] + P.BICHOS, _pos)]
 MAPAS = ("village-2.ase.spc", "pilai.ase.spc", "forever-fall-01.ase.spc")

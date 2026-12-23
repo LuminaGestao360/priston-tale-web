@@ -6543,6 +6543,8 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 	smTRANS_COMMAND	smTransCommand;
 //	TRANS_CHATMESSAGE	TransChatMessage;
 	DWORD	dwServTime_T = (DWORD)tServerTime;
+	extern int Beta_On();
+	int Beta = Beta_On();		// the beta event (Beta.cpp): the Item Shop's Presa de Vampiro and Recarga de Mana for everybody
 
 	if ( SkillCode==SKILL_PLAY_ROAR || SkillCode==SKILL_PLAY_METAL_GOLEM || SkillCode==SKILL_PLAY_COMPULSION || SkillCode==SKILL_PLAY_EXTINCTION ||
 		SkillCode==SKILL_PLAY_RECALL_WOLVERIN || SkillCode==SKILL_PLAY_FIRE_ELEMENTAL || SkillCode==SKILL_PLAY_DISTORTION ||
@@ -6560,8 +6562,8 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 			return FALSE;
 	}
 
-	if ( lpPlayInfo->dwTime_PrimeItem_VampCuspid ) {
-		if ( lpPlayInfo->dwTime_PrimeItem_VampCuspid>dwServTime_T ) {
+	if ( lpPlayInfo->dwTime_PrimeItem_VampCuspid || Beta ) {
+		if ( Beta || lpPlayInfo->dwTime_PrimeItem_VampCuspid>dwServTime_T ) {
 			// pluto 뱀피릭 커스핏 수치 변경
 			fp1 = float(lpPlayInfo->smCharInfo.Strength+(((float)Power)/10.0f))/20.0f;
 			fp2 = (1.0f+(((float)HitMonsters)/10.0f));
@@ -6642,8 +6644,8 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 	}
 
 
-	if ( lpPlayInfo->dwTime_PrimeItem_ManaRecharg ) {
-		if ( lpPlayInfo->dwTime_PrimeItem_ManaRecharg>dwServTime_T ) {
+	if ( lpPlayInfo->dwTime_PrimeItem_ManaRecharg || Beta ) {
+		if ( Beta || lpPlayInfo->dwTime_PrimeItem_ManaRecharg>dwServTime_T ) {
 /*
 			fps = float(lpPlayInfo->smCharInfo.Spirit+Power)/50+1;
 			fp2 = (1.0f-((float)HitMonsters)/20.0f);

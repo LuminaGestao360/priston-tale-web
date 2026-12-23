@@ -42,7 +42,7 @@ struct sAUTOHUNT {
 extern sAUTOHUNT AutoHunt;
 
 // The crosses of the bosses on the minimap and on the big map (web page only: PtWeb_MapMark)
-#define MAPMARK_MAX		20
+#define MAPMARK_MAX		28
 struct sMAPMARK { int field, x, z, kind; };		// sField index, map units, 0 nothing / 1 will be born here / 2 is here
 extern sMAPMARK MapMarks[MAPMARK_MAX];
 void DrawMapMark( int cx, int cy, int kind, int r );	// playsub.cpp

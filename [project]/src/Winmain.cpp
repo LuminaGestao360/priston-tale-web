@@ -3433,6 +3433,8 @@ static void PtWeb_ApplyOptions()
 
 #ifdef PT_WEB
 void PtPat_Tick();		// character.cpp
+void PtTex_LaterTick();		// smLib3d\smTexture.cpp
+extern "C" void PtFs_WarmTick();		// web\ptwin\src\ptwin_fs.cpp
 #endif
 void PlayD3D()
 {
@@ -3489,7 +3491,11 @@ void PlayD3D()
 	PTPERF_SET( PTP_VIEWCELLS, s_WebViewCells );
 	double tLogic = PtPerf_Now(), wLogic = PtPerf_Waits();
 	int nTicks = 0;
-	if ( GameMode==2 ) PtPat_Tick();			// models whose files arrived (character.cpp)
+	if ( GameMode==2 ) {
+		PtPat_Tick();			// models whose files arrived (character.cpp)
+		PtTex_LaterTick();		// ... effect pictures
+		PtFs_WarmTick();		// the small files of the skill effects, before a skill needs them
+	}
 #endif
 	while(1) {
 		if ( FrameSkipTimer>=dwTime ) break;
@@ -4827,6 +4833,9 @@ int SetGameMode( int mode )
 		}
 		//######################################################################################
 
+#ifdef PT_WEB
+		{ void PtGfx_AuraPrepare(); void PtGfx_WeatherPrepare(); PtGfx_AuraPrepare(); PtGfx_WeatherPrepare(); }
+#endif
 		GameInit();
 
 		// 실행중인 프로세스를 검사한다.

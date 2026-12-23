@@ -352,6 +352,9 @@ static BOOL Init()
 	PtGL_Log( "auras: ready" );
 	return TRUE;
 }
+// At the loading screen (Winmain.cpp SetGameMode): building the shader takes the browser a moment, which stopped the
+// game when the first aura came into view
+void PtGfx_AuraPrepare() { if ( g_PtGL.bContext ) Init(); }
 
 // ---- the quads ----
 struct V3 { float x, y, z; };

@@ -14,6 +14,14 @@ fazia o jogo parar até o download terminar. Agora quem precisa do arquivo **ped
 - **Mapas vizinhos**: `Module.ptField.near` traz os arquivos dos mapas ligados ao atual. O site
   (`preload.js`) baixa esses arquivos com calma, 8 s depois de chegar, e a troca de mapa quase não espera.
 
+- **Efeitos das habilidades**: o efeito abria seus arquivos na hora do golpe e o jogo parava. Agora, ao entrar no
+  mundo, `PtFs_WarmTick` (`ptwin_fs.cpp`) pede por trás os roteiros e as formas de todos os efeitos (uns 10 MB, que
+  o efeito não pode dispensar). Uma figura de efeito que ainda não chegou fica transparente e entra quando chega
+  (`smTexture.cpp`, `PtTex_Later`). O site (`preload.js`, `SKILL_DIRS`) guarda figuras e sons no aparelho, com calma.
+  Medido: 172 habilidades seguidas sem esperar nenhum arquivo.
+- **Shaders** das auras e do clima: montados na tela de carregamento (`PtGfx_AuraPrepare`, `PtGfx_WeatherPrepare`),
+  e não quando a primeira aura aparece.
+
 Medido com 60 ms de atraso: um monstro novo parava o jogo 4,7 s; agora nada. Chegar num mapa parava
 7,1 s; com os vizinhos já baixados, 0,5 s. A primeira entrada no jogo ainda precisa baixar o mapa.
 

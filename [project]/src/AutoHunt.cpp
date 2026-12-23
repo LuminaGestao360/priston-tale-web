@@ -1716,6 +1716,14 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MapMark( int i, int field, int x, int
 	MapMarks[i].field = field; MapMarks[i].x = x; MapMarks[i].z = z; MapMarks[i].kind = kind;
 }
 
+// How far the character is from mark i, in map units; -1 = no such mark on this map.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_MapMarkDist( int i )
+{
+	if ( i<0 || i>=MAPMARK_MAX || !MapMarks[i].kind || !lpCurPlayer || GameMode!=2 || MapMarks[i].field!=CurFieldIdx() ) return -1;
+	double x = MapMarks[i].x-(lpCurPlayer->pX>>FLOATNS), z = MapMarks[i].z-(lpCurPlayer->pZ>>FLOATNS);
+	return (int)sqrt( x*x+z*z );
+}
+
 // Debug: Module.ptGoDebug = what the walk is doing.
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_GoDebug()
 {

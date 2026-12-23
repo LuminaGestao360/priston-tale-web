@@ -1163,6 +1163,13 @@ int Pets_ExpPercent( rsPLAYINFO *p );
 int Pets_GoldPercent( rsPLAYINFO *p );
 void Pets_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
+int Pvp_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Pvp.cpp
+int Pvp_Targets( rsPLAYINFO *p , int *field , int *who );
+int Pvp_WarPercent( smCHAR *lpChar , int kind );
+void Pvp_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );
+void Pvp_OnDeath( smCHAR *lpChar );
+void Pvp_BetPaid( rsPLAYINFO *p , int gold , int id );
+void Pvp_Tick();
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
 int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
@@ -9484,6 +9491,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		FallRandom += FixedEvents_DropPercent();							// weekly fixed events
 		FallRandom += Mare_Percent( lpChar , 1 );							// A Mare do Esquecimento (Mare.cpp)
+		FallRandom += Pvp_WarPercent( lpChar , 1 );							// the Zona de Guerra (Pvp.cpp)
 		FallRandom += rsBeginnerBuff_DropUp( lprsPlayInfo );				// the helper NPCs' blessing
 
 		if ( FallRandom && (rand()%100)<FallRandom )
@@ -9513,7 +9521,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	//몬스터 아이템 떨어짐
 		if ( srGetMonsterItem( lprsPlayInfo , lpChar , lpsItem )==TRUE ) {
 			if ( lpsItem->ItemInfo.CODE==(sinGG1|sin01) && lpsItem->ItemInfo.Money>0 ) {		// champion's gold bonus (Torneio.cpp)
-				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo ) + Pets_GoldPercent( lprsPlayInfo );
+				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Pvp_WarPercent( lpChar , 2 ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo ) + Pets_GoldPercent( lprsPlayInfo );
 				if ( gp>0 ) { INT64 mo = (INT64)lpsItem->ItemInfo.Money*(100+gp)/100; lpsItem->ItemInfo.Money = mo>100000000 ? 100000000 : (int)mo; ReformItem( &lpsItem->ItemInfo ); }
 			}
 			
@@ -9603,6 +9611,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		int evPct = FixedEvents_ExpPercent();
 		evPct += Torneio_ExpPercent( lprsPlayInfo );		// the month's champion (Torneio.cpp)
 		evPct += Mare_Percent( lpChar , 0 );		// A Mare do Esquecimento (Mare.cpp)
+		evPct += Pvp_WarPercent( lpChar , 0 );		// the Zona de Guerra (Pvp.cpp)
 		evPct += Masmorras_ExpPercent( lprsPlayInfo );	// yesterday's dungeon champions (Masmorras.cpp)
 		evPct += Casamento_ExpPercent( lprsPlayInfo );		// a couple hunting together (Casamento.cpp)
 		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) + Casamento_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
@@ -9872,6 +9881,7 @@ int srAutoCharMain( smCHAR *lpChar )
 		if ( lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) {
 
 			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
+			Pvp_OnDeath( lpChar );			// the boss of the Zona de Guerra (Pvp.cpp)
 			Jornada_OnDeath( lpChar );		// everyone who hit the boss of a map (Jornada.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억
@@ -10629,6 +10639,23 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 			lpTransCommand->SParam = rsServerConfig.Enable_PKField;
 			lpTransCommand->EParam = Torneio_PkMode( lpPlayInfo );		// 0 = everybody, -1 = nobody, else the only opponent (a duel)
 			lpTransBuff +=sizeof( smTRANS_COMMAND );
+		}
+		else {
+			// The PVP maps (Pvp.cpp): the same, with up to three opponents
+			int PvpField, PvpWho[3];
+			if ( Pvp_Targets( lpPlayInfo , &PvpField , PvpWho ) ) {
+				smTRANS_COMMAND_EX *lpPvp = (smTRANS_COMMAND_EX *)lpTransBuff;
+				ZeroMemory( lpPvp , sizeof(smTRANS_COMMAND_EX) );
+				lpPvp->code = smTRANSCODE_PLAY_COMMAND;
+				lpPvp->size = sizeof(smTRANS_COMMAND_EX);
+				lpPvp->WParam = lpPlayInfo->dwObjectSerial;
+				lpPvp->LParam = smCOMMAND_PLAY_PK_FIELD;
+				lpPvp->SParam = PvpField;
+				lpPvp->EParam = PvpWho[0];
+				lpPvp->LxParam = PvpWho[1];
+				lpPvp->WxParam = PvpWho[2];
+				lpTransBuff += sizeof( smTRANS_COMMAND_EX );
+			}
 		}
 	}
 
@@ -19338,7 +19365,7 @@ static const int BeginnerBuffExpHigh    = 25;
 static const int BeginnerBuffDrop       = 30;				// drop rate %, every blessing
 static const int BeginnerBuffMinutes[3] = { 60, 120, 180 };
 static const char *BeginnerBuffHelper[4] = { "", "Pria", "Stonia", "Tairee" };
-static const char *BeginnerBuffTier[3]   = { "kind", "grand", "divine" };
+static const char *BeginnerBuffTier[3]   = { "leve", "grande", "divina" };
 
 // the server's local day, as days since 1970 (DST-safe: noon of that day / 86400)
 static DWORD rsBeginnerBuff_Today()
@@ -19405,11 +19432,34 @@ int rsBeginnerBuff_Send( rsPLAYINFO *lpPlayInfo )
 	return TRUE;
 }
 
+// The NPC's speech box cuts the text every 36 bytes (playmain.cpp), also inside a word: pads each
+// row with spaces so that it ends at a word, as the *E_CHAT lines of the .zhoon files do.
+static void rsNpcSpeech_Wrap( char *szOut , int Size , const char *szMsg )
+{
+	const int Row = 36;
+	int len = 0, col = 0;
+	while ( *szMsg ) {
+		int word = 0;
+		while ( szMsg[word] && szMsg[word]!=' ' ) word++;
+		if ( col && col+1+word>Row ) {
+			while ( col<Row && len<Size-1 ) { szOut[len++] = ' '; col++; }
+			col = 0;
+		}
+		else if ( col && len<Size-1 ) { szOut[len++] = ' '; col++; }
+		for ( int cnt=0; cnt<word && len<Size-1; cnt++ ) { szOut[len++] = szMsg[cnt]; col++; }
+		if ( col>=Row ) col %= Row;
+		szMsg += word;
+		while ( *szMsg==' ' ) szMsg++;
+	}
+	szOut[len] = 0;
+}
+
 static void rsBeginnerBuff_Say( rsPLAYINFO *lpPlayInfo , smCHAR *lpNpc , const char *szMsg )
 {
 	TRANS_CHATMESSAGE TransChatMessage;
 	ZeroMemory( &TransChatMessage , sizeof(TransChatMessage) );
-	lstrcpyn( TransChatMessage.szMessage , szMsg , 200 );
+	if ( lpNpc ) rsNpcSpeech_Wrap( TransChatMessage.szMessage , 200 , szMsg );
+	else lstrcpyn( TransChatMessage.szMessage , szMsg , 200 );
 	TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 	TransChatMessage.dwIP = 0;
@@ -19425,7 +19475,7 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 
 	const sBEGINNER_BUFF_RANGE *lpRange = rsBeginnerBuff_Range( lpPlayInfo->smCharInfo.Level );
 	if ( !lpRange ) {
-		rsBeginnerBuff_Say( lpPlayInfo , lpChar , "You have grown strong, adventurer. You no longer need my blessing." );
+		rsBeginnerBuff_Say( lpPlayInfo , lpChar , "Voc\352 j\341 ficou forte, aventureiro. N\343o precisa mais da minha b\352n\347\343o." );
 		return TRUE;
 	}
 
@@ -19435,7 +19485,7 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	int   Streak  = (lpPlayInfo->dwBeginnerBuff_Day>>24)&0xFF;
 
 	if ( LastDay==Today ) {					// (GM /BeginnerBuff N lets a tester ask again)
-		rsBeginnerBuff_Say( lpPlayInfo , lpChar , "I have already blessed you today. Come back tomorrow!" );
+		rsBeginnerBuff_Say( lpPlayInfo , lpChar , "Voc\352 j\341 recebeu a minha b\352n\347\343o hoje. Volte amanh\343!" );
 		return TRUE;
 	}
 
@@ -19454,8 +19504,8 @@ int rsBeginnerBuff_Npc( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 
 	rsBeginnerBuff_Send( lpPlayInfo );
 
-	wsprintf( szMsg , "%s's %s blessing is upon you for %d minutes. Visit me again tomorrow!" ,
-		BeginnerBuffHelper[lpRange->Helper] , BeginnerBuffTier[Tier] , BeginnerBuffMinutes[Tier] );
+	wsprintf( szMsg , "B\352n\347\343o %s de %s: +%d%% de EXP por %d minutos. Volte amanh\343!" ,
+		BeginnerBuffTier[Tier] , BeginnerBuffHelper[lpRange->Helper] , BeginnerBuffExp[Tier] , BeginnerBuffMinutes[Tier] );
 	rsBeginnerBuff_Say( lpPlayInfo , lpChar , szMsg );
 	Cartas_On( lpPlayInfo , "bencao" , 0 );
 	return TRUE;
@@ -19509,8 +19559,8 @@ int rsXmasHat_Use( rsPLAYINFO *lpPlayInfo )
 	lpPlayInfo->dwXmasHat_Absorb = lpRange->Absorb[Tier]|(XMAS_HAT_MINUTES<<16);
 	rsXmasHat_Send( lpPlayInfo );
 
-	wsprintf( szMsg , "> Ho ho ho! The Santa Hat gives you %s's %s blessing for 24 hours." ,
-		BeginnerBuffHelper[lpRange->Helper] , BeginnerBuffTier[Tier] );
+	wsprintf( szMsg , "> Ho ho ho! O Gorro de Natal d\341 a voc\352 a b\352n\347\343o %s de %s por 24 horas." ,
+		BeginnerBuffTier[Tier] , BeginnerBuffHelper[lpRange->Helper] );
 	rsBeginnerBuff_Say( lpPlayInfo , NULL , szMsg );
 	return TRUE;
 }
@@ -20231,6 +20281,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
+	if ( Pvp_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pvp.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
 	if ( Cartas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cartas.cpp
 	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
@@ -26294,6 +26345,7 @@ pRetry:
 			lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->WParam );
 			if ( !lpPlayInfo2 ) break;		// the killer left already
 			Torneio_OnPK( lpPlayInfo , lpPlayInfo2 );		// Torneio dos Campeoes (Torneio.cpp)
+			Pvp_OnPK( lpPlayInfo , lpPlayInfo2 );			// duel, Arena, Zona de Guerra (Pvp.cpp)
 			HANDLE hFile;
 					char szFileName[255];
 					char szLog[500];
@@ -28123,6 +28175,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Cacadas_Tick();
 			Chefes_Tick();
 			Torneio_Tick();
+			Pvp_Tick();
 			Lojinha_Tick();
 			Masmorras_Tick();
 			Aura_Tick();
@@ -34602,6 +34655,11 @@ int rsRecvGiveMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand )
 {
 
 	TRANS_CHATMESSAGE	TransChatMessage;
+
+	if ( lpTransCommand->LParam>0 ) {		// the bet of a duel (Pvp.cpp), not a gift
+		Pvp_BetPaid( lpPlayInfo , lpTransCommand->WParam , lpTransCommand->LParam );
+		return TRUE;
+	}
 
 	//임시 테스트용 처리
 	if ( lpTransCommand->WParam>0 ) {

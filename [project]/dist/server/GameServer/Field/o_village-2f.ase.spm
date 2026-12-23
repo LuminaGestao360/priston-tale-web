@@ -1,13 +1,10 @@
-//몬스터 출현 비율
+//Zona de Guerra - pvp.md (tools/pvp/gerar.py). O chefe quem chama e o Pvp.cpp.
 
-*최대동시출현수		30
-//출현간격 범위 9-1 1차이당 2배씩 빨라짐
-*출현간격		5	19
-*출현수			2	
+*최대동시출현수		45
+*출현간격		5	5
+*출현수			2
 
-
-//		몬스터 이름          출현빈도
-*출연자		"바곤"			35
-*출연자		"구울"			40
-*출연자		"메핏"			15
-*출연자		"좀비"			10
+*출연자		"Morador Esquecido"		28
+*출연자		"Soldado Esquecido"		28
+*출연자		"Cavaleiro Perdido"		24
+*출연자		"Vigia da Ruina"		20

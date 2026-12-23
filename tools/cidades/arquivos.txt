@@ -1,10 +1,49 @@
-# O que o tools/cidades/atualizar.sh leva para a VPS no mesmo reinicio do server.exe: as linhas da Jornada (cartas.md, aventura.md, curva.md).
+# O que o tools/cidades/atualizar.sh leva para a VPS no mesmo reinicio do server.exe (npc-cidades.md).
+# [project]/dist/server/X vai para /opt/priston/X e data/X vai para /opt/priston/data/X (a pagina baixa de la).
+# marca TEXTO: o server.exe so entra se tiver este texto dentro (prova de que a versao nova ja ficou pronta).
+# Outra frente que precise entrar no mesmo reinicio acrescenta as suas linhas aqui, no proprio PR.
+marca de EXP por %d minutos
+marca #PTDAILY|K|A|
+[project]/dist/server/Contratos.txt
+[project]/dist/server/GameServer/NPC/Stella.npc
+[project]/dist/server/GameServer/NPC/casamento.npc
+[project]/dist/server/GameServer/NPC/name/Teacher01.zhoon
+[project]/dist/server/GameServer/NPC/noa.npc
+[project]/dist/server/GameServer/NPC/tratador.npc
+[project]/dist/server/GameServer/NPC/cavalo.npc
+[project]/dist/server/GameServer/NPC/galinha.npc
+[project]/dist/server/GameServer/NPC/porco.npc
+[project]/dist/server/char/npc/cavalo/cavalo.inx
+[project]/dist/server/char/npc/cavalo/cavalo.smb
+[project]/dist/server/char/npc/cavalo/cavalo.smd
+[project]/dist/server/char/npc/galinha/galinha.inx
+[project]/dist/server/char/npc/galinha/galinha.smb
+[project]/dist/server/char/npc/galinha/galinha.smd
+[project]/dist/server/char/npc/porco/porco.inx
+[project]/dist/server/char/npc/porco/porco.smb
+[project]/dist/server/char/npc/porco/porco.smd
+data/char/npc/cavalo/cavalo.inx
+data/char/npc/cavalo/cavalo.smb
+data/char/npc/cavalo/cavalo.smd
+data/char/npc/galinha/galinha.inx
+data/char/npc/galinha/galinha.smb
+data/char/npc/galinha/galinha.smd
+data/char/npc/porco/porco.inx
+data/char/npc/porco/porco.smb
+data/char/npc/porco/porco.smd
+# Refugio dos Companheiros (pets.md): so chega aqui se o tools/noite/atualizar.sh ainda nao tiver trazido
+[project]/dist/server/Pets.txt
+[project]/dist/server/GameServer/NPC/refugio-hopy.npc
+[project]/dist/server/GameServer/NPC/refugio-kakoa.npc
+[project]/dist/server/GameServer/NPC/refugio-lobo.npc
+[project]/dist/server/GameServer/NPC/refugio-lyra.npc
+[project]/dist/server/GameServer/NPC/refugio-theo.npc
+# Jornada: curva do 80 ao 119, EXP de aventura e Cartas do Dragao (curva.md, aventura.md, cartas.md)
 marca CURVA-80-119
 marca AVENTURA-EXP-1
 marca CARTAS-1
 [project]/dist/server/Aventura.txt
 [project]/dist/server/Cartas.txt
-[project]/dist/server/Contratos.txt
 data/image/Sinimage/PetData/PetMessage.txt
 [project]/dist/server/GameServer/Monster/100_Hest.inf
 [project]/dist/server/GameServer/Monster/100_Ratoo.inf
@@ -102,3 +141,31 @@ data/image/Sinimage/PetData/PetMessage.txt
 [project]/dist/server/GameServer/Monster/SprinTitan.inf
 [project]/dist/server/GameServer/Monster/lizardfolk.inf
 [project]/dist/server/GameServer/Monster/stingray.inf
+[project]/dist/server/GameServer/Monster/101_Fireworm.inf
+[project]/dist/server/GameServer/Monster/102_Hellhound.inf
+[project]/dist/server/GameServer/Monster/106_Bloodyknight.inf
+[project]/dist/server/GameServer/Monster/107_seto.inf
+[project]/dist/server/GameServer/Monster/111_Igolation.inf
+[project]/dist/server/GameServer/Monster/112_Sprin.inf
+[project]/dist/server/GameServer/Monster/112_gorgon.inf
+[project]/dist/server/GameServer/Monster/117_IBomber.inf
+[project]/dist/server/GameServer/Monster/117_MineGolem.inf
+[project]/dist/server/GameServer/Monster/117_TElite.inf
+[project]/dist/server/GameServer/Monster/117_Xetan.inf
+[project]/dist/server/GameServer/Monster/118_Nihil.inf
+[project]/dist/server/GameServer/Monster/118_Tarantulika.inf
+[project]/dist/server/GameServer/Monster/119_Acero.inf
+[project]/dist/server/GameServer/Monster/120_IceSerpent.inf
+[project]/dist/server/GameServer/Monster/121_Chalybs.inf
+[project]/dist/server/GameServer/Monster/93_icegoblin.inf
+[project]/dist/server/GameServer/Monster/94_coldeye.inf
+[project]/dist/server/GameServer/Monster/96_icegolem.inf
+[project]/dist/server/GameServer/Monster/98_turtlecannon.inf
+[project]/dist/server/GameServer/Monster/B_104_Babel.inf
+[project]/dist/server/GameServer/Monster/B_104_Babel2.inf
+[project]/dist/server/GameServer/Monster/BlueMountain.inf
+[project]/dist/server/GameServer/Monster/Bonehound.inf
+[project]/dist/server/GameServer/Monster/Morgonia.inf
+[project]/dist/server/GameServer/Monster/Redeye.inf
+[project]/dist/server/GameServer/Monster/Turtledragon.inf
+[project]/dist/server/Jornada.txt

@@ -154,7 +154,8 @@ static sCARTA *Current( rsPLAYINFO *p , sCACHAR *c )
 static int Pay( rsPLAYINFO *p , sCACHAR *c , sCARTA *l , int *state )
 {
 	char codes[80], doc[80], msg[250], plain[120], *tok; int given = 0, was = *state, lemb = 0;
-	wsprintf( doc , "Carta - %s" , l->title );
+	Plain( l->title , plain , sizeof(plain) );			// the Distributor does not show accents
+	wsprintf( doc , "Carta - %s" , plain );
 	lstrcpyn( codes , l->codes , sizeof(codes) );
 	for ( tok=strtok( codes , " " ); tok; tok=strtok( NULL , " " ) ) {
 		char code[16]; int qty = 1; char *colon = strchr( tok , ':' );

@@ -1831,9 +1831,15 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 						//PK 허용 필드
 						PK_FieldState.dwPlay_FieldTime = dwPlayTime+10000;		//유지시간 10초 설정
 						PK_FieldState.FieldCode = lpTransCommand->SParam;
+						PK_FieldState.dwTarget2[0] = PK_FieldState.dwTarget2[1] = 0;
+						if ( lpTransCommand->size>=(int)sizeof(smTRANS_COMMAND_EX) ) {
+							PK_FieldState.dwTarget2[0] = ((smTRANS_COMMAND_EX *)lpTransCommand)->LxParam;
+							PK_FieldState.dwTarget2[1] = ((smTRANS_COMMAND_EX *)lpTransCommand)->WxParam;
+						}
 						if ( (DWORD)lpTransCommand->EParam!=PK_FieldState.dwTarget ) {
+							int Fighting = PK_FieldState.dwTarget && PK_FieldState.dwTarget!=0xFFFFFFFF;		// (one of three opponents left)
 							PK_FieldState.dwTarget = lpTransCommand->EParam;
-							if ( PK_FieldState.dwTarget && PK_FieldState.dwTarget!=0xFFFFFFFF && sinGetLife()>0 ) {
+							if ( !Fighting && PK_FieldState.dwTarget && PK_FieldState.dwTarget!=0xFFFFFFFF && sinGetLife()>0 ) {
 								// a duel starts: both begin whole
 								sinSetLife( lpCurPlayer->smCharInfo.Life[1] );
 								sinSetMana( lpCurPlayer->smCharInfo.Mana[1] );
@@ -2231,6 +2237,21 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 #endif
 
 #ifdef PT_WEB
+			// the bet of a duel (SrcServer\Pvp.cpp): the gold goes to the server, which holds it until the duel is over
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTAPOSTA|" , 10 ) ) {
+				extern int AddInvenMoney( int Money );		// playsub.cpp
+				int Gold = 0, Match = 0;
+				lpTransChatMessage->szMessage[255] = 0;
+				if ( sscanf( lpTransChatMessage->szMessage+10 , "%d|%d" , &Gold , &Match )==2 && Gold>0 && Match>0 &&
+					lpCurPlayer->smCharInfo.Money>=Gold && !cTrade.OpenFlag && !cShop.OpenFlag && !cWareHouse.OpenFlag ) {
+					CheckCharForm();
+					sinMinusMoney2( Gold );
+					AddInvenMoney( -Gold );
+					ReformCharForm();
+					SendGiveMoneyToServer( Gold , Match );
+				}
+				break;
+			}
 			// titles of the players on the map (Titulo.cpp): kept by the game, drawn under their names
 			if ( !memcmp( lpTransChatMessage->szMessage , "#PTTITLE|" , 9 ) ) {
 				extern void PtWeb_TitleLine( const char *szLine );		// AutoHunt.cpp
@@ -2936,6 +2957,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			WarpFieldNearPos( lpTransCommand->WParam  , lpTransCommand->SParam, lpTransCommand->LParam , &x, &z );
 
 			lpCurPlayer->SetPosi(lpTransCommand->SParam,0, lpTransCommand->LParam  ,0,0,0 );
+			PK_FieldState.WarpX = lpTransCommand->SParam; PK_FieldState.WarpZ = lpTransCommand->LParam;
 			TraceCameraPosi.x = lpCurPlayer->pX;
 			TraceCameraPosi.y = lpCurPlayer->pY;
 			TraceCameraPosi.z = lpCurPlayer->pZ;
@@ -9634,7 +9656,13 @@ int SendCollectMoney( int Money )
 int IsPkField()
 {
 	return lpCurPlayer && lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ] &&
-		PK_FieldState.FieldCode>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode;
+		( PVP_IS_FIELD( StageField[ lpCurPlayer->OnStageField ]->FieldCode ) ||
+		( PK_FieldState.FieldCode>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode ) );
+}
+
+int IsPkTarget( DWORD dwObjectSerial )
+{
+	return dwObjectSerial && ( dwObjectSerial==PK_FieldState.dwTarget || dwObjectSerial==PK_FieldState.dwTarget2[0] || dwObjectSerial==PK_FieldState.dwTarget2[1] );
 }
 
 //PK당해서 죽음
@@ -11923,14 +11951,14 @@ int	SendStarPointToServer( int Price , int Cash )
 }
 
 //기부한돈을 서버에 보낸다
-int	SendGiveMoneyToServer( int Money )
+int	SendGiveMoneyToServer( int Money , int Match )		// Match: the bet of a duel (Pvp.cpp)
 {
 	smTRANS_COMMAND	smTransCommand;
 
 	smTransCommand.size = sizeof(smTRANS_COMMAND);
 	smTransCommand.code = smTRANSCODE_GIVEMONEY;
 	smTransCommand.WParam = Money;
-	smTransCommand.LParam = 0;
+	smTransCommand.LParam = Match;
 	smTransCommand.SParam = 0;
 	smTransCommand.EParam = 0;
 

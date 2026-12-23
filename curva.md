@@ -1,6 +1,6 @@
-# Curva dos monstros do nível 117 ao 200
+# Curva dos monstros do nível 92 ao 200
 
-Uma conta só para os monstros comuns e chefes dos mapas do 117 ao 145, o Novo Jogo+ e as masmorras de Laxe. Está em `tools/curva/curva.py`,
+Uma conta só para os monstros comuns e chefes dos mapas do 92 ao 145, o Novo Jogo+ e as masmorras de Laxe. Está em `tools/curva/curva.py`,
 que troca força, vida, defesa, absorção, poções e EXP dos `Monster/*.inf` sem mexer nos drops. Os geradores
 `tools/masmorras/gerar.py` e `tools/novojogo/gerar.py` usam a mesma conta.
 
@@ -58,9 +58,11 @@ o 89 e o 119 pedia quase o triplo do 120. Pela conta desta página, eram perto d
   Personagem já criado não perde nível; do 100 ao 169 pode ganhar alguns (até 8).
 - **Monstros** (96, nos 17 mapas da lista `MAPAS`): vida, ataque e defesa só diminuem, e emendam com o 117. A EXP segue o nível do
   mapa, não o número no nome. Os que `curva.py` escreve não são tocados.
+- Sete chefes e 11 monstros que também vivem em mapas de nível menor ficam em `curva.py` (`MEIO`, `MEIO_CHEFE`): 10 golpes por monstro, a
+  mesma conta de abates, e o chefe dá até 5 vezes a EXP de um monstro do mapa. Os do 117 ao 121 dão no mínimo `EXP_TETO`.
 - **Resultado estimado**, sozinho, sem bônus: 4 a 11 mil monstros por nível, 10 a 17 golpes, 4 a 11 horas por nível, perto de 140
   horas do 100 ao 119. É conta, não medida em jogo. Abaixo do 100 não há conta de golpes, só de monstros.
-- Os chefes e a chance de drop não mudaram.
+- A chance de drop não mudou, e os outros chefes também não.
 - O texto `CURVA-80-119` no server.exe diz ao atualizador dos conjuntos que ele tem a tabela nova.
 
 Para mudar o ritmo, o número é o `abates()`.

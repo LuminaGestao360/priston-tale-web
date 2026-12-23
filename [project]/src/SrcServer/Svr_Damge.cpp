@@ -60,7 +60,9 @@ int	rsRecord_PKDamage( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , int Da
 
 //다른 유저 공격 패킷 보내기 ( 유저 공격 )
 int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Power , int AttackState , short sParam1=0 , short sParam2=0 );
-int Torneio_CanHit( rsPLAYINFO *a , rsPLAYINFO *b );		// Torneio.cpp
+int Pvp_CanHit( rsPLAYINFO *a , rsPLAYINFO *b );		// Pvp.cpp (asks Torneio_CanHit for the tournament's map)
+int Pvp_IsField( int field );
+int Pvp_Power( rsPLAYINFO *a , rsPLAYINFO *b , int power );
 
 //빌링아이템스킬적용
 int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonsters , int Power , int SkillCode );
@@ -679,6 +681,13 @@ if ( lpPlayInfo->AdminMode>2 )
 							extern void Pets_OnRefuge( rsPLAYINFO *p );			// Pets.cpp
 							Pets_OnRefuge( lpPlayInfo );
 						}
+						else if ( lpChar->smMonsterInfo.TelePortNpc >= 30 ) {	// npc-cidades.md: the page opens the window itself, the game program need not know the NPC
+							extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+							char szPage[40] = "#PTDAILY|L|A|Montarias";				// 30: the Tratador, the shop at the mounts
+							if ( lpChar->smMonsterInfo.TelePortNpc > 30 )			// 31..: more NPCs with contracts (Contratos.cpp)
+								wsprintf( szPage , "#PTDAILY|K|A|%d" , lpChar->smMonsterInfo.TelePortNpc );
+							SendQuickMessage2( lpPlayInfo , szPage );
+						}
 						else if ( lpChar->smMonsterInfo.TelePortNpc ) {
 							int temp = 0;							
 							if( lpChar->smMonsterInfo.TelePortNpc == 3 || lpChar->smMonsterInfo.TelePortNpc == 9 || lpChar->smMonsterInfo.TelePortNpc >= 21 )		// 21.. = NPC with contracts (Contratos.cpp) // pluto 밀터가 던전으로 워프메세지 나올때 윙퀘스트 메세지 출력 안하게 하려고 땜빵ㅋㅋㅋ
@@ -914,7 +923,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 	smTRANS_COMMAND		smTransCommand;
 	int	temp;
 
-	if ( !Torneio_CanHit( lpPlayInfo , lpPlayInfo2 ) ) return FALSE;		// the tournament's arena
+	if ( !Pvp_CanHit( lpPlayInfo , lpPlayInfo2 ) ) return FALSE;		// the PVP maps and the tournament's arena
 
 	// pluto PK허용 필드 전부
 	if ( !lpPlayInfo->AdminMode )
@@ -931,10 +940,10 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 		{
 			if ( !rsServerConfig.Enable_PK && 
 				( sField[lpPlayInfo->Position.Area].State!=FIELD_STATE_CASTLE || lpPlayInfo->Position.z>CastleBattleZone_LineZ ) &&
-				lpPlayInfo->Position.Area!=rsServerConfig.Enable_PKField )
+				!Pvp_IsField( (int)lpPlayInfo->Position.Area ) )
 				return FALSE;			//현재 일반유저는 PK금지
 
-			if ( rsServerConfig.BlessCastleMode==2 && !lpPlayInfo->AdminMode && lpPlayInfo->Position.Area!=rsServerConfig.Enable_PKField ) return FALSE;
+			if ( rsServerConfig.BlessCastleMode==2 && !lpPlayInfo->AdminMode && !Pvp_IsField( (int)lpPlayInfo->Position.Area ) ) return FALSE;
 		}
 	}
 
@@ -950,7 +959,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 
 	TransAttackData.AttackState = AttackState;
 	TransAttackData.AttackSize  = 32*fONE;
-	TransAttackData.Power		= Power;
+	TransAttackData.Power		= Pvp_Power( lpPlayInfo , lpPlayInfo2 , Power );		// Pvp.txt: balance between classes
 
 	//종성 아이템 시간종료 확인
 	if (  lpPlayInfo->dwSiegeItem_Scroll_Time && lpPlayInfo->dwSiegeItem_Scroll_Time<dwPlayServTime ) {
@@ -4603,7 +4612,7 @@ int rsSendAttackDataToUser(  rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , 
 		{
 			if ( !rsServerConfig.Enable_PK && 
 				sField[lpPlayInfo->Position.Area].State!=FIELD_STATE_CASTLE && 
-				lpPlayInfo->Position.Area!=rsServerConfig.Enable_PKField ) 
+				!Pvp_IsField( (int)lpPlayInfo->Position.Area ) ) 
 				return FALSE;			//현재 일반유저는 PK금지
 		}
 	}
@@ -5927,7 +5936,7 @@ int rsRecvRangeAttackData( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA2 *lpTr
 		}
 		else
 		{
-			if ( rsServerConfig.Enable_PK || lpPlayInfo->Position.Area==rsCASTLE_FIELD || lpPlayInfo->Position.Area==rsServerConfig.Enable_PKField ) {
+			if ( rsServerConfig.Enable_PK || lpPlayInfo->Position.Area==rsCASTLE_FIELD || Pvp_IsField( (int)lpPlayInfo->Position.Area ) ) {
 				//현재  PK 테스트중
 				RecvRangeAttack_User( lpPlayInfo , &TransSkillAttackData , lpTransRangeAttackData->Area[0] , lpTransRangeAttackData->SkillCode );
 			}

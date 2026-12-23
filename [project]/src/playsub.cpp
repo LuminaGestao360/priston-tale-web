@@ -2167,6 +2167,8 @@ INT64 GetNextExp( int Level )
 //죽어서 경험치 깍임
 int DeadPlayerExp( smCHAR *lpChar )
 {
+	if ( IsPkField() ) return FALSE;		// nobody loses anything on the PVP maps, not even to a monster (pvp.md)
+
 	int Level;
 	INT64 LowExp;
 	INT64 HighExp;

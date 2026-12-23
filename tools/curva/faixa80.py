@@ -11,7 +11,7 @@ import glob, hashlib, os, re, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import curva
-from curva import CAMPOS, MON, ROOT, escreve
+from curva import CAMPOS, MON, ROOT, abates, escreve
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, '[project]', 'src')
@@ -34,11 +34,6 @@ ENTRA = {'dun-5': 75, 'dun-6a': 80, 'greedy': 70, 'iron-1': 80, 'iron-2': 85, 'i
 
 def k(s):
     return s.encode('cp949')
-
-
-def abates(lv):
-    """Quantos monstros do mesmo nivel o nivel pede. No melhor mapa aberto sao menos, porque ele tem monstros acima do jogador."""
-    return 5600 + 6300 * (lv - 80) / 39
 
 
 def le_tabela():
@@ -143,7 +138,7 @@ def main():
     todos = monstros()
     # os de curva.py (117 para cima) e os que tambem vivem em mapas de nivel menor ficam como estao
     meus = {n: x for n, x in todos.items() if set(x[1]) & set(MAPAS) and not set(x[1]) - set(MAPAS)
-            and n not in curva.CAMINHO and n not in curva.PRAIA}
+            and n not in curva.CAMINHO + curva.MEIO and n not in curva.PRAIA}
     for n in sorted(meus):
         if n not in antes:
             antes[n] = valores(open(os.path.join(MON, n + '.inf'), 'rb').read())

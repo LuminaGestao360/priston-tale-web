@@ -9,3 +9,6 @@
 
 // Abre a janela Casamento (Casamento.cpp, casamento.md): *텔레포트 10 = o servidor avisa a pagina, sem mudar o jogo.
 *텔레포트	10
+
+// Anda pouco, para nao tampar a ponte estreita (npc-cidades.md).
+*이동범위	16

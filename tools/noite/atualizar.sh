@@ -1,6 +1,6 @@
 #!/bin/bash
 # Um comando so para por na VPS tudo o que entrou na main: server.exe, Masmorras (niveis 20 a 200), Grandes Cacadas,
-# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, Pets, lojinhas abertas com o dono offline, montarias e, no fim, os conjuntos 150 a 200 (tools/conjuntos/atualizar.sh, com os .inx corrigidos), os trajes (tools/trajes/atualizar.sh)
+# Missoes diarias do nivel 10, Jornada ate o nivel 145, Auras, Pets, PVP, lojinhas abertas com o dono offline, montarias e, no fim, os conjuntos 150 a 200 (tools/conjuntos/atualizar.sh, com os .inx corrigidos), os trajes (tools/trajes/atualizar.sh)
 # e as telas de carregamento em portugues (tools/telas-pt/atualizar.sh). Rodar ANTES do Publish no Lovable.
 #
 # Na VPS, como root:
@@ -17,7 +17,7 @@ M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
 R=$M/%5Bproject%5D/dist/server
 T=$(mktemp -d /tmp/noite.XXXXXX)
 BK=$DIR/backup-noite-$(date +%Y%m%d-%H%M%S)
-TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt TrajesDrop.txt Asas.txt Pets.txt"
+TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt TrajesDrop.txt Asas.txt Pets.txt Pvp.txt"
 
 parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
 falhou() { echo "FALHOU O DOWNLOAD ($1), nada mudou. Rode de novo."; rm -rf "$T"; exit 1; }
@@ -39,7 +39,7 @@ mkdir -p "$T/novo/$MON" "$T/novo/$FLD"
 # o programa e gerado uns 6 minutos depois de cada mudanca: se ainda for o anterior, espera em vez de recusar
 baixarprog() { curl -fsSL --retry 3 -o "$T/novo/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/novo/SDL2.dll" $U/SDL2.dll; }
 progcerto() {
-  grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF 'gemas_aura' "$T/novo/server.exe" && grep -aqF '/casamento_casais' "$T/novo/server.exe" && grep -aqF '#PTDAILY|PET|' "$T/novo/server.exe" && grep -aqF '#PTDAILY|LJ|' "$T/novo/server.exe"
+  grep -aqF '#PTDAILY|H|B|' "$T/novo/server.exe" && grep -aq 'DROP-ESCALA-10M' "$T/novo/server.exe" && grep -aq 'EXP-TETO-2B' "$T/novo/server.exe" && grep -aq 'EXP-CONTA-64' "$T/novo/server.exe" && grep -aq 'PACOTES-3000' "$T/novo/server.exe" && grep -aqF '#PTDAILY|DIA|' "$T/novo/server.exe" && grep -aq 'LEMBRANCAS' "$T/novo/server.exe" && grep -aq 'Seu amor est' "$T/novo/server.exe" && grep -aq 'CLASSE40-NOVAS' "$T/novo/server.exe" && grep -aq 'CA578' "$T/novo/server.exe" && grep -aqF '/gm_estado' "$T/novo/server.exe" && grep -aq 'TrajesDrop.txt' "$T/novo/server.exe" && grep -aqF 'gemas_aura' "$T/novo/server.exe" && grep -aqF '/casamento_casais' "$T/novo/server.exe" && grep -aqF '#PTDAILY|PET|' "$T/novo/server.exe" && grep -aqF '#PTAPOSTA|' "$T/novo/server.exe" && grep -aqF '#PTDAILY|LJ|' "$T/novo/server.exe"
 }
 baixarprog 2>/dev/null || true
 for i in $(seq 1 30); do
@@ -58,10 +58,11 @@ for f in 2_WD109 2_WN109 2_WV109; do
 done
 # avisos de Bellatra e Ardor em portugues (so se a pasta existir)
 if [ -d Bellatra ]; then for f in bellatra.ini ardor.ini; do mkdir -p "$T/novo/Bellatra"; curl -fsSL --retry 3 -o "$T/novo/Bellatra/$f" "$R/Bellatra/$f" || falhou "$f"; done; fi
-grep -q '^cacada ' "$T/novo/Cacadas.txt" && grep -q '^capitulo 8 ' "$T/novo/Jornada.txt" && grep -q '^dia10 ' "$T/novo/Daily.txt" && grep -q '^mapa ' "$T/novo/Daily.txt" || falhou "listas do jogo"
+grep -q '^cacada ' "$T/novo/Cacadas.txt" && grep -q '^capitulo 12 ' "$T/novo/Jornada.txt" && grep -q '^dia10 ' "$T/novo/Daily.txt" && grep -q '^mapa ' "$T/novo/Daily.txt" || falhou "listas do jogo"
 curl -fsSL --retry 3 -o "$T/s1.txt" $M/tools/masmorras/arquivos-servidor.txt && curl -fsSL --retry 3 -o "$T/s2.txt" $M/tools/cacadas/arquivos-servidor.txt \
   && curl -fsSL --retry 3 -o "$T/m1.txt" $M/tools/masmorras/arquivos-modelos.txt && curl -fsSL --retry 3 -o "$T/lista.txt" $M/data_manifest.txt || falhou "listas"
-cat "$T/s1.txt" "$T/s2.txt" | grep '^GameServer/' | sort -u > "$T/s.txt"
+curl -fsSL --retry 3 -o "$T/s3.txt" $M/tools/pvp/arquivos-servidor.txt || falhou "listas"
+cat "$T/s1.txt" "$T/s2.txt" "$T/s3.txt" | grep '^GameServer/' | sort -u > "$T/s.txt"
 baixar "$T/s.txt" "$R" "$T/srv" || falhou "monstros"
 cp -f "$T"/srv/GameServer/Monster/* "$T/novo/$MON"/ && cp -f "$T"/srv/GameServer/Field/* "$T/novo/$FLD"/ || falhou "monstros"
 # Velho do Saco: de hora em hora em tres mapas, e o nome dele (os arquivos com o nome que ja tem na VPS)
@@ -79,6 +80,17 @@ if [ -d "$T/mod" ]; then
   cp -rf "$T/mod/." "$T/novo"/
   [ -d data/char/monster ] && mkdir -p "$T/novo/data" && cp -rf "$T/mod/." "$T/novo/data"/
 fi
+# mapas do PVP (pvp.md): a arena nova e os dois da Zona de Guerra. O servidor le de Field, a pagina de data/Field
+FS=$(ls -d [Ff]ield 2>/dev/null | head -1); [ -n "$FS" ] || falhou "pasta dos mapas"
+for f in R_Ground/R_Ground2.smd old/castle/o_castle.smd old/forest/o_village-2f.smd; do
+  for d in "$FS" data/Field; do
+    [ "$d" = "$FS" ] || [ -d "$d" ] || continue
+    [ -n "$(find "$d" -ipath "$d/$f" -size +0 2>/dev/null)" ] && continue
+    # a pasta com o nome que ja tem na VPS
+    P=$(find "$d" -type d -ipath "$d/${f%/*}" 2>/dev/null | head -1); [ -n "$P" ] || P="$d/${f%/*}"
+    curl -fsSL --retry 3 --create-dirs -o "$T/novo/$P/${f##*/}" "$M/data/Field/$f" || falhou "mapa ${f##*/}"
+  done
+done
 # efeitos e icones das montarias
 if [ -d data/Effect ]; then
   grep -E '^(Effect/Particle/Script/Montaria|image/Sinimage/Items/Event/itSP1[89])' "$T/lista.txt" | cut -f1 > "$T/mt.txt"
@@ -129,7 +141,7 @@ if ! religar; then
   exit 1
 fi
 rm -rf "$T"
-echo "Servidor no ar com Masmorras, Cacadas, Missoes e Jornada. Agora os conjuntos e os trajes..."
+echo "Servidor no ar com PVP, Pets, Masmorras, Cacadas, Missoes e Jornada. Agora os conjuntos e os trajes..."
 
 curl -fsSL -o /root/conjuntos.sh $M/tools/conjuntos/atualizar.sh && bash /root/conjuntos.sh || echo "Os conjuntos nao entraram, o resto entrou. Mande um print para o Claude."
 curl -fsSL -o /root/trajes.sh $M/tools/trajes/atualizar.sh && bash /root/trajes.sh || echo "Os trajes nao entraram, o resto entrou. Mande um print para o Claude."

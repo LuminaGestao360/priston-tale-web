@@ -1,15 +1,11 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\stella\stella.INI"
+*·¹º§		100
 
-*¼Ó¼º			NPC
-*¸ğ¾çÆÄÀÏ		"char\npc\stella\stella.INI"
+*ÀÌ¸§		"Stella"
+*Name		"Stella"
 
-*ÀÌ¸§			"½ºÅÚ¶ó"
-*ÀÌº¥Æ®¸ÅÇ¥¼Ò		6
+*´ëÈ­		"Este jardim tinha uma flor para cadaamigo meu. Eu lembro das flores...  mas não lembro mais dos nomes."
 
-//*´ëÈ­			"À¯·ÉÀÇ ¼ºÀº ÀúÁÖ·Î È¾½ºÅ©·Ñ ÇÊµå°¡ µÇ¾ú¾î¿ä."
-//*´ëÈ­			"¹«½ÃÇÑ ¸¶Á·µé·ÎºÎÅÍ ÇÁ¸®½ºÅæ ´ë·úÀÇ Æò¿ÂÀ» µÇÃ£¾Æ ÁÖ¼¼¿ä."
-
-
-*¿¬°áÆÄÀÏ 		"name\stella.zhoon"
-
-
-
+// Contratos.txt, npc 31: o servidor manda a pagina abrir a janela de contratos (Svr_Damge.cpp).
+*ÅÚ·¹Æ÷Æ®	31

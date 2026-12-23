@@ -453,6 +453,7 @@ public:
 	int		OnStageField;	// 밟고 서있는 바닥 필드 번호
 	int		OnStageFieldState;	//바닥 필드의 속성값
 
+	#define PTPAT_WAITING	2	// PatLoading: waiting for the model's files, with the old look or none (celular.md)
 	int		PatLoading;		//현재 로딩 중인지...
 
 	int		PatWidth;		//캐릭터 넓이

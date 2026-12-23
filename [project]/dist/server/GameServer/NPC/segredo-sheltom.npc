@@ -1,0 +1,13 @@
+*속성		NPC
+*모양파일	"char\npc\MN-011\MN-011.ini"
+*계급		100
+
+*이름		"Zaira, a Contrabandista"
+*Name		"Zaira, a Contrabandista"
+
+*무기판매	OS121 OS122 OS123 OS124 OS125
+
+*대화		"Sheltom magico, sem pergunta e sem recibo."
+*대화		"O velho do saco ja levou metade do meu estoque. Se o vir, bata por mim."
+*대화		"O Lago da Ganancia devolve o que se pede com jeito. Dinheiro ele ja tem."
+*대화		"Nunca durmo duas noites no mesmo mapa."

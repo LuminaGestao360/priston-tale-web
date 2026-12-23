@@ -216,6 +216,7 @@
     <ClCompile Include="SrcServer\Asas.cpp" />
     <ClCompile Include="SrcServer\Pets.cpp" />
     <ClCompile Include="SrcServer\Mural.cpp" />
+    <ClCompile Include="SrcServer\Segredos.cpp" />
     <ClCompile Include="SrcServer\Casamento.cpp" />
     <ClCompile Include="SrcServer\Ordem.cpp" />
     <ClCompile Include="SrcServer\Contratos.cpp" />

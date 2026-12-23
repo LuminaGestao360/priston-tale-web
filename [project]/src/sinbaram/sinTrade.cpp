@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "sinItemWant.h"
 //#define  __SIN_AGING_TEST
 #define AGING_MONEY_FREE // 박재원 - 에이징 가격 무료 이벤트
 /*----------------------------------------------------------------------------*
@@ -3077,6 +3078,7 @@ int cTRADE::LoadTradeItemIamge()
 	
 	char szFilePath[256];
 	int  cnt=0;
+	for(int w=0;w<MAX_TRADE_ITEM;w++) if(sTradeRecv.TradeItem[w].Flag) sinWantItemImage( sTradeRecv.TradeItem[w].sItemInfo.CODE );
 	for(int i=0;i<MAX_TRADE_ITEM;i++){
 		if(sTradeRecv.TradeItem[i].Flag){
 			for(int j=0 ; j < MAX_ITEM ; j++){
@@ -3546,6 +3548,7 @@ int cWAREHOUSE::LoadWareHouseItemIamge()
 	
 	char szFilePath[256];
 	int  cnt=0;
+	for(int w=0;w<100;w++) if(sWareHouse.WareHouseItem[w].Flag) sinWantItemImage( sWareHouse.WareHouseItem[w].sItemInfo.CODE );
 	for(int i=0;i<100;i++){
 		if(sWareHouse.WareHouseItem[i].Flag){	 
 			for(int j=0 ; j < MAX_ITEM ; j++){ 

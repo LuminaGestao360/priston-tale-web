@@ -897,7 +897,7 @@ int SetChrArmor( smCHAR *lpChar , int ItemNum )
 //	if ( lpCurPlayer->PatLoading ) return FALSE;
 
 	if ( !lpChar->DisplayFlag || lpChar->wStickItems[smPLAYBUFF_ITEM_BODY]==ItemNum ) return FALSE;
-	if ( lpChar->PatLoading ) return FALSE; 
+	if ( lpChar->PatLoading==TRUE ) return FALSE; 
 	if ( !lpChar->smCharInfo.szModelName2[0] ) return FALSE;		//머리 없는 캐릭터 값옷 설정 금지 // 얼큰이 오류 수정
 
 	if ( ItemNum>=0 ){

@@ -2290,6 +2290,11 @@ int PlayPat3D()
 			break;
 		}
 
+#ifdef PT_WEB
+		// the auto hunt's own choice of skills (AutoHunt.cpp)
+		if ( lpCharMsTrace && AutoHunt_OwnSkills() ) lpAttackSkill = AutoHunt_AttackSkill( lpCharMsTrace );
+#endif
+
 		//마을에서 공격 스킬 불가
 		if ( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_VILLAGE )
 			lpAttackSkill = 0;

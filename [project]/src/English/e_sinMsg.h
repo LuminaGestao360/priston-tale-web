@@ -517,6 +517,10 @@ char *SodMessage_Etc[]= {
 			"The income of The Bellatra management's clan is",
 			"Only clan chief takes it.",
 			"Now, the tax is %d%s.",
+			// 3-5: used by the arena page; a language without them shows these
+			"(no owner yet)",
+			"The clan with the most points at the end of the week owns the arena.",
+			"No clan has points this week yet.",
 			};
 			
 char *SodMessage_Clan[] = {

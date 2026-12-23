@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "sinItemWant.h"
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\tjboy\\clanmenu\\Help.h"
@@ -343,6 +344,7 @@ int sinSetShopItem(sITEMINFO *pItem,int ItemCount, int ItemKind)
 	if(sinShopKind == 3)RecvCountFlag=0; //땜빵 
 	
 
+	for(i=0;i< ItemCount; i++) sinWantItemImage( pItem[i].CODE );
 	for(i=0;i< ItemCount; i++){
 		if(LoadItemImage(&pItem[i],&sinTempItem)){
 			if(ItemKind == 2 ) //방어구 이면 
@@ -718,6 +720,22 @@ int sinSetSpecialItemCode(sITEMINFO *pItemInfo)
 
  
 //아이템의 이미지를 로드한다 
+#ifdef PT_WEB
+extern "C" int PtFs_Want( const char *szPath );		// web\ptwin\src\ptwin_fs.cpp
+void sinWantItemImage( DWORD CODE )
+{
+	char szFilePath[256];
+	if ( !CODE ) return;
+	for ( int j=0; j<MAX_ITEM; j++ ) {
+		if ( sItem[j].CODE!=CODE ) continue;
+		if ( sItem[j].lpTempItem ) return;
+		wsprintf( szFilePath , "Image\\sinImage\\Items\\%s\\it%s.bmp" , sItem[j].ItemFilePath , sItem[j].LastCategory );
+		PtFs_Want( szFilePath );
+		return;
+	}
+}
+#endif
+
 int LoadItemImage(sITEMINFO *sItemInfo , sITEM *TempItem)
 {
 	char szFilePath[256];

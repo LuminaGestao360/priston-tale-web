@@ -1,0 +1,35 @@
+// Exemplo de Segredos.txt (Segredos.cpp, segredos.md). O arquivo de verdade tem as RESPOSTAS e fica so na VPS:
+// nunca ponha respostas de verdade aqui. Sem o Segredos.txt ao lado do server.exe, tudo isto fica desligado.
+// UTF-8. O servidor le de novo a cada 5 minutos. Mapas pelo nome do arquivo (os de Jornada.txt), separados por virgula.
+ligado 1
+
+// segredo N | titulo | mapas | sempre, noite ou dia | um ou casal | palavras aceitas, com virgula (@nome = o nome do personagem)
+segredo 1 | Titulo de exemplo | fore-1,o_fore-1 | sempre | um | palavra,outra palavra
+pista 1 | A pista que aparece no Livro para quem ainda nao achou.
+historia 1 | O que aparece depois de achado (ate 890 letras).
+// opcional: lugar N | x | z | raio | altura minima (sem esta linha vale o mapa inteiro)
+lugar 1 | 0 | 0 | 300 | -9999
+// opcional: um titulo so deste segredo
+premio 1 | Titulo de Exemplo
+
+// titulo QUANTOS SEGREDOS | titulo
+titulo 5 | Titulo dos Cinco
+
+// enigma ano-mes | titulo | mapas | hora | quantas contas juntas | em quantos minutos | titulo que ganham | palavras
+// Os versos (1 a 4) abrem nos dias 1, 8, 15 e 22.
+enigma 2000-01 | Enigma de exemplo | fore-1 | sempre | 3 | 5 | Titulo do Enigma | resposta
+verso 2000-01 | 1 | Primeiro verso.
+historia 2000-01 | O que o Livro mostra a todos depois de decifrado.
+
+// criaturas raras: minutos entre uma e outra (de, ate), minutos que fica, itens por conta por dia, mapas
+raro_minutos 90 240
+raro_fica 20
+raro_por_dia 1
+raro_mapas fore-1,fore-2
+// raro *Name do monstro | nome no aviso | titulo | peso no sorteio | falas separadas por /
+raro Hopy Dourado | o Hopy Dourado | Titulo de Exemplo | 40 | Hop! / Hop hop!
+// raro_item CODIGO | peso
+raro_item BI179 | 10
+
+// mercador arquivo .npc | nome | mapas possiveis (um por dia) | boato que aparece no Livro
+mercador GameServer\NPC\segredo-minerio.npc | Baruk, o Minerador | dun-1,dun-2 | Boato de exemplo.

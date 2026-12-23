@@ -14,6 +14,8 @@ void Seg_Relay( smWINSOCK *lpsmSock , void *szData );		// a message that the gam
 void Seg_ItemIssued( rsPLAYINFO *p , DWORD dwCode , DWORD dwHead , DWORD dwChkSum , const DWORD *dwSeCode );
 int  Seg_ItemTake( rsPLAYINFO *p , DWORD dwCode , DWORD dwHead , DWORD dwChkSum , const DWORD *dwSeCode );
 
+void Seg_LimitDamage( rsPLAYINFO *p );			// after the game says how hard it hits
+
 int  Seg_LoginStart( rsPLAYINFO *p );				// FALSE: this connection is in the game already
 int  Seg_LoginAllowed( rsPLAYINFO *p , const char *szID );	// FALSE: too many wrong passwords
 int  Seg_LoginNew( rsPLAYINFO *p , const char *szID );		// FALSE: too many new accounts

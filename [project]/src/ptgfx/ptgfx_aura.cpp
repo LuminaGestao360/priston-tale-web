@@ -15,7 +15,8 @@
 // Shapes (aV.z in the shader). From FX_FLOOR on: the drawing on the ground, FX_FLOOR + aura number
 enum { FX_GLOW, FX_STAR, FX_FEATHER, FX_FLAME, FX_LINE, FX_CRYSTAL, FX_BANNER, FX_CROWN, FX_MIST, FX_BEAM, FX_BOLT,
 	FX_PLUME, FX_LEAF, FX_SHARD, FX_FIREPLUME, FX_WATER, FX_EYEPLUME,		// pieces of wings, long and narrow
-	FX_WEB, FX_BONE, FX_BUTTERFLY, FX_BUTTERFLY2, FX_HALO, FX_CURTAIN, FX_RIBBON, FX_FLOOR = 40 };
+	FX_WEB, FX_BONE, FX_BUTTERFLY, FX_BUTTERFLY2, FX_HALO, FX_CURTAIN, FX_RIBBON,
+	FX_HEART, FX_PETAL, FX_THREAD, FX_FLOOR = 40 };
 
 static const char *s_AuraVS =
 	"uniform mat3 uRot; uniform vec4 uProj; uniform vec2 uZQ; uniform vec2 uScreen;\n"
@@ -303,6 +304,24 @@ static const char *s_AuraFS =
 	"		float y = p.y, w = sin( min( 1.0, y*7.0 )*1.5708 )*( 1.0 - y ), d = abs( p.x );\n"
 	"		float b = smoothstep( w, w*0.2, d )*( 1.0 - y );\n"
 	"		o = lit( mix( c, vec3( 1.0 ), smoothstep( w*0.55, 0.0, d )*( 1.0 - y*0.7 ) ), b, 0.12 ); }\n"
+	"	else if ( vKind==24 ) {\n"						// a small heart of light, brighter at one shoulder
+	"		vec2 q = vec2( abs( p.x ), p.y*0.92 + 0.42 )*0.86;\n"
+	"		float d = q.x + q.y>1.0 ? length( q - vec2( 0.25, 0.75 ) ) - 0.35355 : sqrt( min( dot( q - vec2( 0.0, 1.0 ), q - vec2( 0.0, 1.0 ) ), dot( q - 0.5*max( q.x + q.y, 0.0 ), q - 0.5*max( q.x + q.y, 0.0 ) ) ) )*sign( q.x - q.y );\n"
+	"		float in_ = clamp( 0.5 - d/gPx, 0.0, 1.0 ), n = fbm( p*2.2 + vSeed );\n"
+	"		vec3 k = c*( 0.62 + 0.5*n )*( 0.8 + 0.3*p.y ) + vec3( 0.55, 0.5, 0.45 )*exp( -dot( p - vec2( -0.36, 0.3 ), p - vec2( -0.36, 0.3 ) )*16.0 );\n"
+	"		o = lit( min( k, vec3( 1.0 ) ), in_*0.92, 0.45 ) + lit( c, 0.5*exp( -max( d, 0.0 )*9.0 )*smoothstep( 1.0, 0.7, r ), 0.0 ); }\n"
+	"	else if ( vKind==25 ) {\n"						// a rose petal, notched at the top, paler at its root
+	"		float v = p.y*0.5 + 0.5, w = 0.9*sqrt( max( 0.0, sin( 3.14159*pow( v, 0.8 )*0.97 + 0.06 ) ) )*( 0.45 + 0.55*v ), ax = abs( p.x );\n"
+	"		float top = 0.94 - 0.16*exp( -ax*7.0 ) - v, e = min( w - ax, top*1.4 );\n"
+	"		vec3 k = mix( mix( c, vec3( 1.0, 0.95, 0.86 ), 0.6 ), c, smoothstep( 0.05, 0.6, v ) );\n"
+	"		k *= 0.76 + 0.34*smoothstep( -0.7, 0.6, p.x + 0.4*v ); k *= 1.0 - 0.16*smoothstep( 0.1, 0.0, abs( fract( ax*3.2 + v*0.5 ) - 0.5 ) - 0.1 );\n"
+	"		o = lit( min( paint( k, p*1.4 + vSeed )*1.25, vec3( 1.0 ) ), clamp( 0.5 + e/gPx, 0.0, 1.0 )*0.95, 0.85 ); }\n"
+	"	else if ( vKind==26 ) {\n"						// the thread between a couple: x across, y from one (0) to the other (1); light runs both ways
+	"		float y = p.y, ends = smoothstep( 0.0, 0.14, y )*smoothstep( 1.0, 0.86, y );\n"
+	"		float x = p.x + 0.5*( fbm( vec2( y*vSeed*0.09 - t*0.5, 2.0 ) ) - 0.5 ), x2 = p.x - 0.6*( fbm( vec2( y*vSeed*0.07 + t*0.4, 9.0 ) ) - 0.5 );\n"
+	"		float run = pow( 0.5 + 0.5*sin( y*9.0 - t*2.2 ), 5.0 ) + pow( 0.5 + 0.5*sin( y*7.0 + t*1.8 ), 5.0 );\n"
+	"		float b = exp( -abs( x )*11.0 )*( 0.55 + 0.6*run ) + exp( -abs( x2 )*15.0 )*0.4 + 0.16*exp( -p.x*p.x*6.0 );\n"
+	"		o = lit( mix( c, vec3( 1.0, 0.95, 0.88 ), 0.55*exp( -abs( x )*20.0 ) ), b*ends*smoothstep( 1.0, 0.6, abs( p.x ) ), 0.05 ); }\n"
 	"	o *= vC.a;\n"
 	"	float haze = 1.0 - exp( -max( length( vR ) - 400.0, 0.0 )*uFog.a );\n"		// as the map and the characters (ptgfx_device.cpp)
 	"	o.rgb = mix( o.rgb, uFog.rgb*o.a, haze );\n"
@@ -560,6 +579,67 @@ static void Build( const PtAura *w )
 	if ( lv>=2 ) Ribbons( A.bLight ? 1 : lv/2 + 1, 27, 3, body*( 0.5f + 0.12f*lv ), 1.0f + 0.16f*lv, -1.7f, c, 0.55f + 0.09f*lv );
 	if ( lv>=4 ) Stand( A.Foot, 24*A.Wide, body*0.8f, FX_BEAM, c, 0.2f );
 	if ( lv>=5 ) Curtain( 37, body*0.7f, c, 0.6f, 11 );
+}
+
+// ---- a couple together ----
+static const float s_BodasColor[6][3] = {		// Papel, Cristal, Prata, Ouro, Diamante
+	{ 1, 1, 1 }, { 0.95f, 0.5f, 0.58f }, { 0.95f, 0.42f, 0.66f }, { 0.88f, 0.72f, 0.84f }, { 1, 0.66f, 0.3f }, { 0.8f, 0.86f, 1 } };
+
+static void Love( const PtAura *w )
+{
+	const int lv = w->Couple>5 ? 5 : w->Couple;
+	if ( lv<=0 || w->Love<=0.01f ) return;
+	static const float rose[3] = { 0.86f, 0.16f, 0.26f }, blush[3] = { 0.96f, 0.62f, 0.66f };
+	const float *c = s_BodasColor[lv], body = A.H/A.S, t = A.T, keep = A.Alpha;
+	A.Alpha *= w->Love;
+	// petals coming down round the body, tumbling
+	int n = N( 7 + 2*lv );
+	for ( int i=0; i<n; i++ ) {
+		float p = t*0.13f*( 0.7f + 0.6f*Rnd( i, 21 ) ) + Rnd( i, 22 ); p -= floorf( p );
+		float ang = Rnd( i, 23 )*6.2832f + t*0.35f + p*2.4f, r = 15 + 9*Rnd( i, 24 ) + 2.5f*sinf( t*1.1f + i );
+		V3 at = At( ang, r, body*1.12f*( 1-p ) + 1 );
+		float turn = t*( 0.7f + Rnd( i, 25 ) ) + i, tip = cosf( t*1.7f*( 0.6f + Rnd( i, 26 ) ) + i*2 ), size = ( 1.7f + 0.8f*Rnd( i, 27 ) )*A.S;
+		float s = sinf( turn ), k = cosf( turn ), wide = 0.3f + 0.7f*fabsf( tip );
+		V3 x = Add( Mul( A.Right, k ), Mul( A.Up, s ) ), y = Add( Mul( A.Right, -s ), Mul( A.Up, k ) );
+		float show = sinf( p*3.1416f ); show = show>0.35f ? 1 : show/0.35f;
+		Quad( at, Mul( x, size*wide ), Mul( y, size*1.15f ), FX_PETAL, i%3==0 ? blush : i%3==1 || lv<3 ? rose : c, 0.95f*show*A.Alpha, Rnd( i, 28 )*20 );
+	}
+	// a few hearts, one after the other, going up from the shoulders
+	n = A.bLight ? 1 : 2 + lv/2;
+	for ( int i=0; i<n; i++ ) {
+		float ph = t*0.24f + (float)i/n, p = ph - floorf( ph ); int k = (int)floorf( ph );
+		float ang = Rnd( k, i+31 )*6.2832f, size = 2.2f + 1.0f*Rnd( k, i+32 );
+		V3 at = At( ang + 0.25f*sinf( t*1.4f + i ), 11, body*( 0.72f + 0.5f*p ) );
+		float beat = 1 + 0.1f*sinf( t*5 + i*2 );
+		Face( at, size*beat, size*beat, FX_HEART, lv>=3 ? c : s_BodasColor[1], 0.85f*sinf( p*3.1416f ), (float)i );
+	}
+	Rise( 3 + 3*lv, 0.2f, 21, body*0.95f, 1.4f, FX_GLOW, c, 0.8f );
+	if ( lv>=4 ) Ribbons( 1, 21, 5, body*0.85f, 1.1f, 1.1f, c, 0.5f );
+	// the thread, drawn once for the two
+	const int segs = A.bLight ? 8 : 18;
+	V3 to = V3{ w->Mate[0], w->Mate[1], w->Mate[2] };
+	float len = sqrtf( to.x*to.x + to.y*to.y + to.z*to.z );
+	if ( w->bThread && len>10 && s_nVerts+6*segs<=AU_VERTS ) {
+		float a = A.Alpha*( 0.5f + 0.08f*lv )*( len>PTLOVE_THREAD-60 ? ( PTLOVE_THREAD-len )/60 : 1 ), sag = len*0.09f;
+		V3 start = Add( A.Foot, Vec( 0, A.H*0.58f, 0 ) ), p[20], off[20];
+		for ( int i=0; i<=segs; i++ ) {
+			float y = (float)i/segs;
+			p[i] = Add( start, Add( Mul( to, y ), Vec( 0, -sag*4*y*( 1-y ) + sinf( t*1.3f + y*5 )*1.2f*4*y*( 1-y ), 0 ) ) );
+		}
+		for ( int i=0; i<=segs; i++ ) {
+			V3 d = Add( p[ i<segs ? i+1 : i ], Mul( p[ i<segs ? i : i-1 ], -1 ) );
+			float dr = d.x*A.Right.x + d.y*A.Right.y + d.z*A.Right.z, du = d.x*A.Up.x + d.y*A.Up.y + d.z*A.Up.z, l = sqrtf( dr*dr + du*du );
+			off[i] = l>1e-3f ? Mul( Add( Mul( A.Right, -du/l ), Mul( A.Up, dr/l ) ), 3.4f*A.S ) : Mul( A.Up, 3.4f*A.S );
+		}
+		for ( int i=0; i<segs && a>0.004f; i++ ) {
+			static const int k[6][2] = { {0,0}, {1,0}, {1,1}, {0,0}, {1,1}, {0,1} };
+			for ( int j=0; j<6; j++ ) {
+				int s = i + k[j][1]; float x = k[j][0]*2.0f - 1;
+				Vertex( Add( p[s], Mul( off[s], x ) ), x, (float)s/segs, FX_THREAD, len, c, a );
+			}
+		}
+	}
+	A.Alpha = keep;
 }
 
 // ---- wings ----
@@ -869,6 +949,7 @@ void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n )
 		s_Glow = w->AuraLevel*0.2f;
 		Build( w );
 		s_Glow = 0;
+		Love( w );
 	}
 	if ( !s_nVerts ) return;
 	PtGfx_Flush();

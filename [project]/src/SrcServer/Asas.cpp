@@ -46,6 +46,7 @@ int Aura_Of( rsPLAYINFO *p );
 int Aura_Shown( rsPLAYINFO *p );
 int Aura_MinutesLeft( rsPLAYINFO *p , int n );
 int Aura_ExpExtra( rsPLAYINFO *p , int existing );
+int Casamento_ExpPercent( rsPLAYINFO *p );		// Casamento.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );					// Torneio.cpp
 int Masmorras_ExpPercent( rsPLAYINFO *p );				// Masmorras.cpp
 void Aura_SendMap( rsPLAYINFO *p );
@@ -226,7 +227,7 @@ static void AsaSend( rsPLAYINFO *p )
 	int auras = Aura_Mask( p );
 	wsprintf( msg , "#PTDAILY|SA|%d|%d|" , auras , Aura_Shown( p ) );
 	for ( i=1; i<=7; i++ ) if ( auras & (1<<i) ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , Aura_MinutesLeft( p , i ) );
-	int paid = Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p );
+	int paid = Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) + Casamento_ExpPercent( p );
 	wsprintf( msg+lstrlen( msg ) , "|%d" , paid + Aura_ExpExtra( p , paid ) );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|S|%d|%d|%d|%d|%d" , w->chosen , AsaMask( p ) , AsaLevel[0] , AsaLevel[1] , AsaLevel[2] );

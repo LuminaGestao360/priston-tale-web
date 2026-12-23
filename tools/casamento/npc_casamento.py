@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Poe o NPC "Sacerdote do Templo" (casamento.md) em Ricarten e Pillai, na praca (Ricarten) e perto da fonte (Pillai).
+r"""Poe o NPC "Sacerdote do Templo" (casamento.md) no alto da ponte estreita de Ricarten e perto da fonte de Pillai.
 Usa o mesmo metodo de tools/npc-teste/npc_teste.py (acrescenta um registro nos .spc das cidades).
 
   python3 npc_casamento.py preparar /opt/priston        baixa GameServer/NPC/casamento.npc
@@ -17,9 +17,11 @@ spec.loader.exec_module(T)
 
 T.NPCS = [("casamento", "Sacerdote do Templo", r"char\npc\MN-006\MN-006.INI")]
 T.TOWNS = {
-    "Ricarten": ("village-2.ase.spc", [(-157664, -4469040, 52608)]),
+    # a ponte entre as torres azuis: piso em 430, encostado na mureta norte, virado para quem passa
+    "Ricarten": ("village-2.ase.spc", [(970 * 256, -18465 * 256, 431 * 256)]),
     "Pillai": ("pilai.ase.spc", [(434800, 19263376, 138287)]),
 }
+T.ANGULO = ANGULO = {"Ricarten": 0}     # sem angulo aqui = o do NPC modelo
 T.ITEMS = {}
 
 

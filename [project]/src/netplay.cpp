@@ -2245,6 +2245,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				PtAura_Line( lpTransChatMessage->szMessage );
 				break;
 			}
+			// whose companion walks on the map (SrcServer\Pets.cpp): drawn beside them (Pet.cpp)
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTPET|" , 7 ) ) {
+				extern void PtPet_Line( const char *szLine );
+				lpTransChatMessage->szMessage[255] = 0;
+				PtPet_Line( lpTransChatMessage->szMessage );
+				break;
+			}
 #endif
 
 			lpChar = FindAutoPlayer( lpTransChatMessage->dwObjectSerial );

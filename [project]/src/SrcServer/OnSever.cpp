@@ -1143,6 +1143,11 @@ int Aura_DropPercent( rsPLAYINFO *p );
 void Aura_Tick();
 void Casamento_Tick();		// Casamento.cpp
 int Casamento_ExpPercent( rsPLAYINFO *p );
+int Pets_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Pets.cpp
+void Pets_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
+int Pets_ExpPercent( rsPLAYINFO *p );
+int Pets_GoldPercent( rsPLAYINFO *p );
+void Pets_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
@@ -9487,7 +9492,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	//몬스터 아이템 떨어짐
 		if ( srGetMonsterItem( lprsPlayInfo , lpChar , lpsItem )==TRUE ) {
 			if ( lpsItem->ItemInfo.CODE==(sinGG1|sin01) && lpsItem->ItemInfo.Money>0 ) {		// champion's gold bonus (Torneio.cpp)
-				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo );
+				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo ) + Pets_GoldPercent( lprsPlayInfo );
 				if ( gp>0 ) { INT64 mo = (INT64)lpsItem->ItemInfo.Money*(100+gp)/100; lpsItem->ItemInfo.Money = mo>100000000 ? 100000000 : (int)mo; ReformItem( &lpsItem->ItemInfo ); }
 			}
 			
@@ -9580,6 +9585,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		evPct += Masmorras_ExpPercent( lprsPlayInfo );	// yesterday's dungeon champions (Masmorras.cpp)
 		evPct += Casamento_ExpPercent( lprsPlayInfo );		// a couple hunting together (Casamento.cpp)
 		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) + Casamento_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
+		evPct += Pets_ExpPercent( lprsPlayInfo );	// the companion (Pets.cpp), up to 10
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
 			INT64 ex = (INT64)lpChar->smMonsterInfo.GetExp*(100+evPct)/100;
@@ -9887,6 +9893,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
 					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
+					Pets_OnKill( lprsPlayInfo , lpChar );		// companions: the young ones and their growth (Pets.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
@@ -20181,6 +20188,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
+	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
@@ -28063,6 +28071,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Masmorras_Tick();
 			Aura_Tick();
 			Casamento_Tick();
+			Pets_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료

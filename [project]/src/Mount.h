@@ -21,6 +21,7 @@ int  Mount_SoftFall();
 int  Mount_Cargo();
 void Mount_Regen( float *lpLife, float *lpMana );
 int  Mount_ItemUse( DWORD dwCode );			// right-click on a mount item: ride / get off
+void Mount_DrawTrail( const void *lpWho, const char *szEffect, POINT3D pos );	// particles behind whoever runs, while called every picture
 int  Mount_IsItem( DWORD dwCode );							// TRUE for the item of a mount
 
 // smCHAR::Draw holds one of these: begins on construction, ends on every return.

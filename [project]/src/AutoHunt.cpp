@@ -1362,11 +1362,19 @@ static void GoStop( const char *szState )
 	GoPoint = FALSE;
 }
 
+// Module.ptField.near: the map files of the maps its gates lead to and of their moving pieces, which the page downloads ahead (site preload.js)
 static void FieldReport( int idx )
 {
 	if ( idx<0 || !lpCurPlayer ) return;
 #ifdef PT_WEB
-	EM_ASM( { var o = {}; o.idx = $0; o.name = UTF8ToString( $1 ); o.village = $2; o.level = $3; o.player = UTF8ToString( $4 ); o.walking = $5;
+	EM_ASM( { Module['ptFieldNear'] = Array(); } );
+	for ( int g=0; g<sField[idx].GateCount; g++ )
+		if ( sFIELD *lpNear = sField[idx].FieldGate[g].lpsField ) {
+			EM_ASM( { var n = UTF8ToString( $0 ); var a = Module['ptFieldNear']; if ( a.indexOf( n )<0 ) a.push( n ); }, lpNear->szName );
+			for ( int s=0; s<lpNear->StgObjCount; s++ )		// its moving pieces, each a file of its own
+				EM_ASM( { var a = Module['ptFieldNear']; var n = UTF8ToString( $0 ); if ( a.indexOf( n )<0 ) a.push( n ); }, lpNear->lpStageObjectName[s] );
+		}
+	EM_ASM( { var o = {}; o.idx = $0; o.name = UTF8ToString( $1 ); o.village = $2; o.level = $3; o.player = UTF8ToString( $4 ); o.walking = $5; o.near = Module['ptFieldNear'];
 		Module['ptField'] = o; var f = Module['ptFieldChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
 		idx, sField[idx].szName, sField[idx].State==FIELD_STATE_VILLAGE ? 1 : 0, lpCurPlayer->smCharInfo.Level, lpCurPlayer->smCharInfo.szName, GoTarget>=0 ? 1 : 0 );
 #endif

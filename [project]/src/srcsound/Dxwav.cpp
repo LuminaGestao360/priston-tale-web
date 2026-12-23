@@ -5,6 +5,9 @@
  *  File: directx.cpp
  *
  ***************************************************************************/
+#ifdef PT_WEB
+#include <emscripten/threading.h>
+#endif
 #include "dxWav.h"
 #include <windowsx.h>
 #include <mmsystem.h>
@@ -59,9 +62,16 @@ int chk_load_sangJuWav(char *wavName)
 
 
 //플레그를 이용해 중간 로드함.
+#ifdef PT_WEB
+extern "C" int PtFs_Want( const char *szPath );		// web\ptwin\src\ptwin_fs.cpp
+#endif
 int chk_load_sangJuWav(int wavN) 
 {
 	if(sangJuWav_F[wavN-1] == 1) return 1;			//이미 로드됨
+#ifdef PT_WEB
+	// not here yet: this time without it, instead of stopping the game for its download (celular.md)
+	if ( emscripten_is_main_runtime_thread() && !PtFs_Want( sangJuWav[wavN-1] ) ) return 0;
+#endif
 	sangJuWav_F[wavN-1] = 1;		//플레그 셋팅
 	CreateBufferFromWaveFile(sangJuWav[wavN-1], wavN);
 	

@@ -1,5 +1,6 @@
 ﻿#include <map>
 #include "smlib3d\\smd3d.h"
+#include "sinbaram\sinItemWant.h"
 #ifdef PT_GFX_GL
 #include "ptgfx\\ptgfx.h"			// real-time shadows replace the round ones (DrawShadow)
 #endif
@@ -17293,6 +17294,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 	if ( sinGetItemInfo( ItemCode , szModelName )==FALSE || ItemCode==0 ) {
 		lstrcpy( szModelName , "char\\flag\\flag.ini" );
 	}
+	else sinWantItemImage( ItemCode );			// it may be in the bag in a moment
 
 /*
 	switch ( ItemCode ) {

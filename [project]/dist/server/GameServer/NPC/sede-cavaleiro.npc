@@ -1,0 +1,14 @@
+*속성		NPC
+*모양파일	"char\monster\d_kn\dkn.ini"
+*레벨		100
+
+// 0 = fica parado no lugar, mesmo com um modelo que sabe andar (character.cpp)
+*이동범위	0
+
+*이름		"Mestre Aldric"
+*Name		"Mestre Aldric"
+
+*대화		"De pe, soldado. Aqui ninguem se ajoelha para a nevoa."
+
+// Mestre da Ordem na Sede (Ordem.cpp, ordem.md): 150 + classe abre a janela da Ordem dele na pagina.
+*텔레포트	156

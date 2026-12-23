@@ -51,6 +51,7 @@ extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYI
 int rsSetNoticeMessage( char *szMessage );
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
+void Ordem_OnDungeon( rsPLAYINFO *p );	// Ordem.cpp
 
 #define MS_MAX 16
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
@@ -631,7 +632,7 @@ static void Finish( sRUN *r )
 			}
 		}
 		CharSave( r->name[k] , &c );
-		if ( !r->over ) Cartas_On( p , "masmorra" , m->id );
+		if ( !r->over ) { Cartas_On( p , "masmorra" , m->id ); Ordem_OnDungeon( p ); }
 	}
 	if ( r->mode==1 && !r->over ) {
 		cls = 0;

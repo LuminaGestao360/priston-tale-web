@@ -9,7 +9,7 @@ class smCHAR;
 class smPAT3D;
 
 int PtAura_MyWings( int *lpLevel );			// the wings the player himself wears (0 none), as the server says: for their bonus
-void PtAura_Line( const char *szLine );		// "#PTAURA|name|aura|wings|wings level|aura level" from the server (netplay.cpp)
+void PtAura_Line( const char *szLine );		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse" from the server (netplay.cpp)
 void PtAura_Frame();						// once a frame in the game: asks the server now and then
 void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 );		// after the world
 void PtAura_Body( smCHAR *c, smPAT3D *skel );	// smCHAR::Draw, the body just drawn: where its back is, for the wings

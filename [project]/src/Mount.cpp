@@ -286,9 +286,9 @@ void Mount_Regen( float *lpLife, float *lpMana )
 	}
 }
 
-// The trails of the running mounts. One that is not renewed (stopped, got off, out of sight) fades by itself.
+// The trails of the running mounts, and of the grown pets (Pet.cpp). One that is not renewed (stopped, got off, out of sight) fades by itself.
 #define TRAIL_MAX	16
-static struct { smCHAR *lpChar; int Part; DWORD Last; } Trail[TRAIL_MAX];
+static struct { const void *lpChar; int Part; DWORD Last; } Trail[TRAIL_MAX];
 
 static void FadeTrails()
 {
@@ -299,7 +299,7 @@ static void FadeTrails()
 	}
 }
 
-static void DrawTrail( smCHAR *lpChar, const char *szEffect, POINT3D pos )
+void Mount_DrawTrail( const void *lpChar, const char *szEffect, POINT3D pos )
 {
 	int slot = -1;
 	pos.y += 4*fONE;
@@ -439,7 +439,7 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	if ( lpChar->MountFrame<ms || lpChar->MountFrame>=me ) lpChar->MountFrame = ms + abs( lpChar->MountFrame-ms )%( me-ms );
 	lpChar->RiderFrame = SamePhase( lpChar->MountFrame, ms, me, rs, re );
 	int RiderFrame = lpChar->RiderFrame;
-	if ( running ) DrawTrail( lpChar, mi->szEffect, Posi );
+	if ( running ) Mount_DrawTrail( lpChar, mi->szEffect, Posi );
 
 	// the mount, where the player stands, turned the same way
 	r->Mesh->Frame = lpChar->MountFrame;

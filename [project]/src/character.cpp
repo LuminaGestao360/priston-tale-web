@@ -9,6 +9,7 @@
 #include "character.h"
 #include "Mount.h"
 #include "auravisual.h"
+#include "Pet.h"
 #include "srcsound\\dxwav.h"
 #include "particle.h"
 #include "fileread.h"
@@ -8200,6 +8201,7 @@ int smCHAR::Draw()
 		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas )
 			DrawXmasHat( AnimPattern, Pattern, bUser ? Pattern2 : 0, &Posi, &angle, &CameraPosi, &CameraAngle );
 		if ( smCharInfo.State==smCHAR_STATE_USER ) PtAura_Body( this, AnimPattern );		// where the wings go (auravisual.cpp)
+		if ( smCharInfo.State==smCHAR_STATE_USER ) PtPet_Draw( this );		// the companion beside him (Pet.cpp)
 	}
 
 	smRender.ObjectVertexScale = 0;

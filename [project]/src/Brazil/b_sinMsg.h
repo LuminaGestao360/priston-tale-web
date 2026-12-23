@@ -488,8 +488,8 @@ char *sinDeadCandyEat = "Que meleca! O gosto \351 horr\355vel!";  // Que meleca!
 char *PotionCntDoc2 = "Po\347\365es";  // Poções
 char *ItemPrice7 = "Pre\347o do Item";  // Preço do Item
 
-char *BuyMyShopItem7 = "%s comprou %d do vendedor %s por %d";
-char *BuyMyShopItem8 = "%s comprou %d do vendedor %s por %d";
+char *BuyMyShopItem7 = "%s comprou %d %s por %d de ouro";
+char *BuyMyShopItem8 = "Comprado de %s: %d %s por %d de ouro";
 char *ItemName87 = "item";
 
 char *sinEvent87 = "Desafio do Colecionador";

@@ -513,6 +513,7 @@ static void GoTo_Frame();
 
 static void Titles_Frame();
 void PtAura_Frame();		// auravisual.cpp
+void PtPet_Frame();			// Pet.cpp
 void sinCostumeBonus_Frame();	// sinInvenTory.cpp
 
 void AutoHunt_Frame()
@@ -521,6 +522,7 @@ void AutoHunt_Frame()
 	Titles_Frame();
 	Wardrobe_Frame();
 	PtAura_Frame();
+	PtPet_Frame();
 	sinCostumeBonus_Frame();
 	if ( !AutoHunt.On || !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
 

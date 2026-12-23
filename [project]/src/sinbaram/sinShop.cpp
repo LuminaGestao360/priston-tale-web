@@ -2669,7 +2669,7 @@ int cMYSHOP::GetLimitMoney(int Money)
 
 	int CheckMoney = 0;  
 	if(sinChar->Level <= 10){
-		 return 200000 - (Money - sinChar->Money);
+		 return 200000 - (Money + sinChar->Money);
 
 	}
 	else{

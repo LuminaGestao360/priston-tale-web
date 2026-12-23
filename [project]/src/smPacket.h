@@ -227,6 +227,7 @@
 
 
 //아이템 배달
+#define smTRANSCODE_SESSION_KEY		0x48478B00
 #define smTRANSCODE_ITEM_EXPRESS	0x48478A80
 
 //개인상점 오픈
@@ -1123,8 +1124,26 @@ struct	smTRANS_XTRAP_ADDR {
 
 
 /////////////////////// 서버에서의 플레이어 정보 구조체 ////////////////////////////////
+// Seguranca.cpp: what the server remembers about a connection to check what arrives from it
+#define SEG_RELAY_MAX		128
+#define SEG_ITEM_MAX		256
+
+struct sSEG_INFO {
+	int			Logged;						// the password was right
+	DWORD		dwKey[2];					// smTRANSCODE_SESSION_KEY: only this player's game has it
+	int			KeyKnown;					// the game answered that it keeps the key
+	char		szIP[40];					// the player's address, told by the bridge
+	DWORD		dwLogTime;
+	int			LogSkip;
+	unsigned	RelayCount , ItemCount;
+	unsigned long long	Relay[SEG_RELAY_MAX];	// messages handed to the game to bring back
+	unsigned long long	Item[SEG_ITEM_MAX];		// items handed to the game
+};
+
 class rsPLAYINFO {
 public:
+
+	sSEG_INFO		Seg;
 
 	char			szServerID[32];			//서버ID
 

@@ -6,6 +6,7 @@ r"""Arruma os NPCs das cidades nos .spc (npc-cidades.md), com o servidor PARADO:
 - leva a Ajudante Pria de Ricarten para perto do portao de saida;
 - tira o Cacador Owen de Ricarten de dentro da arvore de Natal;
 - poe o Tratador de Montarias e os bichos soltos na praca ao lado do armazem;
+- poe os tres veteranos lendarios e o guardiao de gelo em Ricarten;
 - poe a Flautista Noa na Estrada do Vento (a Stella do Jardim da Liberdade ja esta no mapa, so muda o arquivo dela).
 
   python3 npc_cidades.py aplicar /opt/priston BACKUP
@@ -48,6 +49,11 @@ NOVOS = [
     ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (370, -17130, 206), 0),
     ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (520, -17115, 206), 0),
     ("village-2.ase.spc", "porco.npc", "Porco", r"char\npc\porco\porco.INI", (605, -17190, 206), 0),
+    # veteranos lendarios, de enfeite (veteranos.py e [project]/src/Veteranos.cpp): fora do caminho, parados
+    ("village-2.ase.spc", "veterano-cavaleiro.npc", "Baldur, Cavaleiro Lendário", r"char\npc\veterano-cavaleiro\veterano-cavaleiro.INI", (2420, -16360, 164.5), 2048),
+    ("village-2.ase.spc", "veterana-assassina.npc", "Nyra, Assassina Lendária", r"char\npc\veterana-assassina\veterana-assassina.INI", (-240, -17130, 205.5), 0),
+    ("village-2.ase.spc", "veterano-mago.npc", "Aldren, Mago Lendário", r"char\npc\veterano-mago\veterano-mago.INI", (2640, -15660, 155), 0),
+    ("village-2.ase.spc", "veterano-guardiao.npc", "Guardião de Gelo", r"char\monster\Sabertooth\Sabertooth.ini", (2720, -15640, 155), 0),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
 # Refugio dos Companheiros (pets.md), no canto de pedra ao sul de Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)

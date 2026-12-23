@@ -183,6 +183,7 @@
     <ClCompile Include="weather.cpp" />
     <ClCompile Include="ptgfx\ptgfx_aura.cpp" />
     <ClCompile Include="auravisual.cpp" />
+    <ClCompile Include="Veteranos.cpp" />
     <ClCompile Include="ptsound\ptsound.cpp" />
     <ClCompile Include="ptplatform\ptplatform.cpp" />
     <ClCompile Include="Particle.cpp" />

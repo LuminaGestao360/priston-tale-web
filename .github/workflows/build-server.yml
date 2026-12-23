@@ -85,3 +85,17 @@ jobs:
           cp "C:/PristonBuild/src/thirdparty/SDL2/lib/x64/SDL2.dll" pub/SDL2.dll
           gh release delete server64-latest --yes --cleanup-tag || true
           gh release create server64-latest pub/server.exe pub/SDL2.dll --title "server.exe 64 bits mais recente" --notes "Compilado automaticamente (x64) do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"
+      # A VPS baixa daqui (tools/espelho): o ramo tem sempre um commit so, com o par mais recente, e continua
+      # acessivel com a chave da VPS quando o repositorio e privado; a Release, nao.
+      - name: Publicar o mesmo par no ramo binarios-server64
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd pub
+          git init -q -b binarios-server64
+          git config core.autocrlf false
+          git add server.exe SDL2.dll
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "server.exe 64 bits do commit ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" binarios-server64

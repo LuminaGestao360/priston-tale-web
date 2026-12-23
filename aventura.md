@@ -28,7 +28,8 @@ Arquivos para a VPS: `Aventura.txt` e `Contratos.txt`. Sem o `Aventura.txt` vale
 
 ## EXP a mais nos primeiros níveis
 
-Linhas `comeco NIVEL PORCENTAGEM` de `Aventura.txt` (`Aventura_StartExp`): 200% a mais até o nível 10, 170% no 30, 130% no
-50, 80% no 70, 40% no 85 e nada a partir do 100. Entre dois pontos muda aos poucos. Vale para cada personagem pelo próprio
-nível, sozinho ou em grupo, e multiplica com os outros bônus. Monstros sozinho, sem bônus: até o 20, de 1.300 para 440;
-até o 40, de 6.500 para 2.400; até o 60, de 23.900 para 10.200; até o 80, de 80.600 para 43.000.
+Linhas `comeco NIVEL PORCENTAGEM` de `Aventura.txt` (`Aventura_StartExp`): 400% a mais até o nível 10 (5 vezes), 300% no 20,
+170% no 30, 130% no 50, 80% no 70, 40% no 85 e nada a partir do 100. Entre dois pontos muda aos poucos. Vale para cada
+personagem pelo próprio nível, sozinho ou em grupo, e multiplica com os outros bônus (o evento do beta triplica por cima).
+O arquivo é relido sem reiniciar. Monstros sozinho, sem bônus: até o nível 10, de 199 para 40; até o 20, de 1.194 para 261;
+até o 30, de 3.170 para 855.

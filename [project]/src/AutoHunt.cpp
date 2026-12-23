@@ -554,6 +554,9 @@ static void GoTo_Frame();
 static void SkillButton_Frame();		// the phone's skill buttons
 #endif
 
+#ifdef PT_WEB
+static void Touch_Frame();		// end of this file
+#endif
 static void Titles_Frame();
 void PtAura_Frame();		// auravisual.cpp
 void PtPet_Frame();			// Pet.cpp
@@ -564,6 +567,7 @@ void AutoHunt_Frame()
 	GoTo_Frame();
 #ifdef PT_WEB
 	SkillButton_Frame();
+	Touch_Frame();
 #endif
 	Titles_Frame();
 	Wardrobe_Frame();
@@ -1822,5 +1826,213 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Quests()
 	for ( int i=0; i<2; i++ )
 		if ( job2[i]->CODE ) EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)job2[i]->CODE, job2[i]->State );
 	EM_ASM( { var f = Module['ptQuestsChanged']; if ( f ) try { f( Module['ptQuests'] ); } catch ( e ) {} } );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// More for a finger (celular.md): items on the ground, the townspeople near, the Teleport Core's list, status points.
+// The page only asks. What it asks for is done in the next step of the game (Touch_Frame) by the same code a click
+// runs, so levels, prices, blocks and the server's checks stay the game's own.
+// ---------------------------------------------------------------------------------------------------------------
+int PtGroundNames = 0;		// Winmain.cpp: the names of the items on the ground, as with the key A held
+
+static int  TouchWarp = -1;					// 0.. a destination, 100 the castle, 200 close
+static int  TouchStat = 0, TouchStatLeft = 0;
+static int  TouchItem = -1; static DWORD dwTouchItemCode = 0;
+static DWORD dwTouchNpc = 0;
+
+static int TouchReady() { return lpCurPlayer && GameMode==2 && sinChar && lpCurPlayer->MotionInfo && lpCurPlayer->smCharInfo.Life[0]>0; }
+
+static int TouchDist( int x , int z )
+{
+	double dx = ( x-lpCurPlayer->pX )>>FLOATNS , dz = ( z-lpCurPlayer->pZ )>>FLOATNS;
+	return (int)sqrt( dx*dx+dz*dz );
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_GroundNames( int on ) { PtGroundNames = on ? 1 : 0; }
+
+// Module.ptGround = [{ id, code, name, dist }], as they lie; the page sorts them. How many.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Ground( int range )
+{
+	int n = 0;
+	EM_ASM( { Module['ptGround'] = Array(); } );
+	if ( !TouchReady() ) return 0;
+	for ( int i=0; i<DISP_ITEM_MAX; i++ ) {
+		if ( !scItems[i].Flag || !scItems[i].ItemCode ) continue;
+		int dist = TouchDist( scItems[i].pX , scItems[i].pZ );
+		if ( dist>range ) continue;
+		EM_ASM( {
+			var s = ''; for ( var p = $2; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] );
+			var o = {}; o.id = $0; o.code = $1>>>0; o.name = s; o.dist = $3;
+			Module['ptGround'].push( o );
+		} , i , scItems[i].ItemCode , scItems[i].szName , dist );
+		n++;
+	}
+	return n;
+}
+
+// Goes there and picks it up, as a click on it. id and code of PtWeb_Ground. FALSE: it is gone.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GroundPick( int id , int code )
+{
+	if ( !TouchReady() || id<0 || id>=DISP_ITEM_MAX || !code || !scItems[id].Flag || scItems[id].ItemCode!=code ) return FALSE;
+	TouchItem = id; dwTouchItemCode = (DWORD)code; dwTouchNpc = 0;
+	return TRUE;
+}
+
+// Module.ptNpcs = [{ id, name, dist, x, z }]: the townspeople the game knows of now, those near the character.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Npcs()
+{
+	int n = 0;
+	EM_ASM( { Module['ptNpcs'] = Array(); } );
+	if ( !TouchReady() ) return 0;
+	for ( int i=0; i<OTHER_PLAYER_MAX; i++ ) {
+		smCHAR *c = &chrOtherPlayer[i];
+		if ( !c->Flag || c->smCharInfo.State!=smCHAR_STATE_NPC || !c->smCharInfo.szName[0] ) continue;
+		EM_ASM( {
+			var s = ''; for ( var p = $1; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] );
+			var o = {}; o.id = $0>>>0; o.name = s; o.dist = $2; o.x = $3; o.z = $4;
+			Module['ptNpcs'].push( o );
+		} , c->dwObjectSerial , c->smCharInfo.szName , TouchDist( c->pX , c->pZ ) , c->pX>>FLOATNS , c->pZ>>FLOATNS );
+		n++;
+	}
+	return n;
+}
+
+static smCHAR *TouchNpcOf( DWORD id )
+{
+	for ( int i=0; id && i<OTHER_PLAYER_MAX; i++ )
+		if ( chrOtherPlayer[i].Flag && chrOtherPlayer[i].dwObjectSerial==id && chrOtherPlayer[i].smCharInfo.State==smCHAR_STATE_NPC ) return &chrOtherPlayer[i];
+	return 0;
+}
+
+// Goes to one of them and talks, as a click on it.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_NpcTalk( int id )
+{
+	if ( !TouchReady() || !TouchNpcOf( (DWORD)id ) ) return FALSE;
+	dwTouchNpc = (DWORD)id; TouchItem = -1;
+	return TRUE;
+}
+
+static int TouchHere( int code ) { return lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==code; }
+
+static int TouchWarpCost()
+{
+	int i = sSinWarpGate.GateUseIndex-4;
+	if ( i<0 || i>=6 ) return 0;
+	return WarpGateUseCost[i]+( WarpGateUseCost[i]*cSinSiege.GetTaxRate() )/100;
+}
+
+static void TouchWarpRow( int id , const char *szName , int level , int cost , int here )
+{
+	EM_ASM( {
+		var s = ''; for ( var p = $1; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] );
+		var o = {}; o.id = $0; o.name = s.trim(); o.level = $2; o.cost = $3; o.here = $4; o.ok = $5;
+		Module['ptWarps'].push( o );
+	} , id , szName , level , cost , here , sinChar->Level>=level && sinChar->Money>=cost ? 1 : 0 );
+}
+
+// The Teleport Core's map while it is open: Module.ptWarps = [{ id, name, level, cost, here, ok }]. -1: it is closed.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Warps()
+{
+	EM_ASM( { Module['ptWarps'] = Array(); } );
+	if ( !TouchReady() || !sSinWarpGate.ShowFlag ) return -1;
+	int n = 0;
+	for ( int i=0; i<sSinWarpGate.GateUseIndex && i<9; i++, n++ ) {
+		int here = TouchHere( sinWarpGateCODE[i] );
+		TouchWarpRow( i , i<8 ? WarpGateName[i+1] : "Terra do Caos" , FieldLimitLevel_Table[ sinWarpGateCODE[i] ] , i<2 || here ? 0 : TouchWarpCost() , here );
+	}
+	if ( sHaWarpGate.GateUseIndex>0 ) {
+		int here = TouchHere( haWarpGateCODE[0] );
+		TouchWarpRow( 100 , HaWarpGateName[0] , 0 , here ? 0 : TouchWarpCost() , here );
+		n++;
+	}
+	return n;
+}
+
+// Chooses one (id of PtWeb_Warps; the game then asks yes or no, as always) or, with -1, closes the map.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_WarpPick( int id )
+{
+	if ( !TouchReady() || !sSinWarpGate.ShowFlag ) return FALSE;
+	if ( id==-1 ) { TouchWarp = 200; return TRUE; }
+	if ( !( id>=0 && id<9 && id<sSinWarpGate.GateUseIndex ) && !( id==100 && sHaWarpGate.GateUseIndex>0 ) ) return FALSE;
+	TouchWarp = id;
+	return TRUE;
+}
+
+// Module.ptStats = { free, str, spi, tal, agi, hea, level }; free: points still to spend.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Stats()
+{
+	if ( !TouchReady() ) return -1;
+	EM_ASM( {
+		var o = {}; o.free = $0; o.str = $1; o.spi = $2; o.tal = $3; o.agi = $4; o.hea = $5; o.level = $6;
+		Module['ptStats'] = o;
+	} , (int)sinChar->StatePoint , (int)sinChar->Strength , (int)sinChar->Spirit , (int)sinChar->Talent ,
+		(int)sinChar->Dexterity , (int)sinChar->Health , (int)sinChar->Level );
+	return sinChar->StatePoint;
+}
+
+// Spends count points on one of them: 1 strength, 2 spirit, 3 talent, 4 agility, 5 health. One a step, so that the
+// server's check of the damage is not flooded. Returns how many it will spend.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_StatAdd( int stat , int count )
+{
+	if ( !TouchReady() || stat<1 || stat>5 || count<1 || TouchStatLeft ) return 0;
+	if ( count>sinChar->StatePoint ) count = sinChar->StatePoint;
+	if ( count>50 ) count = 50;
+	if ( count<=0 ) return 0;
+	TouchStat = stat; TouchStatLeft = count;
+	return count;
+}
+
+extern int PointButtonPosi;			// sinCharStatus.cpp: the button of the status window under the pointer
+extern int sinPointButtonDown;
+void TouchBag_Frame();				// sinTouchBag.h
+
+static void Touch_Frame()
+{
+	if ( !TouchReady() ) { TouchWarp = TouchItem = -1; TouchStatLeft = 0; dwTouchNpc = 0; return; }
+	TouchBag_Frame();
+
+	if ( TouchWarp>=0 ) {
+		int id = TouchWarp;
+		TouchWarp = -1;
+		if ( sSinWarpGate.ShowFlag && !sinMessageBoxShowFlag ) {
+			sSinWarpGate.GateSelect = id<9 ? id : -1;
+			sHaWarpGate.GateSelect = id==100 ? 0 : -1;
+			sSinWarpGate.CancelFlag = id==200;
+			cSinWarpGate.LButtonDown( 0 , 0 );
+			sSinWarpGate.GateSelect = sHaWarpGate.GateSelect = -1;
+			sSinWarpGate.CancelFlag = 0;
+		}
+	}
+
+	if ( TouchStatLeft>0 ) {
+		TouchStatLeft--;
+		if ( sinChar->StatePoint<=0 ) TouchStatLeft = 0;
+		else {
+			int open = cCharStatus.OpenFlag , posi = PointButtonPosi , chat = ChatKindIndexNum , notice = NoticeChatIndexNum;
+			ChatKindIndexNum = NoticeChatIndexNum = 0;
+			cCharStatus.OpenFlag = 1;
+			PointButtonPosi = TouchStat;
+			cCharStatus.LButtonDown( 0 , 0 );
+			cCharStatus.OpenFlag = open; PointButtonPosi = posi; ChatKindIndexNum = chat; NoticeChatIndexNum = notice;
+			sinPointButtonDown = 0;
+		}
+	}
+
+	if ( TouchItem<0 && !dwTouchNpc ) return;
+	int state = lpCurPlayer->MotionInfo->State;
+	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;		// after this blow
+	scITEM *lpGround = TouchItem>=0 && scItems[TouchItem].Flag && (DWORD)scItems[TouchItem].ItemCode==dwTouchItemCode ? &scItems[TouchItem] : 0;
+	smCHAR *lpNpc = TouchNpcOf( dwTouchNpc );
+	TouchItem = -1; dwTouchNpc = 0;
+	if ( !lpGround && !lpNpc ) return;
+	if ( lpCurPlayer->PlayStunCount || MouseItem.Flag || cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ) return;
+	GoStop( "stopped" );
+	if ( lpNpc && AutoHunt.On ) AutoHunt_Set( FALSE );
+	CancelAttack();
+	AttAutoCont = FALSE;
+	MsTraceMode = TRUE;
+	AutoCameraFlag = FALSE;
+	if ( lpNpc ) { SelMouseButton = 1; lpCharMsTrace = lpNpc; AttFlag = TRUE; }
+	else lpMsTraceItem = lpGround;
 }
 #endif

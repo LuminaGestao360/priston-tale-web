@@ -58,3 +58,25 @@ Só chame depois de `Module.ptFrames > 0`.
 desenhar. O site liga isso no toque e desliga se um mouse de verdade se mexer. Na loja, o formato do cursor dizia
 que o jogo esperava um item: agora o jogo avisa a página com `Module.ptCursorMode(n)` (`SIN_CURSOR_SELL`, `_BUY`,
 `_REPAIR`) e ela escreve "Toque no item para vender", "comprar" ou "consertar".
+
+## Painel de toque (`toque.js`, `AutoHunt.cpp`, `sinTouchBag.h`)
+
+`toque.js` põe na tela de toque o botão "Ajuda". A página do jogo só precisa carregá-lo depois do `game.js`:
+`<script src="toque.js"></script>`. Ele fica escondido enquanto o `game.wasm` não tiver as funções abaixo.
+Num computador, `?toque=1` no endereço mostra o painel para testar.
+
+A página só pede. O jogo atende no passo seguinte com o mesmo código do clique, então nível, preço, bloqueios e
+conferências do servidor continuam valendo.
+
+| Função | O que faz |
+| --- | --- |
+| `_PtWeb_GroundNames(1/0)` | Mostra os nomes dos itens no chão, como a tecla A |
+| `_PtWeb_Ground(raio)` | `Module.ptGround` = `[{id, code, name, dist}]` |
+| `_PtWeb_GroundPick(id, code)` | Anda até o item e pega |
+| `_PtWeb_Npcs()` | `Module.ptNpcs` = `[{id, name, dist, x, z}]`, só os NPCs perto do personagem |
+| `_PtWeb_NpcTalk(id)` | Anda até o NPC e fala com ele |
+| `_PtWeb_Warps()` | Com o mapa do Teleport Core aberto, `Module.ptWarps` = `[{id, name, level, cost, here, ok}]`; -1 fechado |
+| `_PtWeb_WarpPick(id)` | Escolhe o destino (o jogo ainda pergunta sim ou não); -1 fecha o mapa |
+| `_PtWeb_Stats()` | `Module.ptStats` = `{free, str, spi, tal, agi, hea, level}` |
+| `_PtWeb_StatAdd(1 a 5, quantos)` | Gasta pontos, um por passo do jogo, até 50 por pedido |
+| `_PtWeb_BagDrop(id, code)` | Larga o item de `_PtWeb_BagItem`. `Module.ptBagDrop`: 1 feito, 0 não pode |

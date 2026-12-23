@@ -5266,7 +5266,12 @@ int DrawGameState()
 	}
 */
 
+#ifdef PT_WEB
+	extern int PtGroundNames;		// AutoHunt.cpp: the page's button (celular.md)
+	if ( VRKeyBuff[ 'A' ] || PtGroundNames ) {
+#else
 	if ( VRKeyBuff[ 'A' ] ) {
+#endif
 		//바닥 아이템 이름: 글자는 모아서 한 번에 찍는다 (FPS 개선)
 		BeginLabelTextBatch();
 		for(cnt=0;cnt<DISP_ITEM_MAX;cnt++) {

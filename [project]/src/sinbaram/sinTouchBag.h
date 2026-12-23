@@ -109,3 +109,61 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_BagItem( int x , int y , int Near )
 		Slot>=0 && sInven[Slot].ItemIndex ? 1 : 0 , Slot>=0 && InvenSlotHidden( Slot ) ? 1 : 0 , hx , hy );
 	return Best;
 }
+
+// Throws an item of the bag on the ground: PtWeb_BagDrop( id , code ) of PtWeb_BagItem. The page asks "are you sure"
+// first. Done in the next step by the click's own functions (PickUpInvenItem, ThrowInvenItemToField), so an item that may
+// not be thrown away stays; potions ask how many. Module.ptBagDrop: 1 done or asked, 0 not allowed. An item that is worn
+// has to be taken off first.
+static int BagDropId = 0;
+static DWORD BagDropCode = 0;
+
+static int TouchBagDropOk( sITEM *pItem )
+{
+	if ( !cInvenTory.OpenFlag || !sinChar || MouseItem.Flag || SetDelayFlag || sinItemPickUpDelayFlag ) return FALSE;
+	if ( SpecialItemShowFlag || sinMessageBoxShowFlag || cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ||
+		cMyShop.OpenFlag || cCharShop.OpenFlag || MyShopSendButton || cCraftItem.OpenFlag || cAging.OpenFlag || SmeltingItem.OpenFlag ||
+		ManufactureItem.m_OpenFlag || cMixtureReset.OpenFlag || sSinWarpGate.ShowFlag ) return FALSE;
+	return pItem->Flag && pItem->CODE==BagDropCode && !pItem->ItemPosition && !InvenItemHidden( pItem );
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_BagDrop( int id , int code )
+{
+	if ( id<1 || id>INVENTORY_MAXITEM || !code || BagDropId ) return FALSE;
+	BagDropCode = (DWORD)code;
+	if ( !TouchBagDropOk( &cInvenTory.InvenItem[id-1] ) ) return FALSE;
+	BagDropId = id;
+	return TRUE;
+}
+
+void TouchBag_Frame()
+{
+	if ( !BagDropId ) return;
+	sITEM *pItem = &cInvenTory.InvenItem[BagDropId-1];
+	BagDropId = 0;
+	int Done = 0;
+	int State = lpCurPlayer->MotionInfo->State;
+	if ( TouchBagDropOk( pItem ) && State!=CHRMOTION_STATE_ATTACK && State!=CHRMOTION_STATE_SKILL ) {
+		int Cursor = CursorClass;
+		CursorClass = 1;							// not selling, not repairing
+		pMessageItem = 0;
+		cInvenTory.CheckInvenItemForm();
+		cInvenTory.PickUpInvenItem( pItem->x+pItem->w/2 , pItem->y+pItem->h/2 , 1 );
+		if ( MouseItem.Flag && !pItem->Flag && MouseItem.CODE==pItem->CODE ) {
+			int x = MouseItem.x , y = MouseItem.y;
+			MouseItem.y = 0;						// above the bag: that is what "on the ground" means there
+			cInvenTory.ThrowInvenItemToField( &MouseItem );
+			if ( MouseItem.Flag ) {					// it may not be thrown: back to its place
+				MouseItem.x = x; MouseItem.y = y;
+				memcpy( pItem , &MouseItem , sizeof(sITEM) );
+				MouseItem.Flag = 0;
+			}
+			else Done = 1;
+			cInvenTory.ReFormInvenItem();
+			cInvenTory.CheckWeight();
+			cInvenTory.ReFormPotionNum();
+			ResetInvenItemCode();
+		}
+		CursorClass = Cursor;
+	}
+	EM_ASM( { Module['ptBagDrop'] = $0; } , Done );
+}

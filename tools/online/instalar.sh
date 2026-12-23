@@ -1,8 +1,8 @@
 #!/bin/bash
-# Only installs the immutable, separately compiled online-counter release.
+# Only installs the immutable, separately compiled release: online counter + every save written to disk.
 set -Eeuo pipefail
 DIR=${PRISTON_DIR:-/opt/priston}
-COMMIT=6c0e2f55098ed9fbef5f6af3c08fe6dc675aef74
+COMMIT=f990b27e02bb7e78d2f3d599b71fe9a0a20231ca
 REPO=LuminaGestao360/priston-tale-web
 test "$(id -u)" = 0 || { echo 'Entre na VPS como root.'; exit 1; }
 cd "$DIR"
@@ -74,6 +74,23 @@ done
 curl --retry 2 -fsSL https://eternalpriston.lovable.app/api/public/vps/exportar-painel.py -o "$STAGE/exportar.py"
 grep -q 'def read_presence(now)' "$STAGE/exportar.py" || { echo 'Publique primeiro o site atualizado. Nada foi alterado.'; exit 1; }
 python3 -m py_compile "$STAGE/exportar.py"
+# The running program may still hold up to 30 minutes of play in memory only: never stop it
+# over players unless the owner says so.
+ONLINE=$(python3 - <<'PY'
+import json,time
+try:
+    r=json.load(open('DataServer/players-online.json'))
+    ok=type(r['online']) is int and type(r['at']) is int and 0<=time.time()-r['at']<=90
+    print(r['online'] if ok else -1)
+except Exception: print(-1)
+PY
+)
+if [ "$ONLINE" -gt 0 ] && [ "${COM_JOGADORES:-0}" != 1 ]; then
+  echo "Ha $ONLINE jogador(es) no jogo agora. Quem estiver jogando perde o que fez nos ultimos minutos."
+  echo 'Peca para sairem pelo menu do jogo (ESC > Sair) e rode de novo. Nada foi alterado.'
+  echo "Para atualizar mesmo assim: COM_JOGADORES=1 bash $DIR/painel/ligar-online.sh"
+  exit 0
+fi
 echo '2/4 Copiando o programa anterior e preservando os dados...'
 mkdir -m 700 "$BACKUP"
 cp -p server.exe "$BACKUP/server.exe"
@@ -117,7 +134,7 @@ presence=m.read_presence(int(time.time()))
 assert presence is not None
 assert type(r.get('online')) is int and time.time()-r['at']<=120
 assert r['online']==presence['online']
-print('PRONTO: %d jogadores online. Personagens e senhas preservados.' % r['online'])
+print('PRONTO: %d jogadores online. Personagens e senhas preservados. O progresso agora e gravado a cada minuto.' % r['online'])
 PY
     SUCCESS=1
     exit 0

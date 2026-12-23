@@ -47,7 +47,7 @@ static DWORD dwLoaded = 0;
 struct sBETA_SLOT { char name[32]; DWORD dwSeen; DWORD dwSent; int level; int on; int listed; };
 static sBETA_SLOT Slot[CONNECTMAX];
 
-static int Clamp( int v , int lo , int hi ) { return v<lo ? lo : ( v>hi ? hi : v ); }
+static int Beta_Limit( int v , int lo , int hi ) { return v<lo ? lo : ( v>hi ? hi : v ); }
 
 static void Load()
 {
@@ -67,13 +67,13 @@ static void Load()
 		a = b = 0;
 		if ( line[0]=='/' || line[0]=='#' || sscanf( line , "%23s %d %d" , k , &a , &b )<2 ) continue;
 		if ( !lstrcmpi( k , "ligado" ) ) Cfg.on = a ? 1 : 0;
-		else if ( !lstrcmpi( k , "exp" ) ) Cfg.exp = Clamp( a , 100 , 500 );
-		else if ( !lstrcmpi( k , "drop" ) ) Cfg.drop = Clamp( a , 100 , 500 );
-		else if ( !lstrcmpi( k , "ouro" ) ) Cfg.gold = Clamp( a , 0 , 100000000 );
-		else if ( !lstrcmpi( k , "gemas" ) ) Cfg.gems = Clamp( a , 0 , 100000 );
-		else if ( !lstrcmpi( k , "vida" ) ) { Cfg.hp = Clamp( a , 0 , 2000 ); Cfg.hpLevel = Clamp( b , 0 , 20 ); }
-		else if ( !lstrcmpi( k , "mana" ) ) { Cfg.mp = Clamp( a , 0 , 2000 ); Cfg.mpLevel = Clamp( b , 0 , 20 ); }
-		else if ( !lstrcmpi( k , "restaura" ) ) { Cfg.back = Clamp( a , 0 , 20 ); Cfg.backSecs = Clamp( b , 2 , 60 ); }
+		else if ( !lstrcmpi( k , "exp" ) ) Cfg.exp = Beta_Limit( a , 100 , 500 );
+		else if ( !lstrcmpi( k , "drop" ) ) Cfg.drop = Beta_Limit( a , 100 , 500 );
+		else if ( !lstrcmpi( k , "ouro" ) ) Cfg.gold = Beta_Limit( a , 0 , 100000000 );
+		else if ( !lstrcmpi( k , "gemas" ) ) Cfg.gems = Beta_Limit( a , 0 , 100000 );
+		else if ( !lstrcmpi( k , "vida" ) ) { Cfg.hp = Beta_Limit( a , 0 , 2000 ); Cfg.hpLevel = Beta_Limit( b , 0 , 20 ); }
+		else if ( !lstrcmpi( k , "mana" ) ) { Cfg.mp = Beta_Limit( a , 0 , 2000 ); Cfg.mpLevel = Beta_Limit( b , 0 , 20 ); }
+		else if ( !lstrcmpi( k , "restaura" ) ) { Cfg.back = Beta_Limit( a , 0 , 20 ); Cfg.backSecs = Beta_Limit( b , 2 , 60 ); }
 	}
 	fclose( fp );
 }
@@ -105,10 +105,10 @@ void Beta_Buff( rsPLAYINFO *p , smTRANS_COMMAND *t )
 	int level = p->smCharInfo.Level;
 	DWORD info = (DWORD)t->LParam, hpmp = (DWORD)t->SParam;
 	if ( t->WParam<=0 ) { info = 3|( 1<<8 ); hpmp = 0; t->EParam = 0; }
-	int exp = Clamp( (int)( ( info>>16 )&0xFF )+Cfg.exp-100 , 0 , 255 );
-	int drop = Clamp( (int)( ( info>>24 )&0xFF )+Cfg.drop-100 , 0 , 255 );
-	int hp = Clamp( (int)( hpmp&0xFFFF )+Cfg.hp+Cfg.hpLevel*level , 0 , 8000 );
-	int mp = Clamp( (int)( hpmp>>16 )+Cfg.mp+Cfg.mpLevel*level , 0 , 8000 );
+	int exp = Beta_Limit( (int)( ( info>>16 )&0xFF )+Cfg.exp-100 , 0 , 255 );
+	int drop = Beta_Limit( (int)( ( info>>24 )&0xFF )+Cfg.drop-100 , 0 , 255 );
+	int hp = Beta_Limit( (int)( hpmp&0xFFFF )+Cfg.hp+Cfg.hpLevel*level , 0 , 8000 );
+	int mp = Beta_Limit( (int)( hpmp>>16 )+Cfg.mp+Cfg.mpLevel*level , 0 , 8000 );
 	t->WParam = 3600;
 	t->LParam = (int)( ( info&0xFFFF )|( (DWORD)exp<<16 )|( (DWORD)drop<<24 ) );
 	t->SParam = (int)( (DWORD)hp|( (DWORD)mp<<16 ) );

@@ -651,6 +651,14 @@ static void Finish( sRUN *r )
 }
 
 // Is this the boss of someone's Desafio? Ask before Masmorras_OnKill, which ends the run (TrajesDrop.cpp).
+int Masmorras_FieldLevel( int field )		// Casamento.cpp: the level a dungeon on this map asks for, 0 no dungeon
+{
+	int level = 0;
+	CheckLoad();
+	for ( int i=0; i<MsCount; i++ ) if ( Ms[i].field==field && Ms[i].minLevel>level ) level = Ms[i].minLevel;
+	return level;
+}
+
 int Masmorras_IsBoss( smCHAR *lpChar )
 {
 	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ )

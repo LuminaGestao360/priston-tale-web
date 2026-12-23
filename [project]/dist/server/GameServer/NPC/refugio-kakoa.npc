@@ -1,0 +1,11 @@
+*속성		NPC
+*모양파일	"char\monster\Kakoa\Kakoa.ini"
+*레벨		100
+
+*이름		"Kakoa"
+*Name		"Kakoa"
+
+*대화		"Kaaa... koa?"
+
+// Abre a janela Pets (Pets.cpp, pets.md): 11 = o servidor avisa a pagina, sem mudar o jogo.
+*텔레포트	11

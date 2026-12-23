@@ -1133,6 +1133,20 @@ int Torneio_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Torn
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );		// Torneio.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );
 int Torneio_PkMode( rsPLAYINFO *p );
+// Lojinha.cpp: personal shops that stay open while the owner is offline
+int Lojinha_List( rsPLAYINFO *p , TRANS_TRADEITEMS *t );
+int Lojinha_Call( rsPLAYINFO *p , DWORD dwSerial );
+int Lojinha_Trade( rsPLAYINFO *p , smTRANS_COMMAND_BUFF *b );
+int Lojinha_Message( rsPLAYINFO *p , DWORD dwSerial , DWORD dwCode );
+int Lojinha_PlayerInfo( rsPLAYINFO *p , DWORD dwSerial );
+int Lojinha_BuyerSaved( rsPLAYINFO *p );
+void Lojinha_SendNear( rsPLAYINFO *p );
+void Lojinha_BeforeLeave( rsPLAYINFO *p );
+void Lojinha_Leave( rsPLAYINFO *p );
+void Lojinha_OwnerIn( char *szName );
+void Lojinha_Delete( char *szName );
+void Lojinha_Tick();
+void Lojinha_Load();
 void Torneio_Tick();
 int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Aura.cpp
 int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Asas.cpp
@@ -1141,6 +1155,13 @@ int Aura_ExpExtra( rsPLAYINFO *p , int existing );
 int Aura_GoldPercent( rsPLAYINFO *p );
 int Aura_DropPercent( rsPLAYINFO *p );
 void Aura_Tick();
+void Casamento_Tick();		// Casamento.cpp
+int Casamento_ExpPercent( rsPLAYINFO *p );
+int Pets_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Pets.cpp
+void Pets_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
+int Pets_ExpPercent( rsPLAYINFO *p );
+int Pets_GoldPercent( rsPLAYINFO *p );
+void Pets_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
@@ -8796,6 +8817,7 @@ int rsSendPlayerInfo( rsPLAYINFO *lpSndPlayInfo , smTRANS_COMMAND *lpTransComman
 
 		return lpSndPlayInfo->lpsmSock->Send( (char *)&TransPlayerInfo , TransPlayerInfo.size , TRUE );
 	}
+	if ( !lpPlayInfo ) Lojinha_PlayerInfo( lpSndPlayInfo , lpTransCommand->WParam );
 
 	return TRUE;
 }
@@ -8838,6 +8860,7 @@ int rsSendPlayerInfoQuick( rsPLAYINFO *lpSndPlayInfo , smTRANS_COMMAND *lpTransC
 
 		return lpSndPlayInfo->lpsmSock->Send( (char *)&TransPlayerInfoQ , TransPlayerInfoQ.size , TRUE );
 	}
+	if ( !lpPlayInfo ) Lojinha_PlayerInfo( lpSndPlayInfo , lpTransCommand->WParam );
 
 	return TRUE;
 }
@@ -9490,7 +9513,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	//몬스터 아이템 떨어짐
 		if ( srGetMonsterItem( lprsPlayInfo , lpChar , lpsItem )==TRUE ) {
 			if ( lpsItem->ItemInfo.CODE==(sinGG1|sin01) && lpsItem->ItemInfo.Money>0 ) {		// champion's gold bonus (Torneio.cpp)
-				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo );
+				int gp = Torneio_GoldPercent( lprsPlayInfo ) + Mare_Percent( lpChar , 2 ) + Aura_GoldPercent( lprsPlayInfo ) + Pets_GoldPercent( lprsPlayInfo );
 				if ( gp>0 ) { INT64 mo = (INT64)lpsItem->ItemInfo.Money*(100+gp)/100; lpsItem->ItemInfo.Money = mo>100000000 ? 100000000 : (int)mo; ReformItem( &lpsItem->ItemInfo ); }
 			}
 			
@@ -9581,7 +9604,9 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		evPct += Torneio_ExpPercent( lprsPlayInfo );		// the month's champion (Torneio.cpp)
 		evPct += Mare_Percent( lpChar , 0 );		// A Mare do Esquecimento (Mare.cpp)
 		evPct += Masmorras_ExpPercent( lprsPlayInfo );	// yesterday's dungeon champions (Masmorras.cpp)
-		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
+		evPct += Casamento_ExpPercent( lprsPlayInfo );		// a couple hunting together (Casamento.cpp)
+		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) + Casamento_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
+		evPct += Pets_ExpPercent( lprsPlayInfo );	// the companion (Pets.cpp), up to 10
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
 			INT64 ex = (INT64)lpChar->smMonsterInfo.GetExp*(100+evPct)/100;
@@ -9889,6 +9914,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
 					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
+					Pets_OnKill( lprsPlayInfo , lpChar );		// companions: the young ones and their growth (Pets.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					Cartas_OnKill( lprsPlayInfo , lpChar );		// letters of the little dragon (Cartas.cpp)
@@ -10873,6 +10899,7 @@ int srTransPlayUserData( rsPLAYINFO *lpPlayInfo )
 	lpPlayInfo->LastTransPlayUserCount = ClipCnt;
 	lpPlayInfo->SendPlayGroupCount++;
 	lpPlayInfo->UserPacketLoop += TransDataCount;
+	Lojinha_SendNear( lpPlayInfo );				// shops of offline players (Lojinha.cpp)
 
 	return TRUE;
 }
@@ -20193,6 +20220,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
+	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
@@ -23544,6 +23572,7 @@ pRetry:
 			}
 
 			Armazem_Commit( lpPlayInfo );		// a warehouse tab that waited for this character: both go to disk now
+			Lojinha_BuyerSaved( lpPlayInfo );	// something bought from an offline player's shop: the sale is written now
 
 			//접속한 캐릭과 저장되는 캐릭의 이름이 다른 경우 ( 운영자 모드 거나 치트한 경우 )
 			//if ( lpPlayInfo->AdminMode>1 && lstrcmpi( lpPlayInfo->szName , lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.szName )!=0 ) {
@@ -23790,6 +23819,7 @@ pRetry:
 		}
 
 		if ( cnt>=CONNECTMAX ) {//&& ( lpPlayInfo->AdminMode>=4 || !lpPlayInfo->szName[0] ) ) {
+			Lojinha_OwnerIn( lpTransCharCommand->szName );		// the owner is back: the shop closes before the file is read
 			if ( lpRecordBase->SendRecordDataToClient( lpPlayInfo , lpTransCharCommand->szName , lpsmSock , lpTransCharCommand->LParam )==FALSE ) {
 				Server_DebugCount = 1001;
 				//데이타 없음 실패
@@ -24306,6 +24336,7 @@ pRetry:
 		lpRecordBase = new rsRECORD_DBASE;
 
 		lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName );
+		Lojinha_Delete( lpTransCharCommand2->szName );
 		Casamento_OnDelete( lpPlayInfo->szID , lpTransCharCommand2->szName );		// the marriage ends with the character
 		//lpRecordBase->DeleteCharData( lpTransCharCommand2->szId , lpTransCharCommand2->szName );
 
@@ -27061,10 +27092,15 @@ pRetry:
 			if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) {
 				lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 			}
+			else Lojinha_Call( lpPlayInfo , lpTransCommand->LParam );
 			break;
 
 		case smTRANSCODE_MYSHOP_ITEM:		//개인 상점 아이템 정보
 			lpTransTradeItems = (TRANS_TRADEITEMS *)SockInfo->Buff;
+			if ( !lpTransTradeItems->dwRecver ) {		// for the server itself: what the shop is selling
+				Lojinha_List( lpPlayInfo , lpTransTradeItems );
+				break;
+			}
 			lpPlayInfo2 = srFindUserFromSerial( lpTransTradeItems->dwRecver );
 			if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) {
 				lpPlayInfo2->lpsmSock->Send( (char *)lpTransTradeItems , lpTransTradeItems->size , TRUE );
@@ -27080,7 +27116,17 @@ pRetry:
 				//개인 상점 거래 처리
 				if ( rsTrade_PersonalShop( lpPlayInfo , lpPlayInfo2 , (smTRANS_COMMAND_BUFF *)SockInfo->Buff )==TRUE ) {
 					lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
+					break;
 				}
+			}
+			else Lojinha_Trade( lpPlayInfo , (smTRANS_COMMAND_BUFF *)SockInfo->Buff );
+
+			// The seller's client has already taken the item out of its bag, but the sale did not happen (the
+			// buyer left in between). Its next save would lose the item: no more saves, the character comes
+			// back from the last one, with the item.
+			if ( ((sMYSHOP_ITEM_SERVER *)((smTRANS_COMMAND_BUFF *)SockInfo->Buff)->Buff)->SendFlag==2 && !lpPlayInfo->dwHopeDisconnectTime ) {
+				SendQuickMessage2( lpPlayInfo , (char *)"> Lojinha: a venda nao foi concluida, o comprador saiu. Entre de novo no jogo: o item continua com voce." );
+				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+2000;
 			}
 			break;
 
@@ -27098,6 +27144,7 @@ pRetry:
 				TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
 				lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 			}
+			else if ( !lpPlayInfo2 ) Lojinha_Message( lpPlayInfo , lpTransCommand->LParam , lpTransCommand->SParam );
 			break;
 
 		case smTRANSCODE_FORCEORB_DATA:
@@ -27632,6 +27679,7 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 		lstrcpy( szServer_DebugLastUserName , tpInfo->szName );
 	}
 	Server_DebugCount = 100;
+	Lojinha_BeforeLeave( tpInfo );
 
 	if ( tpInfo->lpRecordDataBuff && tpInfo->szID[0] && tpInfo->szName[0] &&
 		((TRANS_RECORD_DATA *)tpInfo->lpRecordDataBuff)->size>0 ) {
@@ -27680,6 +27728,7 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 
 
 	Server_DebugCount = 104;
+	Lojinha_Leave( tpInfo );						// an open shop stays (Lojinha.cpp)
 
 	tpInfo->DisconnectPartyUser();				//파티 연결 종료
 
@@ -27772,6 +27821,7 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 	Server_DebugCount = 200;
 
 	if ( tpInfo && tpInfo->lpsmSock==lpsmSock ) {
+		Lojinha_BeforeLeave( tpInfo );
 
 		//메모리 버퍼를 파일로 저장
 		//rsRecordMemoryBuffToFile( tpInfo->szName , tpInfo->lpRecordDataBuff  );
@@ -27842,6 +27892,7 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 		}
 */
 		Server_DebugCount = 204;
+		Lojinha_Leave( tpInfo );					// an open shop stays (Lojinha.cpp)
 
 		tpInfo->DisconnectPartyUser();				//파티 연결 종료
 
@@ -28073,8 +28124,11 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Cacadas_Tick();
 			Chefes_Tick();
 			Torneio_Tick();
+			Lojinha_Tick();
 			Masmorras_Tick();
 			Aura_Tick();
+			Casamento_Tick();
+			Pets_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료
@@ -29227,6 +29281,7 @@ int rsLogAccount( rsPLAYINFO *lpPlayInfo , char *szID , char *szPassword )
 
 		CreateDataServerDirectory();		//데이타 저장서버 디렉토리 생성
 		Armazem_Recover();					// a warehouse tab left half way by a server crash (Armazem.cpp)
+		Lojinha_Load();						// shops of offline players (Lojinha.cpp)
 /*
 		LoadUsrLoginDLL();
 
@@ -34754,6 +34809,16 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 	sMYSHOP_ITEM_SERVER	*lpMyShopItem = (sMYSHOP_ITEM_SERVER *)lpTransCommandBuff->Buff;
 	int	cnt,mCnt;
 	int PotionFlag;
+	// how many potions and when, per entry of the buyer's sMyShopList. An entry serves one sale and
+	// expires: a seller's (modified) client could charge again for something bought long ago, or hand
+	// over fewer potions than were paid.
+	static DWORD	dwListPotion[CONNECTMAX][MYSHOP_LIST_MAX];
+	static DWORD	dwListTime[CONNECTMAX][MYSHOP_LIST_MAX];
+	int	IsPotion = (lpMyShopItem->CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1);
+	DWORD	dwCount = IsPotion ? lpMyShopItem->sTime : 0;
+	int	Slot;
+
+	if ( lpPlayInfo==lpPlayInfo2 ) return FALSE;
 
 #ifdef _TEST_SERVER
 	char szBuff[256];
@@ -34762,7 +34827,9 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 	switch( lpMyShopItem->SendFlag ) {
 
 		case 1:		//구매 요청
-			if ( lpMyShopItem->Price>100000000 ) return FALSE;
+			if ( lpMyShopItem->Price>100000000 || !lpMyShopItem->Price ) return FALSE;
+			if ( IsPotion && ( !dwCount || dwCount>10000 ) ) return FALSE;
+			Slot = (int)( lpPlayInfo-rsPlayInfo );
 			if ( lpPlayInfo->dwMyShopTradeTime>dwPlayServTime ) {
 #ifdef _TEST_SERVER
 				///////////////////////// 디버그용 출력 //////////////////////
@@ -34790,6 +34857,11 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 
 #endif
 
+			if ( (__int64)lpPlayInfo2->ServerMoney+lpMyShopItem->Price>100000000 ) {
+				SendQuickMessage2( lpPlayInfo , (char *)"> Lojinha: o dono desta loja ja esta com o limite de ouro e nao pode vender agora." );
+				return FALSE;
+			}
+
 			if ( rsFindInvenItem( lpPlayInfo2 ,  lpMyShopItem->CODE , lpMyShopItem->Head , lpMyShopItem->CkSum )>=0 && 
 				lpPlayInfo->ServerMoney>=(int)lpMyShopItem->Price && PotionFlag==TRUE ) 
 			{
@@ -34810,7 +34882,9 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 							lpMyShopItem->CODE==lpPlayInfo->sMyShopList[cnt].dwCode &&
 							lpMyShopItem->Head==lpPlayInfo->sMyShopList[cnt].dwHead &&
 							lpMyShopItem->CkSum==lpPlayInfo->sMyShopList[cnt].dwChkSum &&
-							lpMyShopItem->Price==lpPlayInfo->sMyShopList[cnt].Price ) {
+							lpMyShopItem->Price==lpPlayInfo->sMyShopList[cnt].Price &&
+							dwCount==dwListPotion[Slot][cnt] ) {
+								dwListTime[Slot][cnt] = dwPlayServTime;
 								return TRUE;
 							}
 					}
@@ -34821,6 +34895,8 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 				lpPlayInfo->sMyShopList[mCnt].dwHead	= lpMyShopItem->Head;
 				lpPlayInfo->sMyShopList[mCnt].dwChkSum	= lpMyShopItem->CkSum;
 				lpPlayInfo->sMyShopList[mCnt].Price		= lpMyShopItem->Price;
+				dwListPotion[Slot][mCnt] = dwCount;
+				dwListTime[Slot][mCnt] = dwPlayServTime;
 				lpPlayInfo->MyShopListCount ++;
 				return TRUE;
 			}
@@ -34835,15 +34911,18 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 			return FALSE;
 
 		case 2:		//구매 실행
-			if ( lpMyShopItem->Price>100000000 ) return FALSE;
+			if ( lpMyShopItem->Price>100000000 || !lpMyShopItem->Price ) return FALSE;
+			Slot = (int)( lpPlayInfo2-rsPlayInfo );
 
 			for( cnt=0;cnt<MYSHOP_LIST_MAX;cnt++ ) {
 				if ( lpPlayInfo2->sMyShopList[cnt].dwCode && 
 					lpMyShopItem->CODE==lpPlayInfo2->sMyShopList[cnt].dwCode &&
 					lpMyShopItem->Head==lpPlayInfo2->sMyShopList[cnt].dwHead &&
 					lpMyShopItem->CkSum==lpPlayInfo2->sMyShopList[cnt].dwChkSum &&
-					lpMyShopItem->Price==lpPlayInfo2->sMyShopList[cnt].Price ) 
+					lpMyShopItem->Price==lpPlayInfo2->sMyShopList[cnt].Price &&
+					dwCount==dwListPotion[Slot][cnt] && dwPlayServTime-dwListTime[Slot][cnt]<30000 )
 				{
+					lpPlayInfo2->sMyShopList[cnt].dwCode = 0;		// one request, one sale
 					if ( lpPlayInfo2->ServerMoney>=(int)lpMyShopItem->Price ) {
 
 						//서버포션 저장

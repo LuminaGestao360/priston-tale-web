@@ -1,13 +1,15 @@
 // Auras de Prestigio (auras.md). O servidor relê a cada 5 minutos.
 ligado 1
 // teto de EXP em %: Torneio + Masmorras + auras somados. As auras só entram até este limite.
-teto 25
+teto 40
 // EXP% e ouro% de cada aura
-estrela 5 0
-castelo 5 3
-sod1 5 0
-sod2 3 0
-sod3 2 0
+estrela 12 0
+castelo 12 5
+sod1 12 0
+sod2 9 0
+sod3 7 0
+// EXP% a mais por brilho da aura fortalecida (asas.md)
+brilho 2
 // nível mínimo para ser Estrela da Classe
 nivelmin 100
 // Aura do GM (contas *GM_ACCOUNT do server.ini): EXP%, ouro%, itens% e dano% a mais. Fora do teto. /aura_gm on|off

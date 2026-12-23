@@ -20,8 +20,8 @@ jobs:
         with:
           lfs: false
           sparse-checkout: |
-            [project]/src
-          sparse-checkout-cone-mode: true
+            /\[project\]/src/
+          sparse-checkout-cone-mode: false
       - uses: microsoft/setup-msbuild@v2
       - name: Link sem colchetes (o build nao gosta de [project])
         shell: cmd
@@ -63,8 +63,8 @@ jobs:
         with:
           lfs: false
           sparse-checkout: |
-            [project]/src
-          sparse-checkout-cone-mode: true
+            /\[project\]/src/
+          sparse-checkout-cone-mode: false
       - uses: microsoft/setup-msbuild@v2
       - name: Link sem colchetes (o build nao gosta de [project])
         shell: cmd

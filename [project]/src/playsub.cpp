@@ -4,6 +4,7 @@
 #include "character.h"
 #include "avictrl.h"
 #include "playmain.h"
+#include "PaginaChat.h"
 #include "srcsound\\dxwav.h"
 #include "fileread.h"
 
@@ -5433,6 +5434,7 @@ int	WhisperPartyPlayer( char *szName )
 	char szBuff[128];
 	int len;
 
+	if ( PtPage_ChatOpen( "S" , szName ) ) return TRUE;
 	lstrcpy( szLastWhisperName , szName );
 
 	chatlistSPEAKERflagChg( FALSE );		//클랜 채팅 버튼 끄기
@@ -5456,6 +5458,7 @@ int	SetClanChatting()
 	char szBuff[128];
 	int len;
 
+	if ( PtPage_ChatOpen( "C" , "" ) ) return TRUE;
 	szLastWhisperName[0] = 0;
 	hFocusWnd = hTextWnd;
 	cInterFace.ChatFlag = TRUE;

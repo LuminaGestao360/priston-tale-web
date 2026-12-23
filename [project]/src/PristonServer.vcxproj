@@ -246,6 +246,8 @@
     <ClCompile Include="SrcServer\Cacadas.cpp" />
     <ClCompile Include="SrcServer\Chefes.cpp" />
     <ClCompile Include="SrcServer\Titulo.cpp" />
+    <ClCompile Include="SrcServer\Conversa.cpp" />
+    <ClCompile Include="SrcServer\Grupo.cpp" />
     <ClCompile Include="SrcServer\Asas.cpp" />
     <ClCompile Include="SrcServer\Pets.cpp" />
     <ClCompile Include="SrcServer\Mural.cpp" />

@@ -1171,6 +1171,11 @@ void Pvp_OnDeath( smCHAR *lpChar );
 void Pvp_BetPaid( rsPLAYINFO *p , int gold , int id );
 void Pvp_Tick();
 int Titulo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Titulo.cpp
+int Conversa_OnLine( rsPLAYINFO *p , char *szLine );				// Conversa.cpp
+int Conversa_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
+int Grupo_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Grupo.cpp
+void Grupo_Asked( rsPLAYINFO *from , rsPLAYINFO *to , rsPLAYINFO *about );
+void Grupo_Tick();
 int Mare_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mare.cpp
 int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
 int Casamento_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Casamento.cpp
@@ -9929,6 +9934,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					//몬스터 사냥정보 보관
 					Daily_OnKill( lprsPlayInfo , lpChar );		// daily missions (Daily.cpp)
 					Oferenda_OnKill( lprsPlayInfo , lpChar );		// Oferenda / Lembrancas (Oferenda.cpp)
+					rsClan_OnKill( lprsPlayInfo , lpChar );		// clan level (ClanInGame.cpp)
 					Ordem_OnKill( lprsPlayInfo , lpChar );		// class Order ranks (Ordem.cpp)
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
@@ -19837,12 +19843,14 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 							smTransCharCommand.WParam  = lpPlayInfo2->dwObjectSerial;
 							if ( lpPlayInfo->lpPartyMaster->lpsmSock )
 								lpPlayInfo->lpPartyMaster->lpsmSock->Send( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
+							Grupo_Asked( lpPlayInfo , lpPlayInfo->lpPartyMaster , lpPlayInfo2 );
 						}
 					}
 					else {
 						//wsprintf( TransChatMessage.szMessage , "%s님께 동료 신청을 했습니다" , lpPlayInfo2->smCharInfo.szName );
 						wsprintf( TransChatMessage.szMessage , srMsg_002 , lpPlayInfo2->smCharInfo.szName );
 						lpPlayInfo2->lpsmSock->Send( (char *)&smTransCharCommand , smTransCharCommand.size , TRUE );
+						Grupo_Asked( lpPlayInfo , lpPlayInfo2 , NULL );
 					}
 				}
 				else {
@@ -20278,6 +20286,8 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 	// Player commands (the pages of the site type them): before the GM check below, or only a GM could
 	// use the Loja, the Passe, the missions... Each one checks the GM level of its own GM commands.
+	if ( Conversa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Conversa.cpp
+	if ( Grupo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Grupo.cpp
 	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
@@ -22644,6 +22654,8 @@ pRetry:
 		lpBuff = &SockInfo->Buff[8];
 
 		lpPlayInfo->ChatMsgMode = 0;
+
+		if ( Conversa_OnLine( lpPlayInfo , lpBuff ) ) break;		// the page's chat; before the log below, which must not read whispers
 
 		if ( lpBuff[0]=='/' || lpBuff[0]=='`' ) {
 			if ( rsServerConfig.GmCheats ) {
@@ -28193,6 +28205,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Masmorras_Tick();
 			Aura_Tick();
 			Casamento_Tick();
+			Grupo_Tick();
 			Pets_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
@@ -34669,6 +34682,10 @@ int rsRecvGiveMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand )
 
 	TRANS_CHATMESSAGE	TransChatMessage;
 
+	if ( rsClan_IsPayID( lpTransCommand->LParam ) ) {		// a clan being made in the clan window (ClanInGame.cpp)
+		rsClan_Paid( lpPlayInfo , lpTransCommand->WParam );
+		return TRUE;
+	}
 	if ( lpTransCommand->LParam>0 ) {		// the bet of a duel (Pvp.cpp), not a gift
 		Pvp_BetPaid( lpPlayInfo , lpTransCommand->WParam , lpTransCommand->LParam );
 		return TRUE;

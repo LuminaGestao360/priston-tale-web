@@ -51,11 +51,11 @@ jobs:
           path: pub
           if-no-files-found: error
       # So pelo botao: uma Release de teste, para experimentar o jogo antes de ele ir para site-build/.
-      - name: Publicar para teste (Release client-teste)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Publicar para teste (Release servidor-teste)
+        if: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete client-teste --yes --cleanup-tag || true
-          gh release create client-teste pub/game.js pub/game.wasm pub/version.txt --prerelease --title "Jogo do navegador, de teste" --notes "Compilado do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"
+          gh release delete servidor-teste --yes --cleanup-tag || true
+          gh release create servidor-teste pub/game.js pub/game.wasm pub/version.txt --prerelease --title "Jogo do navegador, de teste" --notes "Compilado do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"

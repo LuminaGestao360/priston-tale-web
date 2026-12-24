@@ -20,6 +20,7 @@
 #include "record.h"
 #include "PaginaHud.h"
 #include "playsub.h"
+#include "Aparencia.h"
 #include "AutoHunt.h"
 #include "skillsub.h"
 #include "damage.h"
@@ -1772,6 +1773,7 @@ int InitPat3D()
 		cnt = NewCharInfo.Dexterity+NewCharInfo.Health+NewCharInfo.Spirit+NewCharInfo.Strength+NewCharInfo.Talent;
 
 		lpCurPlayer->smCharInfo.JOB_CODE	= NewCharInfo.JobCode;
+		PtLook_Put( &lpCurPlayer->smCharInfo, PtLook_New );		// a new character's (Aparencia.h); 0 = one that exists
 
 		if ( cnt<103 ) {
 			//캐릭터 셀렉트에서 넘어온 기본 데이타 값
@@ -4542,7 +4544,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 		chrEachPlayer.pZ = 0;
 
 		chrEachPlayer.Angle.x = 0;
-		chrEachPlayer.Angle.y = 0;
+		chrEachPlayer.Angle.y = SizeMode && GameMode!=2 ? PtLook_Turn : 0;
 		chrEachPlayer.Angle.z = 0;
 
 		mx = MidX;
@@ -4572,6 +4574,15 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 
 			dist = 30*fONE;
 			he = -1*fONE;
+
+			if ( PtLook_Page && GameMode!=2 ) {		// the creation of a character with the page's buttons: larger
+				h = (int)((float)WinSizeY*.74f);
+				w = (int)((float)WinSizeY*.62f);
+				smRender.SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH*2;
+				smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT*135/100;
+				dist = PtLook_Near ? 2*fONE : 58*fONE;
+				he = PtLook_Near ? fONE : -20*fONE;
+			}
 		}
 		else {
 			//w = (int)((float)WinSizeX/8);

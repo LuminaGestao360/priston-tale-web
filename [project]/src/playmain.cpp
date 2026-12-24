@@ -19,6 +19,7 @@
 
 #include "record.h"
 #include "PaginaHud.h"
+#include "Festas.h"			// the page's calendar of feasts
 #include "playsub.h"
 #include "Aparencia.h"
 #include "AutoHunt.h"
@@ -3318,6 +3319,7 @@ int PlayPat3D()
 
 	//예약 이펙트 실행
 	TimeEffectMain();
+	PtFesta_Frame();			// the feasts' fireworks (Festas.cpp)
 	//에너지 그래프의 오류 첵크
 	CheckEnergyGraph();
 

@@ -31,6 +31,7 @@
 #include "srcserver\\onserver.h"
 #include "ClanInGame.h"			// in-game clans (no clan website / SQL)
 #include "PaginaChat.h"			// the page's chat, group and clan windows
+#include "Festas.h"			// the page's calendar of feasts
 
 //######################################################################################
 //작 성 자 : 오 영 석
@@ -2675,7 +2676,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_PT_EVENTS:
 			// the server's seasonal events, at login before the first map loads (field.cpp)
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
-			PtChristmas = lpTransCommand->WParam ? 1 : 0;
+			PtChristmas = lpTransCommand->WParam || PtFesta_Christmas() ? 1 : 0;	// or the page's calendar (Festas.cpp)
 			break;
 
 		case smTRANSCODE_BEGINNER_BUFF:

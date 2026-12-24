@@ -86,3 +86,28 @@ guarda o item (`TouchBag_Frame`). Com o mouse nada mudou.
 
 Pegar e falar dão a volta nas paredes: com um muro no meio, o personagem segue o caminho do Guia (`GoToTouch`) e o clique vem no fim. Um toque do jogador na tela cancela. Parado 4 s sem
 chegar (item dentro de um arbusto), o jogo desiste e chama `Module.ptTouchBlocked()`.
+
+## O HUD pela página (`PaginaHud.cpp`, site `hud.js` e `mobile.js`)
+
+No celular e no tablet o jogo cede à página a barra de baixo e o canto do minimapa. As bolsas e janelas continuam
+desenhadas pelo jogo; o site só as amplia (transformação CSS no canvas, o toque continua certo).
+
+| Função | O que faz |
+| --- | --- |
+| `_PtWeb_Hud(bits, buffX, buffY, mapX, mapY)` | `bits` 1: sem a barra de baixo enquanto nenhuma janela do jogo está aberta (ela volta com a bolsa, o status ou as habilidades). 2: a página escreve o nome do lugar, o jogo não. `buffX/Y`: quanto os ícones de efeitos andam. `mapX/Y`: canto do minimapa em pixels do jogo, -1 o lugar de sempre |
+| `_PtWeb_Vitals()` | `Module.ptVitals` = `{hp, hpMax, mp, mpMax, sp, spMax, exp (0 a 99999), level, open, points, skillPoints, field, name}` |
+
+`open` soma o que está aberto: 1 bolsa, 2 status, 4 habilidades, 8 loja, 16 troca, 32 armazém, 64 outra janela que toma
+os cliques, 128 minimapa ligado, 256 item na mão, 512 conversa com um NPC (o retrato grande), 1024 o mapa grande.
+
+No canto do minimapa ficava também o retrato pequeno do alvo: `_PtWeb_HudTarget(x, y)` diz o meio dele em pixels do
+jogo. `_PtWeb_EndTalk()` encerra a conversa com o NPC, como sair andando.
+`_PtWeb_BigMap(1/0)` abre e fecha o mapa grande, o mesmo do clique duplo no minimapa.
+
+Sem chamar `_PtWeb_Hud` nada muda: é assim no computador.
+
+## Habilidades em português
+
+`Brazil/b_sinSkill_Tier5.h` tem nome e texto das 92 habilidades que a tabela brasileira nunca teve (5ª classe e as três
+classes novas). `Brazil/b_SkillLabels.h` traduz as linhas de baixo ("Duração:") que essas habilidades trazem escritas no
+código. O site lê os nomes daí (`scripts/game-classes/build.mjs`).

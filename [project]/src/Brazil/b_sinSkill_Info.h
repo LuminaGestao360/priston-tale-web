@@ -41,7 +41,7 @@ F_Maximize,SKILL_MAXIMIZE,SIN_SKILL_USE_RIGHT,Maximize_UseMana},
 {0,0,0},			{sinWS1,sinWT1,0,0,0,0,0,0},
 F_Automation,SKILL_AUTOMATION,SIN_SKILL_USE_RIGHT,Automation_UseMana},
 
-{"Spark",			"Ataca os inimigos, utilizando esferas de energia concentrada",
+{"Centelha",			"Ataca os inimigos, utilizando esferas de energia concentrada",
 30,		40,2,		82,2,
 {0,0,0},			{0,0,0,0,0,0,0,0},
 F_Spark,SKILL_SPARK,SIN_SKILL_USE_RIGHT,Spark_UseMana},
@@ -150,7 +150,7 @@ F_Swift_Axe,SKILL_SWIFT_AXE,SIN_SKILL_USE_RIGHT,Swift_Axe_UseMana},
 F_Bone_Crash,SKILL_BONE_CRASH,SIN_SKILL_USE_RIGHT,B_Crash_UseMana},
 
 //[파이터]4차 스킬
-{"Destroyer",		"Ataque m\372ltiplo fatal.",  // Ataque múltiplo fatal.
+{"Destruidor",		"Ataque m\372ltiplo fatal.",  // Ataque múltiplo fatal.
 60,		45,2,		150,0,
 {1,0,0},			{sinWA1,sinWH1,0,0,0,0,0,0},
 F_Destoryer,SKILL_DETORYER,SIN_SKILL_USE_ALL,Destoryer_UseMana},
@@ -196,7 +196,7 @@ F_Jumping_Crash,SKILL_JUMPING_CRASH,SIN_SKILL_USE_ALL,Jumping_Crash_UseMana},
 {0,0,0},			{sinWP1,0,0,0,0,0,0,0},
 F_Ground_Pike,SKILL_GROUND_PIKE,SIN_SKILL_USE_RIGHT,G_Pike_UseMana},
 
-{"Tornado",			"Ataque girat\363rio letal para os inimigos",  // Ataque giratório letal para os inimigos
+{"Redemoinho",			"Ataque girat\363rio letal para os inimigos",  // Ataque giratório letal para os inimigos
 23,		38,2,		83,4,
 {0,0,0},			{sinWP1,0,0,0,0,0,0,0},
 F_Tornado_Pike,SKILL_TORNADO,SIN_SKILL_USE_RIGHT,Tornado_UseMana},
@@ -290,7 +290,7 @@ F_Falcon ,SKILL_FALCON,SIN_SKILL_USE_RIGHT,Falcon_UseMana },
 {0,0,0},			{sinWS1,0,0,0,0,0,0,0},
 F_Arrow_of_Rage,SKILL_ARROW_OF_RAGE,SIN_SKILL_USE_RIGHT,A_Rage_UseMana},
 
-{"Avalanche",			"Lan\347a uma seq\374\352ncia de flechas perfuradoras, para destruir os inimigos",  // Lança uma seqüência de flechas perfuradoras, para destruir os inimigos
+{"Avalanche de Flechas",			"Lan\347a uma seq\374\352ncia de flechas perfuradoras, para destruir os inimigos",  // Lança uma seqüência de flechas perfuradoras, para destruir os inimigos
 30,		41,2,		103,2,
 {0,0,0},			{sinWS1,0,0,0,0,0,0,0},
 F_Avalanche,SKILL_AVALANCHE,SIN_SKILL_USE_RIGHT,Avalanche_UseMana},
@@ -366,12 +366,12 @@ F_Double_Crash,SKILL_DOUBLE_CRASH,SIN_SKILL_USE_RIGHT,D_Crash_UseMana},
 {0,0,0},			{0,0,0,0,0,0,0,0},
 F_Holy_Valor,SKILL_HOLY_VALOR,SIN_SKILL_USE_RIGHT,Holy_Valor_Mana},
 
-{"Brandish",			"Ataca os inimigos, causando dano por \341rea",  // Ataca os inimigos, causando dano por área
+{"Golpe Amplo",			"Ataca os inimigos, causando dano por \341rea",  // Ataca os inimigos, causando dano por área
 23,		38,2,		82,2,
 {0,0,0},			{sinWP1,sinWS2,0,0,0,0,0,0},
 F_Brandish,SKILL_BRANDISH,SIN_SKILL_USE_ALL,Brandish_Mana},
 
-{"Piercing",			"Carrega a espada com um ataque que atravessa seus alvos",
+{"Estocada Perfurante",			"Carrega a espada com um ataque que atravessa seus alvos",
 26,		41,2,		82,2,
 {0,0,0},			{sinWS2,0,0,0,0,0,0,0},
 F_Piercing,SKILL_PIERCING,SIN_SKILL_USE_ALL,Piercing_Mana},
@@ -428,7 +428,7 @@ F_Sword_Of_Justice,SKILL_SWORD_OF_JUSTICE,SIN_SKILL_USE_RIGHT,Sword_Of_Justice_U
 {0,0,0},			{sinDS1,0,0,0,0,0,0,0},
 F_S_Strike ,SKILL_SHIELD_STRIKE,SIN_SKILL_USE_RIGHT,S_Strike_UseMana },
 
-{"Farina",			"Arremessa uma lan\347a Fantasma no alvo com grande precis\343o",  // Arremessa uma lança Fantasma no alvo com grande precisão
+{"Lan\347a Fantasma",			"Arremessa uma lan\347a Fantasma no alvo com grande precis\343o",  // Arremessa uma lança Fantasma no alvo com grande precisão
 12,		26,2,		82,2,
 {0,0,0},			{sinWT1,0,0,0,0,0,0,0},
 F_Farina,SKILL_FARINA,SIN_SKILL_USE_ALL,Farina_UseMana},
@@ -443,7 +443,7 @@ F_D_Mastery,SKILL_THROWING_MASTERY,SIN_SKILL_USE_NOT,0},
 {0,0,0},			{sinWP1,sinWT1,0,0,0,0,0,0},
 F_V_Spear,SKILL_VIGOR_SPEAR,SIN_SKILL_USE_ALL,V_Spear_UseMana},
 
-{"Windy",			"Aumenta o Alcance e a Taxa de ATQ de suas Lan\347as",  // Aumenta o Alcance e a Taxa de ATQ de suas Lanças
+{"Lan\347a do Vento",			"Aumenta o Alcance e a Taxa de ATQ de suas Lan\347as",  // Aumenta o Alcance e a Taxa de ATQ de suas Lanças
 20,		34,2,		100,2,
 {0,0,0},			{sinWT1,0,0,0,0,0,0,0},
 F_Windy,SKILL_WINDY,SIN_SKILL_USE_RIGHT,Windy_Mana},
@@ -597,7 +597,7 @@ F_Agony,SKILL_AGONY,SIN_SKILL_USE_RIGHT,Agony_UseMana},
 {0,0,0},			{sinWM1,0,0,0,0,0,0,0},
 F_FireBolt,SKILL_FIRE_BOLT,SIN_SKILL_USE_ALL,FireBolt_UseMana},
 
-{"Zenith",			"Aumenta a resist\352ncia elemental, durante determinado per\355odo",  // Aumenta a resistência elemental, durante determinado período
+{"Z\352nite",			"Aumenta a resist\352ncia elemental, durante determinado per\355odo",  // Aumenta a resistência elemental, durante determinado período
 14,		15,1,		100,3,
 {0,0,0},			{sinWM1,0,0,0,0,0,0,0},
 F_Zenith,SKILL_ZENITH,SIN_SKILL_USE_RIGHT,Zenith_UseMana},
@@ -612,7 +612,7 @@ F_FireBall,SKILL_FIRE_BALL,SIN_SKILL_USE_RIGHT,FireBall_UseMana},
 {0,0,0},			{0,0,0,0,0,0,0,0},
 F_Mental_Mastery,SKILL_MENTAL_MASTERY,SIN_SKILL_USE_NOT,0},
 
-{"Watornado",			"Um poderoso tornado d'agua \351 arremessado, explodindo contra os inimigos",  // Um poderoso tornado d'agua é arremessado, explodindo contra os inimigos
+{"Tornado D'\341gua",			"Um poderoso tornado d'agua \351 arremessado, explodindo contra os inimigos",  // Um poderoso tornado d'agua é arremessado, explodindo contra os inimigos
 23,		21,1,		82,2,
 {0,0,0},			{sinWM1,0,0,0,0,0,0,0},
 F_Watornado,SKILL_WATORNADO,SIN_SKILL_USE_RIGHT,Watornado_Mana},
@@ -786,3 +786,4 @@ NULL,SCROLL_P_CRITICAL,0,0},
 0,		0,0,		0,0,
 {0,0,0},			{0,0,0,0,0,0,0,0},
 NULL,SCROLL_P_EVASION,0,0},
+#include "b_sinSkill_Tier5.h"

@@ -5,6 +5,7 @@
 #include "avictrl.h"
 #include "playmain.h"
 #include "PaginaChat.h"
+#include "PaginaHud.h"
 #include "srcsound\\dxwav.h"
 #include "fileread.h"
 
@@ -245,6 +246,11 @@ DWORD Check_CodeSafe( DWORD dwStartFunc )
 
 	JmpCode+=dwAsmJmpCode;
 
+#ifdef PT_WEB
+	// The checksum of game.exe's own code, at the address it has on Windows. In the browser that address is
+	// just some of the game's data, other data in every build: a pointer read there closed the game at the start.
+	PointMin = PointMax = 0;
+#else
 	dwStartFunc = 0x4c11cc;
 
 	lpFunc = (BYTE *)dwStartFunc;
@@ -255,6 +261,7 @@ DWORD Check_CodeSafe( DWORD dwStartFunc )
 	lpdwFunc = (DWORD *)(lpdwFunc[0]+dwCodeSeg);
 	PointMax = lpdwFunc[0x4B]+dwCodeSeg;
 	PointMin = dwCodeSeg+0x1000;
+#endif
 
 /*
 	dwFunc = ((DWORD *)(lpFunc+1))[0];
@@ -342,7 +349,7 @@ DWORD Check_CodeSafe2()
 
 	lpdwFunc = (DWORD *)(dwStartFuncPoint^(dwFuncLen<<8));
 
-	if ( dwFuncLen>200000 ) return FALSE;
+	if ( !dwFuncLen || dwFuncLen>200000 ) return FALSE;
 
 	for( cnt=0;cnt<32;cnt++) {
 	//for( cnt=0;cnt<7;cnt++) {
@@ -2983,8 +2990,8 @@ int	DrawMapNPC( int px, int py );
 //필드미니맵의 마우스 위치 확인
 int	GetFieldMapCursor()
 {
-	int px=656+(WinSizeX-800);
-	int py=426+(WinSizeY-600);
+	int px=PtHud_MapX();
+	int py=PtHud_MapY();
 
 	if ( WinSizeX<=800 && cSkill.OpenFlag ) return FALSE;
 
@@ -3050,8 +3057,8 @@ static void DrawMapMarks( int px, int py )
 //필드 맵 그리기
 int DrawFieldMap()
 {
-	int px=656+(WinSizeX-800);
-	int py=426+(WinSizeY-600);
+	int px=PtHud_MapX();
+	int py=PtHud_MapY();
 	int sz;
 	int flCode;
 	int	dSpe;
@@ -3131,7 +3138,7 @@ int DrawFieldMap()
 		if ( StageField[lpCurPlayer->OnStageField]==sCompactMap[1].lpField ) flCode = 1;
 	}
 
-	if ( sCompactMap[flCode].hTexTitleHandle ) {
+	if ( sCompactMap[flCode].hTexTitleHandle && !( PtHudBits&PT_HUD_MAPNAME ) ) {
 		//dsDrawTexImage( sCompactMap[flCode].hTexTitleHandle  , px,py-16,128,16 ,255, 0 );
 		psDrawTexImage_Point( sCompactMap[flCode].hTexTitleHandle , (float)px,(float)py-16,128,16 , 0,0,1.0f,1.0f,255, dSpe>>2 );
 	}

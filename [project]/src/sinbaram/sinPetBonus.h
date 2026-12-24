@@ -1,5 +1,5 @@
 // The companions ("Pets", pets.md): who they are, how they grow and the help they give their owner.
-// The server (SrcServer\Pets.cpp) keeps them and gives the EXP, the gold and the damage on monsters; the game (Pet.cpp)
+// The server (SrcServer\Pets.cpp) keeps them and gives the EXP, the gold and its part in the Forca do Mundo; the game (Pet.cpp)
 // draws them, heals, and adds the rest in SetItemToChar (sinInvenTory.cpp), as the wings' (sinAsaBonus.h).
 // Nothing of it works against players nor in the Torneio dos Campeoes.
 // The site shows the same numbers (src/game-page-site/pets-historia.js): keep the two in step.
@@ -86,7 +86,8 @@ inline int sinPet_HeartOf( int minutes )		{ int h = 0; while ( h<PET_HEARTS && m
 inline int sinPet_Half( const sPETNOW &n , int v )	{ return n.Hungry ? ( v+1 )/2 : v; }
 // Every one: percent of EXP, 1 to 16
 inline int sinPet_Exp( const sPETNOW &n )		{ return sinPet_Half( n , sinPetBonus[n.Kind].Rarity + n.Level/5 + n.Heart ); }
-// The strength of its role, 1 to 11. Ataque: percent more damage on monsters. Cura: percent of the life, every
+// The strength of its role, 1 to 11. Every one: damage and life in the Forca do Mundo
+// (SrcServer\Forca.cpp), Ataque more of damage, Defesa more of life. Cura: percent of the life, every
 // PET_HEAL_MS. Defesa: half of it, in absorption. Sorte: three times it, percent more gold.
 inline int sinPet_Power( const sPETNOW &n )		{ return sinPet_Half( n , sinPetBonus[n.Kind].Rarity + n.Stage + ( n.Star+1 )/2 ); }
 inline int sinPet_Absorb( const sPETNOW &n )	{ return ( sinPet_Power( n )+1 )/2; }

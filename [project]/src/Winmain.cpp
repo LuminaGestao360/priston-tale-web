@@ -136,6 +136,7 @@ static void PtWeb_PollOptions()
 #include "character.h"
 #include "playmain.h"
 #include "PaginaChat.h"
+#include "PaginaHud.h"			// up here, outside PT_WEB: the server compiles it too
 #include "srcsound\\dxwav.h"
 #include "effectsnd.h"
 #include "fileread.h"
@@ -5266,7 +5267,12 @@ int DrawGameState()
 	}
 */
 
+#ifdef PT_WEB
+	extern int PtGroundNames;		// AutoHunt.cpp: the page's button (celular.md)
+	if ( VRKeyBuff[ 'A' ] || PtGroundNames ) {
+#else
 	if ( VRKeyBuff[ 'A' ] ) {
+#endif
 		//바닥 아이템 이름: 글자는 모아서 한 번에 찍는다 (FPS 개선)
 		BeginLabelTextBatch();
 		for(cnt=0;cnt<DISP_ITEM_MAX;cnt++) {
@@ -5587,7 +5593,7 @@ char *szClanName;
 			DrawEachPlayer( 0.74f , 0.32f , 1 );					//확대 캐릭터 그리기
 		}
 		else {
-			DrawEachPlayer( 0.92f , 0.1f , 0 );					//확대 캐릭터 그리기
+			DrawEachPlayer( PtHud_TargetX() , PtHud_TargetY() , 0 );					//확대 캐릭터 그리기
 
 			dsDrawOffset_X = WinSizeX-800;
 			dsDrawOffset_Y = WinSizeY-600;
@@ -5635,7 +5641,7 @@ char *szClanName;
 	RestoreInterfaceTexture();
 
 	dsDrawOffset_X = WinSizeX-800;
-	dsDrawOffset_Y = WinSizeY-600;
+	dsDrawOffset_Y = WinSizeY-600+PtHud_Slide();		// PaginaHud.cpp: out of sight while the page draws it
 	// widescreen.md: centred bottom HUD - the matching mouse shift is in dsMenuCursorPos
 	{ extern int dsHudShift_X; int dsHudCenterX(); dsHudShift_X = dsHudCenterX(); }
 

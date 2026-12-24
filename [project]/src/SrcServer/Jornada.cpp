@@ -331,6 +331,28 @@ int Jornada_Grade( const char *szName )
 	return g;
 }
 
+// how many chapters have Silver, and Gold, on every map (Forca.cpp)
+void Jornada_Chapters( const char *szName , int *silver , int *gold )
+{
+	sJORPLAYER *pl = new sJORPLAYER;
+	*silver = *gold = 0;
+	if ( !pl ) return;
+	CheckLoad();
+	PlayerLoad( szName , pl );
+	for ( int c=0; c<CapCount; c++ ) {
+		int low = -1;
+		for ( int i=0; i<MapCount; i++ ) {
+			if ( Maps[i].cap!=c ) continue;
+			int s = MapSeal( pl , &Maps[i] );
+			if ( low<0 || s<low ) low = s;
+		}
+		if ( low>=2 ) ++*silver;
+		if ( low>=3 ) ++*gold;
+	}
+	delete pl;
+}
+void Forca_Seals( rsPLAYINFO *p );		// Forca.cpp
+
 // after a new seal: tells the game and the player
 static void CheckGrade( rsPLAYINFO *p , sJORPLAYER *pl )
 {
@@ -464,7 +486,7 @@ static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 			CheckChapter( lpPlayInfo , pl , m->cap );
 		}
 		if ( !PlayerSave( lpPlayInfo , pl ) ) seal = was;		// not written down: no EXP, or it could be taken again
-		if ( seal>was ) CheckGrade( lpPlayInfo , pl );
+		if ( seal>was ) { CheckGrade( lpPlayInfo , pl ); Forca_Seals( lpPlayInfo ); }
 		if ( seal>was ) Cartas_On( lpPlayInfo , "selo" , seal );
 		for ( int s=was+1; s<=seal && s<=3; s++ ) {
 			wsprintf( text , "selo de %s" , s==1 ? "Bronze" : s==2 ? "Prata" : "Ouro" );

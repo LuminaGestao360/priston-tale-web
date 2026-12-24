@@ -58,3 +58,56 @@ Só chame depois de `Module.ptFrames > 0`.
 desenhar. O site liga isso no toque e desliga se um mouse de verdade se mexer. Na loja, o formato do cursor dizia
 que o jogo esperava um item: agora o jogo avisa a página com `Module.ptCursorMode(n)` (`SIN_CURSOR_SELL`, `_BUY`,
 `_REPAIR`) e ela escreve "Toque no item para vender", "comprar" ou "consertar".
+
+## Pegar, falar, largar, pontos e Teleport Core (`AutoHunt.cpp`, `sinTouchBag.h`, site `toque.js`)
+
+Os botões ficam no site (`src/game-page-site/toque.js` e `bolsa.js`); aqui ficam só as funções que eles chamam.
+
+A página só pede. O jogo atende no passo seguinte com o mesmo código do clique, então nível, preço, bloqueios e
+conferências do servidor continuam valendo.
+
+| Função | O que faz |
+| --- | --- |
+| `_PtWeb_GroundNames(1/0)` | Mostra os nomes dos itens no chão, como a tecla A |
+| `_PtWeb_Ground(raio)` | `Module.ptGround` = `[{id, code, name, dist}]` |
+| `_PtWeb_GroundPick(id, code)` | Anda até o item e pega |
+| `_PtWeb_Npcs()` | `Module.ptNpcs` = `[{id, name, dist, x, z}]`, só os NPCs perto do personagem |
+| `_PtWeb_NpcTalk(id)` | Anda até o NPC e fala com ele |
+| `_PtWeb_Warps()` | Com o mapa do Teleport Core aberto, `Module.ptWarps` = `[{id, name, level, cost, here, ok}]`; -1 fechado |
+| `_PtWeb_WarpPick(id)` | Escolhe o destino (o jogo ainda pergunta sim ou não); -1 fecha o mapa |
+| (as mesmas duas) | O item Teleport Core abre outra janela, com 7 páginas: ids a partir de 300, nome vazio e o número do mapa em `field`. A página põe o nome e o devolve em `Module.ptWarpName` para a pergunta |
+| `_PtWeb_Stats()` | `Module.ptStats` = `{free, str, spi, tal, agi, hea, level}` |
+| `_PtWeb_StatAdd(1 a 5, quantos)` | Gasta pontos, um por passo do jogo, até 50 por pedido |
+| `_PtWeb_BagDrop(id, code)` | Larga o item de `_PtWeb_BagItem`. `Module.ptBagDrop`: 1 feito, 0 não pode |
+
+Com o dedo (`PtTouchCursor`), o item pego do chão vai direto para a bolsa mesmo com ela aberta (`sinSetInvenItem`). Antes ficava
+preso no ponteiro, que no celular não aparece: nada mais era pego e a câmera não virava. Fechar a bolsa com um item na mão
+guarda o item (`TouchBag_Frame`). Com o mouse nada mudou.
+
+Pegar e falar dão a volta nas paredes: com um muro no meio, o personagem segue o caminho do Guia (`GoToTouch`) e o clique vem no fim. Um toque do jogador na tela cancela. Parado 4 s sem
+chegar (item dentro de um arbusto), o jogo desiste e chama `Module.ptTouchBlocked()`.
+
+## O HUD pela página (`PaginaHud.cpp`, site `hud.js` e `mobile.js`)
+
+No celular e no tablet o jogo cede à página a barra de baixo e o canto do minimapa. As bolsas e janelas continuam
+desenhadas pelo jogo; o site só as amplia (transformação CSS no canvas, o toque continua certo).
+
+| Função | O que faz |
+| --- | --- |
+| `_PtWeb_Hud(bits, buffX, buffY, mapX, mapY)` | `bits` 1: sem a barra de baixo enquanto nenhuma janela do jogo está aberta (ela volta com a bolsa, o status ou as habilidades). 2: a página escreve o nome do lugar, o jogo não. `buffX/Y`: quanto os ícones de efeitos andam. `mapX/Y`: canto do minimapa em pixels do jogo, -1 o lugar de sempre |
+| `_PtWeb_Vitals()` | `Module.ptVitals` = `{hp, hpMax, mp, mpMax, sp, spMax, exp (0 a 99999), level, open, points, skillPoints, field, name}` |
+
+`open` soma o que está aberto: 1 bolsa, 2 status, 4 habilidades, 8 loja, 16 troca, 32 armazém, 64 outra janela que toma
+os cliques, 128 minimapa ligado, 256 item na mão, 512 conversa com um NPC (o retrato grande), 1024 o mapa grande.
+
+No canto do minimapa ficava também o retrato pequeno do alvo: `_PtWeb_HudTarget(x, y)` diz o meio dele em pixels do
+jogo. `_PtWeb_EndTalk()` encerra a conversa com o NPC, como sair andando.
+`_PtWeb_BigMap(1/0)` abre e fecha o mapa grande, o mesmo do clique duplo no minimapa.
+
+Sem chamar `_PtWeb_Hud` nada muda: é assim no computador.
+
+## Habilidades em português
+
+`Brazil/b_sinSkill_Tier5.h` tem nome e texto das 92 habilidades que a tabela brasileira nunca teve (5ª classe e as três
+classes novas). `Brazil/b_SkillLabels.h` traduz as linhas de baixo ("Duração:") que essas habilidades trazem escritas no
+código. O site lê os nomes daí (`scripts/game-classes/build.mjs`).

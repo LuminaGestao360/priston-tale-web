@@ -554,6 +554,9 @@ static void GoTo_Frame();
 static void SkillButton_Frame();		// the phone's skill buttons
 #endif
 
+#ifdef PT_WEB
+static void Touch_Frame();		// end of this file
+#endif
 static void Titles_Frame();
 void PtAura_Frame();		// auravisual.cpp
 void PtPet_Frame();			// Pet.cpp
@@ -564,6 +567,7 @@ void AutoHunt_Frame()
 	GoTo_Frame();
 #ifdef PT_WEB
 	SkillButton_Frame();
+	Touch_Frame();
 #endif
 	Titles_Frame();
 	Wardrobe_Frame();
@@ -974,7 +978,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntSkill( int code, int on )
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
 {
 	if ( !lpCurPlayer || GameMode!=2 ) return 0;
-	if ( lpCurPlayer->smCharInfo.Life[0]<=0 || lpCurPlayer->PlayStunCount ) return 0;
+	if ( !sinChar || sinGetLife()<=0 || lpCurPlayer->PlayStunCount ) return 0;		// Life[0] is kept scrambled
 	int sel = ( button==2 && sinSkill.pRightSkill ) ? 2 : 1;
 	if ( MsTraceMode && lpCharMsTrace && SelMouseButton==sel && IsTarget( lpCharMsTrace ) ) return 2;
 
@@ -1186,6 +1190,9 @@ static int  GoHaveNext = FALSE;
 static int  GoPoint = FALSE;		// on the target map, walk on to GoPointX,GoPointZ (PtWeb_GoToPoint)
 static int  GoPointX, GoPointZ;
 #define GO_POINT_NEAR	220			// map units: close enough to see and fight
+static int  GoPointNear = GO_POINT_NEAR;	// how near is there
+static int  GoTouch = FALSE;		// this walk is of the phone's hand button (Touch_Frame): not told to the page
+static int  GoTaken = FALSE;		// it ended because the player took over
 static DWORD dwGoRoute = 0;			// next route search
 static DWORD dwGoCheck = 0;			// progress check
 static int  GoBestDist = 0;
@@ -1571,7 +1578,8 @@ static void GoStop( const char *szState )
 	if ( GoTarget<0 ) return;
 	if ( lpCurPlayer ) lpCurPlayer->MoveFlag = FALSE;
 	GpReset();
-	GoReport( szState );
+	GoTaken = !strcmp( szState, "stopped" ) || !strcmp( szState, "dead" );
+	if ( !GoTouch ) GoReport( szState );
 	GoTarget = -1;
 	GoPoint = FALSE;
 }
@@ -1613,7 +1621,7 @@ static void GoTo_Frame()
 	int onPoint = GoPoint && idx==GoTarget;		// on the map: the walk goes on, to the point
 	if ( onPoint ) {
 		int ddx = GoPointX-px, ddz = GoPointZ-pz;
-		if ( abs( ddx )<GO_POINT_NEAR && abs( ddz )<GO_POINT_NEAR ) onPoint = FALSE;
+		if ( abs( ddx )<GoPointNear && abs( ddz )<GoPointNear ) onPoint = FALSE;
 	}
 	if ( idx==GoTarget && !onPoint ) {
 		int hunt = GoHunt;
@@ -1738,7 +1746,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToField( int field, int hunt )
 	if ( r<0 ) return -1;
 	if ( r==0 ) { if ( hunt && sField[field].State!=FIELD_STATE_VILLAGE ) AutoHunt_Set( TRUE ); return 0; }
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
-	GoTarget = field; GoHunt = hunt ? TRUE : FALSE; GoPoint = FALSE;
+	GoTarget = field; GoHunt = hunt ? TRUE : FALSE; GoPoint = FALSE; GoTouch = FALSE;
 	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset(); GoJamReset();
 	GoReport( "walking" );
 	return r;
@@ -1752,10 +1760,20 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToPoint( int field, int px, int pz, 
 	if ( r<0 ) return -1;
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
 	GoTarget = field; GoHunt = hunt ? TRUE : FALSE;
-	GoPoint = TRUE; GoPointX = px; GoPointZ = pz;
+	GoPoint = TRUE; GoPointX = px; GoPointZ = pz; GoPointNear = GO_POINT_NEAR; GoTouch = FALSE;
 	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset(); GoJamReset();
 	GoReport( "walking" );
 	return r;
+}
+
+// The same to something near on this map (Touch_Frame), quietly.
+static void GoToTouch( int px, int pz )
+{
+	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
+	if ( GoTarget>=0 && !GoTouch ) GoStop( "stopped" );
+	GoTarget = CurFieldIdx(); GoHunt = FALSE; GoTouch = TRUE; GoTaken = FALSE;
+	GoPoint = TRUE; GoPointX = px; GoPointZ = pz; GoPointNear = 90;
+	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset(); GoJamReset();
 }
 
 // A cross on the minimap: where a boss is (kind 2) or will be born (kind 1); kind 0 takes it away. The page sets
@@ -1822,5 +1840,294 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Quests()
 	for ( int i=0; i<2; i++ )
 		if ( job2[i]->CODE ) EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)job2[i]->CODE, job2[i]->State );
 	EM_ASM( { var f = Module['ptQuestsChanged']; if ( f ) try { f( Module['ptQuests'] ); } catch ( e ) {} } );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// More for a finger (celular.md): items on the ground, the townspeople near, the Teleport Core's list, status points.
+// The page only asks. What it asks for is done in the next step of the game (Touch_Frame) by the same code a click
+// runs, so levels, prices, blocks and the server's checks stay the game's own.
+// ---------------------------------------------------------------------------------------------------------------
+int PtGroundNames = 0;		// Winmain.cpp: the names of the items on the ground, as with the key A held
+
+static int  TouchWarp = -1;					// 0.. a destination, 100 the castle, 200 close, 300.. the Teleport Core's
+static int  TouchStat = 0, TouchStatLeft = 0;
+static int  TouchItem = -1; static DWORD dwTouchItemCode = 0;
+static DWORD dwTouchNpc = 0;
+static int  TouchWalk = FALSE;				// on the way to it, around the walls
+
+static int TouchReady() { return lpCurPlayer && GameMode==2 && sinChar && lpCurPlayer->MotionInfo && sinGetLife()>0; }		// Life[0] is kept scrambled
+
+static int TouchDist( int x , int z )
+{
+	double dx = ( x-lpCurPlayer->pX )>>FLOATNS , dz = ( z-lpCurPlayer->pZ )>>FLOATNS;
+	return (int)sqrt( dx*dx+dz*dz );
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_GroundNames( int on ) { PtGroundNames = on ? 1 : 0; }
+
+// Module.ptGround = [{ id, code, name, dist }], as they lie; the page sorts them. How many.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Ground( int range )
+{
+	int n = 0;
+	EM_ASM( { Module['ptGround'] = Array(); } );
+	if ( !TouchReady() ) return 0;
+	for ( int i=0; i<DISP_ITEM_MAX; i++ ) {
+		if ( !scItems[i].Flag || !scItems[i].ItemCode ) continue;
+		int dist = TouchDist( scItems[i].pX , scItems[i].pZ );
+		if ( dist>range ) continue;
+		EM_ASM( {
+			var s = ''; for ( var p = $2; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] );
+			var o = {}; o.id = $0; o.code = $1>>>0; o.name = s; o.dist = $3;
+			Module['ptGround'].push( o );
+		} , i , scItems[i].ItemCode , scItems[i].szName , dist );
+		n++;
+	}
+	return n;
+}
+
+// Goes there and picks it up, as a click on it. id and code of PtWeb_Ground. FALSE: it is gone.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GroundPick( int id , int code )
+{
+	if ( !TouchReady() || id<0 || id>=DISP_ITEM_MAX || !code || !scItems[id].Flag || scItems[id].ItemCode!=code ) return FALSE;
+	TouchItem = id; dwTouchItemCode = (DWORD)code; dwTouchNpc = 0; TouchWalk = FALSE;
+	return TRUE;
+}
+
+// Module.ptNpcs = [{ id, name, dist, x, z }]: the townspeople the game knows of now, those near the character.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Npcs()
+{
+	int n = 0;
+	EM_ASM( { Module['ptNpcs'] = Array(); } );
+	if ( !TouchReady() ) return 0;
+	for ( int i=0; i<OTHER_PLAYER_MAX; i++ ) {
+		smCHAR *c = &chrOtherPlayer[i];
+		if ( !c->Flag || c->smCharInfo.State!=smCHAR_STATE_NPC || !c->smCharInfo.szName[0] ) continue;
+		EM_ASM( {
+			var s = ''; for ( var p = $1; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] );
+			var o = {}; o.id = $0>>>0; o.name = s; o.dist = $2; o.x = $3; o.z = $4;
+			Module['ptNpcs'].push( o );
+		} , c->dwObjectSerial , c->smCharInfo.szName , TouchDist( c->pX , c->pZ ) , c->pX>>FLOATNS , c->pZ>>FLOATNS );
+		n++;
+	}
+	return n;
+}
+
+static smCHAR *TouchNpcOf( DWORD id )
+{
+	for ( int i=0; id && i<OTHER_PLAYER_MAX; i++ )
+		if ( chrOtherPlayer[i].Flag && chrOtherPlayer[i].dwObjectSerial==id && chrOtherPlayer[i].smCharInfo.State==smCHAR_STATE_NPC ) return &chrOtherPlayer[i];
+	return 0;
+}
+
+// Goes to one of them and talks, as a click on it.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_NpcTalk( int id )
+{
+	if ( !TouchReady() || !TouchNpcOf( (DWORD)id ) ) return FALSE;
+	dwTouchNpc = (DWORD)id; TouchItem = -1; TouchWalk = FALSE;
+	return TRUE;
+}
+
+static int TouchHere( int code ) { return lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==code; }
+
+static int TouchWarpCost()
+{
+	int i = sSinWarpGate.GateUseIndex-4;
+	if ( i<0 || i>=6 ) return 0;
+	return WarpGateUseCost[i]+( WarpGateUseCost[i]*cSinSiege.GetTaxRate() )/100;
+}
+
+static void TouchWarpRow( int id , const char *szName , int level , int cost , int here , int field = -1 )
+{
+	EM_ASM( {
+		var s = ''; for ( var p = $1; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] );
+		var o = {}; o.id = $0; o.name = s.trim(); o.level = $2; o.cost = $3; o.here = $4; o.ok = $5; o.field = $6;
+		Module['ptWarps'].push( o );
+	} , id , szName , level , cost , here , sinChar->Level>=level && sinChar->Money>=cost ? 1 : 0 , field );
+}
+
+// The item Teleport Core opens another window, with pages of maps (sinHelp.cpp). Its rows have the ids from 300 on, no
+// name and the number of the map in "field": the page knows the names in Portuguese.
+extern int TelePort_FieldNum[][3];			// HaPremiumItem.cpp: line of the pages, map, level
+extern const int TelePort_FieldCount;
+#define TOUCH_CORE		300
+
+static sSINHELP *TouchCore()
+{
+	for ( int i=0; i<SIN_MAX_HELP_NUMBER; i++ ) if ( sSinHelp[i].KindFlag==SIN_HELP_KIND_TELEPORT_SCROLL ) return &sSinHelp[i];
+	return 0;
+}
+
+// What a click on a line of that window does (cSINHELP::LButtonDown), or its close button when i is -1
+static void TouchCorePick( int i )
+{
+	sSINHELP *lpHelp = TouchCore();
+	if ( !lpHelp || sinMessageBoxShowFlag ) return;
+	HelpBoxKindIndex = 0;
+	memset( lpHelp , 0 , sizeof(sSINHELP) );
+	chaPremiumitem.Using_ItemKind = 0;
+	chaPremiumitem.TelePortCore.FieldIndex[0] = 0;
+	if ( i<0 ) return;
+	chaPremiumitem.TelePortCore.FieldIndex[1] = TelePort_FieldNum[i][0]+1;
+	EM_ASM( {
+		var s = String( Module['ptWarpName'] || '' ); var n = 0;
+		for ( ; n<s.length && n<40; n++ ) HEAPU8[$0+n] = s.charCodeAt( n )<256 ? s.charCodeAt( n ) : 63;		// Windows-1252
+		HEAPU8[$0+n] = 0;
+	} , chaPremiumitem.TelePortCore.FieldName );
+	cMessageBox.ShowMessage3( MESSAGE_TELEPORT_CORE , chaPremiumitem.TelePortCore.FieldName );
+}
+
+// The map of the towns' gate or the Teleport Core's window, while open: Module.ptWarps = [{ id, name, level, cost, here,
+// ok, field }]. -1: both are closed.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Warps()
+{
+	EM_ASM( { Module['ptWarps'] = Array(); } );
+	if ( !TouchReady() ) return -1;
+	int n = 0;
+	if ( TouchCore() ) {
+		for ( ; n<TelePort_FieldCount; n++ )
+			TouchWarpRow( TOUCH_CORE+n , "" , TelePort_FieldNum[n][2] , 0 , TouchHere( TelePort_FieldNum[n][1] ) , TelePort_FieldNum[n][1] );
+		return n;
+	}
+	if ( !sSinWarpGate.ShowFlag ) return -1;
+	for ( int i=0; i<sSinWarpGate.GateUseIndex && i<9; i++, n++ ) {
+		int here = TouchHere( sinWarpGateCODE[i] );
+		TouchWarpRow( i , i<8 ? WarpGateName[i+1] : "Terra do Caos" , FieldLimitLevel_Table[ sinWarpGateCODE[i] ] , i<2 || here ? 0 : TouchWarpCost() , here );
+	}
+	if ( sHaWarpGate.GateUseIndex>0 ) {
+		int here = TouchHere( haWarpGateCODE[0] );
+		TouchWarpRow( 100 , HaWarpGateName[0] , 0 , here ? 0 : TouchWarpCost() , here );
+		n++;
+	}
+	return n;
+}
+
+// Chooses one (id of PtWeb_Warps; the game then asks yes or no, as always) or, with -1, closes the map.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_WarpPick( int id )
+{
+	if ( !TouchReady() || ( !sSinWarpGate.ShowFlag && !TouchCore() ) ) return FALSE;
+	if ( TouchCore() && id!=-1 ) {
+		if ( id<TOUCH_CORE || id>=TOUCH_CORE+TelePort_FieldCount ) return FALSE;
+		TouchWarp = id;
+		return TRUE;
+	}
+	if ( id==-1 ) { TouchWarp = 200; return TRUE; }
+	if ( !( id>=0 && id<9 && id<sSinWarpGate.GateUseIndex ) && !( id==100 && sHaWarpGate.GateUseIndex>0 ) ) return FALSE;
+	TouchWarp = id;
+	return TRUE;
+}
+
+// Module.ptStats = { free, str, spi, tal, agi, hea, level }; free: points still to spend.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Stats()
+{
+	if ( !TouchReady() ) return -1;
+	EM_ASM( {
+		var o = {}; o.free = $0; o.str = $1; o.spi = $2; o.tal = $3; o.agi = $4; o.hea = $5; o.level = $6;
+		Module['ptStats'] = o;
+	} , (int)sinChar->StatePoint , (int)sinChar->Strength , (int)sinChar->Spirit , (int)sinChar->Talent ,
+		(int)sinChar->Dexterity , (int)sinChar->Health , (int)sinChar->Level );
+	return sinChar->StatePoint;
+}
+
+// Spends count points on one of them: 1 strength, 2 spirit, 3 talent, 4 agility, 5 health. One a step, so that the
+// server's check of the damage is not flooded. Returns how many it will spend.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_StatAdd( int stat , int count )
+{
+	if ( !TouchReady() || stat<1 || stat>5 || count<1 || TouchStatLeft ) return 0;
+	if ( count>sinChar->StatePoint ) count = sinChar->StatePoint;
+	if ( count>50 ) count = 50;
+	if ( count<=0 ) return 0;
+	TouchStat = stat; TouchStatLeft = count;
+	return count;
+}
+
+extern int PointButtonPosi;			// sinCharStatus.cpp: the button of the status window under the pointer
+extern int sinPointButtonDown;
+void TouchBag_Frame();				// sinTouchBag.h
+static DWORD dwTouchTrace = 0;		// since when the hand's click is going for its target from the same place
+static void *lpTouchTrace = 0;
+static int TouchTraceX = 0 , TouchTraceZ = 0;
+
+static void Touch_Frame()
+{
+	if ( !TouchReady() ) { TouchWarp = TouchItem = -1; TouchStatLeft = 0; dwTouchNpc = 0; return; }
+	TouchBag_Frame();
+
+	if ( TouchWarp>=0 ) {
+		int id = TouchWarp;
+		TouchWarp = -1;
+		if ( TouchCore() ) TouchCorePick( id==200 ? -1 : id-TOUCH_CORE );
+		else if ( sSinWarpGate.ShowFlag && !sinMessageBoxShowFlag ) {
+			sSinWarpGate.GateSelect = id<9 ? id : -1;
+			sHaWarpGate.GateSelect = id==100 ? 0 : -1;
+			sSinWarpGate.CancelFlag = id==200;
+			cSinWarpGate.LButtonDown( 0 , 0 );
+			sSinWarpGate.GateSelect = sHaWarpGate.GateSelect = -1;
+			sSinWarpGate.CancelFlag = 0;
+		}
+	}
+
+	if ( TouchStatLeft>0 ) {
+		TouchStatLeft--;
+		if ( sinChar->StatePoint<=0 ) TouchStatLeft = 0;
+		else {
+			int open = cCharStatus.OpenFlag , posi = PointButtonPosi , chat = ChatKindIndexNum , notice = NoticeChatIndexNum;
+			ChatKindIndexNum = NoticeChatIndexNum = 0;
+			cCharStatus.OpenFlag = 1;
+			PointButtonPosi = TouchStat;
+			cCharStatus.LButtonDown( 0 , 0 );
+			cCharStatus.OpenFlag = open; PointButtonPosi = posi; ChatKindIndexNum = chat; NoticeChatIndexNum = notice;
+			sinPointButtonDown = 0;
+		}
+	}
+
+	// Something in the way of the last steps (an item inside a hedge): the click would run on the spot for ever
+	if ( !MsTraceMode || AutoHunt.On || ( lpMsTraceItem ? (void *)lpMsTraceItem : (void *)lpCharMsTrace )!=lpTouchTrace ) dwTouchTrace = 0;
+	if ( dwTouchTrace ) {
+		int x = lpCurPlayer->pX>>FLOATNS , z = lpCurPlayer->pZ>>FLOATNS;
+		if ( abs( x-TouchTraceX )+abs( z-TouchTraceZ )>8 ) { TouchTraceX = x; TouchTraceZ = z; dwTouchTrace = dwPlayTime|1; }
+		else if ( dwPlayTime-dwTouchTrace>4000 ) {
+			dwTouchTrace = 0;
+			CancelAttack();
+			lpCurPlayer->MoveFlag = FALSE;
+			EM_ASM( { if ( Module['ptTouchBlocked'] ) Module['ptTouchBlocked'](); } );
+		}
+	}
+
+	if ( TouchItem<0 && !dwTouchNpc ) return;
+	if ( TouchWalk ) {
+		if ( GoTarget>=0 && GoTouch ) return;
+		if ( GoTarget>=0 || GoTaken ) { TouchWalk = FALSE; TouchItem = -1; dwTouchNpc = 0; return; }	// the player took over
+	}
+	int state = lpCurPlayer->MotionInfo->State;
+	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;		// after this blow
+	scITEM *lpGround = TouchItem>=0 && scItems[TouchItem].Flag && (DWORD)scItems[TouchItem].ItemCode==dwTouchItemCode ? &scItems[TouchItem] : 0;
+	smCHAR *lpNpc = TouchNpcOf( dwTouchNpc );
+	if ( ( !lpGround && !lpNpc ) || lpCurPlayer->PlayStunCount || MouseItem.Flag || cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ) {
+		TouchWalk = FALSE; TouchItem = -1; dwTouchNpc = 0;
+		return;
+	}
+	// A click walks straight and stops at the first wall: around it goes the walk of the Guide, and the click comes at its
+	// end (also when it found no way: an NPC behind a counter)
+	if ( !TouchWalk ) {
+		int x = lpNpc ? lpNpc->pX : lpGround->pX , z = lpNpc ? lpNpc->pZ : lpGround->pZ;
+		POINT3D Posi;
+		Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
+		if ( TouchDist( x , z )>90 && !GpWalks( &Posi , x>>FLOATNS , z>>FLOATNS ) ) {
+			TouchWalk = TRUE;
+			GoToTouch( x>>FLOATNS , z>>FLOATNS );
+			return;
+		}
+	}
+	TouchWalk = FALSE; TouchItem = -1; dwTouchNpc = 0;
+	GoStop( "stopped" );
+	if ( lpNpc && AutoHunt.On ) AutoHunt_Set( FALSE );
+	CancelAttack();
+	AttAutoCont = FALSE;
+	MsTraceMode = TRUE;
+	AutoCameraFlag = FALSE;
+	if ( lpNpc ) { SelMouseButton = 1; lpCharMsTrace = lpNpc; AttFlag = TRUE; }
+	else lpMsTraceItem = lpGround;
+	lpTouchTrace = lpNpc ? (void *)lpNpc : (void *)lpGround;
+	dwTouchTrace = dwPlayTime|1; TouchTraceX = lpCurPlayer->pX>>FLOATNS; TouchTraceZ = lpCurPlayer->pZ>>FLOATNS;
 }
 #endif

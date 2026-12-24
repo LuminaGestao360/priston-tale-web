@@ -1,6 +1,7 @@
 // Cartas.cpp - "Cartas do Dragao": the little dragon that walks with a new character leaves at level 10. From then on it
 // writes: one letter at a time introduces one mechanic of the game, at the level where it starts to matter, and pays a
 // small prize when the character has done it once. See cartas.md. Config dist/server/Cartas.txt (UTF-8, every 5 minutes):
+//   portas ID nome,nome      the doors of the Menu that open when that letter comes      frente ID   it goes ahead of the queue
 //   carta ID | LEVEL | TRIGGER | TITLE | WHAT THE DRAGON SAYS | WHAT TO DO | PAGE ACTION | PRIZE TEXT | CODES | EXP %
 // Character file DataServer\Cartas\<hash>\<name>.txt: "id state" per letter.
 //   state 0 open, 1 put aside ("Depois"), 2 done, 3 done but not paid yet (done before its level, or the mailbox was full)
@@ -22,6 +23,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "NovidadesFila.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern void Plain( const char *in , char *out , int max );		// Masmorras.cpp
@@ -29,6 +31,8 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );
 void Oferenda_AddLemb( const char *szID , int add );			// Oferenda.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );				// Mare.cpp
 int Ordem_Joined( rsPLAYINFO *p );						// Ordem.cpp
+int Novidades_Got( rsPLAYINFO *p , int id );				// Novidades.cpp: the letter came, one at a time
+int Novidades_Order( rsPLAYINFO *p , int id );
 
 #define CA_MAX		48
 #define CA_CACHE	256
@@ -36,7 +40,7 @@ int Ordem_Joined( rsPLAYINFO *p );						// Ordem.cpp
 #define CA_EXP_OVER	15			// a letter's EXP is at most that of its own level + this
 enum { CS_OPEN , CS_LATER , CS_DONE , CS_OWED };
 
-struct sCARTA { int id, level, exp; char trigger[24], title[48], text[220], todo[180], action[24], prize[80], codes[80]; };
+struct sCARTA { int id, level, exp, front; char doors[48], trigger[24], title[48], text[220], todo[180], action[24], prize[80], codes[80]; };
 static sCARTA Ca[CA_MAX];
 static int CaCount = 0, Loaded = 0;
 static DWORD dwLoaded = 0;
@@ -61,8 +65,18 @@ static void CheckLoad()
 	fp = fopen( "Cartas.txt" , "r" );
 	if ( !fp ) { CaCount = 0; return; }
 	CaCount = 0;
+	ZeroMemory( Ca , sizeof(Ca) );
 	while ( fgets( line , sizeof(line) , fp ) && CaCount<CA_MAX ) {
-		char *f[10]; int n = 0;
+		char *f[10]; int n = 0, id, at = 0;
+		if ( !strncmp( line , "portas " , 7 ) || !strncmp( line , "frente " , 7 ) ) {		// after its letter
+			if ( sscanf( line+7 , "%d%n" , &id , &at )<1 ) continue;
+			for ( int i=0; i<CaCount; i++ ) {
+				if ( Ca[i].id!=id ) continue;
+				if ( line[0]=='f' ) Ca[i].front = 1;
+				else lstrcpyn( Ca[i].doors , Trim( line+7+at ) , sizeof(Ca[i].doors) );
+			}
+			continue;
+		}
 		if ( strncmp( line , "carta " , 6 ) ) continue;
 		f[n++] = line+6;
 		for ( char *p=line+6; *p && n<10; p++ ) if ( *p=='|' ) { *p = 0; f[n++] = p+1; }
@@ -141,13 +155,29 @@ static sCARTA *Find( int id )
 	return NULL;
 }
 
+// its level is reached and its turn in the queue came (Novidades.cpp)
+static int Came( rsPLAYINFO *p , const sCARTA *l ) { return l->level<=(int)p->smCharInfo.Level && Novidades_Got( p , l->id ); }
+
+// the letters for the queue
+int Cartas_List( sNVITEM *it , const char **doors , int max )
+{
+	CheckLoad();
+	int n = CaCount<max ? CaCount : max;
+	for ( int i=0; i<n; i++ ) { it[i].id = Ca[i].id; it[i].level = Ca[i].level; it[i].front = Ca[i].front; doors[i] = Ca[i].doors; }
+	return n;
+}
+
+// the one shown: the last that came among those still open
 static sCARTA *Current( rsPLAYINFO *p , sCACHAR *c )
 {
+	sCARTA *best = NULL; int at = -1;
 	for ( int i=0; i<CaCount; i++ ) {
 		int *s = State( c , Ca[i].id );
-		if ( s && *s==CS_OPEN && Ca[i].level<=(int)p->smCharInfo.Level ) return &Ca[i];
+		if ( !s || *s!=CS_OPEN || !Came( p , &Ca[i] ) ) continue;
+		int o = Novidades_Order( p , Ca[i].id );
+		if ( !best || o>at ) { best = &Ca[i]; at = o; }
 	}
-	return NULL;
+	return best;
 }
 
 // pays a letter. FALSE: the mailbox is full, it stays owed.
@@ -204,7 +234,7 @@ static void SendState( rsPLAYINFO *p , int all )
 	SendQuickMessage2( p , msg );
 	if ( !all ) { if ( cur ) SendLetter( p , cur , CS_OPEN ); return; }
 	for ( int i=0; i<CaCount; i++ )		// the letters still to come stay a surprise
-		if ( ( s = State( c , Ca[i].id ) )!=NULL && ( Ca[i].level<=(int)p->smCharInfo.Level || *s==CS_DONE ) ) SendLetter( p , &Ca[i] , *s );
+		if ( ( s = State( c , Ca[i].id ) )!=NULL && ( Came( p , &Ca[i] ) || *s==CS_DONE ) ) SendLetter( p , &Ca[i] , *s );
 	SendQuickMessage2( p , "#PTDAILY|C|E" );
 }
 
@@ -221,8 +251,8 @@ void Cartas_On( rsPLAYINFO *p , const char *what , int n )
 		if ( lstrcmpi( Ca[i].trigger , what ) && lstrcmpi( Ca[i].trigger , full ) ) continue;
 		int *s = State( c , Ca[i].id );
 		if ( !s || *s==CS_DONE || *s==CS_OWED ) continue;
-		// paid when its level comes; and what comes from the mailbox itself, at the page's next question: the list is in use now
-		if ( Ca[i].level>(int)p->smCharInfo.Level || !lstrcmpi( what , "distribuidor" ) ) { *s = CS_OWED; Save( c ); continue; }
+		// paid when its turn comes; and what comes from the mailbox itself, at the page's next question: the list is in use now
+		if ( !Came( p , &Ca[i] ) || !lstrcmpi( what , "distribuidor" ) ) { *s = CS_OWED; Save( c ); continue; }
 		Pay( p , c , &Ca[i] , s );
 		changed = 1;
 	}
@@ -235,13 +265,22 @@ static void CheckStanding( rsPLAYINFO *p , sCACHAR *c )
 	int rank = p->smCharInfo.ChangeJob;
 	for ( int i=0; i<CaCount; i++ ) {
 		int *s = State( c , Ca[i].id ), ok = 0;
-		if ( !s || *s==CS_DONE || Ca[i].level>(int)p->smCharInfo.Level ) continue;
+		if ( !s || *s==CS_DONE || !Came( p , &Ca[i] ) ) continue;
 		if ( *s==CS_OWED ) ok = 1;
 		else if ( !strncmp( Ca[i].trigger , "classe:" , 7 ) ) ok = rank>=atoi( Ca[i].trigger+7 );
 		else if ( !lstrcmpi( Ca[i].trigger , "cla" ) ) ok = p->dwClanCode!=0;
 		else if ( !lstrcmpi( Ca[i].trigger , "ordem" ) ) ok = Ordem_Joined( p );
 		if ( ok ) Pay( p , c , &Ca[i] , s );
 	}
+}
+
+// a letter's turn came: shown now, and paid if he had done it before
+void Cartas_Came( rsPLAYINFO *p )
+{
+	if ( !CaCount || !p->lpsmSock ) return;
+	SendState( p , FALSE );
+	CheckStanding( p , Get( p ) );
+	SendState( p , FALSE );
 }
 
 void Cartas_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
@@ -281,7 +320,7 @@ int Cartas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		if ( ( l = Find( atoi( szChatCommand+13 ) ) )!=NULL && ( s = State( c , l->id ) )!=NULL && *s==CS_LATER ) { *s = CS_OPEN; Save( c ); }
 	}
 	else if ( !strncmp( szChatCommand , "/carta_lida " , 12 ) ) {
-		if ( ( l = Find( atoi( szChatCommand+12 ) ) )!=NULL && !lstrcmpi( l->trigger , "lida" ) && l->level<=(int)p->smCharInfo.Level &&
+		if ( ( l = Find( atoi( szChatCommand+12 ) ) )!=NULL && !lstrcmpi( l->trigger , "lida" ) && Came( p , l ) &&
 			( s = State( c , l->id ) )!=NULL && *s!=CS_DONE ) Pay( p , c , l , s );
 	}
 	else return FALSE;

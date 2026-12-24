@@ -199,6 +199,16 @@ int Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel )
 	return n;
 }
 
+// All the wings he may use, and the most any of them has been strengthened (Forca.cpp)
+int Asa_Owned( rsPLAYINFO *p , int *glow )
+{
+	sASA *w = AsaGet( p );
+	int mask = w ? AsaMask( p ) : 0;
+	*glow = 0;
+	for ( int i=1; i<=ASA_KINDS; i++ ) if ( ( mask & (1<<i) ) && w->level[i]>*glow ) *glow = w->level[i];
+	return mask;
+}
+
 // Which aura he shows: 0 the first of his, -1 none, n that one
 int Asa_AuraShow( rsPLAYINFO *p )
 {

@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/
 #include "sinLinkHeader.h"
 #include "..\\field.h"
+#include "..\\PaginaHud.h"
 #include "..\\AreaServer.h"
 
 #include <string>
@@ -37,6 +38,7 @@ int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	{50,46,145}, {51,64,145}, {52,45,149}, {53,63,149}, {54,44,154}, {55,62,154}, {56,48,159}, {57,61,159}, {58,49,163}, {59,50,168},
 	{60,51,173}, {61,52,177}, {62,54,181}, {63,55,185}, {64,56,189}
 };
+extern const int TelePort_FieldCount = TELEPORT_FIELDMAX;		// for the list of the phone (AutoHunt.cpp)
 
 
 //
@@ -300,11 +302,11 @@ void cHaPremiumItem::Main()
 			UpKeepItem[i].Visible = false;
 		if(UpKeepItem[i].Visible == true){
 			//위치 변경
-			if(UpKeepItem[i].PosiY > ItemUseLeftPosi[cnt-1][1])
+			if(UpKeepItem[i].PosiY > ItemUseLeftPosi[cnt-1][1]+PtHudBuffY)
 				UpKeepItem[i].PosiY-=1;
 			else{
-				UpKeepItem[i].PosiY = ItemUseLeftPosi[cnt-1][1];
-				UpKeepItem[i].PosiX = ItemUseLeftPosi[cnt-1][0];
+				UpKeepItem[i].PosiY = ItemUseLeftPosi[cnt-1][1]+PtHudBuffY;		// PaginaHud.cpp
+				UpKeepItem[i].PosiX = ItemUseLeftPosi[cnt-1][0]+PtHudBuffX;
 			}
 			//마우스 위치 체크
 			if(pCursorPos.x  > UpKeepItem[i].PosiX && pCursorPos.x < UpKeepItem[i].PosiX + 30 &&

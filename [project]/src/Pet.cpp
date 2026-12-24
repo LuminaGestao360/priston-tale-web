@@ -275,6 +275,8 @@ void PtPet_Frame()
 	lastField = lpCurPlayer->OnStageField;
 	dwAsked = now;
 	SendChatMessageToServer( szBuff );
+	char szForca[32] = "/forca_vida";		// the life of the Forca do Mundo (SrcServer\Forca.cpp), on the same beat
+	SendChatMessageToServer( szForca );
 }
 
 // ---- the bodies ----

@@ -3,7 +3,7 @@
 //
 // Damage is added here, to the blow (Aura_Damage, Aura.cpp, and rsSendAttackUser, Svr_Damge.cpp). Life is worked out by
 // the game (SetItemToChar, sinInvenTory.cpp), so the server tells it how much:
-//   #PTFORCA|tenths of a percent of life, already as it counts on this map
+//   #PTFORCA|tenths of a percent of life, already as it counts on this map     answers /forca_vida, and again when it changes
 // and the site's page (forca.js), as answer to /diarias_dados and /forca_dados, and whenever something changed:
 //   #PTDAILY|FOR|damage;life;how much of it counts here (100, 50 or 0)|damage,life,most;... one for each FM_ of ForcaConta.h
 //
@@ -35,7 +35,8 @@ int Pvp_InDuel( rsPLAYINFO *p );										// Pvp.cpp
 void Novidades_OnHit( rsPLAYINFO *p );									// Novidades.cpp
 
 struct sFORCA {
-	char name[32]; DWORD serial, dwSaid;
+	char name[32]; DWORD serial;
+	int game;						// his game asked for the life (/forca_vida): an older one would write the line in the chat
 	int silver, gold;				// chapters: read once from the character's file, and again after a new seal
 	int part[FM_KINDS][2], place, saidLife;
 };
@@ -149,26 +150,30 @@ static void SendPage( rsPLAYINFO *p , sFORCA *w )
 	SendQuickMessage2( p , msg );
 }
 
+static int Life( sFORCA *w ) { return Forca_Sum( Cfg , w->part , FM_VIDA )*w->place/100; }
+
+static void SendLife( rsPLAYINFO *p , sFORCA *w )
+{
+	char msg[40];
+	w->saidLife = Life( w );
+	wsprintf( msg , "#PTFORCA|%d" , w->saidLife );
+	SendQuickMessage2( p , msg );
+}
+
 void Forca_Tick()		// WM_TIMER, OnSever.cpp
 {
-	static DWORD last = 0; DWORD now = GetTickCount(); char msg[40];
+	static DWORD last = 0; DWORD now = GetTickCount();
 	if ( now-last<1500 ) return;
 	last = now;
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
 		if ( !p->lpsmSock || !p->TransInfoFlag || !p->smCharInfo.szName[0] ) { Forca[i].name[0] = 0; continue; }
-		int was[FM_KINDS][2], place, life; sFORCA *w = Get( p );
+		int was[FM_KINDS][2], place; sFORCA *w = Get( p );
 		if ( !w ) continue;
 		memcpy( was , w->part , sizeof(was) ); place = w->place;
 		Work( p , w );
-		life = Forca_Sum( Cfg , w->part , FM_VIDA )*w->place/100;
-		if ( life!=w->saidLife || now-w->dwSaid>20000 ) {		// said again now and then: the game may have started over
-			wsprintf( msg , "#PTFORCA|%d" , life );
-			SendQuickMessage2( p , msg );
-			if ( w->saidLife>=0 && ( place!=w->place || memcmp( was , w->part , sizeof(was) ) ) ) SendPage( p , w );
-			w->saidLife = life; w->dwSaid = now;
-		}
-		else if ( place!=w->place || memcmp( was , w->part , sizeof(was) ) ) SendPage( p , w );
+		if ( w->game && Life( w )!=w->saidLife ) SendLife( p , w );
+		if ( place!=w->place || memcmp( was , w->part , sizeof(was) ) ) SendPage( p , w );
 	}
 }
 
@@ -196,6 +201,11 @@ int Forca_Power( rsPLAYINFO *p , int power )
 
 int Forca_ChatCommand( rsPLAYINFO *p , char *s )
 {
+	if ( !lstrcmpi( s , "/forca_vida" ) ) {
+		sFORCA *g = Get( p );
+		if ( g ) { g->game = 1; Work( p , g ); SendLife( p , g ); }
+		return TRUE;
+	}
 	int data = lstrcmpi( s , "/diarias_dados" )==0;
 	if ( !data && lstrcmpi( s , "/forca_dados" ) ) return FALSE;
 	sFORCA *w = Get( p );

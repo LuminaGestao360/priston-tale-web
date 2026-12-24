@@ -20,7 +20,7 @@ O percentual de dano e de vida que o personagem ganha por tudo o que conquistou 
 ## Onde está
 - `SrcServer/Forca.cpp` (servidor), `ForcaConta.h` (as contas, sem nada do servidor), `dist/server/Forca.txt` (números, relidos a cada 5 minutos; `ligada 0` desliga tudo).
 - Dano: `Forca_Damage` dentro de `Aura_Damage` (monstros) e `Forca_Power` em `rsSendAttackUser` (jogadores).
-- Vida: quem calcula é o jogo (`SetItemToChar`, `sinInvenTory.cpp`), com o número que o servidor manda em `#PTFORCA|`, já com o desconto do mapa.
+- Vida: quem calcula é o jogo (`SetItemToChar`, `sinInvenTory.cpp`), com o número que o servidor manda em `#PTFORCA|` (o jogo pede com `/forca_vida`; quem está com o jogo antigo não recebe a linha, que apareceria no chat), já com o desconto do mapa.
 - Uma fonte nova: um `FM_` em `ForcaConta.h`, uma linha em `Work()` e o nome em `forca.js`.
 - Janela: `forca.js` no site, linha `#PTDAILY|FOR|`.
 - Teste das contas: `tools/forca/teste.cpp`.

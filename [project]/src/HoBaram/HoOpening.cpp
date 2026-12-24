@@ -292,10 +292,10 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateGo( int What )
 // how many of each this program has (an older one says nothing: 6, 7 and 6); future: 1 = level 200 is on the screen
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateState()
 {
-	int Job = 0, Hair = 0, Busy = 0, Error = 0;
-	if ( WorkMode!=LOGIN_MODE || !lpLogin || !lpLogin->PtCreate_State( &Job, &Hair, &Busy, &Error ) ) Job = 0;
+	int Job = 0, Hair = 0, Busy = 0, Error = 0, Future = 0;
+	if ( WorkMode!=LOGIN_MODE || !lpLogin || !lpLogin->PtCreate_State( &Job, &Hair, &Busy, &Error, &Future ) ) Job = 0;
 	EM_ASM( { var o = {}; o.job = $0; o.hair = $1; o.color = $2; o.eye = $3; o.mark = $4; o.busy = $5; o.error = $6; o.hairs = $7; o.eyes = $8; o.marks = $9; o.future = $10; Module['ptCreate'] = o; },
-		Job, Hair, PTLOOK_HAIR( PtLook_New ), PTLOOK_EYE( PtLook_New ), PTLOOK_MARK( PtLook_New ), Busy, Error, PTLOOK_FREE_HAIRS, PTLOOK_EYE_MAX, PTLOOK_MARK_MAX, PtLook_Future );
+		Job, Hair, PTLOOK_HAIR( PtLook_New ), PTLOOK_EYE( PtLook_New ), PTLOOK_MARK( PtLook_New ), Busy, Error, PTLOOK_FREE_HAIRS, PTLOOK_EYE_MAX, PTLOOK_MARK_MAX, Future );
 }
 #endif
 

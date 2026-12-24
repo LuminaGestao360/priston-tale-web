@@ -476,6 +476,8 @@ static int *LoginNewCharInit( int tribe, int job )
 // they ask for is kept here and done in the game's own turn: another head may need its files first.
 static int PtCreateHair = -1;		// the hair asked for
 static int PtCreateFuture = 0;		// "Ver o futuro" asked for; PtLook_Future is what is on the screen
+static int PtCreateShown = 0;			// what the figure wears already: 1 = level 200
+static int PtCreateDressing = 0;		// its files are coming; the screen goes on meanwhile
 static DWORD dwFutureStrike = 0;		// when he strikes again
 static int PtCreateDo = 0;			// 1 create, 2 back
 static int PtCreateError = 0;		// ERROR_* of HoLogin.h, until the next try
@@ -1929,7 +1931,7 @@ int HoLogin::Main()
 		if(SelectCurrentState == FACE_SELECT_STATE && SelectNextState == JOB_SELECT_STATE)
 		{
 			if(JobBodySelectNum != -1) PtLook_Put( &JobCharacter[JobBodySelectNum].smCharInfo, 0 );
-			PtCreateFuture = PtLook_Future = 0;
+			PtCreateFuture = PtCreateShown = PtLook_Future = 0;
 			JobBodySelectNum = -1;
 			JobFaceSelectNum = -1;
 			memset(UserCharacterNewName, 0, sizeof(UserCharacterNewName));
@@ -1947,7 +1949,7 @@ int HoLogin::Main()
 				PtLook_Turn = 0;
 				PtLook_Near = 1;
 				PtCreateHair = -1;
-				PtCreateFuture = PtLook_Future = 0;
+				PtCreateFuture = PtCreateShown = PtLook_Future = 0;
 				PtCreateDo = PtCreateError = 0;
 				hFocusWnd    = hTextWnd;
 				FocusWndFlag = TRUE;
@@ -2030,6 +2032,7 @@ void HoLogin::PtCreate_Dress( int Future )
 	int Job = LoginNewCharInit( tribeNum, JobBodySelectNum )[0];
 	char szBody[128], szHead[128];
 
+	PtCreateDressing = 1;
 	if ( lpChar->lpDinaRightPattern ) lpChar->SetTool( 0, hvPOSI_RHAND );
 	if ( lpChar->lpDinaLeftPattern ) lpChar->SetTool( 0, hvPOSI_LHAND );
 	if ( Future && !PtLook_FutureBody( Job, szBody ) ) Future = PtCreateFuture = 0;
@@ -2051,10 +2054,13 @@ void HoLogin::PtCreate_Dress( int Future )
 		dwFutureStrike = 0;
 	}
 	OpenEachPlayer( lpChar );
+	PtCreateShown = Future;
+	PtCreateDressing = 0;
 }
 
-int HoLogin::PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError )
+int HoLogin::PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError, int *lpFuture )
 {
+	*lpFuture = PtCreateShown;
 	*lpError = PtCreateError;
 	*lpBusy = SelectSubState!=SUB_SELECT_NONE || SelectNextState==COMPLETE_SELECT_STATE || SelectNextState==START_GAME_STATE;
 	*lpHair = PtCreateHair>=0 ? PtCreateHair : JobFaceSelectNum;
@@ -2065,8 +2071,15 @@ int HoLogin::PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError 
 void HoLogin::PtCreate_Tick()
 {
 	extern smCHAR chrEachPlayer;
+	void PtNet_StayAwake();		// netplay.cpp
+	static DWORD dwAwake = 0;
 
-	if ( JobBodySelectNum<0 ) return;
+	if ( GetTickCount()-dwAwake>=60*1000 ) {
+		dwAwake = GetTickCount();
+		PtNet_StayAwake();
+	}
+
+	if ( JobBodySelectNum<0 || PtCreateDressing ) return;
 	smCHAR *lpChar = &JobCharacter[JobBodySelectNum];
 	if ( PtCreateHair>=0 && SelectSubState==SUB_SELECT_NONE ) {
 		int Hair = PtCreateHair;
@@ -2077,7 +2090,7 @@ void HoLogin::PtCreate_Tick()
 		}
 	}
 	if ( PtCreateFuture!=PtLook_Future && SelectSubState==SUB_SELECT_NONE ) PtCreate_Dress( PtCreateFuture );
-	if ( PtLook_Future && chrEachPlayer.Flag && chrEachPlayer.MotionInfo ) {
+	if ( PtCreateShown && chrEachPlayer.Flag && chrEachPlayer.MotionInfo ) {
 		DWORD dwNow = GetTickCount();
 		if ( !dwFutureStrike ) dwFutureStrike = dwNow+350;
 		if ( (int)( dwNow-dwFutureStrike )>=0 ) {

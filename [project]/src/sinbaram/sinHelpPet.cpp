@@ -409,7 +409,9 @@ int cHELPPET::CheckPetData()
 		
 		wsprintf(szTempBuff,PetMsg_Map["*Welcom_ALL"][1]->c_str(),PetMsg_Map["*PetName"][PetKind-1]->c_str());
 		PetMsg_Map["*Welcom_ALL"][1]->assign(szTempBuff);
+#ifndef PT_WEB		// in the browser his dragon introduces itself (Pet.cpp, dragao.js) and does not leave at level 10
 		PetMessageHelp("*Welcom_ALL");
+#endif
 
 		//종족별 메세지를 보여준다
 		if(JOB_IS_TEMPSKRON(sinChar->JOB_CODE) ){ //템스크론 

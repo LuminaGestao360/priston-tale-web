@@ -238,7 +238,7 @@ void PtPet_Line( const char *szLine )
 	if ( !name[1] && ( name[0]=='=' || name[0]=='*' || name[0]=='!' ) ) {
 		int a = 0, b = 0;
 		sscanf( bar+1 , "%d;%d" , &a , &b );
-		if ( name[0]=='=' ) { FetchMode = a<PET_FETCH_NONE || a>PET_FETCH_ALL ? PET_FETCH_ALL : a; MyDragon = b<0 || b>PET_STARTERS ? 0 : b; NoDragon = FALSE; }
+		if ( name[0]=='=' ) { FetchMode = a<PET_FETCH_NONE || a>PET_FETCH_ALL ? PET_FETCH_ALL : a; MyDragon = b<0 || b>PET_STARTERS ? 0 : b; NoDragon = FALSE; if ( MyDragon && cHelpPet.PetKind ) cHelpPet.PetKind = MyDragon; }
 		else if ( name[0]=='*' ) NoDragon = TRUE;
 		else Smell( a );
 		return;

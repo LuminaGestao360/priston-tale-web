@@ -2058,7 +2058,8 @@ static int AtlasGo = -1;			// row of TelePort_FieldNum to travel to in the next 
 static DWORD dwAtlasHurt = 0;
 static int AtlasLife = 0;
 
-static int AtlasTown( int i ) { return sField[ TelePort_FieldNum[i][1] ].State==FIELD_STATE_VILLAGE; }
+int PtAtlas_Town( int field );		// HaPremiumItem.cpp
+static int AtlasTown( int i ) { return PtAtlas_Town( TelePort_FieldNum[i][1] ); }
 
 static int AtlasCore( sITEM *lpItems )
 {

@@ -13,6 +13,8 @@
 
 using namespace std;
 
+// The four towns of the Atlas. Navisko and Eura are not FIELD_STATE_VILLAGE: they are desert and ice for the rest of the game.
+int PtAtlas_Town(int field){ return field==3 || field==21 || field==9 || field==29; }
 #ifdef PT_WEB
 int PtAtlas_Open();		// AutoHunt.cpp
 #endif
@@ -1474,7 +1476,7 @@ int cHaPremiumItem::UseTeleportScrollItem(short ItemIndex)
 			//	if( i < 10 || sinChar->Level > 19 )		// <2010.04.29> 석지용 - 제벨제한 없는 필드면 워프 or 레벨제한 있는 필드(던전)이면 레벨20부터 워프 // 장별 - 필드 레벨 제한 해제 이벤트
 			//	{
 					WarpField2( TelePort_FieldNum[i][1]);              //워프한다.
-					if(sField[TelePort_FieldNum[i][1]].State==FIELD_STATE_VILLAGE)return TRUE;		// to a town it is free: the item stays
+					if(PtAtlas_Town(TelePort_FieldNum[i][1]))return TRUE;		// to a town it is free: the item stays
 					cInvenTory.InvenItem[chaPremiumitem.TelePortCore.ItemIndex].sItemInfo.PotionCount = 300;
 					sinThrowItemToFeild(&cInvenTory.InvenItem[chaPremiumitem.TelePortCore.ItemIndex]);
 					cInvenTory.InvenItem[chaPremiumitem.TelePortCore.ItemIndex].Flag = 0;

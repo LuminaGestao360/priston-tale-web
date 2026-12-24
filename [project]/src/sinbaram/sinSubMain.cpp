@@ -2553,7 +2553,7 @@ static void sinSkillMasterExplain( int SkillsReady )
 	if ( Rank<0 || Rank>2 ) return;
 	if ( ItemIndex1[0] && ItemIndex1[1] && ItemIndex1[2] ) return;		// all the quest's items are here: its window is open
 	if ( sinQuest_ChangeJob.CODE && sinQuest_ChangeJob.State==SIN_QUEST_PROGRESS ) {
-		NpcSay( "Sua miss\343o continua: \340 noite, nas florestas, derrote os tr\352s tipos de Wolverine e me traga o chifre, a garra e a cauda." );
+		NpcSay( "Sua miss\343o continua: \340 noite, nas florestas, derrote os tr\352s tipos de Wolverine e me traga o chifre, a juba e a cauda." );
 		return;
 	}
 	if ( sinSkillMasterOnQuest() ) return;			// their own windows say it

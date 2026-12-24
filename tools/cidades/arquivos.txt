@@ -392,3 +392,10 @@ marca gemas_conta
 marca Nomes.txt
 [project]/dist/server/Nomes.txt
 [project]/dist/server/Masmorras.txt
+# Bloco unico (tools/bloco/atualizar.sh): asa que evolui, pets que crescem, Forca do Mundo e equilibrio das classes
+marca #PTDAILY|EVO|
+marca #PTDAILY|PET|K|
+marca #PTDAILY|DOM|
+marca #PTDAILY|FOR|
+[project]/dist/server/Forca.txt
+[project]/dist/server/Classes.txt

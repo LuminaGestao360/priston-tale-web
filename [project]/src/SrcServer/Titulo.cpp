@@ -23,6 +23,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 #define TIT_MAX		60
 #define TIT_CACHE	512
@@ -94,10 +95,10 @@ static void ChoiceSave( rsPLAYINFO *p , const char *choice )
 {
 	char szFile[128]; FILE *fp;
 	ChoiceFile( p , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return;
 	fprintf( fp , "%s\n" , choice );
-	fclose( fp );
+	Guarda_Fechar( fp , szFile );
 }
 
 // the title to show now ("" = none)
@@ -120,6 +121,12 @@ static void CacheSet( rsPLAYINFO *p )
 	if ( i==TIT_CACHE ) { i = CacheNext++ % TIT_CACHE; lstrcpyn( Cache[i].name , p->smCharInfo.szName , sizeof(Cache[i].name) ); }
 	lstrcpy( Cache[i].text , text );
 	Cache[i].dwTime = GetTickCount();
+}
+
+// Guarda.cpp: the character was deleted
+void Titulo_Forget( const char *szName )
+{
+	for ( int i=0; i<TIT_CACHE; i++ ) if ( !lstrcmpi( Cache[i].name , szName ) ) ZeroMemory( &Cache[i] , sizeof(Cache[i]) );
 }
 
 static sTIT_CACHE *CacheGet( const char *name )

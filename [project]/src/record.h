@@ -295,6 +295,7 @@ int rsSaveThrowData( rsPLAYINFO *lpPlayInfo );
 int rsSaveWareHouseData( char *szID , TRANS_WAREHOUSE *lpTransWareHouse , int Tab=1 );
 int rsWareHouseFile( char *szID , int Tab , char *szFileName );		// tab 1 to 3
 // Armazem.cpp
+int Guarda_Trocar( const char *szTemp , const char *szFile );		// Guarda.cpp: a finished file takes the place of another
 int Armazem_WriteFile( const char *szFile , const void *a , int alen , const void *b , int blen );
 int Armazem_FindInfo( rsPLAYINFO *p , DWORD dwCode , DWORD dwHead , DWORD dwChkSum , int Take );
 int Armazem_CheckTabs( rsPLAYINFO *p , int Ware1 , int Mode );

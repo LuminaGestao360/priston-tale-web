@@ -1173,6 +1173,7 @@ void Classes_Summon( rsPLAYINFO *p , smCHAR *c , int play , int point );
 int Classes_GrandHeal( rsPLAYINFO *o , int rank , int old );
 int Classes_CanVanish( rsPLAYINFO *p );
 int Classes_Guard( rsPLAYINFO *p , smCHAR *c , rsPLAYINFO *a , int power );
+void Personagem_Apagado( const char *szID , const char *szName );	// Guarda.cpp
 int Novidades_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Novidades.cpp
 void Novidades_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
@@ -24612,8 +24613,12 @@ pRetry:
 
 		lpRecordBase = new rsRECORD_DBASE;
 
-		lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName );
+		if ( !lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName ) ) {	// not of this account
+			delete lpRecordBase;
+			break;
+		}
 		Lojinha_Delete( lpTransCharCommand2->szName );
+		Personagem_Apagado( lpPlayInfo->szID , lpTransCharCommand2->szName );		// wings, companions, seals: Guarda.cpp
 		Casamento_OnDelete( lpPlayInfo->szID , lpTransCharCommand2->szName );		// the marriage ends with the character
 		//lpRecordBase->DeleteCharData( lpTransCharCommand2->szId , lpTransCharCommand2->szName );
 

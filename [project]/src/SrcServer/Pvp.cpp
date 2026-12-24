@@ -42,6 +42,7 @@
 #include "..\\record.h"
 #include "..\\pvpfield.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 extern STG_AREA *FindStageField( int x, int z );		// OnSever.cpp
 extern rsPLAYINFO *FindUserFromName( char *szName );
@@ -440,10 +441,10 @@ static void PaidSave()
 	char file[128]; FILE *fp;
 	CreateDirectory( Dir , NULL );
 	wsprintf( file , "%s\\apostas.txt" , Dir );
-	fp = fopen( file , "w" );
+	fp = Guarda_Abrir( file );
 	if ( !fp ) return;
 	for ( int i=0; i<PAID_MAX; i++ ) if ( Paid[i].gold>0 ) fprintf( fp , "%s\t%s\t%d\n" , Paid[i].acc , Paid[i].name , Paid[i].gold );
-	fclose( fp );
+	Guarda_Fechar( fp , file );
 }
 static void PaidLoad()
 {

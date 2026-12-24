@@ -34,6 +34,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 #include "Ordem.h"
 
 int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the map's boss list
@@ -131,11 +132,11 @@ void Ordem_Save( sORDCHAR *c )
 {
 	char szFile[128]; FILE *fp;
 	CharFile( c->name , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return;
 	fprintf( fp , "%d %d %d %d %d %d 0 0\n" , c->joined , c->kills , c->bosses , OldRank[c->rank] , c->cls , c->have[ORD_HUNT] );
 	fprintf( fp , "V3 %d %d %d %d %d %d %d %d\n" , c->rank , c->have[0] , c->have[1] , c->have[2] , c->have[3] , c->have[4] , c->marks , c->visited );
-	fclose( fp );
+	Guarda_Fechar( fp , szFile );
 	c->dirty = 0;
 }
 
@@ -231,9 +232,7 @@ static void WeekSave()
 		sORDWEEK *w = &Week[i];
 		fprintf( fp , "%d %d %d %s %s\t%d %d %d %d %d %d\n" , w->cls , w->kind[0] , w->pts , w->id , w->name , w->kind[1] , w->kind[2] , w->kind[3] , w->kind[4] , w->houses , w->day );
 	}
-	fclose( fp );
-	DeleteFile( WeekFile );
-	MoveFile( WeekTemp , WeekFile );
+	if ( fclose( fp ) || !Guarda_Trocar( WeekTemp , WeekFile ) ) return;
 	WeekDirty = 0; dwWeekSaved = GetTickCount();
 }
 
@@ -297,6 +296,14 @@ static void WeekCheck()
 	}
 	if ( WeekNow!=WeekId() ) WeekClose();
 	else if ( WeekDirty && GetTickCount()-dwWeekSaved>60000 ) WeekSave();
+}
+
+// Guarda.cpp: the character was deleted
+void Ordem_Forget( const char *szName )
+{
+	WeekCheck();
+	for ( int i=0; i<ORD_CACHE; i++ ) if ( !lstrcmpi( Cache[i].name , szName ) ) ZeroMemory( &Cache[i] , sizeof(Cache[i]) );
+	for ( int i=WeekCount-1; i>=0; i-- ) if ( !lstrcmpi( Week[i].name , szName ) ) { Week[i] = Week[--WeekCount]; WeekDirty = 1; }
 }
 
 static sORDWEEK *WeekOf( rsPLAYINFO *p , sORDCHAR *c , int make )
@@ -608,7 +615,7 @@ static void Prize( rsPLAYINFO *p , int post )
 	wsprintf( doc , "Ordem - %s" , OrdemPost[post] );
 	for ( int i=0; i<PrizeCount; i++ ) if ( Prizes[i].post==post ) {
 		if ( !lstrcmpi( Prizes[i].code , "LEMBRANCAS" ) ) Oferenda_AddLemb( p->szID , Prizes[i].qty );
-		else for ( int q=0; q<Prizes[i].qty && q<50; q++ ) rsAddPostBoxItem( p , Prizes[i].code , doc );
+		else for ( int q=0; q<Prizes[i].qty && q<50; q++ ) Premio_Dar( p , Prizes[i].code , doc );
 	}
 }
 

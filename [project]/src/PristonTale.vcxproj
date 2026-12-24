@@ -220,6 +220,7 @@
     <ClCompile Include="SrcServer\Forca.cpp" />
     <ClCompile Include="SrcServer\Classes.cpp" />
     <ClCompile Include="SrcServer\Novidades.cpp" />
+    <ClCompile Include="SrcServer\Guarda.cpp" />
     <ClCompile Include="SrcServer\Mare.cpp" />
     <ClCompile Include="SrcServer\Cacadas.cpp" />
     <ClCompile Include="SrcServer\Chefes.cpp" />

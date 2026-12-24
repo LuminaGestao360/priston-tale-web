@@ -399,3 +399,5 @@ marca #PTDAILY|DOM|
 marca #PTDAILY|FOR|
 [project]/dist/server/Forca.txt
 [project]/dist/server/Classes.txt
+# Guardar o que e do jogador (guarda.md)
+marca GUARDA-1

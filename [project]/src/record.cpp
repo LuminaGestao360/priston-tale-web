@@ -3836,10 +3836,8 @@ int rsRECORD_DBASE::DeleteCharData( char *szID , char *szName )
 			
 			sPlayUserData.szCharName[cnt][0] = 0;
 
-			fp = fopen( szFile , "wb" );
-			if ( fp ) {
-				fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );
-				fclose(fp);
+			if ( !Armazem_WriteFile( szFile , &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 0 , 0 ) ) return FALSE;	// nothing changed
+			else {
 				if ( TransRecordData.smCharInfo.Level>=1 ) {	// every deleted character is kept (was: level 10 and up)
 					//레벨 10이상의 캐릭터는 백업 받음
 					GetDeleteDataFile( szName , szDelBackupFile );
@@ -3855,7 +3853,7 @@ int rsRECORD_DBASE::DeleteCharData( char *szID , char *szName )
 		}
 	}
 
-	return TRUE;
+	return FALSE;		// the name is not of this account: nothing was deleted
 }
 
 #include	"checkname.h"		//지병훈 제작
@@ -5173,6 +5171,8 @@ int rsAddPostBoxMoney( rsPLAYINFO *lpPlayInfo , int Money , char *szDoc )
 int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 {
 	char	szFileName[64];
+	char	szTemp[80];
+	int		ok = TRUE;
 	char	strBuff[512];
 	int		cnt;
 
@@ -5184,8 +5184,9 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 	if ( !lpPlayInfo->lpPostBoxItem ) return FALSE;
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
+	wsprintf( szTemp , "%s.new" , szFileName );		// a server that falls in the middle leaves the old list (Guarda.cpp)
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, CREATE_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
+	hFile = CreateFile( szTemp , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, CREATE_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
 	if ( hFile==INVALID_HANDLE_VALUE ) {
 		return FALSE;
 	}
@@ -5204,13 +5205,14 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode,
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szPassCode );
 
-			WriteFile( hFile , strBuff , lstrlen(strBuff) , &dwAcess , NULL );
+			if ( !WriteFile( hFile , strBuff , lstrlen(strBuff) , &dwAcess , NULL ) || (int)dwAcess!=lstrlen(strBuff) ) ok = FALSE;
 		}
 	}
 
 	CloseHandle( hFile );
+	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
 
-	return TRUE;
+	return Guarda_Trocar( szTemp , szFileName );
 }
 
 //아이템선물 우편 저장

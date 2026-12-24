@@ -23,6 +23,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 #include "NovidadesFila.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -113,12 +114,11 @@ static int Save( sCACHAR *c )
 {
 	char szFile[128]; FILE *fp;
 	CharFile( c->name , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "0 0\n" );				// never empty: the file itself says "not the first time"
 	for ( int i=0; i<c->n; i++ ) if ( c->state[i] ) fprintf( fp , "%d %d\n" , c->id[i] , c->state[i] );
-	fclose( fp );
-	return TRUE;
+	return Guarda_Fechar( fp , szFile );
 }
 
 static int *State( sCACHAR *c , int id )
@@ -127,6 +127,12 @@ static int *State( sCACHAR *c , int id )
 	if ( c->n>=CA_MAX ) return NULL;
 	c->id[c->n] = id; c->state[c->n] = CS_OPEN;
 	return &c->state[c->n++];
+}
+
+// Guarda.cpp: the character was deleted
+void Cartas_Forget( const char *szName )
+{
+	for ( int i=0; i<CA_CACHE; i++ ) if ( !lstrcmpi( Cache[i].name , szName ) ) ZeroMemory( &Cache[i] , sizeof(Cache[i]) );
 }
 
 static sCACHAR *Get( rsPLAYINFO *p )

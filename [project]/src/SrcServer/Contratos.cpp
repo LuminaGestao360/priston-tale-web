@@ -27,6 +27,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the map's boss list
 
@@ -121,11 +122,17 @@ static void Save( sCTCHAR *c )
 {
 	char szFile[128]; FILE *fp;
 	CharFile( c->name , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return;
 	for ( int i=0; i<c->n; i++ ) if ( c->state[i] ) fprintf( fp , "%d %d %d %d\n" , c->id[i] , c->state[i] , c->kills[i] , c->next[i] );
-	fclose( fp );
+	Guarda_Fechar( fp , szFile );
 	c->dirty = 0;
+}
+
+// Guarda.cpp: the character was deleted
+void Contratos_Forget( const char *szName )
+{
+	for ( int i=0; i<CT_CACHE; i++ ) if ( !lstrcmpi( Cache[i].name , szName ) ) ZeroMemory( &Cache[i] , sizeof(Cache[i]) );
 }
 
 static sCTCHAR *Get( rsPLAYINFO *p )
@@ -293,7 +300,7 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		if ( s<0 || c->state[s]!=1 ) Notice( p , "Voce nao tem este contrato." );
 		else if ( c->kills[s]<ct->goal ) Notice( p , "Ainda faltam monstros para este contrato." );
 		else {
-			char doc[100], codes[100], note[160], *tok; int q, given = 0;
+			char doc[100], codes[100], note[160], *tok; int q;
 			wsprintf( doc , "Contrato - %s" , ct->title );
 			lstrcpyn( codes , ct->codes , sizeof(codes) );
 			for ( tok=strtok( codes , " " ); tok; tok=strtok( NULL , " " ) ) {
@@ -301,12 +308,7 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 				if ( colon ) { qty = atoi( colon+1 ); *colon = 0; }
 				lstrcpyn( code , tok , sizeof(code) );
 				for ( q=0; q<qty && q<50; q++ ) {
-					if ( rsAddPostBoxItem( p , code , doc ) ) given++;
-					else if ( !given ) {		// nothing given yet: the contract stays, to be delivered again
-						Notice( p , "O Distribuidor de Itens esta cheio. Retire os itens e entregue de novo." );
-						SendNpc( p , ct->npc );
-						return TRUE;
-					}
+					Premio_Dar( p , code , doc );
 				}
 			}
 			c->state[s] = 2; c->kills[s] = 0; c->next[s] = Today()+ct->repeat;

@@ -27,6 +27,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 #include "AsaConta.h"
 
 #define JOR_CAP_MAX		16
@@ -245,14 +246,14 @@ static int PlayerSave( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
 {
 	char szFile[128]; FILE *fp;
 	PlayerFile( lpPlayInfo->smCharInfo.szName , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "F %d\n" , pl->firstSeal );
 	for ( int i=0; i<pl->recCount; i++ )
 		fprintf( fp , "M %s %d %d %d\n" , pl->rec[i].key , pl->rec[i].kills , pl->rec[i].bosses , pl->rec[i].seal );
 	for ( int i=0; i<pl->capCount; i++ )
 		fprintf( fp , "C %d %d %d\n" , pl->capDone[i][0] , pl->capDone[i][1] , pl->capDone[i][2] );
-	return fclose( fp )==0;
+	return Guarda_Fechar( fp , szFile );
 }
 
 static sJORREC *FindRec( sJORPLAYER *pl , const char *key , int add )
@@ -426,7 +427,7 @@ static void CheckChapter( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl , int cap )
 			if ( Prizes[i].cap!=cap || Prizes[i].gold!=gold ) continue;
 			if ( lstrcmpi( Prizes[i].code , "TITULO" )==0 ) continue;		// titles are shown from the chapter flags
 			if ( lstrcmpi( Prizes[i].code , "LEMBRANCAS" )==0 ) { Oferenda_AddLemb( lpPlayInfo->szID , Prizes[i].qty ); continue; }
-			for ( int q=0; q<Prizes[i].qty && q<JOR_QTY_MAX; q++ ) rsAddPostBoxItem( lpPlayInfo , Prizes[i].code , doc );
+			for ( int q=0; q<Prizes[i].qty && q<JOR_QTY_MAX; q++ ) Premio_Dar( lpPlayInfo , Prizes[i].code , doc );
 		}
 		if ( gold ) Vip_AddFreeDays( lpPlayInfo , JOR_PASSE_DAYS , "capitulo dominado" );		// free days of the Passe, once per chapter (capped, Vip.cpp)
 		Notice( lpPlayInfo , gold ? "dominado" : "capitulo" , text );

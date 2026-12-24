@@ -22,6 +22,8 @@ prêmio entra quando houver lugar: a página pede a lista uma vez por minuto (`S
 - O kit de boas-vindas só é marcado como dado quando couber inteiro.
 - As 256 pastas de `PostBox\` são criadas sempre que o servidor liga. Antes, se a pasta já existia (ela vem no pacote só com
   6), as outras não eram criadas, e a conta perdia ao sair do jogo o que estava esperando no Distribuidor.
+- A lista sempre grava um `0` no lugar da classe vazia. Sem ele, a descrição do item escorregava de coluna a cada entrada no
+  jogo e virava senha: depois de entrar duas vezes, o item sumia da janela. Linhas que já estavam assim são consertadas ao ler.
 - Prêmio novo: use `Premio_Dar( jogador , codigo , motivo )` no lugar de `rsAddPostBoxItem`.
 
 ## 3. Personagem apagado leva o que era dele

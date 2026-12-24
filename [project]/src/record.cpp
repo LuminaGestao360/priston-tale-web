@@ -5042,6 +5042,21 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 			}
 
 			pb=p;p=record_GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//특화 코드 ( 직업 코드 )
+			if ( strBuff[0] && ( strBuff[0]<'0' || strBuff[0]>'9' ) ) {
+				// not a number: a line written without the class (before rsSavePostBox put a 0 there). The description took
+				// its place and ended up as a password, and the item could not be taken any more. All of it is the description
+				char *d = lpPostItem->szDoc;
+				for( p=pb; *p && *p!='\r' && *p!='\n' && d<lpPostItem->szDoc+126; p++ ) {
+					if ( *p==34 ) continue;
+					if ( *p!=9 && *p!=32 ) *d++ = *p;
+					else if ( d>lpPostItem->szDoc && d[-1]!=32 ) *d++ = 32;
+				}
+				if ( d>lpPostItem->szDoc && d[-1]==32 ) d--;
+				*d = 0;
+				lpPostItem->Flag ++;
+				lpPostBox->ItemCounter++;
+				continue;
+			}
 			if ( strBuff[0] ) {
 				strBuff[31] = 0;
 				lstrcpy( lpPostItem->szSpeJob , strBuff );
@@ -5201,9 +5216,9 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 				"\"%s\"		%s		%s		\"%s\"	%s	%s\r\n" : "%s		%s		%s		\"%s\"	%s	%s\r\n", 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szCharName,
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szItemCode, 
-				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob,
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob[0] ? lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob : "0",	// never empty: the columns are told apart by the spaces
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc ,
-				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode,
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode[0] ? lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode : "0",
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szPassCode );
 
 			if ( !WriteFile( hFile , strBuff , lstrlen(strBuff) , &dwAcess , NULL ) || (int)dwAcess!=lstrlen(strBuff) ) ok = FALSE;

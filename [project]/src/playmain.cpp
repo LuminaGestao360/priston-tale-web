@@ -333,6 +333,7 @@ smSTAGE3D *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
 		}
 	}
 
+	PtFesta_AddObjects( szStageFile , lpstg->StageObject );		// the pieces of the feast of the day (Festas.cpp)
 	if ( lpField->StgObjCount && lpD3DDevice ) {
 		ReadTextures();
 		lpstg->smMaterialGroup->CheckMatreialTextureSwap();
@@ -433,6 +434,7 @@ smSTAGE3D *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField )
 		}
 	}
 
+	PtFesta_AddObjects( szStageFile , lpstg->StageObject );		// the pieces of the feast of the day (Festas.cpp)
 	if ( lpField->StgObjCount && lpD3DDevice ) {
 		ReadTextures();
 		lpstg->smMaterialGroup->CheckMatreialTextureSwap();

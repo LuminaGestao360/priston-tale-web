@@ -2713,7 +2713,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_PT_EVENTS:
 			// the server's seasonal events, at login before the first map loads (field.cpp)
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
-			PtChristmas = lpTransCommand->WParam || PtFesta_Christmas() ? 1 : 0;	// or the page's calendar (Festas.cpp)
+			PtChristmas = ( lpTransCommand->WParam && !PtFesta_Summer() ) || PtFesta_Christmas() ? 1 : 0;	// or the page's calendar (Festas.cpp)
 			break;
 
 		case smTRANSCODE_BEGINNER_BUFF:

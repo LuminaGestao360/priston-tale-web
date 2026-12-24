@@ -5025,6 +5025,10 @@ Field/Ricarten/v-ani11.smd	207879	8b6c36636a6c0783
 Field/Ricarten/v-ani12.smd	146291	ae0a4a0b48591308
 Field/Ricarten/v-ani13.smd	194367	f2e43f0e7f046bd8
 Field/Ricarten/v-ani14.smd	195795	ab8ddf9ce0943859
+Field/Ricarten/verao_agua.smd	247396	b0295be565a51cf2
+Field/Ricarten/verao_beira.smd	178662	be5a4c5bcbe9d964
+Field/Ricarten/verao_praca.smd	126102	2624120622fc3bfc
+Field/Ricarten/verao_varais.smd	40095	da59798d7f6aec84
 Field/Ricarten/village-2.smd	5103167	995bec428b379617
 Field/Ricarten/w4.bmp	12342	cc251fa921681499
 Field/Ricarten/wa_0.bmp	49206	f4d1e6fe08fd9e71

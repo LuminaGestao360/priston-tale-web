@@ -4,6 +4,9 @@
 // itself, with no restart of server.exe. Only what is seen changes; nothing here reaches the server.
 //   Module.ptFesta.natal	read at login: 1 loads the Christmas maps of Ricarten and Pillai, as the
 //				server's *ENABLE_CHRISTMAS does (either one is enough)
+//   Module.ptFesta.verao	read as Ricarten is loaded: 1 puts the summer pool on its big fountain. The pieces
+//				(verao_*.smd, made by tools/temas/verao.py) are models of their own, like the map's
+//				v-ani: the map file stays the same, nobody bumps into them and the server ignores them
 //   PtWeb_Festa(effect,side,up,ahead,sound)	one firework: a script of Effect\Particle\Script, by its
 //				number in s_Effects. side and up are a place on the screen, in % of the way from the
 //				player to its edge (-100 left, 100 right or top), so it is seen at any zoom, camera
@@ -61,6 +64,29 @@ int PtFesta_Christmas()
 	return MAIN_THREAD_EM_ASM_INT( { var f = Module['ptFesta']; return f && f.natal ? 1 : 0; } );
 }
 
+int PtFesta_Summer()
+{
+	return MAIN_THREAD_EM_ASM_INT( { var f = Module['ptFesta']; return f && f.verao ? 1 : 0; } );
+}
+
+// the names end in .ase, as all the maps' do: the game opens the .smd
+static char *s_Summer[] = {
+	"field\\ricarten\\verao_agua.ase", "field\\ricarten\\verao_beira.ase",
+	"field\\ricarten\\verao_praca.ase", "field\\ricarten\\verao_varais.ase",
+};
+
+void PtFesta_AddObjects( char *szStage , smSTAGE_OBJECT *lpObjects )
+{
+	if ( !lpObjects || !strstr( szStage , "village-2" ) || !PtFesta_Summer() ) return;
+	for ( int i=0; i<(int)( sizeof(s_Summer)/sizeof(s_Summer[0]) ); i++ ) {
+		// an older site does not list them: only a lookup, nothing is downloaded
+		char szSmd[128];
+		lstrcpy( szSmd , s_Summer[i] );
+		lstrcpy( strrchr( szSmd , '.' ) , ".smd" );
+		if ( GetFileAttributes( szSmd )!=INVALID_FILE_ATTRIBUTES ) lpObjects->AddObjectFile( s_Summer[i] );
+	}
+}
+
 void PtFesta_Frame()
 {
 	if ( !s_nShots ) return;
@@ -85,6 +111,8 @@ void PtFesta_Frame()
 #else
 
 int  PtFesta_Christmas() { return 0; }
+int  PtFesta_Summer() { return 0; }
+void PtFesta_AddObjects( char * , smSTAGE_OBJECT * ) {}
 void PtFesta_Frame() {}
 
 #endif

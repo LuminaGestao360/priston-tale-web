@@ -166,6 +166,8 @@ void TouchBag_Frame()
 			int x = MouseItem.x , y = MouseItem.y;
 			MouseItem.y = 0;						// above the bag: that is what "on the ground" means there
 			cInvenTory.ThrowInvenItemToField( &MouseItem );
+			// how many: starts at all of them, the box's little arrows are too small for a finger
+			if ( sMessageBox2[MESSAGE_THROW_ITEM].Flag && pMessageItem ) sMessageBox2[MESSAGE_THROW_ITEM].Count = pMessageItem->sItemInfo.PotionCount;
 			if ( MouseItem.Flag ) {					// it may not be thrown: back to its place
 				MouseItem.x = x; MouseItem.y = y;
 				memcpy( pItem , &MouseItem , sizeof(sITEM) );

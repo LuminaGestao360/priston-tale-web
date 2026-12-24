@@ -2085,7 +2085,7 @@ static void Touch_Frame()
 	if ( dwTouchTrace ) {
 		int x = lpCurPlayer->pX>>FLOATNS , z = lpCurPlayer->pZ>>FLOATNS;
 		if ( abs( x-TouchTraceX )+abs( z-TouchTraceZ )>8 ) { TouchTraceX = x; TouchTraceZ = z; dwTouchTrace = dwPlayTime|1; }
-		else if ( dwPlayTime-dwTouchTrace>4000 ) {
+		else if ( (int)( dwPlayTime-dwTouchTrace )>4000 ) {	// several steps share a millisecond, and |1 may be ahead of it
 			dwTouchTrace = 0;
 			CancelAttack();
 			lpCurPlayer->MoveFlag = FALSE;

@@ -32,32 +32,26 @@ Arquivos para a VPS: `Aventura.txt` e `Contratos.txt`. Sem o `Aventura.txt` vale
 
 - `normal 300` em `Aventura.txt`: o triplo em todos os níveis, sempre. É o ritmo que só existia com o evento do beta e que o
   Paulo aprovou jogando. Um server.exe sem a marca `EXP-NORMAL-1` ignora a linha.
-- `comeco NIVEL PORCENTAGEM`: o extra do começo, multiplicado por cima. 500% a mais até o nível 10, 450% no 20, 400% do 30 ao
-  40, 350% no 50, 300% no 60, 250% no 70, 200% no 80, 120% no 90, 40% no 100 e nada a partir do 110.
+- `comeco NIVEL PORCENTAGEM`: o extra por cima dele. 50% a mais até o nível 20, 20% no 30 e nada do 40 ao 80; depois sobe até 25%
+  no 90, onde os mapas rendem menos, e some no 100.
 
-Eventos, poções e pets multiplicam por cima. Por isso o evento do beta passou de 300% para 150% na EXP. O drop dele segue 300%.
-O arquivo é relido sem reiniciar.
+Eventos, poções, pets e a bênção das ajudantes multiplicam por cima. Por isso o evento do beta passou de 300% para 150% na EXP. O
+drop dele segue 300%. O arquivo é relido sem reiniciar: `tools/curva/ritmo.sh` troca só ele na VPS.
 
-Monstros somados até chegar ao nível, sozinho e sem poção (contas com as tabelas do jogo, `tools/curva`):
+**24/12/2026:** o extra ia de 500% no nível 10 até sumir no 110. Com o triplo por cima dava 18 vezes no começo, e o nível 40 chegava
+com uns 400 monstros. Do 110 em diante nada mudou.
 
-| Até o nível | Antes, sem evento | Normal | Normal e evento 150% | Normal e evento 300% |
+Sozinho e sem poção nem bênção, sempre no melhor mapa aberto (`python3 tools/curva/ritmo.py`). As horas são estimativa, não medida
+em jogo. O `/jornada` e as missões dão EXP a mais, que não entra aqui.
+
+| Até o nível | Monstros antes | Monstros agora | Horas agora | Horas agora, com o beta |
 |---|---|---|---|---|
-| 10 | 33 | 11 | 7.4 | 3.7 |
-| 20 | 206 | 69 | 46 | 23 |
-| 30 | 582 | 194 | 129 | 65 |
-| 40 | 1.199 | 400 | 267 | 133 |
-| 50 | 2.462 | 821 | 547 | 274 |
-| 60 | 5.052 | 1.684 | 1.123 | 561 |
-| 70 | 10.495 | 3.498 | 2.332 | 1.166 |
-| 80 | 22.066 | 7.355 | 4.903 | 2.452 |
-| 90 | 43.390 | 14.463 | 9.642 | 4.821 |
-| 100 | 83.452 | 27.817 | 18.545 | 9.272 |
-| 110 | 136.451 | 45.484 | 30.322 | 15.161 |
-| 120 | 206.517 | 68.839 | 45.893 | 22.946 |
-| 130 | 322.052 | 107.351 | 71.567 | 35.784 |
-| 140 | 455.595 | 151.865 | 101.243 | 50.622 |
-| 150 | 594.282 | 198.094 | 132.063 | 66.031 |
-| 160 | 763.876 | 254.625 | 169.750 | 84.875 |
-| 170 | 932.022 | 310.674 | 207.116 | 103.558 |
-| 180 | 1.092.995 | 364.332 | 242.888 | 121.444 |
-| 190 | 1.237.836 | 412.612 | 275.075 | 137.537 |
+| 10 | 8 | 30 | 0,1 | 0,1 |
+| 20 | 53 | 203 | 0,4 | 0,2 |
+| 40 | 406 | 1.735 | 2,7 | 1,8 |
+| 60 | 1.756 | 7.686 | 10,5 | 7 |
+| 80 | 6.855 | 25.210 | 31 | 21 |
+| 100 | 23.558 | 57.042 | 65 | 43 |
+| 120 | 58.865 | 95.132 | 104 | 69 |
+| 150 | 203.472 | 239.739 | 243 | 162 |
+| 200 | 498.843 | 535.110 | 538 | 359 |

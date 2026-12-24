@@ -5438,7 +5438,11 @@ void sinCostumeBonus_Frame()
 	if ( now==Here && wings==Wings && sinForca_Life==Forca ) return;
 	int again = sinForca_Life!=Forca || wings!=Wings || wings || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
 	Here = now; Wings = wings; Forca = sinForca_Life;
-	if ( again ) cInvenTory.SetItemToChar();
+	if ( !again ) return;
+	cInvenTory.SetItemToChar();
+	// Less life than before (the Forca do Mundo counts half in a duel and nothing in the Arena): bring the life he has down to
+	// the new maximum now. The server closes the game of whoever says he has over twice his maximum ("life over twice the maximum").
+	if ( sinGetLife()>sinChar->Life[1] ) sinSetLife( sinChar->Life[1] );
 }
 
 static int SetEffect_Family( DWORD dwCode )

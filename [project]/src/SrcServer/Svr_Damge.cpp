@@ -72,6 +72,7 @@ void Classes_Area( rsPLAYINFO *p , smCHAR *c , TRANS_ATTACKDATA *ad , TRANS_SKIL
 int Classes_Enchant( int kind , int rank , int power );
 int Classes_Poison( rsPLAYINFO *p , int top , int rank , int old );
 int Classes_LifeCut( rsPLAYINFO *p , smCHAR *c , int cut );
+int Classes_IsBoss( smCHAR *c );
 int Classes_Heal( DWORD serial , int rank , int old );
 void Classes_GrandHealSelf( rsPLAYINFO *p , int rank );
 int Classes_Critical( DWORD target );
@@ -1528,7 +1529,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 								break;
 
 							case SKILL_PLAY_DIASTROPHISM:
-								if (  lpCharInfo->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS )
+								if (  !Classes_IsBoss( lpCharInfo ) )
 									StnPers = 0;
 								break;
 
@@ -1555,7 +1556,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 								break;
 
 							case SKILL_PLAY_CHAIN_LIGHTNING:
-								if (  lpCharInfo->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS &&
+								if (  !Classes_IsBoss( lpCharInfo ) &&
 									lpCharInfo->smCharInfo.Resistance[sITEMINFO_LIGHTING]<=20 )
 									StnPers = 0;
 								break;
@@ -1988,7 +1989,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 							case SKILL_PLAY_DIASTROPHISM:
 								//lpChar->lpTargetPlayInfo = 0;
 								//lpChar->dwNextMotionCode = CHRMOTION_STATE_STAND;
-								if (  lpChar->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS )
+								if (  !Classes_IsBoss( lpChar ) )
 									StnPers = 0;
 
 								if ( lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT || lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_BABEL || lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_KELVEZU || lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_MOKOVA ) 
@@ -2020,7 +2021,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 							case SKILL_PLAY_CHAIN_LIGHTNING:
 								//lpChar->lpTargetPlayInfo = 0;
 								//lpChar->dwNextMotionCode = CHRMOTION_STATE_STAND;
-								if (  lpChar->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS &&
+								if (  !Classes_IsBoss( lpChar ) &&
 									lpChar->smCharInfo.Resistance[sITEMINFO_LIGHTING]<=20 )
 									StnPers = 0;
 								break;
@@ -2030,7 +2031,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 						lpChar->PlayStunCount = 0;			//중립모드 해제
 
-						if ( SkillCode==SKILL_PLAY_CIRCLE_TRAP && lpChar->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS ) {
+						if ( SkillCode==SKILL_PLAY_CIRCLE_TRAP && !Classes_IsBoss( lpChar ) ) {
 							//Archer tier 5: Circle Trap slows (16 = one second)
 							lpChar->PlaySlowCount = (16*Circle_Trap_SlowTime10[SkillPoint])/10;
 							lpChar->PlaySlowSpeed = 256-(256*Circle_Trap_Slow[SkillPoint])/100;
@@ -3187,7 +3188,7 @@ void NC_ServerRangeHit( int play , int pt , smCHAR *lpChar , rsPLAYINFO *lpPlayI
 {
 	sNCSKILL *nc = NC_FindPlay( play );
 	if ( !nc || !lpChar ) return;
-	int boss = (lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS);
+	int boss = Classes_IsBoss( lpChar );
 	int t = NC_Rank( nc->Time , pt );
 	if ( !t ) t = nc->ConstTime ? nc->ConstTime : 5;
 	int v = NC_Rank( nc->Val , pt );
@@ -3948,7 +3949,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			lpTransAttackData->Power += (lpTransAttackData->Power*Power_Dash_DamagePercent[Point])/100;
 			// the stun: monsters only, bosses spared (16 = one second)
 			if ( lpChar && lpChar->smCharInfo.State==smCHAR_STATE_ENEMY &&
-				lpChar->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS && lpChar->smCharInfo.Life[0]>0 ) {
+				!Classes_IsBoss( lpChar ) && lpChar->smCharInfo.Life[0]>0 ) {
 				lpChar->PlayStunCount = 16*Power_Dash_StunTime[Point];
 			}
 			break;
@@ -3981,7 +3982,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_MAGICIAN || lpPlayInfo->smCharInfo.ChangeJob<4 || !lpChar ) return FALSE;
 			{
 				int pct = Vis_Tenus_LifeDown[Point];
-				if ( lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS ) pct /= 4;
+				if ( Classes_IsBoss( lpChar ) ) pct /= 4;
 				pow = (lpChar->smCharInfo.Life[0]*pct)/100;
 				pow = Classes_LifeCut( lpPlayInfo , lpChar , pow );
 				if ( pow<1 ) pow = 1;
@@ -4023,7 +4024,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			lpTransAttackData->Power += (lpTransAttackData->Power*Evade_Shot_DamagePercent[Point])/100;
 			// the stun: monsters only, bosses spared (16 = one second)
 			if ( lpChar && lpChar->smCharInfo.State==smCHAR_STATE_ENEMY &&
-				lpChar->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS && lpChar->smCharInfo.Life[0]>0 ) {
+				!Classes_IsBoss( lpChar ) && lpChar->smCharInfo.Life[0]>0 ) {
 				lpChar->PlayStunCount = 16*Evade_Shot_StunTime[Point];
 			}
 			break;

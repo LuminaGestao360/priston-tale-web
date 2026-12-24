@@ -37,6 +37,8 @@ int rsKS_CanHit( rsPLAYINFO *p , smCHAR *lpChar );
 int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power );					// OnSever.cpp
 int Cacadas_IsBoss( smCHAR *lpChar );												// Cacadas.cpp
 int Pvp_IsBoss( smCHAR *lpChar );													// Pvp.cpp
+int Jornada_IsBoss( smCHAR *lpChar );												// Jornada.cpp: by class, or in the boss list of the map
+int Masmorras_IsBoss( smCHAR *lpChar );												// Masmorras.cpp
 int Pvp_CanHit( rsPLAYINFO *a , rsPLAYINFO *b );
 int Pvp_IsField( int field );
 int Ordem_Rank( rsPLAYINFO *p );													// Ordem.cpp
@@ -110,7 +112,9 @@ static int JobOf( rsPLAYINFO *p ) { int j = (int)p->smCharInfo.JOB_CODE; return 
 static int Before( DWORD t ) { return t && (int)( t-dwPlayServTime )>0; }		// still running
 static int PvpPlace( rsPLAYINFO *p ) { int f = (int)p->Position.Area; return Pvp_IsField( f ) || f==rsCASTLE_FIELD; }
 static int Magic( rsPLAYINFO *p ) { int j = JobOf( p ); return j==JOBCODE_MAGICIAN || j==JOBCODE_PRIESTESS || j==JOBCODE_SHAMAN; }
-static int IsBoss( smCHAR *c ) { return c && ( c->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS || Cacadas_IsBoss( c ) || Pvp_IsBoss( c ) ); }
+static int IsBoss( smCHAR *c ) { return c && ( Jornada_IsBoss( c ) || Masmorras_IsBoss( c ) || Cacadas_IsBoss( c ) || Pvp_IsBoss( c ) ); }
+// The stuns of the skills spare the bosses (Svr_Damge.cpp). Switched off, only the class counts, as before
+int Classes_IsBoss( smCHAR *c ) { return Classes_On() ? IsBoss( c ) : c && c->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS; }
 
 static int Alive( smCHAR *c )
 {

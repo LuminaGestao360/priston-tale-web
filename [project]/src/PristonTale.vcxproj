@@ -218,6 +218,7 @@
     <ClCompile Include="SrcServer\Pvp.cpp" />
     <ClCompile Include="SrcServer\Torneio.cpp" />
     <ClCompile Include="SrcServer\Forca.cpp" />
+    <ClCompile Include="SrcServer\Classes.cpp" />
     <ClCompile Include="SrcServer\Novidades.cpp" />
     <ClCompile Include="SrcServer\Mare.cpp" />
     <ClCompile Include="SrcServer\Cacadas.cpp" />
@@ -231,6 +232,8 @@
     <ClCompile Include="SrcServer\Segredos.cpp" />
     <ClCompile Include="SrcServer\Casamento.cpp" />
     <ClCompile Include="SrcServer\Ordem.cpp" />
+    <ClCompile Include="SrcServer\OrdemCasas.cpp" />
+    <ClCompile Include="SrcServer\OrdemProva.cpp" />
     <ClCompile Include="SrcServer\Contratos.cpp" />
     <ClCompile Include="SrcServer\Aventura.cpp" />
     <ClCompile Include="SrcServer\Cartas.cpp" />

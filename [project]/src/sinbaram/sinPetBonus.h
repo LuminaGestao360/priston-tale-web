@@ -9,6 +9,7 @@
 #define PET_LEVELS		30
 #define PET_STARTERS	4			// 1 to 4: the little dragons; the first of them is free
 #define PET_HEAL_MS		10000
+enum { PET_FETCH_NONE, PET_FETCH_RARE, PET_FETCH_ALL };		// what its owner lets it pick up
 
 enum { PET_COMUM = 1, PET_RARO, PET_PRIME, PET_BOSS, PET_ULTIMATE };
 enum { PET_ATAQUE = 1, PET_CURA, PET_DEFESA, PET_BUFF, PET_SORTE };
@@ -95,5 +96,7 @@ inline int sinPet_Gold( const sPETNOW &n )		{ return sinPet_Power( n )*3; }
 // Points in the character sheet. Ataque: rating. Defesa: defense. Buff: life, mana and rating
 inline int sinPet_Stat( const sPETNOW &n )		{ return sinPet_Half( n , ( 10 + n.Level*2 )*( 3+sinPetBonus[n.Kind].Rarity )*( 10+n.Star )/40 ); }
 inline int sinPet_Regen( const sPETNOW &n )		{ return n.Stage>=3 ? 3 : n.Stage>=1 ? 2 : 1; }		// Cura: mana. Buff: stamina
-inline int sinPet_Need( int level )				{ return 30*level*level; }		// points from this level to the next
+// Points from this level to the next. Each phase asks for more, so that one that walks with him from the first level is
+// jovem near his level 50, adulto near 100 and ready to awaken near 160
+inline int sinPet_Need( int level )				{ return ( level<10 ? 3 : level<20 ? 12 : 30 )*level*level; }
 inline int sinPet_Top( int stage )				{ return stage>=2 ? PET_LEVELS : ( stage+1 )*10; }	// it grows no more until it evolves

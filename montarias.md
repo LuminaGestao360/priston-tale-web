@@ -46,11 +46,16 @@ Cada arquivo `.smb` traz a animação de parado e a de corrida juntas. A tabela 
 - `Stride`: chão que o pé cobre em um quadro da corrida, em décimos. A velocidade da animação sai daí, para o pé não escorregar.
 - `SeatFront`, `SeatUp`, `szSeatBone`: dragão, porco e coelho não têm cavaleiro próprio e usam o do cavalo, preso a um osso das costas.
 
-## Quest do Cavalo
+## Quests do Cavalo, do Hopy e do Festival
 
 Seis contratos em ordem (`201` a `206` em `Contratos.txt`), do nível 20 ao 30: Skadi, Jin, Caçador de Cobras, Owen, Celina e Skadi de novo. O último entrega `SP180`. Cada capítulo só aparece depois do anterior, e os abates só contam nos mapas indicados. Os dois campos novos do arquivo estão explicados no topo dele.
 
-O Cavalo continua à venda na Loja. Para ele vir só da quest, tire a linha `Montarias|SP180|...` de `Loja.txt`.
+O Hopy e o Festival seguem o mesmo modelo, a pedido do dono:
+
+- **Hopy** (`211` a `216`, do nível 32 ao 40): Stella, Guarda das Jaulas, Longbo, Guarda de Navisko, Celina e Stella. O último entrega `SP189`.
+- **Festival** (`221` a `226`, do nível 42 ao 50): Noa, Lost, Nadia, Guarda do Deserto, Ian e Noa. O último entrega `SP188`.
+
+As três montarias continuam à venda na Loja. Para uma vir só da quest, tire a linha dela (`Montarias|SP180|...`) de `Loja.txt`. O Tratador de Montarias diz onde cada quest começa (`tratador.npc`).
 
 ## Atualizar a VPS
 

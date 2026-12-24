@@ -103,6 +103,7 @@ smCHAR *rsFindAroundMonster( smCHAR *lpChar , int RoundDist);
 smCHAR *rsSkillDamage_AroundMonster( smCHAR *lpChar );
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );		// SrcServer\Cacadas.cpp
 int Cacadas_IsBoss( smCHAR *lpChar );
+int Classes_Guard( rsPLAYINFO *p , smCHAR *c , rsPLAYINFO *a , int power );		// SrcServer\\Classes.cpp
 //주변 몬스터를 찾아 스킬 ( 라투 주변 몬스터 스턴제거 )
 smCHAR *rsSkillMonster_AroundMonster( smCHAR *lpChar , int RoundDist );
 
@@ -11882,7 +11883,8 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 			lpEffectItem++;
 		}
 
-		if ( cHelpPet.PetShow ) {// && smCharInfo.Level<=10 ) { // 박재원 - 빌링 도우미 펫 추가(타유저가 펫을 사용했을때 보이게 함)
+		extern int PtPet_HidesGuide();		// Pet.cpp: he has his own companion, the guide only talks
+		if ( cHelpPet.PetShow && !PtPet_HidesGuide() ) {// && smCharInfo.Level<=10 ) { // 박재원 - 빌링 도우미 펫 추가(타유저가 펫을 사용했을때 보이게 함)
 			lpEffectItem->code =smTRANSCODE_EFFECT_LOWPET;
 			lpEffectItem->size = sizeof(smEFFECT_ITEM);
 			lpEffectItem->dwItemCode = cHelpPet.PetKind;
@@ -16932,6 +16934,9 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 	//공격 효과
 	if ( AttackEffect )
 		TransAttackData.AttackState = 2;
+
+	TransAttackData.Power = Classes_Guard( lpPlayInfo , this , 0 , TransAttackData.Power );		// the Dom of an ally
+	if ( TransAttackData.Power<0 ) return FALSE;
 
 	if ( TransAttackData.Power<1 ) TransAttackData.Power = 1;
 

@@ -1,0 +1,14 @@
+*속성		NPC
+*모양파일	"char\npc\Jin\Jin.ini"
+*레벨		100
+
+// 0 = fica parado no lugar, mesmo com um modelo que sabe andar (character.cpp)
+*이동범위	0
+
+*이름		"Estatua de Yulan"
+*Name		"Estatua de Yulan"
+
+*대화		"O Espelho do mes desta Ordem fica aqui."
+
+// Estatua do Espelho do mes (OrdemCasas.cpp, ordem.md): 180 + classe abre o Espelho na pagina.
+*텔레포트	191

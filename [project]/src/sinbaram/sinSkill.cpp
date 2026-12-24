@@ -2042,6 +2042,7 @@ DWORD UseSkillItemInfo[10] = {0,sinWA1,sinWM1,sinWH1,sinDS1,sinWP1,sinWS2,sinWC1
 
     
 //스킬의 정보를 보여준다 
+#include "ClassesDica.h"
 int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 {
 	
@@ -2442,6 +2443,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
 			NextSkillLevelLine = LineCount;
 		}
+		char *lpClLabel = szSkillInfoBuff+lstrlen(szSkillInfoBuff), *lpClValue = szSkillInfoBuff2+lstrlen(szSkillInfoBuff2);
 
 		// 장별 - 초 -> 한국어 들어가 있는 것 수정
 		{	// the new classes: the tooltip lines come from the engine table (NewClassSkill_Data.h)
@@ -2458,6 +2460,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 					LineCount++;
 				}
+				Classes_Dica( pSkill->CODE , pSkill->Point+i , lpClLabel , lpClValue , LineCount );
 				continue;
 			}
 		}
@@ -5378,6 +5381,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 	
 		break;
 		}
+		Classes_Dica( pSkill->CODE , pSkill->Point+i , lpClLabel , lpClValue , LineCount );
 		//기력 
 		if(!Icon){
 			if(pSkill->Skill_Info.UseMana){

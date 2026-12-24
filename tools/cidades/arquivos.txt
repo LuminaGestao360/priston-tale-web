@@ -5,7 +5,7 @@
 marca de EXP por %d minutos
 marca #PTDAILY|K|A|
 marca /segredos_dados
-marca ORDEM-2
+marca ORDEM-3
 marca CONTRATOS-48
 marca SEGURANCA-2
 [project]/dist/server/Contratos.txt
@@ -304,7 +304,7 @@ data/image/Sinimage/PetData/PetMessage.txt
 [project]/dist/server/Asas.txt
 [project]/dist/server/Auras.txt
 [project]/dist/server/Loja.txt
-# Sede das Ordens (ordem.md)
+# As 11 casas das Ordens, as estatuas e o Salao das Onze (ordem.md)
 [project]/dist/server/Ordem.txt
 [project]/dist/server/Field/old/Ricarten/o_village-2.smd
 [project]/dist/server/GameServer/Field/o_village-2.ase.spc
@@ -321,6 +321,17 @@ data/image/Sinimage/PetData/PetMessage.txt
 [project]/dist/server/GameServer/NPC/sede-assassina.npc
 [project]/dist/server/GameServer/NPC/sede-xama.npc
 [project]/dist/server/GameServer/NPC/sede-artista-marcial.npc
+[project]/dist/server/GameServer/NPC/salao-lutador.npc
+[project]/dist/server/GameServer/NPC/salao-mecanico.npc
+[project]/dist/server/GameServer/NPC/salao-arqueira.npc
+[project]/dist/server/GameServer/NPC/salao-pikeman.npc
+[project]/dist/server/GameServer/NPC/salao-atalanta.npc
+[project]/dist/server/GameServer/NPC/salao-cavaleiro.npc
+[project]/dist/server/GameServer/NPC/salao-mago.npc
+[project]/dist/server/GameServer/NPC/salao-sacerdotisa.npc
+[project]/dist/server/GameServer/NPC/salao-assassina.npc
+[project]/dist/server/GameServer/NPC/salao-xama.npc
+[project]/dist/server/GameServer/NPC/salao-artista-marcial.npc
 data/Field/Title/o_village-2t.tga
 data/Field/old/Ricarten/o_village-2.smd
 # Primeira rodada de consertos: chat, grupo e cla (PR 165), relogio dos chefes (PR 169), bolsa, loja e kit do nivel 20 (PR 170)
@@ -381,3 +392,10 @@ marca gemas_conta
 marca Nomes.txt
 [project]/dist/server/Nomes.txt
 [project]/dist/server/Masmorras.txt
+# Bloco unico (tools/bloco/atualizar.sh): asa que evolui, pets que crescem, Forca do Mundo e equilibrio das classes
+marca #PTDAILY|EVO|
+marca #PTDAILY|PET|H|
+marca #PTDAILY|DOM|
+marca #PTDAILY|FOR|
+[project]/dist/server/Forca.txt
+[project]/dist/server/Classes.txt

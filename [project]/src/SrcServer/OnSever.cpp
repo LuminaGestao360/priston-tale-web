@@ -1165,6 +1165,14 @@ int Pets_GoldPercent( rsPLAYINFO *p );
 void Pets_Tick();
 int Forca_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Forca.cpp
 void Forca_Tick();
+int Classes_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Classes.cpp
+void Classes_Tick();
+#include "..\\sinbaram\\ClassesConta.h"
+int Classes_BuffOf( int top , int point , int half , int old );
+void Classes_Summon( rsPLAYINFO *p , smCHAR *c , int play , int point );
+int Classes_GrandHeal( rsPLAYINFO *o , int rank , int old );
+int Classes_CanVanish( rsPLAYINFO *p );
+int Classes_Guard( rsPLAYINFO *p , smCHAR *c , rsPLAYINFO *a , int power );
 int Novidades_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Novidades.cpp
 void Novidades_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
@@ -1186,6 +1194,8 @@ int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
 int Casamento_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Casamento.cpp
 void Casamento_OnDelete( const char *szID , const char *szName );
 int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Ordem.cpp
+void Ordem_OnCraft( rsPLAYINFO *p );
+void Ordem_PointsReopen();			// OrdemCasas.cpp: the birth places closed around the houses
 int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
@@ -3253,7 +3263,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
 	static const char *volatile szCurve80 = "CURVA-80-119";		// same check, for the EXP table that goes with the level 80-119 monsters (tools/curva/faixa80.py)
 	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
-	static const char *volatile szOrders = "ORDEM-2"; (void)szOrders;		// and for the Sede, trials and week of the Orders (Ordem.cpp)
+	static const char *volatile szOrders = "ORDEM-3"; (void)szOrders;		// and for the houses, ten posts and Espelhos of the Orders (Ordem.cpp)
 	static const char *volatile szContracts = "CONTRATOS-48";	// and for the NPCs with contracts above the old limit of 16 (Contratos.cpp)
 	static const char *volatile szSeals = "FORCA-SELOS-1"; (void)szSeals;		static const char *volatile szPace = "EXP-NORMAL-1"; (void)szPace;		// and for the strength of the seals and the EXP of the first levels (Jornada.cpp, Aventura.cpp)
 	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
@@ -8398,6 +8408,7 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 	int cnt;
 
 	Segredos_PointsReopen();		// the file must never be saved without them
+	Ordem_PointsReopen();
 
 	//이미 위치에 존재함
 	cnt = FindStartPoint( x, z );
@@ -8423,6 +8434,7 @@ int STG_AREA::DeleteStartPoint( int x, int z )
 	int cnt;
 
 	Segredos_PointsReopen();		// the file must never be saved without them
+	Ordem_PointsReopen();
 
 	cnt = FindStartPoint( x, z );
 	if ( cnt>=0 ) {
@@ -9001,6 +9013,28 @@ int srGetTotalExp( int Exp , int Level )
 }
 #endif
 
+// A blow of from on to, of this power and nothing else: the part of an ally's damage that the Cavaleiro takes (Classes.cpp)
+int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power )
+{
+	TRANS_ATTACKDATA t;
+	if ( !from || !to || !to->lpsmSock || power<1 ) return FALSE;
+	ZeroMemory( &t , sizeof(t) );
+	t.code = smTRANSCODE_ATTACKDATA; t.size = sizeof(t);
+	t.x = to->Position.x; t.y = to->Position.y; t.z = to->Position.z;
+	t.AttackState = 1; t.AttackSize = 48*fONE; t.Power = power;
+	t.sRating[0] = from->smCharInfo.Level; t.sRating[1] = from->smCharInfo.Attack_Rating;
+	t.dwDestObjectSerial = from->dwObjectSerial;
+	t.dwChkSum = t.Power*2002 + (t.x * t.y * t.z);
+	to->Send_AttackCount++; to->Send_AttackDamage += t.Power;
+	if ( rsServerConfig.CrazyPacketMode && to->dwDecPacketCode && to->dwDecPacketTime2<dwPlayServTime ) {
+		t.code = smTRANSCODE_ATTACKDATA2;
+		t.dwDamageChkSum = dm_GetDamgeChkSum_S2V( &t );
+		rsEncodeDamagePacket( to , &t );
+	}
+	else t.dwDamageChkSum = dm_GetDamgeChkSum_S2V( &t );
+	return to->lpsmSock->Send2( (char *)&t , t.size , TRUE );
+}
+
 //상대 캐릭터에 기술 공격 가함 
 int rsSendTransSkillAttack( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 {
@@ -9151,6 +9185,9 @@ int rsSendTransSkillAttack( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 		TransAttackData.sRating[0] = -SKILL_PLAY_CHAOSCARA_VAMP;
 		TransAttackData.sRating[1] = 0;
 	}
+
+	TransAttackData.Power = Classes_Guard( lpPlayInfo , lpChar , 0 , TransAttackData.Power );
+	if ( TransAttackData.Power<0 ) return FALSE;
 
 	TransAttackData.dwChkSum = TransAttackData.Power*2002 + 
 		(TransAttackData.x * TransAttackData.y * TransAttackData.z);// 조작 방지 코드
@@ -14314,6 +14351,7 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 
 	if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
 		lpPlayInfo->lpsmSock->Send2( (char *)&sAging_Recv , sAging_Recv.size , TRUE );
+		if ( QuestMode!=TRUE && sAging_Recv.Result>=3 ) Ordem_OnCraft( lpPlayInfo );		// it worked: a step of "Criar"
 		if ( QuestMode!=TRUE ) Cartas_On( lpPlayInfo , "aging" , 0 );		// lucky or not, he has tried it
 	}
 
@@ -14531,6 +14569,7 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 				rsRecord_ItemLog_Change( lpPlayInfo , sItemInfo.CODE , sItemInfo.ItemHeader.Head , sItemInfo.ItemHeader.dwChkSum , 
 						sCraftItem_Recv.DesCraftItem.sItemInfo.CODE , sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.Head , sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.dwChkSum ,	ITEMLOG_MIXING );
 				Cartas_On( lpPlayInfo , "mix" , 0 );
+				Ordem_OnCraft( lpPlayInfo );
 			}
 
 			//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
@@ -15885,12 +15924,13 @@ int rsPlayGrandHealing( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 					if ( lpPlayInfo->dwSkill_VirtualLife_Time && lpPlayInfo->dwSkill_VirtualLife_Time>dwPlayServTime ) {
 						//버쳘라이프 (수치보정 )
-						smTransCommand.LParam = lpTransCommand->LParam;
-						smTransCommand.LParam -= (lpTransCommand->LParam*lpPlayInfo->dwSkill_VirtualLife_Param)/100;
+						smTransCommand.LParam = Classes_GrandHeal( lpPartyMaster->lpPartyPlayers[cnt] , lpTransCommand->WParam , lpTransCommand->LParam );
+						smTransCommand.LParam -= (smTransCommand.LParam*lpPlayInfo->dwSkill_VirtualLife_Param)/100;
 						lpPartyMaster->lpPartyPlayers[cnt]->lpsmSock->Send2((char *)&smTransCommand , smTransCommand.size , TRUE );
 					}
 					else {
-						lpPartyMaster->lpPartyPlayers[cnt]->lpsmSock->Send2((char *)lpTransCommand , lpTransCommand->size , TRUE );
+						smTransCommand.LParam = Classes_GrandHeal( lpPartyMaster->lpPartyPlayers[cnt] , lpTransCommand->WParam , lpTransCommand->LParam );
+						lpPartyMaster->lpPartyPlayers[cnt]->lpsmSock->Send2((char *)&smTransCommand , smTransCommand.size , TRUE );
 					}
 				}
 
@@ -20439,6 +20479,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
 	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
 	if ( Forca_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Forca.cpp
+	if ( Classes_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Classes.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
@@ -28407,6 +28448,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Grupo_Tick();
 			Pets_Tick();
 			Forca_Tick();
+			Classes_Tick();
 			Novidades_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
@@ -33410,7 +33452,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			//스피릿 엘리멘탈
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN ) {
 				lpPlayInfo->dwSkill_SpiritElemental_Time = dwPlayServTime+Spirit_Elemental_Time[point]*1000;
-				lpPlayInfo->dwSkill_SpiritElemental_Param = Spirit_Elemental_Damage[point];
+				lpPlayInfo->dwSkill_SpiritElemental_Param = Classes_BuffOf( CL_ELEMENTAL , point , FALSE , Spirit_Elemental_Damage[point] );
 			}
 			break;
 
@@ -33433,7 +33475,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 				if ( !lpTransCommand->SParam ) {
 					lpPlayInfo->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (T_Of_Valhalla_Time[point]*1000);
-					lpPlayInfo->dwSkill_TriumphOfValhalla_Param = T_Of_Valhalla_Damage[point]+lv;
+					lpPlayInfo->dwSkill_TriumphOfValhalla_Param = Classes_BuffOf( CL_VALHALLA , point , FALSE , T_Of_Valhalla_Damage[point]+lv );
 
 					lpPlayInfo->dwSkill_HallOfValhalla_Time = 0;		//홀오브 발할라 취소
 				}
@@ -33442,7 +33484,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					if ( lpPlayInfo2 ) {
 						if ( lpPlayInfo2->dwSkill_HallOfValhalla_Time<dwPlayServTime ) {		//홀오브 발할라 시전시 불가
 							lpPlayInfo2->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (T_Of_Valhalla_Time[point]*1000);
-							lpPlayInfo2->dwSkill_TriumphOfValhalla_Param = (T_Of_Valhalla_Damage[point]+lv)/2;		//타인시전시 절반만 적용
+							lpPlayInfo2->dwSkill_TriumphOfValhalla_Param = Classes_BuffOf( CL_VALHALLA , point , TRUE , (T_Of_Valhalla_Damage[point]+lv)/2 );		//타인시전시 절반만 적용
 							lpTransCommand->EParam = lpPlayInfo->smCharInfo.Level;
 							lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 						}
@@ -33453,7 +33495,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 		case SKILL_PLAY_VANISH:
 			//배니쉬
-			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PIKEMAN ) {
+			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PIKEMAN && Classes_CanVanish( lpPlayInfo ) ) {
 				lpPlayInfo->dwSkill_Vanish_Time = dwPlayServTime+Vanish_Time[point]*1000;
 				lpPlayInfo->dwSkill_Vanish_Param = point;
 			}
@@ -33483,6 +33525,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					lpChar->sMoveStepCount[0] = 1;		//이동 속도 2x2
 					lpChar->sMoveStepCount[1] = 2;
 
+					Classes_Summon( lpPlayInfo , lpChar , dwSkillCode , point );
 					lpChar->smCharInfo.wPlayClass[1] = fONE+point*15;		//크기 확대
 				}
 			}
@@ -33499,7 +33542,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_AMPLIFIED:		// tier 5
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PIKEMAN && lpPlayInfo->smCharInfo.ChangeJob>=4 ) {
 				lpPlayInfo->dwSkill_Amplified_Time = dwPlayServTime+Amplified_Time[point]*1000;
-				lpPlayInfo->dwSkill_Amplified_Param = Amplified_Damage[point];
+				lpPlayInfo->dwSkill_Amplified_Param = Classes_BuffOf( CL_AMPLIFIED , point , FALSE , Amplified_Damage[point] );
 			}
 			break;
 
@@ -33520,14 +33563,14 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_THIRD_ANIMA:		// tier 5
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN && lpPlayInfo->smCharInfo.ChangeJob>=4 ) {
 				lpPlayInfo->dwSkill_ThirdAnima_Time = dwPlayServTime+Third_Anima_Time[point]*1000;
-				lpPlayInfo->dwSkill_ThirdAnima_Param = Third_Anima_Damage[point];
+				lpPlayInfo->dwSkill_ThirdAnima_Param = Classes_BuffOf( CL_ANIMA , point , FALSE , Third_Anima_Damage[point] );
 			}
 			break;
 
 		case SKILL_PLAY_POWER_ENHANCEMENT:		// tier 5 Mechanician: attack power +%
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN && lpPlayInfo->smCharInfo.ChangeJob>=4 ) {
 				lpPlayInfo->dwSkill_PowerEnhance_Time = dwPlayServTime+Power_Enhancement_Time[point]*1000;
-				lpPlayInfo->dwSkill_PowerEnhance_Param = Power_Enhancement_Damage[point];
+				lpPlayInfo->dwSkill_PowerEnhance_Param = Classes_BuffOf( CL_ENHANCE , point , FALSE , Power_Enhancement_Damage[point] );
 			}
 			break;
 
@@ -33567,6 +33610,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					lpChar->sMoveStepCount[0] = 1;		//이동 속도 2x2
 					lpChar->sMoveStepCount[1] = 2;
 
+					Classes_Summon( lpPlayInfo , lpChar , dwSkillCode , point );
 					lpChar->smCharInfo.wPlayClass[1] = (fONE/2)+point*12;		//크기 확대
 				}
 			}
@@ -33583,6 +33627,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					lpChar->smCharInfo.Defence = Summon_Arcuda_Defense[point]+lpPlayInfo->smCharInfo.Dexterity*2;
 					lpChar->smCharInfo.Life[0] = Summon_Arcuda_Life[point];
 					lpChar->smCharInfo.Life[1] = Summon_Arcuda_Life[point];
+					Classes_Summon( lpPlayInfo , lpChar , dwSkillCode , point );
 					lpChar->sMoveStepCount[0] = 1;
 					lpChar->sMoveStepCount[1] = 2;
 				}
@@ -33603,6 +33648,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 						if ( nc->Val3 ) lpChar->smCharInfo.Defence = nc->Val3[point]+lpPlayInfo->smCharInfo.Dexterity*2;
 						lpChar->smCharInfo.Life[0] = nc->Val[point];
 						lpChar->smCharInfo.Life[1] = nc->Val[point];
+						Classes_Summon( lpPlayInfo , lpChar , dwSkillCode , point );
 						lpChar->sMoveStepCount[0] = 1;
 						lpChar->sMoveStepCount[1] = 2;
 					}
@@ -33613,7 +33659,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_FORCE_OF_NATURE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_ARCHER ) {
 				lpPlayInfo->dwSkill_ForceOfNature_Time = dwPlayServTime+Force_Of_Nature_Time[point]*1000;
-				lpPlayInfo->wSkill_ForceOfNature_Param[0] = Force_Of_Nature_AddDamage[point];
+				lpPlayInfo->wSkill_ForceOfNature_Param[0] = Classes_BuffOf( CL_NATURE , point , FALSE , Force_Of_Nature_AddDamage[point] );
 				lpPlayInfo->wSkill_ForceOfNature_Param[1] = Force_Of_Nature_FalconAddDamage[point];
 
 				size = 300*300;
@@ -33630,7 +33676,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 							dist = x*x+z*z;
 							if ( dist<size && abs(y)<80 ) {
 								rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = dwPlayServTime+Force_Of_Nature_Time[point]*1000;
-								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[0] = Force_Of_Nature_AddDamage[point]/2;
+								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[0] = Classes_BuffOf( CL_NATURE , point , TRUE , Force_Of_Nature_AddDamage[point]/2 );
 								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[1] = Force_Of_Nature_FalconAddDamage[point];
 								rsPlayInfo[cnt].lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 
@@ -33650,7 +33696,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_GODS_BLESS:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_KNIGHT) {
 				lpPlayInfo->dwSkill_GodsBless_Time = dwPlayServTime+God_Bless_Time[point]*1000;
-				lpPlayInfo->dwSkill_GodsBless_Param = God_Bless_AddDamage[point];
+				lpPlayInfo->dwSkill_GodsBless_Param = Classes_BuffOf( CL_BLESS , point , FALSE , God_Bless_AddDamage[point] );
 			}
 			break;
 
@@ -33668,7 +33714,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 				lpPlayInfo->dwSkill_HallOfValhalla_Time = dwPlayServTime+Hall_Of_Valhalla_Time[point]*1000;
 				lpPlayInfo->wSkill_HallOfValhalla_Param[0] = Hall_Of_Valhalla_AddEvation[point];
-				lpPlayInfo->wSkill_HallOfValhalla_Param[1] = T_Of_Valhalla_Damage[lpTransCommand->SParam-1]+lv;
+				lpPlayInfo->wSkill_HallOfValhalla_Param[1] = Classes_BuffOf( CL_VALHALLA , lpTransCommand->SParam-1 , FALSE , T_Of_Valhalla_Damage[lpTransCommand->SParam-1]+lv );
 
 				lpPlayInfo->dwSkill_TriumphOfValhalla_Time = 0;		//트라이엄프 초기화
 
@@ -33691,7 +33737,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 							if ( rsPlayInfo[cnt].dwSkill_TriumphOfValhalla_Time<dwPlayServTime ) {		//트라이엄프 발할라 시전시 불가
 								rsPlayInfo[cnt].dwSkill_HallOfValhalla_Time = dwPlayServTime+Hall_Of_Valhalla_Time[point]*1000;
 								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[0] = Hall_Of_Valhalla_AddEvation[point]/2;
-								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[1] = (T_Of_Valhalla_Damage[lpTransCommand->SParam-1]+lv)/2;
+								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[1] = Classes_BuffOf( CL_VALHALLA , lpTransCommand->SParam-1 , TRUE , (T_Of_Valhalla_Damage[lpTransCommand->SParam-1]+lv)/2 );
 								rsPlayInfo[cnt].lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 							}
 						}
@@ -33737,6 +33783,7 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 					lpChar->smCharInfo.Attack_Rating = Fire_Elemental_Hit[point];
 					lpChar->smCharInfo.Life[0] = Fire_Elemental_Life[point];
 					lpChar->smCharInfo.Life[1] = Fire_Elemental_Life[point];
+					Classes_Summon( lpPlayInfo , lpChar , dwSkillCode , point );
 
 					lpChar->sMoveStepCount[0] = 1;		//이동 속도 2x2
 					lpChar->sMoveStepCount[1] = 2;

@@ -600,6 +600,7 @@ int sinGM_DeckOutClearSlots( DWORD dwPositionMask , int ItemCount )
 	return TRUE;
 }
 
+int PtPet_Brings();		// Pet.cpp
 int sinSetInvenItem(sITEMINFO *sItemInfo ) //아이템을 집을때 함수가 호출된다
 {
 
@@ -658,7 +659,7 @@ int sinSetInvenItem(sITEMINFO *sItemInfo ) //아이템을 집을때 함수가 �
 		}
 		else{
 #ifdef PT_WEB
-			if(cInvenTory.OpenFlag && !PtTouchCursor){	// a finger cannot carry it: to the bag, as when it is closed
+			if(cInvenTory.OpenFlag && !PtTouchCursor && !PtPet_Brings()){	// a finger cannot carry it, and the companion does not hand it over: to the bag, as when it is closed
 #else
 			if(cInvenTory.OpenFlag){  //마우스로 직접 인벤에 셋팅
 #endif

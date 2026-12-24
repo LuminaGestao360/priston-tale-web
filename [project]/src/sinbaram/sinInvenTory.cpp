@@ -5417,6 +5417,7 @@ int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
 }
 
 #include "..\pvpfield.h"
+#include "ClassesConta.h"
 int sinCostumeBonus_Here()
 {
 	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || !StageField[lpCurPlayer->OnStageField] ) return TRUE;
@@ -5426,10 +5427,14 @@ int sinCostumeBonus_Here()
 
 // The Forca do Mundo's life, in tenths of a percent, already as it counts on this map (SrcServer\Forca.cpp, "#PTFORCA|")
 int sinForca_Life = 0;
+// Attack speed of the Primeira Luz, the Dom of the Atalanta: percent, and until when (netplay.cpp, #PTDOM|)
+int sinDom_Speed = 0;
+DWORD sinDom_SpeedUntil = 0;
 
 // Every frame: walking into or out of the tournament's map, or changing wings or pet, works the stats out again.
 void sinCostumeBonus_Frame()
 {
+	if ( sinDom_Speed && (int)( GetTickCount()-sinDom_SpeedUntil )>=0 ) { sinDom_Speed = 0; cInvenTory.SetItemToChar(); }
 	static int Here = TRUE, Wings = 0, Forca = 0;
 	int now = sinCostumeBonus_Here(), lv, wings = PtAura_MyWings( &lv ), pet = 0;
 	sPETNOW Mine;
@@ -5535,6 +5540,8 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	int sinSkillDamage[2] = {0,0};
 	int sinSkillResistance[8] = {0,0,0,0,0,0,0,0};
 	int sinSkillWeaponSpeed = 0;
+	int sinClassesBuff = 0;		// the buffs of the attack do not add: the largest counts (ClassesConta.h, as in SrcServer\Classes.cpp)
+#define CL_BEST( top , rank , part ) { int best = Classes_Grow( top , rank )/( part ); if ( best>sinClassesBuff ) sinClassesBuff = best; }
 
 	/////////// 캐릭터 적용 아이템 능력치 
 	int sinCharItemDamage = 0;
@@ -5973,7 +5980,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			break;
 			case SKILL_TRIUMPH_OF_VALHALLA:
 				//파티원은 반만 적용된다
-				sinTempDamage2[1]  += (T_Of_Valhalla_Damage[ContinueSkill[i].Point-1] + (SetT_Of_ValhallaLV/4))/(SetT_Of_ValhallaFlag+1);
+				CL_BEST( CL_VALHALLA , ContinueSkill[i].Point , SetT_Of_ValhallaFlag+1 );
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_SPIRIT_ELEMENTAL:
@@ -5996,14 +6003,12 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				//SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_BERSERKER:
-				sinTempDamage2[0]  += Berserker_AddAttack[ContinueSkill[i].Point-1];
-				sinTempDamage2[1]  += Berserker_AddAttack[ContinueSkill[i].Point-1];
+				CL_BEST( CL_BERSERKER , ContinueSkill[i].Point , 1 );
 				sinTempAbsorb += Berserker_SubAbsorb[ContinueSkill[i].Point-1];
 				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_RED;
 			break;
 			case SKILL_BLOODY_BERSERKER:		// tier 5
-				sinTempDamage2[0]  += Bloody_Berserker_AddAttack[ContinueSkill[i].Point-1];
-				sinTempDamage2[1]  += Bloody_Berserker_AddAttack[ContinueSkill[i].Point-1];
+				CL_BEST( CL_BLOODY , ContinueSkill[i].Point , 1 );
 				sinTempAbsorb += Bloody_Berserker_SubAbsorb[ContinueSkill[i].Point-1];
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_RED;
@@ -6012,8 +6017,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				sinSkillWeaponSpeed += (int)((Hyper_Sonic_Speed[ContinueSkill[i].Point-1]*TempWeaponSpeed)/100);
 			break;
 			case SKILL_POWER_ENHANCEMENT:	// tier 5 Mechanician: attack power +% (the server applies it)
-				sinTempDamage2[0] += (int)((Power_Enhancement_Damage[ContinueSkill[i].Point-1]*TempDamage[0])/100);
-				sinTempDamage2[1] += (int)((Power_Enhancement_Damage[ContinueSkill[i].Point-1]*TempDamage[1])/100);
+				CL_BEST( CL_ENHANCE , ContinueSkill[i].Point , 1 );
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_BLESSING_KRISHNA:	// tier 5 Priestess: absorption +
@@ -6021,8 +6025,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_BLUE;
 			break;
 			case SKILL_AMPLIFIED:			// tier 5 Pikeman: attack power +% (the server applies it), less absorption
-				sinTempDamage2[0] += (int)((Amplified_Damage[ContinueSkill[i].Point-1]*TempDamage[0])/100);
-				sinTempDamage2[1] += (int)((Amplified_Damage[ContinueSkill[i].Point-1]*TempDamage[1])/100);
+				CL_BEST( CL_AMPLIFIED , ContinueSkill[i].Point , 1 );
 				sinTempAbsorb += Amplified_SubAbsorb[ContinueSkill[i].Point-1];
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 				SkillTextColor[SIN2_ABSORB] = SIN_TEXT_COLOR_RED;
@@ -6031,20 +6034,18 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				//sinCritical += Assassin_Eye_AddCritical[ContinueSkill[i].Point-1];
 			break;
 			case SKILL_FORCE_OF_NATURE: //Flag 본인 1 파티 2
-				sinTempDamage2[0]  += Force_Of_Nature_AddDamage[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag; 
-				sinTempDamage2[1]  += Force_Of_Nature_AddDamage[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag; 
+				CL_BEST( CL_NATURE , ContinueSkill[i].Point , ContinueSkill[i].Flag );
 				sinAttack_Rating   += Force_Of_Nature_AddHit[ContinueSkill[i].Point-1]/ContinueSkill[i].Flag;
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 				SkillTextColor[SIN2_ATTACK_RATE] = SIN_TEXT_COLOR_ORANGE;
 			break;
 			case SKILL_GOD_BLESS:
-				sinTempDamage2[0]  += God_Bless_AddDamage[ContinueSkill[i].Point-1]; 
-				sinTempDamage2[1]  += God_Bless_AddDamage[ContinueSkill[i].Point-1]; 
+				CL_BEST( CL_BLESS , ContinueSkill[i].Point , 1 );
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_HALL_OF_VALHALLA: //잠시대기
 				if(SetT_Of_ValhallaPOINT){
-					sinTempDamage2[1] += (T_Of_Valhalla_Damage[SetT_Of_ValhallaPOINT-1] + (SetH_Of_ValhallaLV/4))/ContinueSkill[i].Flag;
+					CL_BEST( CL_VALHALLA , SetT_Of_ValhallaPOINT , ContinueSkill[i].Flag );
 					SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 				}
 			break;
@@ -6054,8 +6055,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			break;
 			case SKILL_FROST_JAVELIN: //잠시대기
 				if(sinWT1 == (cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE&sinITEM_MASK2)){
-					sinTempDamage2[0]  += Frost_Javelin_IceAddDamage[ContinueSkill[i].Point-1][0]; 
-					sinTempDamage2[1]  += Frost_Javelin_IceAddDamage[ContinueSkill[i].Point-1][1]; 
+					CL_BEST( CL_FROST , ContinueSkill[i].Point , 1 );
 				}
 				else{
 					ContinueSkill[i].CheckTime = ContinueSkill[i].UseTime*70; //투창이 아닐경우 취소시킨다 
@@ -6591,6 +6591,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 #endif
 
 	//데미지가 올라가는 부분을 보여준다
+	for( i=0; i<2; i++ ) sinTempDamage2[i] += Classes_Of( sinChar->Attack_Damage[i] , sinClassesBuff );
 	if(ViewDamagePercent){
 		sinTempDamage2[0] += (sinChar->Attack_Damage[0]*ViewDamagePercent)/100; //디스플레이로 보여주기만한다
 		sinTempDamage2[1] += (sinChar->Attack_Damage[1]*ViewDamagePercent)/100; //디스플레이로 보여주기만한다
@@ -6827,6 +6828,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	sinChar->Stamina_Regen	= sinfRegenStamina + sinPer_Stamina_Regen;
 
 	//공격속도 
+	if ( sinDom_Speed>0 && (int)( sinDom_SpeedUntil-GetTickCount() )>0 ) sinSkillWeaponSpeed += ( sinDom_Speed*TempWeaponSpeed+99 )/100;		// (a whole number: at least 1)
 	sinChar->Attack_Speed =	sinWeaponSpeed+sinAdd_Attack_Speed+sinSkillWeaponSpeed; //공격속도는 일단 무기속도로 나타낸다. 
 	//if(sinChar->Attack_Speed > 8 )sinChar->Attack_Speed = 8; //8로 강제보정
 
@@ -6850,7 +6852,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					sinChar->Mana[1] += (short)TempSkillData; //계산공식이 들어가므로 최대마나량을 구한다음에 이곳에서 +한다
 				break;
 				case SKILL_BOOST_HEALTH:
-					sinChar->Life[1] += (short)Boost_Health_Life[sinSkill.UseSkill[i].Point-1];
+					sinChar->Life[1] += (short)( sinChar->Life[1]*Classes_Grow( CL_BOOST_HEALTH , sinSkill.UseSkill[i].Point )/100 );
 
 				break;
 			

@@ -27,6 +27,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "AsaConta.h"
 
 #define JOR_CAP_MAX		16
 #define JOR_MAP_MAX		96
@@ -353,6 +354,36 @@ void Jornada_Chapters( const char *szName , int *silver , int *gold )
 }
 void Forca_Seals( rsPLAYINFO *p );		// Forca.cpp
 
+// the plumes of the wing (Asas.cpp): in chapter[n], what the seals of chapter n are worth
+void Jornada_SealPlumes( const char *szName , int *chapter , int count )
+{
+	ZeroMemory( chapter , count*sizeof(int) );
+	sJORPLAYER *pl = new sJORPLAYER;
+	if ( !pl ) return;
+	CheckLoad();
+	PlayerLoad( szName , pl );
+	for ( int i=0; i<MapCount; i++ ) {
+		int n = Caps[Maps[i].cap].num;
+		if ( n>0 && n<count ) chapter[n] += AsaEvo_SealPlumes( MapSeal( pl , &Maps[i] ) );
+	}
+	delete pl;
+}
+
+// how many bosses of that map the character has helped to bring down
+int Jornada_BossKills( const char *szName , const char *szMap )
+{
+	sJORPLAYER *pl = new sJORPLAYER;
+	if ( !pl ) return 0;
+	PlayerLoad( szName , pl );
+	sJORREC *r = FindRec( pl , szMap , 0 );
+	int n = r ? r->bosses : 0;
+	delete pl;
+	return n;
+}
+void Asas_OnSeal( rsPLAYINFO *p );		// Asas.cpp
+void Asas_OnChapterKill( rsPLAYINFO *p , int chapter );
+void Asas_OnBoss( rsPLAYINFO *p , const char *szMap , smCHAR *lpChar );
+
 // after a new seal: tells the game and the player
 static void CheckGrade( rsPLAYINFO *p , sJORPLAYER *pl )
 {
@@ -486,7 +517,7 @@ static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 			CheckChapter( lpPlayInfo , pl , m->cap );
 		}
 		if ( !PlayerSave( lpPlayInfo , pl ) ) seal = was;		// not written down: no EXP, or it could be taken again
-		if ( seal>was ) { CheckGrade( lpPlayInfo , pl ); Forca_Seals( lpPlayInfo ); }
+		if ( seal>was ) { CheckGrade( lpPlayInfo , pl ); Forca_Seals( lpPlayInfo ); Asas_OnSeal( lpPlayInfo ); }
 		if ( seal>was ) Cartas_On( lpPlayInfo , "selo" , seal );
 		for ( int s=was+1; s<=seal && s<=3; s++ ) {
 			wsprintf( text , "selo de %s" , s==1 ? "Bronze" : s==2 ? "Prata" : "Ouro" );
@@ -552,7 +583,10 @@ static void CreditOthers( rsPLAYINFO *lpKiller , smCHAR *lpChar , sJORMAP *m )
 		for ( int k=0; k<CONNECTMAX; k++ ) if ( took[k]==1 && SameParty( &rsPlayInfo[k] , p ) ) { took[i] = 2; break; }
 	}
 	for ( int i=0; i<CONNECTMAX; i++ )
-		if ( took[i] && &rsPlayInfo[i]!=lpKiller && rsPlayInfo[i].smCharInfo.szName[0] ) Credit( &rsPlayInfo[i] , m , 0 , 1 );
+		if ( took[i] && &rsPlayInfo[i]!=lpKiller && rsPlayInfo[i].smCharInfo.szName[0] ) {
+			Credit( &rsPlayInfo[i] , m , 0 , 1 );
+			Asas_OnBoss( &rsPlayInfo[i] , m->key[0] , lpChar );
+		}
 	if ( f ) f->boss = NULL;
 }
 
@@ -571,6 +605,8 @@ void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( !m ) return;
 	int boss = Jornada_IsBoss( lpChar );
 	Credit( lpPlayInfo , m , 1 , boss );
+	Asas_OnChapterKill( lpPlayInfo , Caps[m->cap].num );
+	if ( boss ) Asas_OnBoss( lpPlayInfo , m->key[0] , lpChar );
 	if ( boss ) CreditOthers( lpPlayInfo , lpChar , m );
 }
 

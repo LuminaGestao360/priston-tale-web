@@ -10,6 +10,8 @@
 #
 # Onde os jogadores param, a qualquer hora e sem mexer no jogo:  bash /root/fundacao.sh relatorio
 #
+# Com alguem jogando ele para sem mudar nada.
+#
 # Backup em /opt/priston/backup-fundacao-<data>. Se a porta 10017 nao abrir em 2 minutos, volta tudo sozinho.
 
 DIR=/opt/priston
@@ -40,6 +42,28 @@ if pgrep -f '^bash /root/(noite|conjuntos|trajes|telas|npc-teste|masmorras|loja)
   echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode este comando de novo."; exit 1
 fi
 
+# Quantos estao jogando agora, contados pelo proprio servidor a cada 15 segundos (so numeros, sem nomes)
+jogando() {
+  python3 -I - "$(ls -d [Dd]ata[Ss]erver 2>/dev/null | head -1)/players-online.json" <<'PY'
+import json, sys, time
+try:
+    d = json.load(open(sys.argv[1]))
+    print(int(d["online"]) if abs(time.time() - d["at"]) < 120 else "?")
+except Exception:
+    print("?")
+PY
+}
+# para sem mudar nada se houver alguem, ou se nao der para saber; "mesmo-assim" passa por cima
+ver_jogadores() {
+  [ "$1" = mesmo-assim ] && return 0
+  local n; n=$(jogando)
+  [ "$n" = 0 ] && { echo "Ninguem jogando agora."; return 0; }
+  if [ "$n" = "?" ] || [ -z "$n" ]; then echo "PAREI: nao consegui contar quantos estao jogando. Nada mudou. Mande o print desta tela na conversa."
+  else echo "PAREI: $n jogando agora (o seu proprio jogo tambem conta). Nada mudou. Rode de novo quando todos sairem."; fi
+  exit 1
+}
+ver_jogadores "$1"
+
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
 certo() { grep -aqF '#PTDAILY|FOR|' "$T/server.exe" && grep -aqF '#PTDAILY|NOV|S|' "$T/server.exe" && grep -aqF 'EXP-NORMAL-1' "$T/server.exe"; }
@@ -55,6 +79,7 @@ for f in $LISTAS; do curl -fsSL --retry 3 -o "$T/$f" "$R/$f" || { echo "FALHOU O
 grep -q '^teto ' "$T/Forca.txt" && grep -q '^portas ' "$T/Cartas.txt" \
   && grep -q '^normal 300' "$T/Aventura.txt" && grep -q '^exp 150' "$T/Beta.txt" || { echo "As listas vieram estranhas, nada mudou"; exit 1; }
 
+ver_jogadores "$1"		# alguem pode ter entrado durante o download
 echo "2/4 Parando o servidor (backup em $BK)..."
 mkdir -p "$BK"
 for f in server.exe SDL2.dll $LISTAS; do [ -f $f ] && { cp -f $f "$BK"/ || { echo "NAO CONSEGUI FAZER A COPIA, nada mudou"; exit 1; }; }; done

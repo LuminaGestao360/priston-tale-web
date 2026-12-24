@@ -27,6 +27,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <math.h>
 #include "..\\smwsock.h"
 #include "..\\smlib3d\\smd3d.h"
 #include "..\\character.h"
@@ -407,6 +408,26 @@ static const char *MineHas( sSG_MINE *m , int id )
 {
 	for ( int i=0; i<m->count; i++ ) if ( m->id[i]==id ) return m->date[i];
 	return NULL;
+}
+// A secret he has not found and can say now, less than SG_SMELL steps outside of its place: its id, and to which side, in
+// degrees and roughly. For the companion that smells it (Pets.cpp): neither the place nor the word leave the server. 0 = none
+#define SG_SMELL	260
+int Segredos_Near( rsPLAYINFO *p , int *degrees )
+{
+	sSG_MINE m; char file[128]; int read = FALSE;
+	if ( !Cfg.on || !Ready( p ) ) return 0;
+	for ( int i=0; i<Cfg.secCount; i++ ) {
+		sSG_SECRET *c = &Cfg.sec[i]; sSG_PLACE wide = c->at;
+		if ( c->couple || !wide.r || !HourOk( c->hour ) ) continue;
+		wide.r += SG_SMELL; wide.y -= 200;
+		if ( !At( p , &wide ) ) continue;
+		if ( !read ) { MineLoad( p , &m , file ); read = TRUE; }
+		if ( MineHas( &m , c->id ) ) continue;
+		double a = atan2( (double)( c->at.x-( p->Position.x>>FLOATNS ) ) , (double)( c->at.z-( p->Position.z>>FLOATNS ) ) )*180/3.14159265;
+		*degrees = ( ( (int)( a+360+22.5 )/45 )*45 )%360;
+		return c->id;
+	}
+	return 0;
 }
 static int MineCount( sSG_MINE *m )		// the couple's pages do not count for the ten
 {
@@ -804,6 +825,27 @@ static void MerchantTick()
 	}
 	Segredos_PointsReopen();
 	for ( int i=0; i<Cfg.merCount; i++ ) MerchantOpen( i , 2166136261u^(unsigned)DayCode() );
+}
+
+// Where, on his map, the falcon sees the rare creature (rare) or the spirits feel a secret he has not found (Classes.cpp)
+int Segredos_Near( rsPLAYINFO *p , int rare , int *x , int *z )
+{
+	int a = (int)p->Position.Area; __int64 best = -1; sSG_MINE m; char file[128];
+	Load();
+	if ( !Cfg.on || !Ready( p ) || a<0 || a>=FIELD_MAX ) return FALSE;
+	if ( rare ) {
+		if ( !Rare.who || Rare.fell || Rare.field!=a || Rare.who->dwObjectSerial!=Rare.serial ) return FALSE;
+		*x = Rare.who->pX>>FLOATNS; *z = Rare.who->pZ>>FLOATNS;
+		return TRUE;
+	}
+	MineLoad( p , &m , file );
+	for ( int i=0; i<Cfg.secCount; i++ ) {
+		sSG_SECRET *c = &Cfg.sec[i];
+		if ( c->couple || !c->at.r || MineHas( &m , c->id ) || !KeyMatches( c->at.maps , sField[a].szName ) ) continue;
+		__int64 dx = ( p->Position.x>>FLOATNS )-c->at.x, dz = ( p->Position.z>>FLOATNS )-c->at.z;
+		if ( best<0 || dx*dx+dz*dz<best ) { best = dx*dx+dz*dz; *x = c->at.x; *z = c->at.z; }
+	}
+	return best>=0;
 }
 
 // Once per timer tick, from OnSever.cpp beside Mare_Tick.

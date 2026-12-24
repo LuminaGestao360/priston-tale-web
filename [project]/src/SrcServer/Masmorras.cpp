@@ -51,7 +51,7 @@ extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYI
 int rsSetNoticeMessage( char *szMessage );
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
-void Ordem_OnDungeon( rsPLAYINFO *p );	// Ordem.cpp
+void Ordem_OnDungeon( rsPLAYINFO *p , int level , int right );	// Ordem.cpp
 
 #define MS_MAX 16
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
@@ -490,6 +490,8 @@ static sRUN *RunOf( const char *name )
 	return NULL;
 }
 
+int Masmorras_Running( rsPLAYINFO *p ) { return RunOf( p->smCharInfo.szName )!=NULL; }		// OrdemProva.cpp
+
 static int Inside( rsPLAYINFO *p , int id )
 {
 	sMS *m = Find( id );
@@ -613,6 +615,11 @@ static void Finish( sRUN *r )
 		if ( best!=k ) { char x[32]; lstrcpy( x , r->name[k] ); lstrcpy( r->name[k] , r->name[best] ); lstrcpy( r->name[best] , x ); }
 		if ( lstrlen( team )+lstrlen( r->name[k] )+3<(int)sizeof(team) ) { if ( team[0] ) lstrcat( team , ", " ); lstrcat( team , r->name[k] ); }
 	}
+	int low = 10000;							// the lowest level of who is there at the end
+	for ( int k=0; k<r->n; k++ ) {
+		rsPLAYINFO *p = FindUserFromName( r->name[k] );
+		if ( p && Inside( p , r->id ) && p->smCharInfo.Level<low ) low = p->smCharInfo.Level;
+	}
 	for ( int k=0; k<r->n; k++ ) {
 		rsPLAYINFO *p = FindUserFromName( r->name[k] ); sMC c, acc; char id[40];
 		if ( !p || !Inside( p , r->id ) ) continue;			// only who is there at the end
@@ -632,7 +639,8 @@ static void Finish( sRUN *r )
 			}
 		}
 		CharSave( r->name[k] , &c );
-		if ( !r->over ) { Cartas_On( p , "masmorra" , m->id ); Ordem_OnDungeon( p ); }
+		if ( !r->over ) Cartas_On( p , "masmorra" , m->id );
+		Ordem_OnDungeon( p , low , !r->over );			// a training counts when it helps someone of a lower level
 	}
 	if ( r->mode==1 && !r->over ) {
 		cls = 0;

@@ -60,7 +60,7 @@ Vinte NPCs que só falavam agora abrem os Contratos (`Contratos.txt`, NPCs 33 a 
 - **Rondas**, uma vez por dia, cada uma no mapa que o guarda vigia, do nível 1 ao 100: os guardas de Ricarten (portão e jaulas), Pillai, Navisko, do deserto, do lago, da ponte, das duas cavernas, do Santuário Congelado, de Eura, dos trilhos e do Castelo. Dão 3% do nível em EXP e poções ou 1 Teleport Core.
 - **Histórias de uma vez só**: Longbo (a estátua que sumiu), Nadia (o perdão), Lost (a vila) e Midranda (os generais traidores).
 
-Os Guardas de Ricarten e de Pillai com `*계급`, Derik, Ray, Minuren e a Guia Ran ficaram como estavam: eles já fazem parte das missões antigas do jogo. O código de NPC 151 a 161 é das Ordens.
+Os Guardas de Ricarten e de Pillai com `*계급`, Derik, Ray, Minuren e a Guia Ran ficaram como estavam: eles já fazem parte das missões antigas do jogo. O código de NPC 151 a 161 é dos Mestres das Ordens e o 181 a 191 é das estátuas do Espelho do mês. Quem põe os dois no mundo é o servidor, pelo `Ordem.txt` (`ordem.md`), sem mexer no `.spc` das cidades.
 
 ## Linhas depois do arquivo de nome
 

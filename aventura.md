@@ -13,7 +13,7 @@ Missão, calabouço, caçada, contrato e selo da Jornada também dão EXP: uma p
 - **Nível alto:** de 140 a 200 tudo diminui aos poucos, até metade (`topo 140 200 50`). No nível 200 não há EXP a ganhar.
 - **Voltar a mapa fácil rende pouco:** selo, masmorra e contrato têm um nível máximo (o do capítulo, o da faixa da masmorra e o B da
   faixa de monstros). Quem passou dele ganha a porcentagem daquele nível, não do seu.
-- Os seis contratos do Cavalo não dão EXP: o prêmio deles é a montaria.
+- Os contratos do Cavalo, do Hopy e do Festival não dão EXP: o prêmio deles é a montaria.
 - Selos ganhos antes desta mudança não pagam EXP atrasada.
 - Do nível 100 em diante, quem não fez a 3ª mudança de classe não recebe (o jogo já não guardava EXP nenhuma nesse caso).
 

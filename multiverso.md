@@ -24,6 +24,14 @@ O jogo é um multiverso, então as duas cidades mostram os outros mundos. Pedido
 - As ilhas usam pedaços dos mapas do próprio jogo (HeartOfFire, Ice, forever-fall, SeaA) e as texturas deles.
 - Uma cidade aceita até 64 modelos (`FIELD_STAGE_OBJ_MAX`); Pillai tem 51. O que passar disso some sem aviso.
 
+## Cidades mais vivas
+
+Segundo pedido do dono: melhorar os detalhes das próprias cidades, sem pesar no celular e **sem cara artificial**.
+
+- **Pinturas** (`tools/multiverso/pintura.py`): chão, relva, paredes e telhados de Ricarten, e relva, pedra e trilhas de Pillai. Mesmo nome de arquivo e mesmo tamanho, menos as relvas de 64 pontos, que passaram para 128. Parte sempre da pintura original guardada no git. As pinturas de `forever-fall` também aparecem nos campos de outono em volta de Pillai.
+- **Vida** (`tools/multiverso/vida.py`): flores e capim nos canteiros, varais de lanternas e bandeirinhas, borboletas, pássaros, pétalas e folhas de ginkgo. Vai dentro de modelos que o jogo já carregava (`mv_runas_l`, `mv_runas_o`, `mv_fonte`, `mv_portal_roxo`, `mv_pi_runas`, `mv_pi_poco`), então não precisa compilar. Uma pintura só, `mv_vida.tga`.
+- Regra de estilo: cores queimadas, flores miúdas em grupos da mesma espécie, tamanhos variados, nada de cor viva nem de desenho que se repete.
+
 ## Como mudar
 
 1. Lugar, tamanho ou peça nova: função `tudo()` de `tools/multiverso/multiverso.py`. Rode `python3 tools/multiverso/multiverso.py` (precisa de numpy e pillow).
@@ -43,3 +51,5 @@ curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/ma
 ## Peso
 
 Medido no jogo de teste em tela de celular (844x390), sem placa de vídeo, com e sem os adornos nos mesmos pontos e câmeras: 5 vistas, cada uma com a visão curta e com a longa. O tempo por quadro ficou igual (média de 109 ms com e 112 ms sem, dentro da variação do teste), com 6% mais desenhos e 21% mais triângulos por quadro. São 6,4 MB baixados uma vez só. Falta medir em telefone de verdade.
+
+Cidades mais vivas: mesma medida, nas mesmas vistas. Ricarten ficou em 68 ms por quadro, antes e depois, com 4% mais desenhos e 8% mais triângulos (o total por quadro segue baixo, até 19 mil). Pillai ficou em 83 ms antes e 84 ms depois; essa medida é de antes da troca da pedra e de aumentar as flores. São uns 8 MB baixados uma vez, contando as pinturas que só foram trocadas.

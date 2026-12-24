@@ -2312,6 +2312,18 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				sinForca_Life = atoi( lpTransChatMessage->szMessage+9 );
 				break;
 			}
+			// the Doms and the skills given back (SrcServer\Classes.cpp)
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTDOM|" , 7 ) ) {
+				int percent = 0, seconds = 0;
+				lpTransChatMessage->szMessage[255] = 0;
+				if ( sscanf( lpTransChatMessage->szMessage+7 , "S|%d;%d" , &percent , &seconds )==2 ) {
+					extern int sinDom_Speed; extern DWORD sinDom_SpeedUntil;
+					sinDom_Speed = percent; sinDom_SpeedUntil = GetTickCount()+seconds*1000;
+					cInvenTory.SetItemToChar();
+				}
+				else if ( lpTransChatMessage->szMessage[7]=='R' ) cSkill.InitSkillPoint( 1 );
+				break;
+			}
 			// whose companion walks on the map (SrcServer\Pets.cpp): drawn beside them (Pet.cpp)
 			if ( !memcmp( lpTransChatMessage->szMessage , "#PTPET|" , 7 ) ) {
 				extern void PtPet_Line( const char *szLine );
@@ -6803,6 +6815,8 @@ int NetWorkPlay()
 //아이템 버리기
 int ThrowPutItem( sITEM *lpItem , int x, int y , int z )
 {
+	extern void PtPet_Thrown();		// Pet.cpp: his companion does not bring it back
+	PtPet_Thrown();
 
 	//서버 상태에 문제 발생시 아이템 버리기 금지 ( 4초 이상 수신이 없는 상태 )
 	if ( (dwRecvServerTime+4000)<dwPlayTime || QuitSave || TransThrowItem.code ) 
@@ -6827,6 +6841,8 @@ int ThrowPutItem( sITEM *lpItem , int x, int y , int z )
 //아이템 버리기
 int ThrowPutItem2( sITEMINFO *lpItem , int x, int y , int z )
 {
+	extern void PtPet_Thrown();		// Pet.cpp: his companion does not bring it back
+	PtPet_Thrown();
 
 	//서버 상태에 문제 발생시 아이템 버리기 금지 ( 4초 이상 수신이 없는 상태 )
 	if ( (dwRecvServerTime+4000)<dwPlayTime || QuitSave || TransThrowItem.code ) 

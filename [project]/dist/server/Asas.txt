@@ -8,6 +8,22 @@ custo_aura 100 200 400 700 1100
 gemas 490 990 1900 2900 4900
 gemas_aura 90 190 290 390 490
 //
+// A asa que evolui: forma N nivel plumas lembrancas (1 Folha, 2 Fada, 3 Andorinha, 4 Corvo, 5 Cristal, 6 Mare, 7 Fenix, 8 Dragao)
+// A forca de cada forma esta no Forca.txt; os capitulos e o chefe do trofeu, em SrcServer/AsaConta.h
+forma 1 40 8 100
+forma 2 60 10 300
+forma 3 80 8 600
+forma 4 100 21 1000
+forma 5 120 27 2000
+forma 6 145 18 4000
+forma 7 170 42 8000
+forma 8 200 54 12000
+// engaste = Lembrancas do Simples (formas 2 e 3), Forte (4 e 5), Raro (6 e 7) e Lendario (8)
+engaste 500 1000 2500 5000
+// pluma_cai N = 1 pluma a cada N monstros dos mapas da Jornada (0 desliga). Os Selos dao as outras: Bronze 1, Prata +2, Ouro +3
+pluma_cai 500
+//
+// As linhas abaixo sao so aparencia: nao mudam a forma nem a Forca do Mundo
 // preco N gemas = asas a venda no Guarda-roupa (0 tira da venda). 10 Corvo, 11 Fada, 12 Dragao, 13 Mare, 14 Fenix
 preco 11 4900
 preco 12 6900

@@ -1,6 +1,6 @@
 # Cartas do Dragão
 
-O dragãozinho que recebe todo personagem novo vai embora no nível 10 e promete voltar. Agora ele escreve: 25 cartas, do nível 1 ao 145, cada uma apresenta **uma** mecânica no nível em que ela começa a fazer sentido. O jogador faz a coisa uma vez, a carta fica cumprida e paga um apoio pequeno mais EXP de aventura.
+O dragãozinho que recebe todo personagem novo anda com ele desde o nível 1 (`pets.md`) e também escreve: 25 cartas, do nível 1 ao 145, cada uma apresenta **uma** mecânica no nível em que ela começa a fazer sentido. O jogador faz a coisa uma vez, a carta fica cumprida e paga um apoio pequeno mais EXP de aventura.
 
 **Por que:** o jogo tinha todas as mecânicas (contratos, masmorras, Ordens, Caçadas, Maré, Asas, títulos, aging...), mas nada as apresentava. O menu mostrava tudo de uma vez no nível 1, e o jogador ficava só caçando.
 
@@ -9,7 +9,7 @@ O dragãozinho que recebe todo personagem novo vai embora no nível 10 e promete
 - Fazer a coisa antes da hora vale: a carta fica devida e paga quando o nível chega. Nada obriga ninguém a seguir a ordem.
 - Personagem que já existia: as cartas de mais de 10 níveis abaixo dele nascem guardadas ("Para depois"), sem avisos. As que ele já cumpriu por ser quem é (classe, clã, Ordem) são pagas na primeira entrada.
 - Prêmio é só apoio (poções, horas de EXP, Lembranças) e vai para o Distribuidor de Itens. Nada de força nem item de combate.
-- No nível 100 o dragão volta, como prometeu: o mascote dele por 1 dia.
+- O dragão não vai mais embora: no nível 10 ele pergunta se pode ficar. A palavra `DRAGAO` nos prêmios (mascote antigo por 1 dia) continua existindo, mas nenhuma carta a usa.
 
 ## Onde está
 - Servidor: `SrcServer/Cartas.cpp`, textos e prêmios em `dist/server/Cartas.txt` (o formato está no topo do arquivo; o servidor relê quando o arquivo muda). Progresso por personagem em `DataServer/Cartas/`.

@@ -1181,6 +1181,8 @@ void cCHARSTATUS::CheckLevel()
 						cHelpPet.PetMessageHelp("*Level_Message10_M");
 					}
 					*/
+					extern int PtPet_Dragon();		// Pet.cpp: his dragon does not leave any more, so there is no farewell
+					if ( PtPet_Dragon() ) { cHelpPet.ClosePet(); break; }
 					cHelpPet.PetMessageHelp("*Level_Message10-1");
 					cHelpPet.PetMessageHelp("*Level_Message10-2");
 				break;

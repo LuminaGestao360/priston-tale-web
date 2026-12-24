@@ -5,7 +5,7 @@
 ligada 1
 teto 800
 //
-// asa N valor = forma da asa (vale a melhor que ele tem, vestida ou nao). As de conquista (4 a 8) sao so aparencia
+// asa N valor = forma da asa que evolui (asas.md), vestida ou nao. As de conquista (4 a 8), compradas ou cacadas sao so aparencia
 asa 1 20
 asa 11 30
 asa 2 40
@@ -28,7 +28,7 @@ pet 15 5 10 150 50 100
 album 10 7
 //
 // ordem = Iniciado, Companheiro, Veterano, Mestre (e os postos que vierem)
-ordem 10 20 30 50 60 70 80 90 100 100
+ordem 10 20 30 40 50 60 70 80 90 100
 //
 // bodas = Papel, Cristal, Prata, Ouro, Diamante, com o par no mesmo mapa
 bodas 20 20 40 80 100

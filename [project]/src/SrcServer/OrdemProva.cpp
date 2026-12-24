@@ -9,7 +9,8 @@
 //   5 Atalanta     reaches three hills before the sun
 //   6 Cavaleiro    protects a door: does not leave it
 //   7 Mago         one enemy right after the other
-//   8 Sacerdotisa  keeps ten wounded alive: heals without a long pause
+//   8 Sacerdotisa  heals while they come: herself or another, without a long pause (the game does not tell the server a
+//                  heal on herself, so her life going up counts)
 //   9 Assassina    crosses the map without being touched
 //  10 Xama         gathers seven spirits and keeps them, all alive
 //  11 Artista Marcial  the sequence: blow after blow without a pause
@@ -46,7 +47,7 @@ static sGOAL Goal[ORD_CLASSES+1] = { { 0 } ,
 	{ 3 , 0 , 280 } ,			// Atalanta: hills, limit (0 = by the distance), how near
 	{ 180 , 180 , 200 } ,		// Cavaleiro: seconds, the same, circle
 	{ 5 , 180 , 15 } ,			// Mago: monsters, limit, all inside this many seconds
-	{ 10 , 240 , 15 } ,			// Sacerdotisa: heals, limit, longest pause
+	{ 10 , 240 , 25 } ,			// Sacerdotisa: heals, limit, longest pause
 	{ 1 , 300 , 280 } ,			// Assassina: -, limit, how near the other side
 	{ 7 , 300 , 350 } ,			// Xama: monsters alive around, limit, circle (20 seconds together)
 	{ 10 , 240 , 10 } };		// Artista Marcial: monsters, limit, longest pause
@@ -197,7 +198,7 @@ void Prova_Start( rsPLAYINFO *p )
 	t->player = p->dwObjectSerial;
 	static const char *say[ORD_CLASSES+1] = { "" , "Fique no circulo e derrube quem vier, ate amanhecer." , "Fique ao lado da maquina ate terminar o conserto." ,
 		"Abra o caminho: derrube os monstros de longe." , "Junte os monstros em volta de voce, todos vivos." , "Chegue as tres colinas antes do sol." ,
-		"Guarde a porta. Nao saia do circulo." , "Derrube um inimigo logo depois do outro." , "Dez feridos precisam de voce: cure sem pausa longa." ,
+		"Guarde a porta. Nao saia do circulo." , "Derrube um inimigo logo depois do outro." , "Aguente os monstros e cure dez vezes, sem pausa longa." ,
 		"Atravesse o mapa sem levar nenhum golpe." , "Reuna os espiritos e nao perca nenhum." , "Golpe apos golpe, sem pausa." };
 	wsprintf( text , "O desafio comecou! %s" , say[t->cls] );
 	Ordem_Notice( p , text );
@@ -252,7 +253,7 @@ static void Watch( rsPLAYINFO *p , sTRY *t )			// once a second
 	if ( life<=0 ) { Lose( p , t , "Voce caiu." ); return; }
 	if ( (int)p->Position.Area!=t->field ) { Lose( p , t , "Voce saiu do mapa." ); return; }
 	if ( p->dwPartyInfo && p->lpPartyMaster && p->lpPartyMaster->PartyUserCount>1 ) { Lose( p , t , "Este desafio se vence sem ajuda." ); return; }
-	int every = k==4 || k==10 ? 6000 : k==1 || k==2 || k==6 ? 12000 : k==3 || k==7 || k==11 ? 9000 : 0, many = k==4 ? 4 : k==11 || k==7 ? 3 : 2;
+	int every = k==4 || k==10 ? 6000 : k==1 || k==2 || k==6 ? 12000 : k==3 || k==7 || k==8 || k==11 ? 9000 : 0, many = k==4 ? 4 : k==11 || k==7 ? 3 : 2;
 	if ( every && (int)( dwPlayServTime-t->wave )>=0 ) {
 		t->wave = dwPlayServTime+every;
 		if ( ( k!=4 && k!=10 ) || Around( p , g->radius )<g->need+4 ) Call( p , t , many );
@@ -288,6 +289,8 @@ static void Watch( rsPLAYINFO *p , sTRY *t )			// once a second
 		if ( t->have<g->need && t->kill[0] && dwPlayServTime-t->kill[0]>(DWORD)g->radius*1000 ) t->have = 0;
 		break;
 	case 8:
+		if ( life-t->life>=p->smCharInfo.Life[1]/33 && ( !t->have || dwPlayServTime-t->last>=2000 ) ) Ordem_OnHeal( p );
+		t->life = life;
 	case 11:
 		if ( t->have<g->need && t->have && dwPlayServTime-t->last>(DWORD)g->radius*1000 ) t->have = 0;
 		break;

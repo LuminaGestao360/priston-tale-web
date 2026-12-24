@@ -12,6 +12,8 @@ O pincel e o do site (scripts/arte-pt/pintura.py). Cada linha de MAPAS: tipo, a 
 import os
 import sys
 
+import numpy as np
+
 sys.dont_write_bytecode = True
 ORIGEM, SITE, FONTES = sys.argv[1:4]
 PREVIA = sys.argv[4] if len(sys.argv) > 4 else None
@@ -251,10 +253,13 @@ def abre(nome):
 
 
 def grava(nome, foto):
-    with open(os.path.join(DESTINO, nome + '.bmp'), 'wb') as f:
+    # o contorno preto das palavras antigas conta como furo na figura: onde o fundo entrou, deixa de ser
+    foto.px[..., 3] = np.where(foto.px[..., :3].any(axis=2), 255, 0)
+    caminho = os.path.join(DESTINO, nome + '.bmp')
+    with open(caminho, 'wb') as f:
         f.write(foto.bytes())
     if PREVIA:
-        foto.image().convert('RGB').save(os.path.join(PREVIA, nome + '.png'))
+        Picture(caminho).image().convert('RGB').save(os.path.join(PREVIA, nome + '.png'))
 
 
 def nome_no_mapa(foto, tipo, caixa, lado, texto):

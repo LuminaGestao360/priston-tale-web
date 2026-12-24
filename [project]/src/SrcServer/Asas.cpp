@@ -235,7 +235,11 @@ static int EvoSave( rsPLAYINFO *p , sEVO *e )
 	fprintf( fp , "\n" );
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
+#ifdef __EMSCRIPTEN__
+	if ( ok ) { DeleteFile( szFile ); ok = MoveFile( szTemp , szFile )!=0; }
+#else
 	if ( ok ) ok = MoveFileExA( szTemp , szFile , MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH );
+#endif
 	if ( !ok ) DeleteFile( szTemp );
 	return ok;
 }
@@ -638,7 +642,7 @@ void Asas_Look( rsPLAYINFO *p )
 	int f = e->form+1;
 	if ( AsaEvo_Missing( *c , f , p->smCharInfo.Level , EvoPlumes( e , f ) , ( e->trophies>>f ) & 1 , 1 , c->form[f].lemb )!=AE_OK ) return;
 	e->told = f;
-	wsprintf( msg , "Sua asa pode evoluir para %s! Abra o Guarda-roupa, aba Asas." , AsaName[c->form[f].wing] );
+	wsprintf( msg , "Sua asa pode evoluir para %s! Abra o Guarda-roupa, aba Evoluir asa." , AsaName[c->form[f].wing] );
 	EvoNotice( p , "pronta" , f , msg );
 }
 

@@ -261,7 +261,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_LoginName()
 // screen's pictures, buttons and messages out.
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateUi( int on ) { PtLook_Page = on ? 1 : 0; }
 
-// Hair: 0..5, -1 leaves it. Color, Eye, Mark: 0 = as drawn, -1 leaves it. Turn: degrees. Near: 1 the face, 0 the body.
+// Hair: 0..PTLOOK_FREE_HAIRS-1, -1 leaves it. Color, Eye, Mark: 0 = as drawn, -1 leaves it. Turn: degrees. Near: 1 the face, 0 the body.
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateSet( int Hair, int Color, int Eye, int Mark, int Turn, int Near )
 {
 	DWORD dwLook = PtLook_New;
@@ -282,13 +282,14 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateGo( int What )
 	if ( WorkMode==LOGIN_MODE && lpLogin && lpLogin->PtWeb_NewName() ) lpLogin->PtCreate_Ask( -1, What );
 }
 
-// To Module.ptCreate, at once. job: 0 = not on that screen; error: ERROR_* of HoLogin.h
+// To Module.ptCreate, at once. job: 0 = not on that screen; error: ERROR_* of HoLogin.h; hairs, eyes:
+// how many of each this program has (an older one says nothing: 6 and 7)
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateState()
 {
 	int Job = 0, Hair = 0, Busy = 0, Error = 0;
 	if ( WorkMode!=LOGIN_MODE || !lpLogin || !lpLogin->PtCreate_State( &Job, &Hair, &Busy, &Error ) ) Job = 0;
-	EM_ASM( { var o = {}; o.job = $0; o.hair = $1; o.color = $2; o.eye = $3; o.mark = $4; o.busy = $5; o.error = $6; Module['ptCreate'] = o; },
-		Job, Hair, PTLOOK_HAIR( PtLook_New ), PTLOOK_EYE( PtLook_New ), PTLOOK_MARK( PtLook_New ), Busy, Error );
+	EM_ASM( { var o = {}; o.job = $0; o.hair = $1; o.color = $2; o.eye = $3; o.mark = $4; o.busy = $5; o.error = $6; o.hairs = $7; o.eyes = $8; Module['ptCreate'] = o; },
+		Job, Hair, PTLOOK_HAIR( PtLook_New ), PTLOOK_EYE( PtLook_New ), PTLOOK_MARK( PtLook_New ), Busy, Error, PTLOOK_FREE_HAIRS, PTLOOK_EYE_MAX );
 }
 #endif
 

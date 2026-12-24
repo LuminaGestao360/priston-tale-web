@@ -19,11 +19,16 @@ typedef unsigned int	DWORD;
 #define PTLOOK_EYE( d )		( ( (d)>>4 )&15 )
 #define PTLOOK_MARK( d )	( ( (d)>>8 )&15 )
 #define PTLOOK_HAIR_MAX		9		// black, brown, red, blond, silver, blue, green, pink, purple
-#define PTLOOK_EYE_MAX		7		// blue, green, brown, amber, grey, violet, red
+#define PTLOOK_EYE_MAX		15		// blue, green, brown, amber, grey, violet, red, then the drawn ones
+#define PTLOOK_EYE_ART		8		// from here on a drawing (EyeArt): dragon, blood moon, spiral, sun, ice, flower, abyss, heart
 #define PTLOOK_MARK_MAX		6		// make-up, war paint, scar, tribal, dark band, freckles
 
 int PtLook_Find( const char *szPath );				// the head picture's number, -1 for any other picture
 DWORD PtLook_Relevant( int Tex, DWORD dwLook );		// the parts of the look that change this picture
+// A drawn eye needs more points than a small head picture has (some irises are 8 across): TRUE and the
+// size to make the picture before it is painted (PtLook_Scale)
+int PtLook_Grown( int Tex, DWORD dwBits, int Width, int Height, int *lpWidth, int *lpHeight );
+void PtLook_Scale( const BYTE *lpSrc, int Width, int Height, int Pitch, BYTE *lpDst, int Width2, int Height2, int Pitch2, int Bytes );
 // lpBits: B, G, R(, A), read from the file
 void PtLook_Paint( int Tex, DWORD dwBits, BYTE *lpBits, int Width, int Height, int Pitch, int Bytes, int BottomUp );
 

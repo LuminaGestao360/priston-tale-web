@@ -32,6 +32,7 @@
 
 #include "BellatraFontEffect.h"
 #include "AutoHunt.h"
+#include "Aparencia.h"
 #include "TextMessage.h"
 
 //######################################################################################
@@ -1384,10 +1385,14 @@ int ChangeHairModel( int HairCode )
 
 	int FaceCode = FindFaceValue>>8;
 
-	if ( lstrcmpi( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] ) == 0 ) 
+	// The potion's hair comes in the colours it is sold with: a colour chosen in the creation ends here
+	// (eyes and mark stay). With one, the same hair is a change too (Aparencia.h).
+	DWORD dwLook = PtLook_Of( &lpChar->smCharInfo );
+	if ( lstrcmpi( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] ) == 0 && !PTLOOK_HAIR( dwLook ) )
 		return FALSE;
 
 	lstrcpy( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] );
+	if ( PTLOOK_HAIR( dwLook ) ) PtLook_Put( &lpChar->smCharInfo , dwLook&~15 );
 	lpChar->smCharInfo.ModelNameCode2 = GetHairSkinCode( FaceCode , HairCode);		//머리변경 코드 저장 (나중에 복구하기 위해서....)
 
 	lpChar->PatLoading = TRUE;

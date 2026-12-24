@@ -7,7 +7,7 @@
 
 #include "AparenciaPintura.h"
 
-#define PTLOOK_FREE_HAIRS	6			// hairs to choose from in the creation; the others come from the shop
+#define PTLOOK_FREE_HAIRS	13			// hairs to choose from in the creation: all of a class (HEAREPOTION_MAX)
 
 // In a character of the selection list (_TRANS_CHAR_INFO::dwTemp): [0] this, [1] the look
 #define PTLOOK_LIST_SIGN	0x4B4F4F4C
@@ -36,6 +36,8 @@ void PtLook_Begin( smCHAR *lpChar );	// around the drawing of his head: his own 
 void PtLook_End();
 void PtLook_Clear();					// drops the painted pictures
 
+// smTexture.cpp, before that: TRUE when this picture has to be made larger to be painted, and its new size
+int PtLook_Larger( int Width, int Height, int *lpWidth, int *lpHeight );
 // smTexture.cpp, after a picture was read from its file and before it goes to the video card
 void PtLook_Loaded( BYTE *lpBits, int Width, int Height, int Pitch, int Bytes, int BottomUp );
 

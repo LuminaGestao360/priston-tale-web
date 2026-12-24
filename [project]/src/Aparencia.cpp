@@ -37,6 +37,11 @@ void PtLook_Loaded( BYTE *lpBits, int Width, int Height, int Pitch, int Bytes, i
 	if ( PaintTex>=0 ) PtLook_Paint( PaintTex, dwPaintBits, lpBits, Width, Height, Pitch, Bytes, BottomUp );
 }
 
+int PtLook_Larger( int Width, int Height, int *lpWidth, int *lpHeight )
+{
+	return PaintTex>=0 && PtLook_Grown( PaintTex, dwPaintBits, Width, Height, lpWidth, lpHeight );
+}
+
 static void FreeCopy( LOOKCOPY *lpCopy )
 {
 	if ( lpCopy->Handle.lpD3DTexture ) lpCopy->Handle.lpD3DTexture->Release();
@@ -117,9 +122,7 @@ void PtLook_Begin( smCHAR *lpChar )
 	if ( !( dwLook&~PTLOOK_SIGN_MASK ) ) return;
 	if ( !lpChar->Pattern2 || !lpChar->smCharInfo.szModelName2[0] ) return;
 
-	int Hair = HairOf( lpChar->smCharInfo.szModelName2 );
-	if ( Hair<0 ) return;									// a costume's head
-	if ( Hair>=PTLOOK_FREE_HAIRS ) dwLook &= ~15;			// a hair of the shop keeps the colours it was sold with
+	if ( HairOf( lpChar->smCharInfo.szModelName2 )<0 ) return;		// a costume's head
 	smMATERIAL_GROUP *lpGroup = lpChar->Pattern2->smMaterialGroup;
 	if ( !lpGroup ) return;
 

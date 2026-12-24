@@ -459,7 +459,7 @@ static char *LoginFaceName( int tribe, int job, int face )
 	static char *(*temp[6])[3] = { szTempMechFaceName, szTempFighterFaceName, szTempPikeFaceName, szTempArcherFaceName, szTempAssassinFaceName, szTempMartialFaceName };
 	static char *(*mor[5])[3]  = { szMorMechFaceName, szMorFighterFaceName, szMorPikeFaceName, szMorArcherFaceName, szMorShamanFaceName };
 	if ( job<0 || job>=LoginJobCount(tribe) ) job = 0;
-	// six hairs to choose from (Aparencia.h): the class's own table, whose first three are the ones below
+	// all the hairs to choose from (Aparencia.h): the class's own table, whose first three are the ones below
 	char *szHair = PtLook_HairName( LoginNewCharInit( tribe, job )[0], face>=0 && face<PTLOOK_FREE_HAIRS ? face : 0 );
 	if ( szHair ) return szHair;
 	if ( face<0 || face>=3 ) face = 0;

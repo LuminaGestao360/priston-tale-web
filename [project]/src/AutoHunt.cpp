@@ -10,6 +10,7 @@
 #include "AutoHunt.h"
 #include "Wardrobe.h"
 
+#include "Pet.h"
 #ifdef PT_WEB
 #include <emscripten.h>
 #include <string>
@@ -303,6 +304,7 @@ static scITEM *NearestLoot()
 		int spot = KillSpotOf( lpItem->pX>>FLOATNS, lpItem->pZ>>FLOATNS );
 		if ( spot>=0 ) AhKill[spot].dwWaitUntil = 0;			// its drop has come
 		else if ( dist>range*range ) continue;
+		if ( PtPet_WillFetch( lpItem ) ) continue;				// his companion brings it: he goes on fighting (Pet.cpp)
 		if ( !lpBest || dist<bestDist ) {
 			lpBest = lpItem;
 			bestDist = dist;
@@ -1025,7 +1027,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_DailyRequest()
 	char szBuff[32] = "/diarias_dados";
 	if ( !lpCurPlayer || GameMode!=2 ) return FALSE;
 	// the little dragon this character met: 0 none, 1 Terry, 2 Nepsys, 3 Io, 4 Mute (site cartas.js signs the letters)
-	EM_ASM( { Module['ptDragon'] = $0; } , cHelpPet.PetKind );
+	EM_ASM( { Module['ptDragon'] = $0; } , PtPet_Dragon() ? PtPet_Dragon() : cHelpPet.PetKind );
 	return SendChatMessageToServer( szBuff );
 }
 
@@ -1066,7 +1068,7 @@ static DWORD PtExpressTime = 0;
 // Room in the bag for this item? Like cINVENTORY::CheckInvenEmpty, but without loading its picture: this runs inside
 // a call from the page, where opening a file (it may wait for a download) kills the game. The picture is loaded when
 // the item arrives, inside the game's own loop. -2: this game does not know the item (older than the server).
-static int ExpressRoom( DWORD dwCode )
+int PtWeb_BagRoom( DWORD dwCode )		// Pet.cpp too
 {
 	sITEM it;
 	memset( &it , 0 , sizeof(sITEM) );
@@ -1085,7 +1087,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_ExpressTake( int code , int amount )
 	if ( (DWORD)code==(sinGG1|sin01) ) {
 		if ( sinChar->Money>sinMoneyLimit()-amount ) return -3;
 	} else if ( (DWORD)code!=(sinGG1|sin02) ) {		// EXP takes no room
-		int room = ExpressRoom( (DWORD)code );
+		int room = PtWeb_BagRoom( (DWORD)code );
 		if ( room!=1 ) return room;
 	}
 	if ( !SendItemExpress( (DWORD)code ) ) return 0;

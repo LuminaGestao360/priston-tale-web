@@ -13,6 +13,17 @@ lordhopy 120
 // Ultimate: Babel, Kelvezu, Midranda, Aragonian, Samsara, Eragon, Deius, Draxos e Yagditha, cada um pelo proprio chefe derrotado
 ultimate 60
 //
+// garantia CLASSE N = depois de N monstros da especie sem o filhote, ele vem com certeza (vale tambem para cada estrela; 0 desliga).
+// Classes: 1 comum, 2 raro, 3 prime, 4 boss (0: o dobro da chance de cada um), 5 ultimate
+garantia 1 1500
+garantia 2 5000
+garantia 3 12000
+garantia 4 0
+garantia 5 120
+//
+// despertar N = nivel do personagem para um dos quatro dragoes chegar a ultima forma
+despertar 163
+//
 // pontos A B C = pontos de crescimento por monstro, por chefe, e quantos niveis abaixo do jogador o monstro ainda conta
 pontos 1 25 30
 //

@@ -27,6 +27,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <math.h>
 #include "..\\smwsock.h"
 #include "..\\smlib3d\\smd3d.h"
 #include "..\\character.h"
@@ -407,6 +408,26 @@ static const char *MineHas( sSG_MINE *m , int id )
 {
 	for ( int i=0; i<m->count; i++ ) if ( m->id[i]==id ) return m->date[i];
 	return NULL;
+}
+// A secret he has not found and can say now, less than SG_SMELL steps outside of its place: its id, and to which side, in
+// degrees and roughly. For the companion that smells it (Pets.cpp): neither the place nor the word leave the server. 0 = none
+#define SG_SMELL	260
+int Segredos_Near( rsPLAYINFO *p , int *degrees )
+{
+	sSG_MINE m; char file[128]; int read = FALSE;
+	if ( !Cfg.on || !Ready( p ) ) return 0;
+	for ( int i=0; i<Cfg.secCount; i++ ) {
+		sSG_SECRET *c = &Cfg.sec[i]; sSG_PLACE wide = c->at;
+		if ( c->couple || !wide.r || !HourOk( c->hour ) ) continue;
+		wide.r += SG_SMELL; wide.y -= 200;
+		if ( !At( p , &wide ) ) continue;
+		if ( !read ) { MineLoad( p , &m , file ); read = TRUE; }
+		if ( MineHas( &m , c->id ) ) continue;
+		double a = atan2( (double)( c->at.x-( p->Position.x>>FLOATNS ) ) , (double)( c->at.z-( p->Position.z>>FLOATNS ) ) )*180/3.14159265;
+		*degrees = ( ( (int)( a+360+22.5 )/45 )*45 )%360;
+		return c->id;
+	}
+	return 0;
 }
 static int MineCount( sSG_MINE *m )		// the couple's pages do not count for the ten
 {

@@ -6803,6 +6803,8 @@ int NetWorkPlay()
 //아이템 버리기
 int ThrowPutItem( sITEM *lpItem , int x, int y , int z )
 {
+	extern void PtPet_Thrown();		// Pet.cpp: his companion does not bring it back
+	PtPet_Thrown();
 
 	//서버 상태에 문제 발생시 아이템 버리기 금지 ( 4초 이상 수신이 없는 상태 )
 	if ( (dwRecvServerTime+4000)<dwPlayTime || QuitSave || TransThrowItem.code ) 
@@ -6827,6 +6829,8 @@ int ThrowPutItem( sITEM *lpItem , int x, int y , int z )
 //아이템 버리기
 int ThrowPutItem2( sITEMINFO *lpItem , int x, int y , int z )
 {
+	extern void PtPet_Thrown();		// Pet.cpp: his companion does not bring it back
+	PtPet_Thrown();
 
 	//서버 상태에 문제 발생시 아이템 버리기 금지 ( 4초 이상 수신이 없는 상태 )
 	if ( (dwRecvServerTime+4000)<dwPlayTime || QuitSave || TransThrowItem.code ) 

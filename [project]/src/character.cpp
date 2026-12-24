@@ -11882,7 +11882,8 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 			lpEffectItem++;
 		}
 
-		if ( cHelpPet.PetShow ) {// && smCharInfo.Level<=10 ) { // 박재원 - 빌링 도우미 펫 추가(타유저가 펫을 사용했을때 보이게 함)
+		extern int PtPet_HidesGuide();		// Pet.cpp: he has his own companion, the guide only talks
+		if ( cHelpPet.PetShow && !PtPet_HidesGuide() ) {// && smCharInfo.Level<=10 ) { // 박재원 - 빌링 도우미 펫 추가(타유저가 펫을 사용했을때 보이게 함)
 			lpEffectItem->code =smTRANSCODE_EFFECT_LOWPET;
 			lpEffectItem->size = sizeof(smEFFECT_ITEM);
 			lpEffectItem->dwItemCode = cHelpPet.PetKind;

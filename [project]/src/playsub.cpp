@@ -1,4 +1,5 @@
-﻿#include "smlib3d\\smd3d.h"
+﻿#define PT_SERVER_EXE
+#include "smlib3d\\smd3d.h"
 
 #include "smwsock.h"
 #include "character.h"

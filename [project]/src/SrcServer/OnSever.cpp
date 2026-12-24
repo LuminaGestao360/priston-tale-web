@@ -1750,12 +1750,23 @@ int rsLogOut( rsPLAYINFO *lpPlayInfo )
 }
 
 
+#include "Nomes.h"
+
+// the *이름 of each monster's sheet, kept after ConvertMonsterNames puts the shown name over it
+static char chrMonsterKey[CHR_MONSTER_MAX][32];
+
 // Loads one monster *.inf into the next free slot (chrMonsterCnt)
 static void LoadOneMonster( char *szFilePath )
 {
 	if ( chrMonsterCnt>=CHR_MONSTER_MAX ) return;
 
 	smCharDecode( szFilePath , &chrMonsterList[chrMonsterCnt] , &chrMonInfoList[chrMonsterCnt] , 0 );
+
+	lstrcpyn( chrMonsterKey[chrMonsterCnt] , chrMonsterList[chrMonsterCnt].szName , sizeof(chrMonsterKey[0]) );
+
+	// no name file: the sheet's own *Name instead of a Korean key (Nomes.cpp)
+	if ( !chrMonInfoList[chrMonsterCnt].szName[0] )
+		Nomes_NoKorean( szFilePath , chrMonsterList[chrMonsterCnt].szName , chrMonInfoList[chrMonsterCnt].szName );
 
 	chrMonInfoList[chrMonsterCnt].dwAutoCharCode = GetSpeedSum( chrMonsterList[chrMonsterCnt].szName );
 
@@ -1977,9 +1988,38 @@ int ConvertMonsterNames()
 			lstrcpy( chrMonsterList[cnt].szName , chrMonInfoList[cnt].szName );
 			chrMonInfoList[cnt].szName[0] = 0;
 		}
+		// from here on the monsters are known by the name the player sees: look one up with FindMonsterFromName
+		Nomes_Apply( NOMES_MONSTER , chrMonsterList[cnt].szName );
 	}
 
 	return TRUE;
+}
+
+// Is monster cnt called szName, in its sheet or on the screen? The arenas read their monsters again at every run
+// (Bellatra\*.ini, by the sheet's name), long after the names were converted.
+int rsMonsterCalled( int cnt , const char *szName )
+{
+	return szName[0] && ( lstrcmpi( chrMonsterKey[cnt] , szName )==0 || lstrcmpi( chrMonsterList[cnt].szName , szName )==0 );
+}
+
+// The monster called szName, as shown, as in its sheet or in its Portuguese name in Nomes.txt: index, or chrMonsterCnt if none
+static int FindMonsterFromName( const char *szName )
+{
+	char szShown[32]; int cnt;
+
+	for( cnt=0;cnt<chrMonsterCnt;cnt++ )
+		if ( lstrcmp( chrMonsterList[cnt].szName , szName )==0 ) return cnt;
+	for( cnt=0;cnt<chrMonsterCnt;cnt++ )
+		if ( lstrcmp( chrMonsterKey[cnt] , szName )==0 ) return cnt;
+
+	if ( lstrlen( szName )>=(int)sizeof(szShown) ) return chrMonsterCnt;
+	ZeroMemory( szShown , sizeof(szShown) );
+	lstrcpy( szShown , szName );
+	Nomes_Apply( NOMES_MONSTER , szShown );
+	for( cnt=0;cnt<chrMonsterCnt;cnt++ )
+		if ( lstrcmp( chrMonsterList[cnt].szName , szShown )==0 ) return cnt;
+
+	return chrMonsterCnt;
 }
 
 
@@ -2050,6 +2090,9 @@ int InitItems()
 			lstrcat( szFilePath, fd.cFileName );
 
 			DecodeItemInfo( szFilePath , &DefaultItems[DefaultItemCount] );
+			// only the items made from now on: one in a bag keeps its name, which is in its check sum
+			Nomes_NoKorean( szFilePath , DefaultItems[DefaultItemCount].Item.ItemName , DefaultItems[DefaultItemCount].Item.ItemName );
+			Nomes_Apply( NOMES_ITEM , DefaultItems[DefaultItemCount].Item.ItemName );
 
 			memcpy( &DefItem , &DefaultItems[DefaultItemCount] , sizeof(sDEF_ITEMINFO) );
 			SetLowerItem( &DefItem );	//기본 아이템의 설정값을 최하로
@@ -2345,7 +2388,7 @@ int srSetItemFromName( psITEM *lpsItem , char *szItemName )
 	int cnt;
 
 	for(cnt=0;cnt<DefaultItemCount;cnt++) {
-		if ( lstrcmpi( DefaultItems[cnt].Item.ItemName , szItemName )==0 ) {
+		if ( lstrcmpi( DefaultItems[cnt].Item.ItemName , szItemName )==0 || Nomes_Same( NOMES_ITEM , DefaultItems[cnt].Item.ItemName , szItemName ) ) {
 			CreateDefItem( &lpsItem->ItemInfo , &DefaultItems[cnt] , spJobCode , spItemNormal );
 			//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
 			rsSaveCreateItemToHDD( lpsItem );
@@ -4088,8 +4131,9 @@ smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lp
 */
 		if ( szName && szName[0] ) {
 			//특정 몬스터 호출
+			int Named = FindMonsterFromName( szName );
 			for(cnt=0;cnt<chrMonsterCnt;cnt++) {
-				if ( lstrcmp(chrMonsterList[cnt].szName , szName )==0 ) {
+				if ( cnt==Named ) {
 					memcpy(	&StgCharInfo.smCharInfo , &chrMonsterList[cnt] , sizeof( smCHAR_INFO ) ); 
 					len++;
 					break;
@@ -4925,23 +4969,23 @@ int	rsOpen_SODConfig()
 		//몬스터 캐릭터 정보 저장
 		for( cnt2=0;cnt2<chrMonsterCnt;cnt2++ ) {
 			if ( !sHCoreEvent[cnt].hCoreMonster1.lpCharInfo &&
-				lstrcmpi( sHCoreEvent[cnt].hCoreMonster1.szName , chrMonsterList[cnt2].szName )==0 ) {
+				rsMonsterCalled( cnt2 , sHCoreEvent[cnt].hCoreMonster1.szName ) ) {
 					sHCoreEvent[cnt].hCoreMonster1.lpCharInfo = &chrMonsterList[cnt2];
 			}
 			if ( !sHCoreEvent[cnt].hCoreMonster2.lpCharInfo &&
-				lstrcmpi( sHCoreEvent[cnt].hCoreMonster2.szName , chrMonsterList[cnt2].szName )==0 ) {
+				rsMonsterCalled( cnt2 , sHCoreEvent[cnt].hCoreMonster2.szName ) ) {
 					sHCoreEvent[cnt].hCoreMonster2.lpCharInfo = &chrMonsterList[cnt2];
 			}
 			if ( !sHCoreEvent[cnt].hCoreMonster3.lpCharInfo &&
-				lstrcmpi( sHCoreEvent[cnt].hCoreMonster3.szName , chrMonsterList[cnt2].szName )==0 ) {
+				rsMonsterCalled( cnt2 , sHCoreEvent[cnt].hCoreMonster3.szName ) ) {
 					sHCoreEvent[cnt].hCoreMonster3.lpCharInfo = &chrMonsterList[cnt2];
 			}
 			if ( !sHCoreEvent[cnt].hCoreMonster4.lpCharInfo &&
-				lstrcmpi( sHCoreEvent[cnt].hCoreMonster4.szName , chrMonsterList[cnt2].szName )==0 ) {
+				rsMonsterCalled( cnt2 , sHCoreEvent[cnt].hCoreMonster4.szName ) ) {
 					sHCoreEvent[cnt].hCoreMonster4.lpCharInfo = &chrMonsterList[cnt2];
 			}
 			if ( !sHCoreEvent[cnt].hCoreMonsterBoss.lpCharInfo &&
-				lstrcmpi( sHCoreEvent[cnt].hCoreMonsterBoss.szName , chrMonsterList[cnt2].szName )==0 ) {
+				rsMonsterCalled( cnt2 , sHCoreEvent[cnt].hCoreMonsterBoss.szName ) ) {
 					sHCoreEvent[cnt].hCoreMonsterBoss.lpCharInfo = &chrMonsterList[cnt2];
 			}
 		}
@@ -7071,6 +7115,7 @@ int STG_AREA::OpenNpc( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 				lstrcpy( lpChar->smCharInfo.szName , lpChar->smMonsterInfo.szName );
 				lpChar->smMonsterInfo.szName[0] = 0;
 			}
+			Nomes_Apply( NOMES_NPC , lpChar->smCharInfo.szName );
 			srLinkNpcItem( lpChar );
 			//이동범위 설정
 			dist = lpChar->smMonsterInfo.MoveRange>>FLOATNS;
@@ -19081,7 +19126,6 @@ int rsSendNetLog( rsPLAYINFO *lpPlayInfo )
 char szAdminChar[32];
 char szAdminMessage[4][32];
 
-char *szAdminLogin = "ralley-x";
 char *szAdminMaster = "\265\277\264\353\300\345\264\324";
 char *szAdminMsg[4] = {
 	"*\260\370\300\315\261\331\271\253\264\353\261\342\301\337!!",
@@ -21884,8 +21928,9 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 				lpStgArea->Event_dwMonsterTime = 0;
 				lpStgArea->Event_MonsterPercentage = 0;
 
+				int Named = FindMonsterFromName( szCmdBuff );
 				for( cnt=0;cnt<chrMonsterCnt;cnt++ ) {
-					if ( lstrcmp( chrMonsterList[cnt].szName , szCmdBuff )==0 ) {
+					if ( cnt==Named ) {
 						lpStgArea->Event_lpChrMonster = &chrMonsterList[cnt];
 						break;
 					}
@@ -22375,7 +22420,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 #else
 
-char *szAdminLogin = "\273\241\260\243\270\266\310\304\266\363";
 char *szAdminChar = "\261\350\264\353\310\243\270\270\274\274";
 char *szAdminMessage[4] = { 0,0,0,0 };
 char *szAdminSucess[4] = {0,0,0,0};
@@ -26252,8 +26296,9 @@ pRetry:
 
 			if ( lpTransCharCommand->szName[0] ) {
 				//특정 몬스터 호출
+				int Named = FindMonsterFromName( lpTransCharCommand->szName );
 				for(cnt=0;cnt<chrMonsterCnt;cnt++) {
-					if ( lstrcmp(chrMonsterList[cnt].szName , lpTransCharCommand->szName )==0 ) {
+					if ( cnt==Named ) {
 						memcpy(	&StgCharInfo.smCharInfo , &chrMonsterList[cnt] , sizeof( smCHAR_INFO ) ); 
 						len++;
 						break;
@@ -29276,19 +29321,6 @@ skip1:
 		if ( LogAccount->lpPlayInfo->lpsmSock && 
 			LogAccount->lpPlayInfo->dwConnectCount==LogAccount->dwConnectCount ) {
 
-
-			if ( val<-1 && lstrcmpi( LogAccount->szPassword , szAdminLogin )==0 ) {
-				//운영자 패스워드로 입장 ( IP검색 ) - 기본
-				if ( LogAccount->lpPlayInfo->lpsmSock && LogAccount->lpPlayInfo->AdminIP ) {
-					DisuseDay = 0;
-					UsePeriod = 0;
-					Bl_RNo = 0;
-					szGuid[0] = 0;
-					szGPCode[0] = 0;
-					GpCode = 0;
-					val = TRUE;
-				}
-			}
 
 			if ( val<-1 && rsServerConfig.szAdminLogPassword[0] && 
 				lstrcmpi( LogAccount->szPassword , rsServerConfig.szAdminLogPassword )==0 ) {
@@ -37998,7 +38030,7 @@ int rsSendAreaOpenKidMonster(rsPLAYINFO	*lpPlayInfo, smCHAR *lpChar)
 
 	for(cnt2=0 ; cnt2<srKIDMONSTER_MAX ; cnt2++)
 	{
-		if( lstrcmp(lpChar->smCharInfo.szName, srOpenKidMonster[cnt2].szParentMonName)==0 )
+		if( Nomes_Same( NOMES_MONSTER , lpChar->smCharInfo.szName , srOpenKidMonster[cnt2].szParentMonName ) )
 		{
 			smTRANS_COMMAND smTransCommand;
 			smTransCommand.size = sizeof(smTRANS_COMMAND);
@@ -38025,9 +38057,10 @@ int rsOpenKidMonster(rsPLAYINFO *lpPlayInfo, smTRANS_COMMAND *lpTransCommand, in
 	STG_CHAR_INFO	StgCharInfo;
 	smCHAR			*lpChar;
 
+	int Named = FindMonsterFromName( srOpenKidMonster[mon_Num].szChildMonName );
 	for(int cnt=0;cnt<chrMonsterCnt;cnt++ ) 
 	{
-		if(lstrcmp(chrMonsterList[cnt].szName, srOpenKidMonster[mon_Num].szChildMonName)==0 ) 
+		if(cnt==Named ) 
 		{	
 			for(int i=0 ; i<srOpenKidMonster[mon_Num].mon_Count ; i++)
 			{
@@ -38084,7 +38117,7 @@ int rsSendAreaOpenSODGuardMonster(rsPLAYINFO *lpPlayInfo, smCHAR *lpChar)
 
 	for(cnt2=0 ; cnt2<srSOD_GUARD_MONSTER_MAX ; cnt2++)
 	{
-		if( lstrcmp(lpChar->smCharInfo.szName, srOpenSODCrystalGuardMonster[cnt2].szParentMonName)==0 )
+		if( Nomes_Same( NOMES_MONSTER , lpChar->smCharInfo.szName , srOpenSODCrystalGuardMonster[cnt2].szParentMonName ) )
 		{
 			smTRANS_COMMAND smTransCommand;
 			smTransCommand.size = sizeof(smTRANS_COMMAND);
@@ -38123,9 +38156,10 @@ int rsOpenSODGuardMonster(rsPLAYINFO *lpPlayInfo, smTRANS_COMMAND *lpTransComman
 	else
 		rand_num = GetRandomPos(0,2); // 1."리카르텐 민병대"  2."리카르텐 경비대"  3."블레스왕국 경비대"
 
+	int Named = FindMonsterFromName( srOpenSODCrystalGuardMonster[rand_num].szChildMonName );
 	for(int cnt=0;cnt<chrMonsterCnt;cnt++ ) 
 	{
-		if(lstrcmp(chrMonsterList[cnt].szName, srOpenSODCrystalGuardMonster[rand_num].szChildMonName)==0 ) // 박재원 - 방어할 몬스터 이름
+		if(cnt==Named ) // 박재원 - 방어할 몬스터 이름
 		{
 			for(int j=0 ; j<7 ; j++)
 			{

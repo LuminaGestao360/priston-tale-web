@@ -7,23 +7,33 @@
 #include "sinbaram\\sinLinkHeader.h"
 #include "Veteranos.h"
 
-static const VETERANO Veteranos[] = {
-	{ "char\\npc\\veterano-cavaleiro\\" , sinWS2|0x4B00 , { 250, 130,  30, 0 } ,  0 , 0 },	// Rubrion Sword (160)
+static const VETERANO Veteranos[VETERANOS] = {
+	{ "char\\npc\\veterano-cavaleiro\\" , sinWS2|0x4B00 , { 250, 130,  30, 0 } , 14 , 5 },	// Rubrion Sword (160)
 	{ "char\\npc\\veterana-assassina\\" , sinWD1|0x4C00 , {  30, 190, 255, 0 } , 10 , 5 },	// Azuron Dagger (170)
-	{ "char\\npc\\veterano-mago\\"      , sinWM1|0x4E00 , { 130,   0, 255, 0 } ,  0 , 0 },	// Nocturne Staff (190)
+	{ "char\\npc\\veterano-mago\\"      , sinWM1|0x4E00 , { 130,   0, 255, 0 } ,  3 , 5 },	// Nocturne Staff (190)
 };
 
 const VETERANO *Veterano_Of( smCHAR *c )
 {
 	if ( c->smCharInfo.State!=smCHAR_STATE_NPC || _strnicmp( c->smCharInfo.szModelName , "char\\npc\\veteran" , 16 ) ) return NULL;
-	for ( int i=0; i<(int)( sizeof(Veteranos)/sizeof(Veteranos[0]) ); i++ )
+	for ( int i=0; i<VETERANOS; i++ )
 		if ( !_strnicmp( c->smCharInfo.szModelName , Veteranos[i].szModel , strlen( Veteranos[i].szModel ) ) ) return &Veteranos[i];
 	return NULL;
 }
 
+int Veterano_Index( const VETERANO *v )
+{
+	return (int)( v-Veteranos );
+}
+
 int Veterano_NoHat( smCHAR *c )
 {
-	return Veterano_Of( c ) || ( c->smCharInfo.State==smCHAR_STATE_NPC && !_strnicmp( c->smCharInfo.szModelName , "char\\monster\\Sabertooth\\" , 24 ) );
+	static const char *Beasts[] = { "char\\monster\\Sabertooth\\" , "char\\monster\\Chimera\\" , "char\\monster\\Wolverin\\" };
+	if ( Veterano_Of( c ) ) return TRUE;
+	if ( c->smCharInfo.State!=smCHAR_STATE_NPC ) return FALSE;
+	for ( int i=0; i<(int)( sizeof(Beasts)/sizeof(Beasts[0]) ); i++ )
+		if ( !_strnicmp( c->smCharInfo.szModelName , Beasts[i] , strlen( Beasts[i] ) ) ) return TRUE;
+	return FALSE;
 }
 
 void Veterano_Arm( smCHAR *c )

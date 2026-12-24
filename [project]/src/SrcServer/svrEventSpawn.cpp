@@ -48,6 +48,7 @@ int	rsEventSpawnInit = 0;
 #include "Set_EventSpawn.h"
 
 extern int chrMonsterCnt;
+extern int rsMonsterCalled( int cnt , const char *szName );	// OnSever.cpp
 extern smCHAR_INFO			*chrMonsterList;		//[CHR_MONSTER_MAX];
 
 
@@ -59,19 +60,19 @@ int rsEVENT_SPAWN::InitCoreMonster( sHCORE_MONSTER *hCoreMonster )
 	//몬스터 캐릭터 정보 찾아서 저장 (신규 설정)
 	for( int cnt2=0;cnt2<chrMonsterCnt;cnt2++ ) {
 
-		if ( !hCoreMonster->hCoreMonster1.lpCharInfo && lstrcmpi( hCoreMonster->hCoreMonster1.szName , chrMonsterList[cnt2].szName )==0 ) 
+		if ( !hCoreMonster->hCoreMonster1.lpCharInfo && rsMonsterCalled( cnt2 , hCoreMonster->hCoreMonster1.szName ) ) 
 			hCoreMonster->hCoreMonster1.lpCharInfo = &chrMonsterList[cnt2];
 
-		if ( !hCoreMonster->hCoreMonster2.lpCharInfo && lstrcmpi( hCoreMonster->hCoreMonster2.szName , chrMonsterList[cnt2].szName )==0 ) 
+		if ( !hCoreMonster->hCoreMonster2.lpCharInfo && rsMonsterCalled( cnt2 , hCoreMonster->hCoreMonster2.szName ) ) 
 			hCoreMonster->hCoreMonster2.lpCharInfo = &chrMonsterList[cnt2];
 
-		if ( !hCoreMonster->hCoreMonster3.lpCharInfo && lstrcmpi( hCoreMonster->hCoreMonster3.szName , chrMonsterList[cnt2].szName )==0 ) 
+		if ( !hCoreMonster->hCoreMonster3.lpCharInfo && rsMonsterCalled( cnt2 , hCoreMonster->hCoreMonster3.szName ) ) 
 			hCoreMonster->hCoreMonster3.lpCharInfo = &chrMonsterList[cnt2];
 
-		if ( !hCoreMonster->hCoreMonster4.lpCharInfo && lstrcmpi( hCoreMonster->hCoreMonster4.szName , chrMonsterList[cnt2].szName )==0 ) 
+		if ( !hCoreMonster->hCoreMonster4.lpCharInfo && rsMonsterCalled( cnt2 , hCoreMonster->hCoreMonster4.szName ) ) 
 			hCoreMonster->hCoreMonster4.lpCharInfo = &chrMonsterList[cnt2];
 
-		if ( !hCoreMonster->hCoreMonsterBoss.lpCharInfo && lstrcmpi( hCoreMonster->hCoreMonsterBoss.szName , chrMonsterList[cnt2].szName )==0 ) 
+		if ( !hCoreMonster->hCoreMonsterBoss.lpCharInfo && rsMonsterCalled( cnt2 , hCoreMonster->hCoreMonsterBoss.szName ) ) 
 			hCoreMonster->hCoreMonsterBoss.lpCharInfo = &chrMonsterList[cnt2];
 	}
 

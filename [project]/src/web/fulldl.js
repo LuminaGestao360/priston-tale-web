@@ -6,7 +6,10 @@
 // ('pt-data-1') and serves them to the game; this page only asks for the missing ones
 // (header X-PT-Full: the worker then keeps them off the in-game download bar).
 // What is stored is noted in a record (path -> hash) kept in the same cache, so a visit
-// knows what changed without opening 27,000 stored files.
+// knows what changed without opening 27,000 stored files. A few of them are looked up at each
+// visit; when one is missing, or the record is of the old kind (it also listed files the
+// browser had refused to keep), every file is checked, on this device only.
+// window.ptDownloads.complete(): the full game is here (the page then fetches nothing ahead).
 // Loaded by the page (web\shell.html) after progress.js; the page starts the game once
 // window.ptDownloadGate() resolves. The choice is kept in localStorage and can be changed
 // with the Downloads button under the game.
@@ -16,7 +19,10 @@
 	var CONC_OPTS = [4, 8, 16, 24, 32];
 	var CONC_DEFAULT = 8;
 	var CACHE = 'pt-data-1';						// web\sw.js CACHE
-	var RECORD_URL = new URL('__pt_full_record', location.href).href;
+	var RECORD_URL = new URL('__pt_full_record2', location.href).href;
+	var OLD_RECORD_URL = new URL('__pt_full_record', location.href).href;
+	var SAMPLE = 200;							// files looked up at each visit
+	var RETRY_AFTER = 60000, RETRIES = 5;		// what failed is asked for again while playing
 	var DATA_BASE = new URL('data/', location.href).href;
 	var sw = navigator.serviceWorker;
 	var canFull = !!(sw && window.caches && window.fetch);
@@ -85,9 +91,41 @@
 		});
 		return out;
 	}
-	function loadRecord(cache) {
-		return cache.match(RECORD_URL).then(function (r) { return r ? r.json() : []; })
-			.then(function (a) { return new Map(a); }, function () { return new Map(); });
+	function readRecord(cache, url) {
+		return cache.match(url).then(function (r) { return r ? r.json() : null; })
+			.then(function (a) { return a && new Map(a); }).catch(function () { return null; });
+	}
+	// the record without the files of the list that are not really stored; how many those were
+	async function checkStored(cache, record, list, progress) {
+		var next = 0, lost = 0;
+		async function one() {
+			while (next < list.length) {
+				var rel = list[next++];
+				var hit = await cache.match(dataUrl(rel)).catch(function () {});
+				if (!hit || hit.headers.get('X-PT-Version') !== record.get(rel)) { record.delete(rel); recordDirty = true; lost++; }
+				if (progress && next % 100 == 0) progress(next, list.length);
+			}
+		}
+		var all = [];
+		for (var i = 0; i < 16; i++) all.push(one());
+		await Promise.all(all);
+		return lost;
+	}
+	async function loadRecord(cache) {
+		var record = await readRecord(cache, RECORD_URL), old = !record;
+		if (old) record = await readRecord(cache, OLD_RECORD_URL);
+		if (!record) return new Map();
+		var names = Array.from(record.keys()), sample = names;
+		if (!old && names.length > SAMPLE) {
+			sample = [];
+			for (var i = 0; i < SAMPLE; i++) sample.push(names[Math.floor(Math.random() * names.length)]);
+		}
+		if (old || await checkStored(cache, record, sample)) {
+			recordDirty = true;
+			await checkStored(cache, record, Array.from(record.keys()), showCheck);
+		}
+		if (old) cache.delete(OLD_RECORD_URL).catch(function () {});
+		return record;
 	}
 	var recordDirty = false, recordSaving = null;
 	function saveRecord() {
@@ -120,6 +158,14 @@
 		saveRecord();
 		return plan;
 	}
+	// what is still not stored, after a download that ended or stopped
+	function leftOver() {
+		plan.todo = plan.entries.filter(function (e) { return plan.record.get(e.rel) !== e.hash; });
+		plan.todoBytes = plan.todo.reduce(function (n, e) { return n + e.size; }, 0);
+	}
+	window.ptDownloads = {
+		complete: function () { return getMode() == 'full' && !!plan && !sync && !plan.todo.length; }
+	};
 	function storageLeft() {
 		if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve(null);
 		return navigator.storage.estimate().then(function (s) { return s.quota ? s.quota - (s.usage || 0) : null; }, function () { return null; });
@@ -137,6 +183,7 @@
 				return fetch(dataUrl(e.rel), { headers: { 'X-PT-Full': '1' } }).then(function (r) {
 					if (r.body && r.body.cancel) r.body.cancel().catch(function () {});
 					if (!r.ok) throw new Error('HTTP ' + r.status);
+					if (r.headers.get('X-PT-Stored') == '0') { s.full = s.stop = true; s.failed++; return; }	// no room left
 					plan.record.set(e.rel, e.hash);
 					recordDirty = true;
 				}).catch(function (err) {
@@ -165,6 +212,7 @@
 				}
 				if (!running && (s.stop || !queue.length)) {
 					clearInterval(saver);
+					leftOver();
 					saveRecord();
 					s.finished = !s.stop;
 					sync = null;
@@ -207,6 +255,7 @@
 		if (btn) {
 			var mode = getMode();
 			btn.textContent = sync ? 'Downloading game ' + Math.floor(100 * (sync.bytes ? sync.doneBytes / sync.bytes : 1)) + '%' :
+				mode == 'full' && plan && plan.todo.length ? 'Downloads: missing ' + gb(plan.todoBytes) :
 				mode == 'full' ? 'Downloads: full game' : 'Downloads: as you play';
 		}
 		if (panel.hidden || !s) return;
@@ -218,7 +267,8 @@
 		live.querySelector('.d').textContent = num(s.done) + ' of ' + num(s.files) + ' files · ' + gb(s.doneBytes) + ' of ' + gb(s.bytes) +
 			(secs > 3 && rate ? ' · ' + gb(rate) + '/s' + (left > 5 ? ' · about ' + (left < 90 ? Math.round(left) + ' s' : Math.round(left / 60) + ' min') + ' left' : '') : '');
 		live.querySelector('.files').textContent = sync ? activeText(s) : '';
-		live.querySelector('.fail').textContent = (!sync && s.failed) ?
+		live.querySelector('.fail').textContent = sync ? '' : s.full ?
+			'No room left on this device: ' + gb(plan.todoBytes) + ' missing. The game downloads those files when it needs them. Free some space and open the game again to finish.' : s.failed ?
 			num(s.failed) + ' file(s) could not be downloaded; the game downloads them when it needs them.' : '';
 	}
 	function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -240,6 +290,15 @@
 		row.appendChild(sel);
 		row.appendChild(el('span', null, 'Higher can be faster when there are many small files, on a fast connection.'));
 		return row;
+	}
+
+	function warnRoom(warn) {
+		if (plan) storageLeft().then(function (left) {
+			if (left != null && left < plan.todoBytes * 1.05) {
+				warn.hidden = false;
+				warn.textContent = 'Your browser has about ' + gb(Math.max(0, left)) + ' of room for this site; the full game may not fit.';
+			}
+		});
 	}
 
 	// "How should the game download?" -> resolves 'stream' or 'full' (or null: closed)
@@ -267,12 +326,7 @@
 			var warn = el('div', 'warn');
 			warn.hidden = true;
 			card.appendChild(warn);
-			if (plan) storageLeft().then(function (left) {
-				if (left != null && left < plan.todoBytes * 1.05) {
-					warn.hidden = false;
-					warn.textContent = 'Your browser has about ' + gb(Math.max(0, left)) + ' of room for this site; the full game may not fit.';
-				}
-			});
+			warnRoom(warn);
 			card.appendChild(el('div', 'n', running ? 'Files you already have are kept either way.' :
 				'You can change this later with the Downloads button under the game.'));
 			card.appendChild(concRow());
@@ -292,6 +346,23 @@
 			draw();
 		});
 	}
+	// the files on this device being checked: no download
+	function showCheck(done, total) {
+		if (panel.dataset.view != 'check' || panel.hidden) {
+			if (!panel.hidden || window.Module && Module.ptFrames > 0) return;		// never over the running game
+			mountPanel();
+			card.innerHTML = '';
+			panel.dataset.view = 'check';
+			var h = el('h2', null, 'Checking the game files');
+			h.id = 'pt-dl-t';
+			card.appendChild(h);
+			card.appendChild(liveBlock());
+			card.appendChild(el('div', 'n', 'Nothing is downloaded now: only looking at what is already on this device.'));
+			panel.hidden = false;
+		}
+		card.querySelector('.bar i').style.width = 100 * done / total + '%';
+		card.querySelector('.d').textContent = num(done) + ' of ' + num(total) + ' files';
+	}
 	// the download's progress; resolves when it is done or the player chose to play
 	function showSync(update) {
 		return new Promise(function (play) {
@@ -302,8 +373,13 @@
 			h.id = 'pt-dl-t';
 			card.appendChild(h);
 			card.appendChild(liveBlock());
-			card.appendChild(el('div', 'n', update ? 'Only the files that changed since your last visit.' :
-				'Only this once: later visits download just the files that change. You can play while it downloads.'));
+			card.appendChild(el('div', 'n', update ? 'Only what is missing or changed since your last visit.' :
+				'Only this once: later visits download just the files that change.'));
+			card.appendChild(el('div', 'n', 'Wait for 100% to play with no downloads. If you enter before that, the game still downloads each map as you go.'));
+			var warn = el('div', 'warn');
+			warn.hidden = true;
+			card.appendChild(warn);
+			warnRoom(warn);
 			card.appendChild(concRow());
 			var row = el('div', 'row'), p = el('button', 'btn', 'Play while it downloads');
 			p.onclick = function () { panel.hidden = true; play(); };
@@ -316,9 +392,18 @@
 	}
 
 	// background: keep going while the game runs
+	var retries = 0;
 	function startSync(playing) {
 		var p = runSync(playing);
-		p.then(function (s) { lastSync = s; draw(); });
+		p.then(function (s) {
+			lastSync = s;
+			draw();
+			// files that failed (the connection dropped): again in a while
+			if (s.failed && !s.stop && retries < RETRIES) {
+				retries++;
+				setTimeout(function () { if (!sync && getMode() == 'full' && plan.todo.length) startSync(true); }, RETRY_AFTER);
+			}
+		});
 		return p;
 	}
 
@@ -363,10 +448,17 @@
 				}
 				if (mode != 'full') return;
 				if (!plan) await makePlan();
+				if (panel.dataset.view == 'check') panel.hidden = true;
+				draw();
 				if (!plan.todo.length) return;
 				var first = plan.todo.length > plan.entries.length / 2;
 				var p = startSync(false);
-				await Promise.race([p, showSync(!first)]);
+				var chose = showSync(!first), ended = await Promise.race([p, chose]);
+				if (ended && ended.failed) {		// not everything came: say so, and wait for the player
+					draw();
+					card.querySelector('.row .btn').textContent = 'Play';
+					await chose;
+				}
 				panel.hidden = true;
 				if (sync) sync.playing = true;		// still going: the game starts alongside it
 			} catch (e) {

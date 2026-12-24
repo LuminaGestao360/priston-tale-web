@@ -57,5 +57,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete client-teste --yes --cleanup-tag || true
-          gh release create client-teste pub/game.js pub/game.wasm pub/version.txt --prerelease --title "Jogo do navegador, de teste" --notes "Compilado do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"
+          gh release delete client-teste-hkrayd --yes --cleanup-tag || true
+          gh release create client-teste-hkrayd pub/game.js pub/game.wasm pub/version.txt --prerelease --title "Jogo do navegador, de teste" --notes "Compilado do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"

@@ -1,15 +1,15 @@
 // Janela Masmorras (Masmorras.cpp, masmorras.md). UTF-8, lido de novo a cada 5 minutos (nao precisa reiniciar).
 // masmorra ID | CAMPO | NIVEL MINIMO | NIVEIS DOS MONSTROS | X | Z | NOME | CHEFE | HORAS DO CHEFE (hora do jogo) | HISTORIA (ate 190 letras)
-masmorra 1 | 92 | 140 | 145-157 | 198231 | 100331 | Ninho dos Lagartos | Najan the Devourer | 2 8 14 20 | Quando a Maré engoliu Laxe, o povo lagarto fugiu para baixo da terra. Najan come as lembranças de quem desce atrás deles.
+masmorra 1 | 92 | 140 | 145-157 | 198231 | 100331 | Ninho dos Lagartos | Najan, o Devorador | 2 8 14 20 | Quando a Maré engoliu Laxe, o povo lagarto fugiu para baixo da terra. Najan come as lembranças de quem desce atrás deles.
 masmorra 2 | 93 | 153 | 158-170 | 200555 | 137501 | Covil das Feras | Hellbeast | 3 9 15 21 | Eram os animais dos antigos caçadores. A névoa apagou os donos, e as feras esqueceram a quem obedecer.
-masmorra 3 | 90 | 166 | 171-184 | 203977 | 46310 | Salões dos Heróis Esquecidos | Witch of Oblivion | 4 12 20 | Heróis de todas as classes vieram deter a Maré. Perderam os nomes, e hoje a Bruxa do Esquecimento os comanda.
+masmorra 3 | 90 | 166 | 171-184 | 203977 | 46310 | Salões dos Heróis Esquecidos | Bruxa do Esquecimento | 4 12 20 | Heróis de todas as classes vieram deter a Maré. Perderam os nomes, e hoje a Bruxa do Esquecimento os comanda.
 masmorra 4 | 91 | 180 | 185-200 | 203977 | 79973 | Trono de Eragon | Eragon | 0 12 | Eragon guarda a última memória do continente. Samsara quer apagá-la, e o dragão já não sabe quem é amigo.
 // Do 20 ao 139: mapas que ja existiam. O Mural e separado por faixa (linhas "faixa").
 masmorra 11 | 6 | 20 | 20-39 | 3976 | 19645 | Vila Ruinen | Grave Shakins | 1 13 19 22 | Ruinen foi a primeira vila que a Maré levou. Os moradores ainda andam pelas ruas, sem saber que morreram.
 masmorra 12 | 13 | 40 | 40-59 | -15990 | -25293 | Prisão Antiga | Vega Demitri | 2 14 15 16 17 19 | Aqui os reis trancavam quem falava da névoa. A Maré abriu as celas, mas ninguém lembrou o caminho de casa.
-masmorra 13 | 26 | 60 | 60-79 | 158814 | 20070 | Santuário Sombrio | Dark Stalker | 0 3 6 9 12 15 18 21 | Os monges apagaram as velas para se esconder da Maré. Ela aprendeu a caçar no escuro.
+masmorra 13 | 26 | 60 | 60-79 | 158814 | 20070 | Santuário Sombrio | Espreitador Sombrio | 0 3 6 9 12 15 18 21 | Os monges apagaram as velas para se esconder da Maré. Ela aprendeu a caçar no escuro.
 masmorra 14 | 23 | 80 | 80-99 | -2934 | -35881 | Templo dos Caídos | Omicronos | 0 3 6 9 12 15 18 21 | Oito heróis, um de cada classe, vieram deter a Maré antes de você. Foram os primeiros. Não os últimos.
-masmorra 15 | 35 | 100 | 100-119 | 36264 | 40182 | Santuário Congelado | Turtle Dragon | 0 2 4 6 8 10 12 14 16 18 20 22 | O gelo guarda memórias melhor que os livros. Por isso a Maré mandou um dragão quebrá-lo.
+masmorra 15 | 35 | 100 | 100-119 | 36264 | 40182 | Santuário Congelado | Dragão Tartaruga | 0 2 4 6 8 10 12 14 16 18 20 22 | O gelo guarda memórias melhor que os livros. Por isso a Maré mandou um dragão quebrá-lo.
 masmorra 16 | 72 | 120 | 120-139 | 18006 | -34740 | Mina de Gelo | Tulla | 3 8 13 18 23 | Os mineiros cavaram fundo atrás de cristal e acharam o mar embaixo da terra. Era a Maré, subindo.
 
 // desafio ID | MONSTROS (em grupo, o dobro) | TEMPO RAPIDO EM MINUTOS (abaixo dele: +50% pontos) | CHEFE (nome igual ao *Name do .inf)

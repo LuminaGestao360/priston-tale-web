@@ -152,6 +152,7 @@ int sinRequestTrade(DWORD CODE , char *CharName);
 
 /*  스킬 */
 int sinSkillMaster(int ChangeJob=0); //스킬을 배우고 전업을 한다 
+int sinSkillMasterOnQuest();	// a class change quest is going on
 
 int sinSkillMasterClose();//스킬 배우기를 마친다 
 

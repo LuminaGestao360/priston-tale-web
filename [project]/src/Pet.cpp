@@ -204,6 +204,7 @@ static DWORD	dwEntered = 0;
 static void Say( const char *szUtf8 , int ms );
 static void Smell( int degrees );
 int PtPet_Dragon()	{ return MyDragon; }
+int PtPet_HidesGuide()	{ return Mine.Kind && sinChar->Level<10 && cHelpPet.PetShow; }
 
 int PtPet_My( sPETNOW *lpNow )
 {
@@ -291,8 +292,9 @@ void PtPet_Frame()
 	if ( dwMyWait && now-dwMyWait>2000 ) {			// the whole answer is in: who was not in it has none
 		Mine.Kind = 0; dwMyWait = 0;
 	}
-	// the beginner's little guide goes home when he has one of his own
-	if ( Mine.Kind && sinChar->Level<10 && cHelpPet.PetShow ) cHelpPet.ClosePet();
+	// the beginner's little guide goes on teaching, but its body is the one that walks with him now
+	static DWORD dwGuide = 0;
+	if ( now-dwGuide>8000 && PtPet_HidesGuide() ) { dwGuide = now; g_LowLevelDeletePet( lpCurPlayer ); }
 	// he falls: the one beside him is hurt too
 	static int Fallen = FALSE;
 	int dead = lpCurPlayer->MotionInfo && lpCurPlayer->MotionInfo->State==CHRMOTION_STATE_DEAD;
@@ -1100,6 +1102,7 @@ void PtPet_Draw( smCHAR * )		{}
 void PtPet_Names()				{}
 int  PtPet_My( sPETNOW * )		{ return 0; }
 int  PtPet_Dragon()				{ return 0; }
+int  PtPet_HidesGuide()			{ return 0; }
 int  PtPet_WillFetch( scITEM * )	{ return 0; }
 void PtPet_Thrown()				{}
 #endif

@@ -1,5 +1,5 @@
 // Cartas do Dragao (Cartas.cpp, cartas.md). UTF-8, lido de novo a cada 5 minutos: nao precisa reiniciar.
-// Ate o nivel 10 o dragaozinho anda com o jogador. Depois ele escreve: uma carta por vez apresenta uma mecanica, no nivel em que ela
+// O dragaozinho anda com o jogador desde o nivel 1 (Pets.cpp) e tambem escreve: uma carta por vez apresenta uma mecanica, no nivel em que ela
 // comeca a fazer diferenca, e paga um premio pequeno quando o personagem faz aquilo uma vez.
 // carta ID | NIVEL | GATILHO | TITULO (47) | O QUE O DRAGAO DIZ (219) | O QUE FAZER (179) | ACAO DO BOTAO | TEXTO DO PREMIO (79) | CODIGO[:QTD] ... | EXP % do nivel
 //   Os numeros entre parenteses sao o maximo de bytes (letra com acento vale 2). Nao mude o ID de uma carta ja no ar: e a chave do progresso.
@@ -8,16 +8,16 @@
 //   novojogo, e lida (o jogador aperta "Entendi").
 // Codigos: item de GameServer\OpenItem, LEMBRANCAS:N ou DRAGAO (o dragao que o personagem conheceu, por 1 dia). Premio e so apoio: nada de forca.
 //
-// ---- o dragaozinho ainda anda junto ----
+// ---- os primeiros passos ----
 carta 10 | 1 | selo | O primeiro Selo | A névoa faz todo mundo esquecer, mas ela não entra onde há um Selo. Vamos marcar o nosso primeiro lugar? Eu conto os monstros e você bate! | Derrote os monstros do primeiro mapa até ganhar o Selo de Bronze. | guia | 3 Poções Mystic de Vida | PL104:3 | 5
 carta 20 | 2 | distribuidor | Tem um presente à sua espera | Senti cheiro de presente! Tudo o que você ganha no mundo fica guardado no Distribuidor de Itens. Eu já fui lá olhar. Só olhar, juro. | Retire um item no Distribuidor de Itens da cidade. | distribuidor | 3 Poções Mystic de Mana | PM104:3 | 5
 carta 30 | 4 | bencao | A bênção das Ajudantes | As Ajudantes das cidades abençoam quem está lutando. Você aprende mais rápido por horas, e quem volta no dia seguinte ganha uma bênção maior. | Fale com uma Ajudante na cidade e receba a bênção do dia. | - | 3 Poções Mystic de Vida | PL104:3 | 5
 carta 40 | 7 | grupo | Dois são mais que um | Dragão pequeno não anda sozinho, e guerreiro também não precisa. Em grupo a caçada fica mais segura, e você ainda faz um amigo. | Entre em um grupo e derrote um monstro. Se não houver ninguém por perto, deixe para depois. | - | 1 Teleport Core | BI108 | 5
-// ---- ele parte no nivel 10 e passa a escrever ----
-carta 50 | 10 | missoes | Eu precisei partir | Estou voando para longe, para crescer. Prometi que a gente se vê de novo, então vou escrever. Enquanto isso, a cidade tem trabalho novo todo dia. | Feche as missões do dia. São quatro, e no seu nível bastam duas. | missoes | 1 hora de EXP | BI179 | 5
-carta 60 | 12 | oferenda | O Santuário lembra de você | Passei por um santuário antigo. Quem caça e volta todo dia encontra uma caixinha lá. As Lembranças que você junta caçando também valem coisas na Loja! | Cace por 10 minutos e abra a caixinha do dia, em Eventos. | oferenda | 50 Lembranças | LEMBRANCAS:50 | 5
+// ---- no nivel 10 ele pergunta se pode ficar ----
+carta 50 | 10 | missoes | Posso ficar? | Eu cresci tanto que já sei buscar ouro! Se você deixar, eu fico para sempre. E olhe só: a cidade tem trabalho novo todo dia. Vamos juntos? | Feche as missões do dia. São quatro, e no seu nível bastam duas. | missoes | 1 hora de EXP | BI179 | 5
+carta 60 | 12 | oferenda | O Santuário lembra de você | Senti o cheiro de um santuário antigo. Quem caça e volta todo dia encontra uma caixinha lá. As Lembranças que você junta caçando também valem coisas na Loja! | Cace por 10 minutos e abra a caixinha do dia, em Eventos. | oferenda | 50 Lembranças | LEMBRANCAS:50 | 5
 carta 70 | 15 | contrato | Gente que precisa de ajuda | Os moradores anotam tudo o que precisam em contratos. Eles contam histórias, pagam bem, e às vezes uma missão puxa outra. Leia, vale a pena! | Aceite um contrato com o Caçador Owen ou outro morador, cumpra e volte para entregar. | contratos | 1 Teleport Core | BI108 | 5
-carta 80 | 20 | classe:1 | Você já é outro guerreiro | Lá de cima eu vi: você mudou. No nível 20 o mestre da sua classe tem um teste. Quem passa sobe de rank e aprende técnicas novas. | Faça a missão de mudança de classe com o seu mestre. O Livro de Missões mostra onde. | livro | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 5
+carta 80 | 20 | classe:1 | Você já é outro guerreiro | Daqui do seu lado eu vi: você mudou. No nível 20 o mestre da sua classe tem um teste. Quem passa sobe de rank e aprende técnicas novas. | Faça a missão de mudança de classe com o seu mestre. O Livro de Missões mostra onde. | livro | 5 Poções Mystic de Vida e 5 de Mana | PL104:5 PM104:5 | 5
 carta 90 | 21 | ordem | O juramento | Cada classe tem uma Ordem, com gente que luta como você. Quem jura sobe de posto caçando e ganha um título debaixo do nome. Conta o seu para mim! | Faça o juramento na janela da Ordem ou com o Mestre das Ordens. | ordem | 50 Lembranças | LEMBRANCAS:50 | 5
 carta 100 | 23 | masmorra | A vila que a Maré levou | Sobrevoei Ruinen e senti frio. Foi a primeira vila que a Maré apagou. Lá dentro há um Desafio: ajuda no caminho, um chefe no fim e o seu tempo no mural. | Vença um Desafio em Masmorras. A Vila Ruinen abre no nível 20. | masmorras | 1 hora de EXP | BI179 | 5
 carta 110 | 25 | contrato:206 | Alguém que corre mais que eu | Skadi jura que existe um bicho chamado cavalo. Ninguém mais lembra dele! Se você seguir as pegadas até o fim, acho que vai ganhar um amigo de quatro patas. | Comece A Lenda do Cavalo com a Aventureira Skadi, em Ricarten. São 6 capítulos. | contratos:27 | 3 Teleport Core | BI108:3 | 5
@@ -31,16 +31,16 @@ carta 180 | 45 | cla | Uma casa para voltar | Encontrei um bando de dragões e p
 carta 190 | 60 | classe:3 | O teste que muda tudo | Preste atenção nesta: sem a terceira mudança de classe, você para de ganhar EXP no nível 100. Faça agora, que ainda é fácil, e aproveite as técnicas novas. | Faça a missão de classe do nível 60 com o seu mestre. O Livro de Missões mostra onde. | livro | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 5
 carta 200 | 62 | contrato:131 | O Oponente da Semana | Um homem chamado Fraud acha todo guerreiro fraco. Toda semana ele pede cinco chefes. Mostre para ele, e depois me conte a cara que ele fez! | Cumpra O Oponente da Semana, com Fraud. | contratos:24 | 1 hora de Third Eye | BI178 | 5
 carta 210 | 80 | lida | Sete pontos que são seus | Em Navisko há uma mulher chamada Minuren. Quem atende ao pedido dela ganha 7 pontos de atributo, para sempre. Muita gente passa direto. Você não! | Abra o Livro de Missões e procure a Recomendação do Reino. | livro | - | - | 0
-// ---- a promessa: "a gente se ve de novo quando voce for um grande guerreiro" ----
-carta 220 | 100 | arena | Eu voltei | Lembra da promessa? Você virou um grande guerreiro, e eu cresci também. Hoje quero ver você lutar de verdade, contra gente que chegou até aqui. | Entre na Arena do Torneio, todo dia das 21h às 23h. | torneio | O seu dragão ao seu lado por 1 dia e 100 Lembranças | DRAGAO LEMBRANCAS:100 | 3
+// ---- o grande guerreiro ----
+carta 220 | 100 | arena | Hoje quem ensina é você | Lembra do nosso primeiro Selo? Você virou um grande guerreiro, e eu cresci junto. Hoje quero ver você lutar de verdade, contra gente que chegou até aqui. | Entre na Arena do Torneio, todo dia das 21h às 23h. | torneio | 300 Lembranças | LEMBRANCAS:300 | 3
 carta 230 | 120 | contrato:141 | O mar por baixo da névoa | A Sábia Celina, de Pillai, achou o lugar de onde a Maré vem. Eu não consigo voar lá: a névoa apaga até as asas. Você precisa ir por nós dois. | Cumpra O Eco do Abismo, com a Sábia Celina. | contratos:25 | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 3
 carta 240 | 140 | masmorra:1 | Embaixo da terra | O povo lagarto fugiu para o fundo e algo desceu atrás dele. Os melhores itens do mundo começam a cair daqui para baixo, e nenhum deles vem fácil. | Vença o Desafio do Ninho dos Lagartos, em Masmorras. | masmorras | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 3
-carta 250 | 145 | novojogo | Os lugares de antes | Voltei ao jardim onde a gente se conheceu. A Maré o deixou irreconhecível, e os monstros de lá não são mais pequenos. Vamos de novo, desde o começo? | Vá a um mapa do Novo Jogo+ com o Teleport Core e derrote um monstro lá. | - | 3 Teleport Core | BI108:3 | 3
+carta 250 | 145 | novojogo | Os lugares de antes | Voltamos ao jardim onde a gente se conheceu. A Maré o deixou irreconhecível, e os monstros de lá não são mais pequenos. Vamos de novo, desde o começo? | Vá a um mapa do Novo Jogo+ com o Teleport Core e derrote um monstro lá. | - | 3 Teleport Core | BI108:3 | 3
 //
 // ---- a fila (Novidades.cpp, novidades.md): uma carta por vez, com 10 minutos de jogo entre elas e nunca no meio de uma luta ----
 // portas ID nome,nome = botoes do Menu que aparecem quando a carta chega. frente ID = passa na frente das outras (o teste de classe nao pode esperar)
-portas 10 jornada,auto,grupo,foto
-portas 50 missoes,pets
+portas 10 jornada,auto,grupo,foto,pets
+portas 50 missoes
 portas 60 eventos,loja
 portas 70 roupa
 portas 100 masmorras

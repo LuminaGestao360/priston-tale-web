@@ -7020,6 +7020,8 @@ int	StartQuest_Code( DWORD wCode )
 {
 	SetQuestBoard();
 
+	// on a phone or tablet the board opened under the fight's buttons and stayed there: the page's menu opens it
+	if ( PtHudBits&PT_HUD_BAR ) return TRUE;
 
 	if (InterfaceParty.PartyPosState==PARTY_NONE) {
 		//퀘스트 창을 보여준다 

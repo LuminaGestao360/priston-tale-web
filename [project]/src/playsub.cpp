@@ -4500,6 +4500,20 @@ static DWORD GetRefromCharState( smCHAR_INFO *lpCharInfo , int Key ) {
 static int ItemFormVersion = 12;
 static int ItemFormKey = 0;
 
+// Who gives items their serial: server.exe, and in the browser's solo game the server half, which is this same
+// program in a worker. Without it a premium item in a solo game had no signature and using it dropped the player.
+static int IssuesItemSerials()
+{
+#if defined(PT_SERVER_EXE)
+	return TRUE;
+#elif defined(PT_WEB)
+	extern int PtWeb_IsServer();		// web\ptwin\src\ptwin_main.cpp
+	return PtWeb_IsServer();
+#else
+	return FALSE;
+#endif
+}
+
 //아이템 인증 받기
 int ReformItem( sITEMINFO *lpItemInfo )
 {
@@ -4510,7 +4524,7 @@ int ReformItem( sITEMINFO *lpItemInfo )
 	// Only server.exe may issue an item a new serial. NetType.hpp defines _W_SERVER for the game
 	// too, so the game used to re-serial every item it re-checked (a bought item, for one): the
 	// server then no longer knew the item, refused to let it be dropped and stripped it on save.
-#ifdef PT_SERVER_EXE
+	if ( IssuesItemSerials() ) {
 	// 서버측 인증
 extern time_t		tServerTime;
 
@@ -4532,7 +4546,8 @@ extern time_t		tServerTime;
 
 	lpItemInfo->Temp0 = lpItemInfo->ItemHeader.dwChkSum+lpItemInfo->CODE;
 
-#else
+	}
+	else {
 	// 클라이언트측 인증 ( 부분인증 )
 	if ( !lpItemInfo->CODE || lpItemInfo->CODE==(sinGG1|sin01) || (lpItemInfo->CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
 		lpItemInfo->ItemHeader.Head = ItemFormKey+GetCurrentTime();
@@ -4542,7 +4557,7 @@ extern time_t		tServerTime;
 		lpItemInfo->ItemHeader.dwChkSum = dwCode;
 		lpItemInfo->ItemHeader.dwVersion = ItemFormVersion;
 	}
-#endif
+	}
 
 	ItemFormKey++;
 
@@ -4553,7 +4568,7 @@ extern time_t		tServerTime;
 int ReformItem_AdjustTime( sITEMINFO *lpItemInfo , int TimeAdjust )
 {
 
-#ifdef PT_SERVER_EXE		// server.exe only: see ReformItem
+	if ( IssuesItemSerials() ) {		// server.exe only: see ReformItem
 
 	//신규 인증
 	DWORD dwCode;
@@ -4579,7 +4594,7 @@ extern time_t		tServerTime;
 
 	lpItemInfo->Temp0 = lpItemInfo->ItemHeader.dwChkSum+lpItemInfo->CODE;
 
-#endif
+	}
 
 	ItemFormKey++;
 

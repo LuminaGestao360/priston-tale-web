@@ -1320,6 +1320,14 @@ int Pvp_Targets( rsPLAYINFO *p , int *field , int *who )
 	return TRUE;
 }
 
+// He is in a duel, not in the Arena (Forca.cpp): both are fought on the same map
+int Pvp_InDuel( rsPLAYINFO *p )
+{
+	int side, at;
+	sPVP_MATCH *m = MatchOf( p , &side , &at );
+	return m && m->kind==0;
+}
+
 // Svr_Damge.cpp asks before any blow of a player on another one.
 int Pvp_CanHit( rsPLAYINFO *a , rsPLAYINFO *b )
 {

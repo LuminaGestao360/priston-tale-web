@@ -63,6 +63,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 int Pvp_CanHit( rsPLAYINFO *a , rsPLAYINFO *b );		// Pvp.cpp (asks Torneio_CanHit for the tournament's map)
 int Pvp_IsField( int field );
 int Pvp_Power( rsPLAYINFO *a , rsPLAYINFO *b , int power );
+int Forca_Power( rsPLAYINFO *p , int power );			// Forca.cpp
 
 //빌링아이템스킬적용
 int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonsters , int Power , int SkillCode );
@@ -967,7 +968,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 
 	TransAttackData.AttackState = AttackState;
 	TransAttackData.AttackSize  = 32*fONE;
-	TransAttackData.Power		= Pvp_Power( lpPlayInfo , lpPlayInfo2 , Power );		// Pvp.txt: balance between classes
+	TransAttackData.Power		= Forca_Power( lpPlayInfo , Pvp_Power( lpPlayInfo , lpPlayInfo2 , Power ) );		// Pvp.txt: balance between classes
 
 	//종성 아이템 시간종료 확인
 	if (  lpPlayInfo->dwSiegeItem_Scroll_Time && lpPlayInfo->dwSiegeItem_Scroll_Time<dwPlayServTime ) {

@@ -3,7 +3,7 @@
 // The server decides (SrcServer\Pets.cpp). The game asks "/pets_mapa" when the map changes and every 20 seconds, as
 // for the auras (auravisual.cpp); the answer is "#PTPET|-|" and a line "#PTPET|player|kind|level;stage;star;hearts;hungry|name" for each.
 // Nothing about them is on the server but that: each game walks them by itself, behind the owner it sees. Nobody
-// can hurt them. When the owner strikes, they strike with him: what an Ataque pet adds is in his own blow (Pets_Damage).
+// can hurt them. When the owner strikes, they strike with him: what a pet adds is in his own blow (SrcServer\Forca.cpp).
 //
 // How they move (pets.md, "O movimento"): each has a speed that builds up and dies away, never a jump from place to
 // place; it turns, leans into the curve, and passes softly from one clip to the next. While its owner fights it runs

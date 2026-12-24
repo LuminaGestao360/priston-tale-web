@@ -17,7 +17,7 @@ M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
 R=$M/%5Bproject%5D/dist/server
 T=$(mktemp -d /tmp/noite.XXXXXX)
 BK=$DIR/backup-noite-$(date +%Y%m%d-%H%M%S)
-TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt TrajesDrop.txt Asas.txt Pets.txt Pvp.txt"
+TXT="Masmorras.txt Cacadas.txt Jornada.txt Daily.txt Mare.txt Auras.txt Contratos.txt Torneio.txt MonsterLoad.txt MonsterLimit.txt StageSkip.txt TrajesDrop.txt Asas.txt Pets.txt Pvp.txt Forca.txt Cartas.txt"
 
 parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
 falhou() { echo "FALHOU O DOWNLOAD ($1), nada mudou. Rode de novo."; rm -rf "$T"; exit 1; }

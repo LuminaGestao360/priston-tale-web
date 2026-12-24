@@ -1,0 +1,27 @@
+# Força do Mundo
+
+O percentual de dano e de vida que o personagem ganha por tudo o que conquistou no mundo, em **uma soma só**, por cima do set e do aging. Parte 5 da Bíblia do jogo.
+
+| Fonte | Máximo | Como sobe | Hoje |
+|---|---|---|---|
+| Asa | 17% | a melhor forma que ele tem (Folha 2, Fada 3, Andorinha 4, Corvo 5, Cristal 6, Maré 8, Fênix 10, Dragão 12) +1 por nível de brilho | ligada |
+| Selos | 12% | +0,5 por capítulo com Prata em todos os mapas, +0,5 com Ouro | ligada |
+| Pet ao lado | 10% | poder dele (1 a 11). Ataque: até 15 de dano e 5 de vida. Defesa: o contrário | ligada |
+| Ordem | 10% | Iniciado 1, Companheiro 2, Veterano 3, Mestre 5 (os dez postos vêm na obra 5) | ligada |
+| Casamento | 10% | Bodas 2, 2, 4, 8, 10, com o par no mesmo mapa | ligada |
+| Álbum de pets | 8% | +1 a cada 7 espécies | ligada |
+| Ofício, Marcos, Clã | 5, 4, 4% | | esperam as obras delas |
+
+- **Onde vale:** inteira contra monstros. Metade entre jogadores (Zona de Guerra, castelo, duelo). Nada na Arena e no Torneio, nem dano nem vida. O dano não entra no castelo nem no SOD contra monstros, porque lá os pontos vêm do dano.
+- A aparência é livre: a Força usa a melhor forma de asa que ele tem, não a que está vestida. As asas de conquista (Estrela a Glória) são só aparência.
+- O bônus de dano do pet de Ataque, que era separado, agora é a parte do pet nesta soma. O que asa, pet e Selos já davam em pontos continua.
+- O casal longe um do outro ainda não soma: a metade depende do Voto da semana (obra 7).
+
+## Onde está
+- `SrcServer/Forca.cpp` (servidor), `ForcaConta.h` (as contas, sem nada do servidor), `dist/server/Forca.txt` (números, relidos a cada 5 minutos; `ligada 0` desliga tudo).
+- Dano: `Forca_Damage` dentro de `Aura_Damage` (monstros) e `Forca_Power` em `rsSendAttackUser` (jogadores).
+- Vida: quem calcula é o jogo (`SetItemToChar`, `sinInvenTory.cpp`), com o número que o servidor manda em `#PTFORCA|`, já com o desconto do mapa.
+- Uma fonte nova: um `FM_` em `ForcaConta.h`, uma linha em `Work()` e o nome em `forca.js`.
+- Janela: `forca.js` no site, linha `#PTDAILY|FOR|`.
+- Teste das contas: `tools/forca/teste.cpp`.
+- Marca no `server.exe`: `#PTDAILY|FOR|`.

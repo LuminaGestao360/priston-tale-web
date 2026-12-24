@@ -20,3 +20,10 @@
 - O servidor troca as falas pelas de `[project]/dist/server/Falas.txt` (`Falas_Get` em `SrcServer/Nomes.cpp`), quando põe o NPC no mundo. Os arquivos `GameServer/NPC/` não mudam. A busca não liga para espaços, porque os arquivos completam as linhas com espaços para a caixa de fala, que corta a cada 36 letras.
 - A ordem das falas não muda: os NPCs das arenas respondem pelo número da fala (`SendOpenEvent`).
 - O dicionário é o `chats` do mesmo `pt-BR.json`. As falas nossas que estão sem acento nos arquivos ganham o acento em `ACENTOS`, no `tools/nomes/gerar.py`. Limite de 240 letras, já com os espaços.
+
+# Placas de nome e mapa grande
+
+- São figuras em `data/`, trocadas no mesmo lugar e com o mesmo tamanho, então não pesam mais no celular. O nome de cada lugar é o mesmo da Jornada e do `toque.js` do site.
+- `tools/mapas-pt/placas.py` redesenha as 90 placas de `data/Field/Title` (o nome que aparece ao entrar no mapa). As dos mapas `o_` são do Novo Jogo+.
+- `tools/mapas-pt/mapas.py` troca as palavras de `data/image/GuideMap`: os 27 mapas e o mapa do mundo (`_AFull.bmp`). Parte das figuras em inglês, que ficaram no commit `1127fe8c`; o começo do arquivo mostra o comando.
+- Depois de mudar uma figura: `[project]/src/web/manifest_add.py`, as linhas em `src/lib/mapas-pt-manifest.ts` do site e `tools/cidades/arquivos.txt`. O servidor precisa receber as figuras antes de publicar o site.

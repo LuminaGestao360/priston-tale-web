@@ -108,3 +108,5 @@ Sem chamar `_PtWeb_Hud` nada muda: é assim no computador.
 `Brazil/b_sinSkill_Tier5.h` tem nome e texto das 92 habilidades que a tabela brasileira nunca teve (5ª classe e as três
 classes novas). `Brazil/b_SkillLabels.h` traduz as linhas de baixo ("Duração:") que essas habilidades trazem escritas no
 código. O site lê os nomes daí (`scripts/game-classes/build.mjs`).
+Pegar e falar dão a volta nas paredes: com um muro no meio, o personagem segue o caminho do Guia (`GoToTouch`) e o clique vem no fim. Um toque do jogador na tela cancela. Parado 4 s sem
+chegar (item dentro de um arbusto), o jogo desiste e chama `Module.ptTouchBlocked()`.

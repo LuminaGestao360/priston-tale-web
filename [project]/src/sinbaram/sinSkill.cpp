@@ -8,6 +8,7 @@
 #include "sinLinkHeader.h"
 #include "..\\skillsub.h"
 #include "..\\PaginaHud.h"
+#include "..\\Brazil\\b_SkillLabels.h"
 #include "..\\field.h" // 박재원 - 부스터 아이템 사용장소를 설정하기 위해
 /*----------------------------------------------------------------------------*
 *								전역변수 			
@@ -2450,10 +2451,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				for( int t=0; t<NC_TIP_MAX; t++ ) {
 					sNCTIP *tp = &nc->Tip[t];
 					if ( !tp->Label || !tp->Arr || rk<1 || rk>10 ) continue;
-					lstrcpy(szTempSkillDoc,tp->Label);
+					lstrcpy(szTempSkillDoc,PtSkillLabel(tp->Label));
 					lstrcat(szSkillInfoBuff,szTempSkillDoc);
 					if ( tp->Pair ) wsprintf(szTempSkillDoc2,"%d-%d\r",tp->Arr[(rk-1)*2],tp->Arr[(rk-1)*2+1]);
-					else wsprintf(szTempSkillDoc2,"%d%s\r",tp->Arr[rk-1],tp->Suffix ? tp->Suffix : "");
+					else wsprintf(szTempSkillDoc2,"%d%s\r",tp->Arr[rk-1],tp->Suffix ? PtSkillLabel(tp->Suffix) : "");
 					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 					LineCount++;
 				}
@@ -4575,7 +4576,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
         break;
 // one tooltip line for a tier 5 skill: the label (ending in \r), then the value
-#define T5TIP(label, ...) { lstrcpy(szTempSkillDoc,label); lstrcat(szSkillInfoBuff,szTempSkillDoc); \
+#define T5TIP(label, ...) { lstrcpy(szTempSkillDoc,PtSkillLabel(label)); lstrcat(szSkillInfoBuff,szTempSkillDoc); \
 	wsprintf(szTempSkillDoc2,__VA_ARGS__); lstrcat(szSkillInfoBuff2,szTempSkillDoc2); LineCount++; }
 #define T5P (pSkill->Point+i-1)
 		//[Mechanician] tier 5
@@ -4730,7 +4731,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,"Stun Time:\r");
+			lstrcpy(szTempSkillDoc,PtSkillLabel("Stun Time:\r"));
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 			wsprintf(szTempSkillDoc2,"%d%s\r",Power_Dash_StunTime[pSkill->Point+i-1],SecName);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);

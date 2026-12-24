@@ -1,6 +1,6 @@
 // b_sinSkill_Tier5.h - the Portuguese names and texts of the skills the Brazilian table never had: the fifth rank
 // and the three new classes. Only name, text and code count here (CopySkills in lang/pt_lang.cpp takes no more than that).
-{"Pedra do Poder","Espalha minas ao redor, que atingem os inimigos no alcance.",
+{"Campo Minado","Espalha minas ao redor, que atingem os inimigos no alcance.",
 0,		0,0,		0,0,
 {0,0,0},			{0,0,0,0,0,0,0,0},
 NULL,SKILL_LAND_MINING,0,0},

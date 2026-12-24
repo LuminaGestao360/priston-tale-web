@@ -31,3 +31,15 @@ O jogo é um multiverso, então as duas cidades mostram os outros mundos. Pedido
 3. Atualize `data_manifest.txt` com `[project]/src/web/manifest_add.py` e, no site, `src/lib/multiverso-manifest.ts`. Sem isso o navegador não acha o arquivo.
 
 O formato do arquivo está explicado em `tools/multiverso/modelo.py`.
+
+## Publicar
+
+Os arquivos novos de `data/` não chegam sozinhos ao servidor. Na VPS, antes de publicar o site (não reinicia nada):
+
+```
+curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/multiverso/dados.sh -o /root/multiverso.sh && bash /root/multiverso.sh
+```
+
+## Peso
+
+Medido no jogo de teste em tela de celular (844x390), sem placa de vídeo, com e sem os adornos nos mesmos pontos e câmeras: 5 vistas, cada uma com a visão curta e com a longa. O tempo por quadro ficou igual (média de 109 ms com e 112 ms sem, dentro da variação do teste), com 6% mais desenhos e 21% mais triângulos por quadro. São 6,4 MB baixados uma vez só. Falta medir em telefone de verdade.

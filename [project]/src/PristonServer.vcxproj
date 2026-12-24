@@ -160,6 +160,8 @@
   <ItemGroup>
     <ClCompile Include="AutoHunt.cpp" />
     <ClCompile Include="Wardrobe.cpp" />
+    <ClCompile Include="Aparencia.cpp" />
+    <ClCompile Include="AparenciaPintura.cpp" />
     <ClCompile Include="Mount.cpp" />
     <ClCompile Include="Pet.cpp" />
     <ClCompile Include="ActionGame.cpp" />
@@ -216,6 +218,7 @@
     <ClCompile Include="ptgfx\ptgfx_aura.cpp" />
     <ClCompile Include="auravisual.cpp" />
     <ClCompile Include="Veteranos.cpp" />
+    <ClCompile Include="Festas.cpp" />
     <ClCompile Include="ptsound\ptsound.cpp" />
     <ClCompile Include="ptplatform\ptplatform.cpp" />
     <ClCompile Include="Particle.cpp" />
@@ -490,6 +493,9 @@
     <ClInclude Include="mini_dump.h" />
     <ClInclude Include="AutoHunt.h" />
     <ClInclude Include="Wardrobe.h" />
+    <ClInclude Include="Aparencia.h" />
+    <ClInclude Include="AparenciaPintura.h" />
+    <ClInclude Include="AparenciaMascaras.h" />
     <ClInclude Include="Mount.h" />
     <ClInclude Include="netplay.h" />
     <ClInclude Include="nprotect\CSAuth.h" />

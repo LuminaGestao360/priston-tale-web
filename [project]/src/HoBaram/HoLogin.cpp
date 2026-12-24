@@ -1,5 +1,6 @@
 #include "..\\sinbaram\\SinLinkHeader.h"
 #include "..\\HoBaram\\HoLinkHeader.h"
+#include "..\\Aparencia.h"
 #include "..\\HoBaram\\HoTextFile.h"
 #include "..\\HoBaram\\HoMinMax.h"
 #include "..\\HoBaram\\HoNewParticle.h"
@@ -451,11 +452,16 @@ static char *LoginBodyName( int tribe, int job )
 	return tribe==TRIBE_Moryon ? mor[job][0] : temp[job][0];
 }
 
+static int *LoginNewCharInit( int tribe, int job );
+
 static char *LoginFaceName( int tribe, int job, int face )
 {
 	static char *(*temp[6])[3] = { szTempMechFaceName, szTempFighterFaceName, szTempPikeFaceName, szTempArcherFaceName, szTempAssassinFaceName, szTempMartialFaceName };
 	static char *(*mor[5])[3]  = { szMorMechFaceName, szMorFighterFaceName, szMorPikeFaceName, szMorArcherFaceName, szMorShamanFaceName };
 	if ( job<0 || job>=LoginJobCount(tribe) ) job = 0;
+	// six hairs to choose from (Aparencia.h): the class's own table, whose first three are the ones below
+	char *szHair = PtLook_HairName( LoginNewCharInit( tribe, job )[0], face>=0 && face<PTLOOK_FREE_HAIRS ? face : 0 );
+	if ( szHair ) return szHair;
 	if ( face<0 || face>=3 ) face = 0;
 	return tribe==TRIBE_Moryon ? mor[job][0][face] : temp[job][0][face];
 }
@@ -465,6 +471,12 @@ static int *LoginNewCharInit( int tribe, int job )
 	if ( job<0 || job>=LoginJobCount(tribe) ) job = 0;
 	return tribe==TRIBE_Moryon ? MorNewCharacterInit[job] : TempNewCharacterInit[job];
 }
+
+// The creation screen with the page's buttons (aparencia.md; PtWeb_Create* of HoOpening.cpp). What
+// they ask for is kept here and done in the game's own turn: another head may need its files first.
+static int PtCreateHair = -1;		// the hair asked for
+static int PtCreateDo = 0;			// 1 create, 2 back
+static int PtCreateError = 0;		// ERROR_* of HoLogin.h, until the next try
 
 HoNewCharInfo	NewCharInfo;
 //마우스가 캐릭터가 위에 있는지 확인 
@@ -706,6 +718,7 @@ int HoLogin::Init()
 		for(int index = 0; index < DownUserCharacterCount; index++)
 		{
 			AddUserCharacter( DownUserCharacterInfo[index].BodyName, DownUserCharacterInfo[index].FaceName, DownUserCharacterInfo[index].Job);
+			PtLook_Put( &UserCharacter[index].smCharInfo, DownUserCharacterInfo[index].dwLook );
 	 		HONG_GetChaClanName(UserAccount, DownUserCharacterInfo[index].Name);
 		}
 		ReadTextures();
@@ -1683,6 +1696,7 @@ int HoLogin::Main()
 			{
 				if(MouseDownCharacterNum != -1)
 				{
+					PtLook_New = 0;			// his own comes with the save
 					memcpy(CharacterName1, DownUserCharacterInfo[MouseDownCharacterNum].BodyName, sizeof(CharacterName1));
 					memcpy(CharacterName2, DownUserCharacterInfo[MouseDownCharacterNum].FaceName, sizeof(CharacterName2));
 					memset(PlayerName, 0, sizeof(PlayerName));
@@ -1912,6 +1926,7 @@ int HoLogin::Main()
 		
 		if(SelectCurrentState == FACE_SELECT_STATE && SelectNextState == JOB_SELECT_STATE)
 		{
+			if(JobBodySelectNum != -1) PtLook_Put( &JobCharacter[JobBodySelectNum].smCharInfo, 0 );
 			JobBodySelectNum = -1;
 			JobFaceSelectNum = -1;
 			memset(UserCharacterNewName, 0, sizeof(UserCharacterNewName));
@@ -1925,6 +1940,11 @@ int HoLogin::Main()
  			if(JobFaceSelectNum == -1)
 			{
 				JobFaceSelectNum = 1;
+				PtLook_New = 0;
+				PtLook_Turn = 0;
+				PtLook_Near = 1;
+				PtCreateHair = -1;
+				PtCreateDo = PtCreateError = 0;
 				hFocusWnd    = hTextWnd;
 				FocusWndFlag = TRUE;
 #ifdef	_LANGUAGE_JAPANESE		//C7
@@ -1990,8 +2010,67 @@ int HoLogin::Main()
 
 }
 
+void HoLogin::PtCreate_Ask( int Hair, int Do )
+{
+	if ( Hair>=0 && Hair<PTLOOK_FREE_HAIRS ) PtCreateHair = Hair;
+	if ( Do ) { PtCreateDo = Do; PtCreateError = 0; }
+}
+
+int HoLogin::PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError )
+{
+	*lpError = PtCreateError;
+	*lpBusy = SelectSubState!=SUB_SELECT_NONE || SelectNextState==COMPLETE_SELECT_STATE || SelectNextState==START_GAME_STATE;
+	*lpHair = PtCreateHair>=0 ? PtCreateHair : JobFaceSelectNum;
+	*lpJob = JobBodySelectNum>=0 ? LoginNewCharInit( tribeNum, JobBodySelectNum )[0] : 0;
+	return SelectCurrentState==FACE_SELECT_STATE && SelectNextState==FACE_SELECT_STATE && JobBodySelectNum>=0 && JobFaceSelectNum>=0;
+}
+
+void HoLogin::PtCreate_Tick()
+{
+	extern smCHAR chrEachPlayer;
+
+	if ( JobBodySelectNum<0 ) return;
+	smCHAR *lpChar = &JobCharacter[JobBodySelectNum];
+	if ( PtCreateHair>=0 && SelectSubState==SUB_SELECT_NONE ) {
+		if ( PtCreateHair!=JobFaceSelectNum ) {
+			JobFaceSelectNum = PtCreateHair;
+			SetChangeJobFace( LoginBodyName( tribeNum, JobBodySelectNum ), LoginFaceName( tribeNum, JobBodySelectNum, JobFaceSelectNum ), JobBodySelectNum );
+			lpChar->Flag = 1;
+			OpenEachPlayer( lpChar );
+		}
+		PtCreateHair = -1;
+	}
+	PtLook_Put( &lpChar->smCharInfo, PtLook_New );
+	PtLook_Put( &chrEachPlayer.smCharInfo, PtLook_New );
+	if ( !PtLook_Page ) return;
+
+	if ( ErrorSelect!=ERROR_NONE ) {			// the page says it, with no window to close
+		PtCreateError = ErrorSelect;
+		ErrorSelect = ERROR_NONE;
+		StartErrorDelayFlag = FALSE;
+	}
+	if ( SelectSubState==SUB_SELECT_NONE ) hFocusWnd = hTextWnd;
+	int Do = PtCreateDo;
+	PtCreateDo = 0;
+	if ( SelectSubState!=SUB_SELECT_NONE ) return;
+	if ( Do==1 ) {
+		if ( !UserCharacterNewName[0] ) { PtCreateError = ERROR_NONAME_NEWPLAYER; return; }
+		hFocusWnd = NULL;
+		PlayWav2(12-1);
+		ServerReturn = NULL;
+		TransUserCommand(smTRANSCODE_INSRECORDDATA, UserAccount, UserCharacterNewName);
+		SelectSubState = SUB_SELECT_CHARACTER_NEW_SERVER;
+		LoadLoadingImage(0);
+	}
+	else if ( Do==2 ) {
+		PlayWav(7-1);
+		SelectNextState = JOB_SELECT_STATE;
+	}
+}
+
 int HoLogin::MainDefaultButton()
 {
+	if ( PtLook_Page && SelectCurrentState==FACE_SELECT_STATE ) return FALSE;
 	if(SelectSubState != SUB_SELECT_NONE || ErrorSelect != ERROR_NONE)
 	   return FALSE;
 	
@@ -3079,7 +3158,7 @@ int HoLogin::KeyFilter()
 
 		
 		static int i = 0;
-		if( i < 6)
+		if( i < 6 && !PtLook_Page )
 		{
 #ifdef	_LANGUAGE_VEITNAM
 			int newTexPosX  = int(((float)smScreenWidth*356.f)/800.f+13);
@@ -3428,7 +3507,7 @@ int HoLogin::Draw()
 
 			}
 		}
-		else if(SelectCurrentState == FACE_SELECT_STATE)
+		else if(SelectCurrentState == FACE_SELECT_STATE && !PtLook_Page)
 		{
   			OkButton.Draw(threeButtonStartPos,   smScreenHeight-40);
 			BackButton.Draw(threeButtonStartPos+100, smScreenHeight-40);
@@ -3491,6 +3570,7 @@ int HoLogin::Draw()
 				JobCharacter[JobBodySelectNum].Flag = 1;
 				OpenEachPlayer(&JobCharacter[JobBodySelectNum]);
 			}
+			PtCreate_Tick();
 			int addX = smScreenWidth/2-800/2;
 
    			
@@ -3512,20 +3592,22 @@ int HoLogin::Draw()
 			int addY = smScreenHeight/2-600/2;
 			//확대 화면 찍기..
    			lpD3DDevice->BeginScene();
+			if ( !PtLook_Page ) {
 			//dsDrawTexImage(FaceBoxBigImage[0], 272+addX, 82+addY,     256, 256, 255);
             //dsDrawTexImage(FaceBoxBigImage[1], 272+addX, 82+256+addY, 256, 128, 255);
     		dsDrawTexImage(FaceBoxBigImage[0], newPosX, newPosY,     newWidth, newWidth, 255);
             dsDrawTexImage(FaceBoxBigImage[1], newPosX, newPosY+newWidth, newWidth, newHeight, 255);
+			}
 
 			lpD3DDevice->EndScene();
 
-			DrawEachPlayer(0.5f, 0.4f, 1);
+			DrawEachPlayer(0.5f, PtLook_Page ? 0.53f : 0.4f, 1);
 			
 			int    mouseMoveFace = -1;
 			bool   selectFaceFlag = false;
 			
 			//얼굴을 선택한다.	
-			if( JobBodySelectNum >= 0)
+			if( JobBodySelectNum >= 0 && !PtLook_Page )
 			{
  				lpD3DDevice->BeginScene();
 				for(int index = 0; index < TempFaceCount[JobBodySelectNum]; index++)
@@ -3660,11 +3742,11 @@ int HoLogin::Draw()
  			}
 			
 			
-			if( selectFaceFlag == false && MouseButton[0] && SelectSubState == SUB_SELECT_NONE &&
+			if( !PtLook_Page && selectFaceFlag == false && MouseButton[0] && SelectSubState == SUB_SELECT_NONE &&
 				pCursorPos.x > 0 && pCursorPos.x < 800 && pCursorPos.y > 0 && pCursorPos.y < 546)
 				JobFaceSelectNum = -1;
 			
-			if(JobBodySelectNum != -1 && JobFaceSelectNum != -1 && SelectSubState == SUB_SELECT_NONE &&
+			if( !PtLook_Page && JobBodySelectNum != -1 && JobFaceSelectNum != -1 && SelectSubState == SUB_SELECT_NONE &&
 				ErrorSelect == ERROR_NONE)
 			{
 				//hFocusWnd가 NULL 이면 Enter Key가 눌린거 하구 같다.
@@ -3704,6 +3786,7 @@ int HoLogin::Draw()
 			int newTexPosY  = int(((float)smScreenHeight*398.f)/600.f);
 
 			//dsTextLineOut(hdc, 358, 398, UserCharacterNewName, strlen(UserCharacterNewName));
+			if ( !PtLook_Page )
     		dsTextLineOut(hdc, newTexPosX, newTexPosY, UserCharacterNewName, strlen(UserCharacterNewName));
 
 			lpDDSBack->ReleaseDC( hdc );

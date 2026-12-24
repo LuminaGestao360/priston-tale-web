@@ -108,6 +108,31 @@ static char *(*GetClassFaceTable( int jobCode ))[HEAREPOTION_MAX]
 	return NULL;
 }
 
+// The heads of all the classes, for the look (Aparencia.h)
+char *PtLook_HairName( int JobCode, int Hair )
+{
+	char *(*lpTable)[HEAREPOTION_MAX] = GetClassFaceTable( JobCode );
+	if ( !lpTable || Hair<0 || Hair>=HEAREPOTION_MAX ) return NULL;
+	return lpTable[0][Hair];
+}
+
+int PtLook_HairNumber( const char *szHead )
+{
+	char szName[64];
+	lstrcpyn( szName, szHead, sizeof(szName) );
+	int len = lstrlen( szName );
+	if ( len>5 && lstrcmpi( szName+len-5, "d.inf" )==0 ) szName[len-5] = 'c';	// the fifth rank's (CheckUserModel)
+
+	for ( int Job=1; Job<=11; Job++ ) {
+		char *(*lpTable)[HEAREPOTION_MAX] = GetClassFaceTable( Job );
+		if ( !lpTable ) continue;
+		for ( int Face=0; Face<FACE_MODEL_MAX; Face++ )
+			for ( int Hair=0; Hair<HEAREPOTION_MAX; Hair++ )
+				if ( lstrcmpi( lpTable[Face][Hair], szName )==0 ) return Hair;
+	}
+	return -1;
+}
+
 int	PlayerArmor = 0;
 
 #define TEMP_DYNPAT_MAX		2048

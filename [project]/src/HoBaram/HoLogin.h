@@ -121,6 +121,11 @@ public:
 	// login.md: the new character's name while the player is on the face and name screen, else NULL
 	const char *PtWeb_NewName() const { return SelectCurrentState==FACE_SELECT_STATE && SelectNextState==FACE_SELECT_STATE ? UserCharacterNewName : NULL; }
 
+	// aparencia.md: the creation screen with the page's buttons
+	void PtCreate_Ask( int Hair, int Do );
+	int PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError );
+	void PtCreate_Tick();
+
 	int						ErrorDelayCount;
 	BOOL					StartErrorDelayFlag;
 

@@ -304,6 +304,7 @@ static int MirrorRead( sMIRROR *m )
 	if ( !r.code || r.DataSize<=0 || r.DataSize>(int)sizeof(r.Data) || lstrcmpi( r.smCharInfo.szName , m->name ) ) return FALSE;
 	r.smCharInfo.szModelName[63] = r.smCharInfo.szModelName2[63] = 0;
 	m->level = r.smCharInfo.Level;
+	m->post = Ordem_Named( m->name )->rank+1;
 	lstrcpy( m->body , r.smCharInfo.szModelName ); lstrcpy( m->head , r.smCharInfo.szModelName2 );
 	for ( int i=0; i<16; i++ ) m->points[i] = r.GameSaveInfo.SkillInfo.bSkillPoint[i];
 	for ( int i=0; i<RECORD_SKILL5_MAX && i<4; i++ ) m->points[16+i] = r.GameSaveInfo.Skill5Info.bSkillPoint[i];
@@ -323,7 +324,7 @@ static int MirrorRead( sMIRROR *m )
 		for ( int k=0; k<MAX_ITEM; k++ ) if ( sItem[k].CODE==it.sItemInfo.CODE ) { lstrcpyn( m->item[m->items].code , sItem[k].LastCategory , 16 ); break; }
 		it.sItemInfo.ItemName[31] = 0;
 		Plain( it.sItemInfo.ItemName , m->item[m->items].name , 32 );
-		m->items++;
+		if ( lstrlen( m->item[m->items].name )>1 ) m->items++;			// the empty hand of a two-handed weapon is an item called "-"
 	}
 	return TRUE;
 }

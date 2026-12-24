@@ -34,6 +34,7 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );
 // Ordem.cpp
 void Ordem_CheckLoad();
 sORDCHAR *Ordem_Get( rsPLAYINFO *p );
+sORDCHAR *Ordem_Named( const char *szName );
 void Ordem_Save( sORDCHAR *c );
 int Ordem_Class( rsPLAYINFO *p , sORDCHAR *c );		// the Order sworn, or the one its class would swear
 void Ordem_Notice( rsPLAYINFO *p , const char *text );

@@ -156,13 +156,20 @@ static void Convert( sORDCHAR *c , int fields , int hunt , int dungeon )
 
 sORDCHAR *Ordem_Get( rsPLAYINFO *p )
 {
+	sORDCHAR *c = Ordem_Named( p->smCharInfo.szName );
+	if ( c->joined && ( c->cls<1 || c->cls>ORD_CLASSES ) ) c->cls = (int)p->smCharInfo.JOB_CODE;
+	return c;
+}
+
+sORDCHAR *Ordem_Named( const char *szName )			// the character may be out of the game (the Espelho of the month)
+{
 	char szFile[128], v[8]; FILE *fp; sORDCHAR *c;
-	for ( int i=0; i<ORD_CACHE; i++ ) if ( lstrcmpi( Cache[i].name , p->smCharInfo.szName )==0 ) return &Cache[i];
+	for ( int i=0; i<ORD_CACHE; i++ ) if ( lstrcmpi( Cache[i].name , szName )==0 ) return &Cache[i];
 	Ordem_CheckLoad();
 	c = &Cache[CacheNext]; CacheNext = ( CacheNext+1 )%ORD_CACHE;
 	if ( c->name[0] && c->dirty ) Ordem_Save( c );
 	ZeroMemory( c , sizeof(sORDCHAR) );
-	lstrcpyn( c->name , p->smCharInfo.szName , sizeof(c->name) );
+	lstrcpyn( c->name , szName , sizeof(c->name) );
 	CharFile( c->name , szFile );
 	fp = fopen( szFile , "r" );
 	if ( fp ) {
@@ -177,7 +184,6 @@ sORDCHAR *Ordem_Get( rsPLAYINFO *p )
 			Ordem_Save( c );
 		}
 		else c->rank = 0;
-		if ( c->cls<1 || c->cls>ORD_CLASSES ) { if ( c->joined ) c->cls = (int)p->smCharInfo.JOB_CODE; }
 	}
 	return c;
 }
@@ -487,7 +493,7 @@ void Ordem_OnSkillMaster( rsPLAYINFO *p )
 	cls = Ordem_Class( p , c );
 	if ( c->visited || c->hint==day || !cls ) return;
 	c->hint = day;
-	wsprintf( text , "Alguem como voce esta esperando em %s. Abra a janela da Ordem para eu marcar no mapa." , Casas_Where( cls ) );
+	wsprintf( text , "Alguem como voce espera a sua visita: %s. Abra a janela da Ordem para eu marcar no mapa." , Casas_Where( cls ) );
 	Ordem_Notice( p , text );
 	Ordem_Send( p );
 }
@@ -638,7 +644,7 @@ static void Swear( rsPLAYINFO *p , sORDCHAR *c )
 	if ( c->joined ) { Ordem_Notice( p , "Voce ja fez o juramento." ); return; }
 	if ( !cls ) return;
 	if ( p->smCharInfo.Level<MinLevel ) { wsprintf( text , "A Ordem aceita quem chegou ao nivel %d." , MinLevel ); Ordem_Notice( p , text ); return; }
-	if ( !Casas_At( p , cls ) ) { wsprintf( text , "O juramento se faz diante do Mestre, em %s." , Casas_Where( cls ) ); Ordem_Notice( p , text ); return; }
+	if ( !Casas_At( p , cls ) ) { wsprintf( text , "O juramento se faz diante do Mestre: %s." , Casas_Where( cls ) ); Ordem_Notice( p , text ); return; }
 	c->joined = 1; c->cls = cls; c->kills = c->bosses = c->rank = c->marks = 0; c->visited = 1;
 	ZeroMemory( c->have , sizeof(c->have) );
 	Ordem_Save( c );
@@ -683,7 +689,7 @@ static void GoHouse( rsPLAYINFO *p )
 	if ( Casas_At( p , cls ) ) { Ordem_Notice( p , "Voce ja esta na casa da sua Ordem." ); return; }
 	if ( !c->visited && !Caravan( p , cls ) ) {
 		if ( cls==2 || cls==11 ) wsprintf( text , "A caravana gratis para %s sai de Ricarten ou de Pillai." , Casas_Where( cls ) );
-		else wsprintf( text , "A primeira viagem e a pe: a casa fica em %s. Depois dela o caminho e livre." , Casas_Where( cls ) );
+		else wsprintf( text , "A primeira viagem e a pe: %s. Depois dela o caminho e livre." , Casas_Where( cls ) );
 		Ordem_Notice( p , text );
 		return;
 	}

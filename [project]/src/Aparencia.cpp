@@ -9,6 +9,7 @@ DWORD PtLook_New = 0;
 int PtLook_Turn = 0;
 int PtLook_Near = 1;
 int PtLook_Page = 0;
+int PtLook_Future = 0;
 
 int new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle, int MipMap );		// smTexture.cpp
 #ifdef PT_WEB

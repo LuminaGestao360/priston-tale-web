@@ -42,6 +42,14 @@ int PtLook_Larger( int Width, int Height, int *lpWidth, int *lpHeight );
 void PtLook_Loaded( BYTE *lpBits, int Width, int Height, int Pitch, int Bytes, int BottomUp );
 
 char *PtLook_HairName( int JobCode, int Hair );		// playsub.cpp: the head's file, Hair from 0
+// The head to load for szHead: the class's plain one with the same hair, when he hides the helmet of his
+// rank. smCHAR_INFO::szModelName2 always keeps the real one (AddLoaderPattern puts it back).
+const char *PtLook_ShownHead( DWORD dwLook, const char *szHead );
+// "Ver o futuro" (aparencia.md): what a class wears at level 200, with this hair
+int PtLook_FutureBody( int JobCode, char *szFile );				// FALSE = the class has none
+void PtLook_FutureHead( int JobCode, int Hair, char *szFile );
+DWORD PtLook_FutureWeapon( int JobCode );
+extern int PtLook_Future;				// the creation screen shows it now: the class fights, as in the field
 int PtLook_HairNumber( const char *szHead );		// the other way, for any class and rank; -1 = not a head
 
 #endif

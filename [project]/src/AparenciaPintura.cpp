@@ -136,6 +136,62 @@ static void Mark( int Kind, BYTE *px, float u, float v, float s )
 		for ( cnt=0; cnt<14; cnt++ ) a += Blob( u, v, Dots[cnt][0], Dots[cnt][1], .055f, .05f, .7f );
 		Mix( px, s*.6f*Clip( a ), 40, 70, 130 );
 		break;
+	case 7:		// a tear, silver-blue
+		a = Blob( u, v, .98f, .62f, .15f, .19f, .35f )+Stroke( u, v, .98f, .24f, .98f, .56f, .015f, .09f );
+		Mix( px, s*.92f*Clip( a ), 235, 165, 60 );
+		Mix( px, s*.9f*Blob( u, v, .93f, .66f, .06f, .08f, .5f ), 255, 250, 235 );
+		break;
+	case 8:		// lightning down the cheek
+		a = Stroke( u, v, 1.45f, .22f, 1.02f, .56f, .05f, .085f );
+		a += Stroke( u, v, 1.02f, .56f, 1.4f, .6f, .075f, .075f );
+		a += Stroke( u, v, 1.4f, .6f, .92f, 1.12f, .085f, .01f );
+		Mix( px, s*.92f*Clip( a ), (int)( 40*Shade ), (int)( 200*Shade ), (int)( 255*Shade ) );
+		break;
+	case 9:		// runes: forehead and cheek, sea green
+		a = Stroke( u, v, 0, -.5f, 0, -1.1f, .045f, .045f );
+		a += Stroke( u, v, 0, -.52f, .26f, -.74f, .045f, .045f )+Stroke( u, v, .26f, -.74f, 0, -.92f, .045f, .045f );
+		a += Stroke( u, v, 1.05f, .36f, 1.05f, .98f, .045f, .045f );
+		a += Stroke( u, v, 1.05f, .38f, 1.36f, .56f, .045f, .045f )+Stroke( u, v, 1.05f, .68f, 1.36f, .86f, .045f, .045f );
+		a += Blob( u, v, .76f, .66f, .08f, .08f, .4f );
+		Mix( px, s*.92f*Clip( a ), 190, 225, 40 );
+		break;
+	case 10:	// skull: bone white, black sockets, nose and teeth
+		Mix( px, s*.8f*Clip( ( 1-sqrtf( u*u/6.5f+( v-.25f )*( v-.25f )/2.9f ) )/.14f ), (int)( 215*Shade ), (int)( 228*Shade ), (int)( 236*Shade ) );
+		a = Blob( u, v, 1, 0, .78f, .5f, .3f )+Blob( u, v, .1f, .58f, .16f, .2f, .4f );
+		a += Stroke( u, v, 0, 1, 1.35f, .92f, .035f, .02f );
+		for ( cnt=0; cnt<5; cnt++ ) a += Stroke( u, v, .1f+cnt*.25f, .86f, .1f+cnt*.25f, 1.14f, .03f, .03f );
+		Mix( px, s*.9f*Clip( a ), 26, 20, 22 );
+		break;
+	case 11:	// blush: rosy cheeks and nose
+		Mix( px, s*.62f*Blob( u, v, 1.15f, .52f, .75f, .34f, 1 ), 120, 85, 245 );
+		Mix( px, s*.3f*Blob( u, v, 0, .5f, .4f, .2f, 1 ), 120, 90, 240 );
+		break;
+	case 12:	// beauty spots, under the eyes
+		Mix( px, s*.92f*Blob( u, v, 1.3f, .4f, .1f, .085f, .4f ), 24, 26, 52 );
+		break;
+	case 13:	// a jewel on the forehead, on a gold thread
+		a = Stroke( u, v, .16f, -.72f, 1.9f, -1, .035f, .03f );
+		a += Clip( ( .3f-u-fabsf( v+.72f )*.8f )/.07f );
+		Mix( px, s*.92f*Clip( a ), (int)( 60*Shade ), (int)( 190*Shade ), (int)( 250*Shade ) );
+		Mix( px, s*Clip( ( .2f-u-fabsf( v+.72f )*.8f )/.05f ), 60, 20, 205 );
+		Mix( px, s*.8f*Blob( u, v, .05f, -.79f, .05f, .06f, .5f ), 235, 215, 255 );
+		break;
+	case 14:	// long eyeliner, with a curl under the eye
+		a = Stroke( u, v, 1.3f, .02f, 2.3f, -.3f, .1f, .015f )+Stroke( u, v, .45f, .24f, 1.5f, .2f, .035f, .07f );
+		a += Stroke( u, v, 1.5f, .2f, 1.95f, .5f, .07f, .035f )+Stroke( u, v, 1.95f, .5f, 1.72f, .62f, .035f, .02f );
+		Mix( px, s*.92f*Clip( a ), 34, 22, 20 );
+		break;
+	case 15:	// three gold stars on the cheek
+		{
+			static const float Star[3][3] = { {1.02f,.5f,.25f}, {1.5f,.34f,.18f}, {1.42f,.76f,.14f} };
+			for ( cnt=0; cnt<3; cnt++ ) {
+				float dx = u-Star[cnt][0], dy = v-Star[cnt][1], t = ( atan2f( dx, -dy )/6.2831853f+1 )*5;
+				t = fabsf( t-floorf( t+.5f ) )*2;		// 0 on a point, 1 between two
+				a += Clip( ( Star[cnt][2]*( 1-.56f*t )-sqrtf( dx*dx+dy*dy ) )/.045f+.4f );
+			}
+			Mix( px, s*.95f*Clip( a ), (int)( 60*Shade ), (int)( 205*Shade ), (int)( 255*Shade ) );
+		}
+		break;
 	}
 }
 

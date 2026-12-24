@@ -1,7 +1,8 @@
 """Desenha as aparências com o código do próprio jogo (AparenciaPintura.cpp), para conferir a olho.
 
-  python3 tools/aparencia/previa.py <pasta>     rostos.png (olhos e marcas), cabelos.png (cores)
-                                              e olhos.png (os olhos desenhados)
+  python3 tools/aparencia/previa.py <pasta>     rostos.png (olhos e marcas), cabelos.png (cores),
+                                              olhos.png (os olhos desenhados) e marcas.png (as marcas no rosto);
+                                              marcas.webp são as marcas para os botões do site
 """
 import ctypes, os, subprocess, sys, tempfile
 import numpy as np
@@ -54,3 +55,10 @@ folha(['mfhb01-h.bmp', 'mfbc01h-02.tga', 'mfhc02-01.bmp', 'mmha03.bmp', 'mmhd01c
       list(range(10)), 'cabelos.png')
 folha(['mfhb01-f.bmp', 'mfhc01-01.bmp', 'mfhc02.bmp', 'mmha01.bmp', 'mmhd01.tga', 'mmhe_face_01.tga', 'tfhd01a.bmp', 'tfhe.tga', 'tfhf.tga', 'tmha01.bmp', 'tmhb01.bmp', 'tmhb02.bmp', 'tmhc02.bmp', 'tmhc01-1.bmp'],
       [0] + [(k & 15) << 4 | (k & 16) << 8 for k in range(8, 28)], 'olhos.png', True)
+folha(['mfhb01-f.bmp', 'mfhc02.bmp', 'mmha01.bmp', 'mmhd01.tga', 'mmhe_face_01.tga', 'tfhd01a.bmp', 'tfhe.tga', 'tfhf.tga', 'tmha01.bmp', 'tmhb01.bmp', 'tmhc02.bmp'],
+      [k << 8 for k in range(16)], 'marcas.png')
+# as mesmas marcas para os botões do site (`marks` de criacao-artes.js)
+S = Image.new('RGB', (100 * 16, 90))
+for k in range(16):
+    S.paste(com('tfhe.tga', k << 8).resize((512, 512), 3).crop((27, 60, 407, 402)).resize((100, 90), 1), (100 * k, 0))
+S.save(os.path.join(pasta, 'marcas.webp'), quality=80, method=6)

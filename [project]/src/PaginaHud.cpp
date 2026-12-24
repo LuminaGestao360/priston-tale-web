@@ -66,8 +66,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Vitals()
 	if ( cTrade.OpenFlag ) open |= 16;
 	if ( cWareHouse.OpenFlag ) open |= 32;
 	// a point where nothing is drawn: only what takes every click answers. Not the "trade, party" box of a player one
-	// has chosen: it leaves the hands free
-	if ( !EachTradeButton && PtWeb_TouchUi( WinSizeX/2 , -1000 ) ) open |= 64;
+	// has chosen, which leaves the hands free, nor an item on the pointer (256)
+	if ( !EachTradeButton && !MouseItem.Flag && PtWeb_TouchUi( WinSizeX/2 , -1000 ) ) open |= 64;
 	if ( cInterFace.sInterFlags.MapOnFlag ) open |= 128;
 	if ( MouseItem.Flag ) open |= 256;
 

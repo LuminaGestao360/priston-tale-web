@@ -32,26 +32,26 @@ Arquivos para a VPS: `Aventura.txt` e `Contratos.txt`. Sem o `Aventura.txt` vale
 
 - `normal 300` em `Aventura.txt`: o triplo em todos os níveis, sempre. É o ritmo que só existia com o evento do beta e que o
   Paulo aprovou jogando. Um server.exe sem a marca `EXP-NORMAL-1` ignora a linha.
-- `comeco NIVEL PORCENTAGEM`: o extra por cima dele. 50% a mais até o nível 20, 20% no 30 e nada do 40 ao 80; depois sobe até 25%
-  no 90, onde os mapas rendem menos, e some no 100.
+- `comeco NIVEL PORCENTAGEM`: o extra por cima dele. 200% a mais até o nível 10, 190% no 20, 150% no 30, 125% no 40, 100% no 60,
+  75% no 80, 65% no 90, 25% no 100 e nada a partir do 110.
 
 Eventos, poções, pets e a bênção das ajudantes multiplicam por cima. Por isso o evento do beta passou de 300% para 150% na EXP. O
 drop dele segue 300%. O arquivo é relido sem reiniciar: `tools/curva/ritmo.sh` troca só ele na VPS.
 
-**24/12/2026:** o extra ia de 500% no nível 10 até sumir no 110. Com o triplo por cima dava 18 vezes no começo, e o nível 40 chegava
-com uns 400 monstros. Do 110 em diante nada mudou.
+**24/12/2026:** o extra começava em 500% (18 vezes com o triplo) e era fácil demais. O PR 213 baixou para 50% e ficou difícil demais.
+Este é o meio termo entre os dois. Do 110 em diante os três são iguais.
 
 Sozinho e sem poção nem bênção, sempre no melhor mapa aberto (`python3 tools/curva/ritmo.py`). As horas são estimativa, não medida
 em jogo. O `/jornada` e as missões dão EXP a mais, que não entra aqui.
 
-| Até o nível | Monstros antes | Monstros agora | Horas agora | Horas agora, com o beta |
-|---|---|---|---|---|
-| 10 | 8 | 30 | 0,1 | 0,1 |
-| 20 | 53 | 203 | 0,4 | 0,2 |
-| 40 | 406 | 1.735 | 2,7 | 1,8 |
-| 60 | 1.756 | 7.686 | 10,5 | 7 |
-| 80 | 6.855 | 25.210 | 31 | 21 |
-| 100 | 23.558 | 57.042 | 65 | 43 |
-| 120 | 58.865 | 95.132 | 104 | 69 |
-| 150 | 203.472 | 239.739 | 243 | 162 |
-| 200 | 498.843 | 535.110 | 538 | 359 |
+| Até o nível | Monstros no ritmo de 500% | Monstros no PR 213 | Monstros agora | Horas agora | Horas agora, com o beta |
+|---|---|---|---|---|---|
+| 10 | 8 | 30 | 15 | menos de 0,1 | menos de 0,1 |
+| 20 | 53 | 203 | 103 | 0,2 | 0,1 |
+| 40 | 406 | 1.735 | 828 | 1,3 | 0,9 |
+| 60 | 1.756 | 7.686 | 3.651 | 5 | 3,3 |
+| 80 | 6.855 | 25.210 | 13.041 | 16 | 11 |
+| 100 | 23.558 | 57.042 | 35.755 | 40 | 27 |
+| 120 | 58.865 | 95.132 | 71.928 | 77 | 52 |
+| 150 | 203.472 | 239.739 | 216.535 | 216 | 144 |
+| 200 | 498.843 | 535.110 | 511.906 | 511 | 341 |

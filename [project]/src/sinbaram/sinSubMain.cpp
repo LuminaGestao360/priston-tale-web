@@ -2571,7 +2571,7 @@ static void sinSkillMasterExplain( int SkillsReady )
 		}
 		lstrcpy( szMsg+len , "." );
 	}
-	else lstrcpy( szMsg , "Voc\352 est\341 pronto! Toque no bot\343o de troca de classe, junto das habilidades." );
+	else lstrcpy( szMsg , "Voc\352 est\341 pronto! Toque no bot\343o Rank Up, acima das habilidades, para trocar de classe." );
 	NpcSay( szMsg );
 }
 

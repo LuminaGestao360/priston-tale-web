@@ -98,6 +98,8 @@ data/char/npc/porco/porco.smd
 [project]/dist/server/GameServer/NPC/veterana-assassina.npc
 [project]/dist/server/GameServer/NPC/veterano-mago.npc
 [project]/dist/server/GameServer/NPC/veterano-guardiao.npc
+[project]/dist/server/GameServer/NPC/veterano-quimera.npc
+[project]/dist/server/GameServer/NPC/veterano-loba.npc
 [project]/dist/server/char/npc/veterana-assassina/cabeca.inx
 [project]/dist/server/char/npc/veterana-assassina/veterana-assassina.inx
 [project]/dist/server/char/npc/veterana-assassina/veterana-assassina.smb

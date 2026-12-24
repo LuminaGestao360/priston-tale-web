@@ -4799,7 +4799,7 @@ int SetGameMode( int mode )
 
 		InitOpening();
 		//렌더링 와드클리핑 모드
-		smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_WIDE_MULT_PERSPECTIVE_HEIGHT;
+		smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;
 		MidX = WinSizeX	/2;
 		MidY = WinSizeY	/2;
 

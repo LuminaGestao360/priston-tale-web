@@ -16,6 +16,7 @@
 
 #include "record.h"
 #include "playsub.h"
+#include "Aparencia.h"
 #include "Wardrobe.h"
 
 #include "field.h"
@@ -3633,6 +3634,7 @@ int rsRECORD_DBASE::SendUserDataToClient( char *szID , smWINSOCK *lpsmSock , cha
 		}
 	}
 
+	ZeroMemory( &TransUserCharInfo, sizeof(TransUserCharInfo) );
 	TransUserCharInfo.code = smTRANSCODE_ID_SETUSERINFO;
 	TransUserCharInfo.size = sizeof(TRANS_USERCHAR_INFO);
 	lstrcpy( TransUserCharInfo.szID , szID );
@@ -3673,6 +3675,8 @@ int rsRECORD_DBASE::SendUserDataToClient( char *szID , smWINSOCK *lpsmSock , cha
 					//lpCharInfo->JOB_CODE = TransRecordData.smCharInfo.JOB_CODE |(TransRecordData.smCharInfo.ChangeJob<<24);
 					lpCharInfo->JOB_CODE = TransRecordData.smCharInfo.JOB_CODE;
 					lpCharInfo->Level = TransRecordData.smCharInfo.Level;
+					lpCharInfo->dwTemp[0] = PTLOOK_LIST_SIGN;		// his look (Aparencia.h)
+					lpCharInfo->dwTemp[1] = PtLook_Of( &TransRecordData.smCharInfo );
 
 					if ( rsServerConfig.FixedStartField )
 						lpCharInfo->StartField =rsServerConfig.FixedStartField;				//시작필드 강제 지정

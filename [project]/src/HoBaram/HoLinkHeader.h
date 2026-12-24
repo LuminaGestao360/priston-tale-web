@@ -124,6 +124,7 @@ struct HoUserCharacterInfo
 	
 	int		PosX;
 	int     PosZ;
+	DWORD	dwLook;	// Aparencia.h
 };
 
 #define MAX_DOWN_SERVER_LIST_INFO	10

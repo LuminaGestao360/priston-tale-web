@@ -74,6 +74,8 @@ void PtGfx_TextureLoaded( LPDIRECTDRAWSURFACE4 lpSurface );		// ptgfx_surface.cp
 static int PtTex_Later( smTEXTUREHANDLE *lpTexHandle );		// below
 #endif
 int						new_LoadDib( char *Filename );
+void					PtLook_Loaded( BYTE *lpBits, int Width, int Height, int Pitch, int Bytes, int BottomUp );	// Aparencia.cpp
+void					PtLook_Clear();
 int						new_LoadTga( char *Filename );
 int						New_DrawSurfaceFromTga( LPDIRECTDRAWSURFACE4 lpDDSurface );
 
@@ -653,6 +655,8 @@ int smTEXTURE::ReadTexture()
 int smTEXTURE::Restore()
 {
 	int cnt;
+
+	PtLook_Clear();
 	//int hresult;
 
 	for( cnt=0; cnt< SWAPTEXTURE_MAX ; cnt++ ) {
@@ -4779,6 +4783,8 @@ int new_LoadDib( char *Filename )
 	DWORD dwHeaderSize = GetDibInfoHeaderSize(lpDib);
 	if( dwHeaderSize < 12 || (dwHeaderSize>12 && dwHeaderSize < 16) ) 
 		return NULL;
+	if ( ((BITMAPINFOHEADER *)lpDib)->biBitCount==24 )
+		PtLook_Loaded( (BYTE *)GetDibBitsAddr( lpDib ), GetDibWidth( lpDib ), GetDibHeight( lpDib ), ( GetDibWidth( lpDib )*3+3 )&~3, 3, TRUE );
 
 	return TRUE;
 }
@@ -4843,6 +4849,7 @@ int new_LoadTga( char *Filename )
 	}
 
 	CloseHandle( hFile );
+	PtLook_Loaded( g_DibImageDateBuff, g_DibLastReadWidth, g_DibLastReadHeight, g_DibLastReadWidth*( g_TgaLastBitCnt/8 ), g_TgaLastBitCnt/8, g_TgaLastSwapHeight );
 	return TRUE;
 }
 

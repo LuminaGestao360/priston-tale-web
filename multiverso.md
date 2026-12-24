@@ -51,3 +51,5 @@ curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/ma
 ## Peso
 
 Medido no jogo de teste em tela de celular (844x390), sem placa de vídeo, com e sem os adornos nos mesmos pontos e câmeras: 5 vistas, cada uma com a visão curta e com a longa. O tempo por quadro ficou igual (média de 109 ms com e 112 ms sem, dentro da variação do teste), com 6% mais desenhos e 21% mais triângulos por quadro. São 6,4 MB baixados uma vez só. Falta medir em telefone de verdade.
+
+Cidades mais vivas: mesma medida, nas mesmas vistas. Ricarten ficou em 68 ms por quadro, antes e depois, com 4% mais desenhos e 8% mais triângulos (o total por quadro segue baixo, até 19 mil). Pillai ficou em 83 ms antes e 84 ms depois; essa medida é de antes da troca da pedra e de aumentar as flores. São uns 8 MB baixados uma vez, contando as pinturas que só foram trocadas.

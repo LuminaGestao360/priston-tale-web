@@ -17,6 +17,7 @@
 #include "skillsub.h"
 #include "damage.h"
 #include "areaserver.h"
+#include "sinbaram\\ClassesConta.h"
 /*
 //메카닉 범
 int Mechanic_Bomb_Damage[10][2] = {{2,5},{3,8},{4,11},{5,14},{6,17},{7,20},{8,23},{9,26},{10,29},{10,32}};
@@ -675,7 +676,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoopSpeed = 70;
 				lpCurPlayer->MotionLoop = 1;
 
-				cnt = GetRandomPos( Healing_Heal[lpSkill->Point-1][0]+wpDamage[0], Healing_Heal[lpSkill->Point-1][1]+wpDamage[0] );
+				cnt = Classes_Of( sinChar->Life[1] , Classes_Grow( CL_HEALING , lpSkill->Point ) );
 
 				sinSetLife( sinGetLife()+cnt );
 				ResetEnergyGraph( 0 );

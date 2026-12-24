@@ -2312,6 +2312,18 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				sinForca_Life = atoi( lpTransChatMessage->szMessage+9 );
 				break;
 			}
+			// the Doms and the skills given back (SrcServer\Classes.cpp)
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTDOM|" , 7 ) ) {
+				int percent = 0, seconds = 0;
+				lpTransChatMessage->szMessage[255] = 0;
+				if ( sscanf( lpTransChatMessage->szMessage+7 , "S|%d;%d" , &percent , &seconds )==2 ) {
+					extern int sinDom_Speed; extern DWORD sinDom_SpeedUntil;
+					sinDom_Speed = percent; sinDom_SpeedUntil = GetTickCount()+seconds*1000;
+					cInvenTory.SetItemToChar();
+				}
+				else if ( lpTransChatMessage->szMessage[7]=='R' ) cSkill.InitSkillPoint( 1 );
+				break;
+			}
 			// whose companion walks on the map (SrcServer\Pets.cpp): drawn beside them (Pet.cpp)
 			if ( !memcmp( lpTransChatMessage->szMessage , "#PTPET|" , 7 ) ) {
 				extern void PtPet_Line( const char *szLine );

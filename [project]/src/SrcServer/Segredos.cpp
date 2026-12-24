@@ -827,6 +827,27 @@ static void MerchantTick()
 	for ( int i=0; i<Cfg.merCount; i++ ) MerchantOpen( i , 2166136261u^(unsigned)DayCode() );
 }
 
+// Where, on his map, the falcon sees the rare creature (rare) or the spirits feel a secret he has not found (Classes.cpp)
+int Segredos_Near( rsPLAYINFO *p , int rare , int *x , int *z )
+{
+	int a = (int)p->Position.Area; __int64 best = -1; sSG_MINE m; char file[128];
+	Load();
+	if ( !Cfg.on || !Ready( p ) || a<0 || a>=FIELD_MAX ) return FALSE;
+	if ( rare ) {
+		if ( !Rare.who || Rare.fell || Rare.field!=a || Rare.who->dwObjectSerial!=Rare.serial ) return FALSE;
+		*x = Rare.who->pX>>FLOATNS; *z = Rare.who->pZ>>FLOATNS;
+		return TRUE;
+	}
+	MineLoad( p , &m , file );
+	for ( int i=0; i<Cfg.secCount; i++ ) {
+		sSG_SECRET *c = &Cfg.sec[i];
+		if ( c->couple || !c->at.r || MineHas( &m , c->id ) || !KeyMatches( c->at.maps , sField[a].szName ) ) continue;
+		__int64 dx = ( p->Position.x>>FLOATNS )-c->at.x, dz = ( p->Position.z>>FLOATNS )-c->at.z;
+		if ( best<0 || dx*dx+dz*dz<best ) { best = dx*dx+dz*dz; *x = c->at.x; *z = c->at.z; }
+	}
+	return best>=0;
+}
+
 // Once per timer tick, from OnSever.cpp beside Mare_Tick.
 void Segredos_Tick()
 {

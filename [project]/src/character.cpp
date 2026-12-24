@@ -103,6 +103,7 @@ smCHAR *rsFindAroundMonster( smCHAR *lpChar , int RoundDist);
 smCHAR *rsSkillDamage_AroundMonster( smCHAR *lpChar );
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );		// SrcServer\Cacadas.cpp
 int Cacadas_IsBoss( smCHAR *lpChar );
+int Classes_Guard( rsPLAYINFO *p , smCHAR *c , rsPLAYINFO *a , int power );		// SrcServer\\Classes.cpp
 //주변 몬스터를 찾아 스킬 ( 라투 주변 몬스터 스턴제거 )
 smCHAR *rsSkillMonster_AroundMonster( smCHAR *lpChar , int RoundDist );
 
@@ -16933,6 +16934,9 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 	//공격 효과
 	if ( AttackEffect )
 		TransAttackData.AttackState = 2;
+
+	TransAttackData.Power = Classes_Guard( lpPlayInfo , this , 0 , TransAttackData.Power );		// the Dom of an ally
+	if ( TransAttackData.Power<0 ) return FALSE;
 
 	if ( TransAttackData.Power<1 ) TransAttackData.Power = 1;
 

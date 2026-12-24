@@ -64,6 +64,20 @@ int Pvp_CanHit( rsPLAYINFO *a , rsPLAYINFO *b );		// Pvp.cpp (asks Torneio_CanHi
 int Pvp_IsField( int field );
 int Pvp_Power( rsPLAYINFO *a , rsPLAYINFO *b , int power );
 int Forca_Power( rsPLAYINFO *p , int power );			// Forca.cpp
+#include "..\\sinbaram\\ClassesConta.h"
+int Classes_On();										// Classes.cpp: the skills in percent, the marks of the raid
+void Classes_Skill( rsPLAYINFO *p , smCHAR *c , TRANS_ATTACKDATA *ad , TRANS_ATTACKDATA2 *ad2 );
+void Classes_Plus( rsPLAYINFO *p , TRANS_ATTACKDATA *ad , TRANS_ATTACKDATA2 *ad2 );
+void Classes_Area( rsPLAYINFO *p , smCHAR *c , TRANS_ATTACKDATA *ad , TRANS_SKIL_ATTACKDATA *sd , TRANS_SKIL_ATTACKDATA2 *ra );
+int Classes_Enchant( int kind , int rank , int power );
+int Classes_Poison( rsPLAYINFO *p , int top , int rank , int old );
+int Classes_LifeCut( rsPLAYINFO *p , smCHAR *c , int cut );
+int Classes_Heal( DWORD serial , int rank , int old );
+void Classes_GrandHealSelf( rsPLAYINFO *p , int rank );
+int Classes_Critical( DWORD target );
+int Classes_Power( rsPLAYINFO *a , rsPLAYINFO *b , int power );
+short Classes_Hold( short play , short seconds );
+int Classes_Guard( rsPLAYINFO *p , smCHAR *c , rsPLAYINFO *a , int power );
 
 //빌링아이템스킬적용
 int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonsters , int Power , int SkillCode );
@@ -346,7 +360,14 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 								if ( lpPlayInfo->dwSkill_EnchantWeapon_Time>dwPlayServTime ) {
 									if ( ((lpTransAttackData->AttackState>>16)&0xF)==0 ) {
 										len = lpPlayInfo->dwSkill_EnchantWeapon_Param&0xFF;		//포인트
-										switch(lpPlayInfo->dwSkill_EnchantWeapon_Param>>8) {
+										int more = Classes_Enchant( lpPlayInfo->dwSkill_EnchantWeapon_Param>>8 , len , lpTransAttackData->Power );
+										if ( more>=0 ) {		// in percent (Classes.cpp)
+											static const int kind[3] = { sITEMINFO_ICE , sITEMINFO_LIGHTING , sITEMINFO_FIRE };
+											lpTransAttackData->Power += more;
+											lpTransAttackData->AttackState |= (kind[ (lpPlayInfo->dwSkill_EnchantWeapon_Param>>8)%3 ]+1)<<16;
+											lpTransAttackData->AttackState |= more<<(16+4);
+										}
+										else switch(lpPlayInfo->dwSkill_EnchantWeapon_Param>>8) {
 											case 0:		//얼음 ( 범위공격이 따로 들어오므로 생략)
 												/*
 												lpTransAttackData->Power += GetRandomPos(
@@ -968,7 +989,7 @@ int rsSendAttackUser( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, int Powe
 
 	TransAttackData.AttackState = AttackState;
 	TransAttackData.AttackSize  = 32*fONE;
-	TransAttackData.Power		= Forca_Power( lpPlayInfo , Pvp_Power( lpPlayInfo , lpPlayInfo2 , Power ) );		// Pvp.txt: balance between classes
+	TransAttackData.Power		= Classes_Power( lpPlayInfo , lpPlayInfo2 , Forca_Power( lpPlayInfo , Pvp_Power( lpPlayInfo , lpPlayInfo2 , Power ) ) );		// Pvp.txt: balance between classes
 
 	//종성 아이템 시간종료 확인
 	if (  lpPlayInfo->dwSiegeItem_Scroll_Time && lpPlayInfo->dwSiegeItem_Scroll_Time<dwPlayServTime ) {
@@ -1244,8 +1265,11 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 	//TransAttackData.sRating[0] = lpPlayInfo->smCharInfo.Level;
 	//TransAttackData.sRating[1] = lpPlayInfo->smCharInfo.Attack_Rating;
 
+	TransAttackData.Power = Classes_Guard( lpPlayInfo2 , 0 , lpPlayInfo , TransAttackData.Power );
+	if ( TransAttackData.Power<0 ) return FALSE;
+
 	TransAttackData.sRating[0] = sParam1;
-	TransAttackData.sRating[1] = sParam2;
+	TransAttackData.sRating[1] = Classes_Hold( sParam1 , sParam2 );
 
 	TransAttackData.dwDestObjectSerial = lpPlayInfo->dwObjectSerial;
 	TransAttackData.dwTarObjectSerial = lpPlayInfo2->dwObjectSerial;
@@ -1928,7 +1952,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 							case SKILL_PLAY_VENOM_SPEAR:
 								//베놈 스피어 독적용
 								lpChar->PlayPoison[1] = VenomSpear_Time[SkillPoint]*17;
-								lpChar->PlayPoison[0] = GetRandomPos( VenomSpear_Damage[SkillPoint][0] , VenomSpear_Damage[SkillPoint][1] );
+								lpChar->PlayPoison[0] = Classes_Poison( lpPlayInfo , CL_VENOM , SkillPoint+1 , GetRandomPos( VenomSpear_Damage[SkillPoint][0] , VenomSpear_Damage[SkillPoint][1] ) );
 								break;
 
 							case SKILL_PLAY_PERFORATION:			//퍼포레이션
@@ -2372,7 +2396,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							life = Cacadas_Damage( lpChar , (lpChar->smCharInfo.Life[1]*pow)/100 );
+							life = Cacadas_Damage( lpChar , Classes_LifeCut( lpPlayInfo , lpChar , (lpChar->smCharInfo.Life[1]*pow)/100 ) );
 							lpChar->smCharInfo.Life[0] -= life;
 							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , life );	//받은공격 기억하는 몹
 							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];
@@ -2453,6 +2477,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 							//명중 ( 공격 성공 )
 							life = (lpChar->smCharInfo.Life[0]*Extinction_Amount[ lpTransSkilAttackData->Power-1 ])/100;
+							life = Classes_LifeCut( lpPlayInfo , lpChar , life );
 							lpChar->smCharInfo.Life[0] -= life;
 							if ( lpChar->lpAttackDamageList || lpChar->lpAttackDamageList_BlessCastle ) rsRecordCharDamage( lpPlayInfo , lpChar , life );	//받은공격 기억하는 몹
 							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];
@@ -3167,7 +3192,7 @@ void NC_ServerRangeHit( int play , int pt , smCHAR *lpChar , rsPLAYINFO *lpPlayI
 	if ( !t ) t = nc->ConstTime ? nc->ConstTime : 5;
 	int v = NC_Rank( nc->Val , pt );
 	if ( nc->Kind==NCK_POISON_SELF && nc->Flat ) {
-		lpChar->PlayPoison[0] = GetRandomPos( nc->Flat[(pt-1)*2] , nc->Flat[(pt-1)*2+1] );
+		lpChar->PlayPoison[0] = Classes_Poison( lpPlayInfo , CL_POISON , pt , GetRandomPos( nc->Flat[(pt-1)*2] , nc->Flat[(pt-1)*2+1] ) );
 		lpChar->PlayPoison[1] = t*17;
 		return;
 	}
@@ -3580,6 +3605,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			smTransCommand.LParam =	0;								//
 			smTransCommand.SParam =	lpTransAttackData2->dwTarObjectSerial;			//치료 대상
 			smTransCommand.EParam = lpPlayInfo->dwObjectSerial;	//
+			smTransCommand.WParam = Classes_Heal( lpTransAttackData2->dwTarObjectSerial , Point+1 , smTransCommand.WParam );
 			rsPlayHealing( &smTransCommand );									//힐링실행함수
 			return FALSE;
 
@@ -3606,6 +3632,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 			smTransCommand.SParam =	Grand_Healing_Range[Point];
 			smTransCommand.EParam = lpPlayInfo->dwObjectSerial;
 			rsPlayGrandHealing( lpPlayInfo , &smTransCommand );
+			Classes_GrandHealSelf( lpPlayInfo , Point+1 );
 			return FALSE;
 
 
@@ -3956,6 +3983,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 				int pct = Vis_Tenus_LifeDown[Point];
 				if ( lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS ) pct /= 4;
 				pow = (lpChar->smCharInfo.Life[0]*pct)/100;
+				pow = Classes_LifeCut( lpPlayInfo , lpChar , pow );
 				if ( pow<1 ) pow = 1;
 				lpTransAttackData->Power = pow;
 				lpTransAttackData2->Critical[0] = 0;
@@ -4107,7 +4135,10 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		dwAttSkillCode = lpTransAttackData2->SkillCode;
 
 
-	if ( lpPlayInfo->dwSkill_PowerEnhance_Time ) {
+	int percent = Classes_On();		// the largest of the buffs of the attack, in percent, in place of the additions below (Classes.cpp)
+	if ( percent ) Classes_Plus( lpPlayInfo , lpTransAttackData , lpTransAttackData2 );
+
+	if ( !percent && lpPlayInfo->dwSkill_PowerEnhance_Time ) {
 		//tier 5 Mechanician: Power Enhancement, attack power +%
 		if ( lpPlayInfo->dwSkill_PowerEnhance_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_PowerEnhance_Time = 0;
@@ -4120,7 +4151,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		}
 	}
 
-	if ( lpPlayInfo->dwSkill_Amplified_Time ) {
+	if ( !percent && lpPlayInfo->dwSkill_Amplified_Time ) {
 		//tier 5 Pikeman: Amplified, attack power +% (its absorption cost is the client's)
 		if ( lpPlayInfo->dwSkill_Amplified_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_Amplified_Time = 0;
@@ -4133,7 +4164,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		}
 	}
 
-	if ( lpPlayInfo->dwSkill_ThirdAnima_Time ) {
+	if ( !percent && lpPlayInfo->dwSkill_ThirdAnima_Time ) {
 		//tier 5 Magician: Third Anima, magic damage +%
 		if ( lpPlayInfo->dwSkill_ThirdAnima_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_ThirdAnima_Time = 0;
@@ -4192,7 +4223,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		}
 	}
 
-	if ( lpPlayInfo->dwSkill_TriumphOfValhalla_Time && !dwAttSkillCode ) {
+	if ( !percent && lpPlayInfo->dwSkill_TriumphOfValhalla_Time && !dwAttSkillCode ) {
 		//트라이엄프 발할라
 		if ( lpPlayInfo->dwSkill_TriumphOfValhalla_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_TriumphOfValhalla_Time = 0;
@@ -4204,7 +4235,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		lpTransAttackData->Power = pow;
 	}
 
-	if ( lpPlayInfo->dwSkill_HallOfValhalla_Time && !dwAttSkillCode ) {
+	if ( !percent && lpPlayInfo->dwSkill_HallOfValhalla_Time && !dwAttSkillCode ) {
 		//홀오브 발할라
 		if ( lpPlayInfo->dwSkill_HallOfValhalla_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_HallOfValhalla_Time = 0;
@@ -4238,7 +4269,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 	}
 
-	if ( lpPlayInfo->dwSkill_Berserker_Time ) {
+	if ( !percent && lpPlayInfo->dwSkill_Berserker_Time ) {
 		//버서커
 		if ( lpPlayInfo->dwSkill_Berserker_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_Berserker_Time = 0;
@@ -4249,7 +4280,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		lpTransAttackData->Power += Berserker_AddAttackOf( (int)lpPlayInfo->dwSkill_Berserker_Param );	// or Bloody Berserker's
 	}
 
-	if ( lpPlayInfo->dwSkill_ForceOfNature_Time ) {
+	if ( !percent && lpPlayInfo->dwSkill_ForceOfNature_Time ) {
 		//포스오브 네이쳐
 		if ( lpPlayInfo->dwSkill_ForceOfNature_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_ForceOfNature_Time = 0;
@@ -4261,7 +4292,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 	}
 
 
-	if ( lpPlayInfo->dwSkill_GodsBless_Time ) {
+	if ( !percent && lpPlayInfo->dwSkill_GodsBless_Time ) {
 		//갓블레스
 		if ( lpPlayInfo->dwSkill_GodsBless_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_GodsBless_Time = 0;
@@ -4272,7 +4303,7 @@ int rsSetSkillPlus( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA *
 		lpTransAttackData->Power += lpPlayInfo->dwSkill_GodsBless_Param;
 	}
 
-	if ( lpPlayInfo->dwSkill_FrostJavelin_Time && !dwAttSkillCode ) {
+	if ( !percent && lpPlayInfo->dwSkill_FrostJavelin_Time && !dwAttSkillCode ) {
 		//프로스트재블린
 		if ( lpPlayInfo->dwSkill_FrostJavelin_Time<dwPlayServTime ) {
 			lpPlayInfo->dwSkill_FrostJavelin_Time = 0;
@@ -4342,6 +4373,7 @@ int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit )
 	int Result;
 
 	Result = Critical_Hit + (((lpPlayInfo->smCharInfo.Level - lpChar->smCharInfo.Level)*25)/100);
+	Result += Classes_Critical( lpChar->dwObjectSerial );
 
 	//어세신아이 스킬 크리티컬 강화
 	/*
@@ -4380,6 +4412,7 @@ int GetCritical2( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , int Critica
 	int Result;
 
 	Result = Critical_Hit + (((lpPlayInfo->smCharInfo.Level - lpPlayInfo2->smCharInfo.Level)*25)/100);
+	Result += Classes_Critical( lpPlayInfo2->dwObjectSerial );
 	if(Result > 70)
 		Result = 70;
 	
@@ -4814,6 +4847,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 	if ( lpTransAttackData->SkillCode ) {
 		if ( rsSetSkillAttack( lpPlayInfo , lpChar , &TransAttackData , lpTransAttackData )==FALSE ) 
 			return FALSE;
+		Classes_Skill( lpPlayInfo , lpChar , &TransAttackData , lpTransAttackData );
 	}
 
 	if ( rsSetSkillPlus( lpPlayInfo , lpChar , &TransAttackData , lpTransAttackData )==FALSE ) return FALSE;
@@ -5910,6 +5944,7 @@ int rsRecvRangeAttackData( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA2 *lpTr
 
 	if ( rsSetSkillRangeAttack( lpPlayInfo , lpChar , &TransAttackData , &TransSkillAttackData , lpTransRangeAttackData )==FALSE ) 
 		return FALSE;
+	Classes_Area( lpPlayInfo , lpChar , &TransAttackData , &TransSkillAttackData , lpTransRangeAttackData );
 	
 	// 박재원 - 매직 포스 추가, 빌링 매직 포스 추가(범위공격용 포스오브 파워업)
 	AddRangeForceOrbPower(lpPlayInfo, lpChar, &TransSkillAttackData, lpTransRangeAttackData->SkillCode, lpTransRangeAttackData->Power[0], lpTransRangeAttackData->Power[1]);

@@ -1,0 +1,29 @@
+// O equilibrio das 11 classes e os Dons (Classes.cpp, classes.md). O servidor le de novo a cada 5 minutos: nao precisa reiniciar.
+//
+// ligada 0 volta as skills, os buffs e as curas para as contas antigas. Nada e perdido, e da para ligar de novo
+ligada 1
+// dom 0 desliga so os Dons
+dom 1
+// segundos para usar o Dom de novo; o segundo numero e o da Sacerdotisa (Lembranca Emprestada)
+espera 60 300
+// quebra 0 desliga a barra de Quebra dos chefes
+quebra 1
+// quantos segundos o chefe fica caido, e quanto por cento de dano ele toma nesse tempo (200 = o dobro)
+queda 8 200
+// refazer 0 fecha a volta de graca dos pontos de skill (uma vez para cada personagem)
+refazer 1
+//
+// O acerto fino de cada classe, em por cento, nos niveis 60, 100, 150 e 200. Classe fraca: suba o numero dela.
+// 100 = nada muda. Saiu da medicao de tools/classes/gerar.py; entre um nivel e outro o servidor faz a reta.
+// Entre jogadores ainda vale o Pvp.txt, por cima disto.
+Lutador 96 104 100 100
+Mecanico 111 93 96 98
+Arqueira 88 108 102 102
+Pikeman 93 105 103 101
+Atalanta 90 101 106 105
+Cavaleiro 98 103 99 99
+Mago 98 125 90 90
+Sacerdotisa 94 130 90 91
+Assassina 95 92 106 107
+Xama 94 120 93 93
+Artista 89 96 108 108

@@ -277,6 +277,8 @@ void PtPet_Frame()
 	SendChatMessageToServer( szBuff );
 	char szForca[32] = "/forca_vida";		// the life of the Forca do Mundo (SrcServer\Forca.cpp), on the same beat
 	SendChatMessageToServer( szForca );
+	char szDom[32] = "/dom_jogo";			// this program knows the lines of the Doms (SrcServer\Classes.cpp)
+	SendChatMessageToServer( szDom );
 }
 
 // ---- the bodies ----

@@ -5587,7 +5587,6 @@ char *szClanName;
 		}
 	}
 
-	PtHud_Frame();
 	if ( DispInterface ) {
 		if ( DispEachMode ) {
 			//DrawEachPlayer( 0.74f , 0.34f , 1 );					//확대 캐릭터 그리기

@@ -14,6 +14,7 @@
 #include "sinbaram\\sinlinkheader.h"
 #include "field.h"
 #include "playsub.h"
+#include "FullZoomMap.h"
 #include "PaginaHud.h"
 
 #ifdef PT_WEB
@@ -58,8 +59,21 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_EndTalk()
 	HudEndTalk = 1;
 	return DispEachMode ? TRUE : FALSE;
 }
+// The large map (the place and the whole land), as a double click on the minimap opens it: 1 open, 0 close.
+static int HudBigMap = -1;
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_BigMap( int on )
+{
+	HudBigMap = on ? 1 : 0;
+	return TRUE;
+}
 void PtHud_Frame()
 {
+	if ( HudBigMap>=0 ) {
+		int on = HudBigMap;
+		HudBigMap = -1;
+		if ( on ) sinCheck_ShowHelpMap();
+		else if ( g_IsDxProjectZoomIn>0 ) SetFullZoomMap( 0 );
+	}
 	if ( !HudEndTalk ) return;
 	HudEndTalk = 0;
 	if ( !DispEachMode ) return;
@@ -84,7 +98,8 @@ int PtHud_Slide()
 
 // Module.ptVitals, for the page's own bars. exp: thousandths of a percent of the level (0 to 100000).
 // open: 1 bag, 2 status, 4 skills, 8 a shop, 16 trade, 32 warehouse, 64 another window that takes every click,
-// 128 the minimap is on, 256 something held by the pointer, 512 talking to an NPC (its large picture).
+// 128 the minimap is on, 256 something held by the pointer, 512 talking to an NPC (its large picture),
+// 1024 the large map.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Vitals()
 {
 	if ( GameMode!=2 || !lpCurPlayer || !sinChar ) return FALSE;
@@ -101,6 +116,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Vitals()
 	if ( cInterFace.sInterFlags.MapOnFlag ) open |= 128;
 	if ( MouseItem.Flag ) open |= 256;
 	if ( DispEachMode && chrEachPlayer.Flag ) open |= 512;
+	if ( g_IsDxProjectZoomIn>0 ) open |= 1024;
 
 	int exp = 0;
 	if ( sinChar->Level>0 ) {

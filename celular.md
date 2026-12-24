@@ -98,10 +98,11 @@ desenhadas pelo jogo; o site só as amplia (transformação CSS no canvas, o toq
 | `_PtWeb_Vitals()` | `Module.ptVitals` = `{hp, hpMax, mp, mpMax, sp, spMax, exp (0 a 99999), level, open, points, skillPoints, field, name}` |
 
 `open` soma o que está aberto: 1 bolsa, 2 status, 4 habilidades, 8 loja, 16 troca, 32 armazém, 64 outra janela que toma
-os cliques, 128 minimapa ligado, 256 item na mão, 512 conversa com um NPC (o retrato grande).
+os cliques, 128 minimapa ligado, 256 item na mão, 512 conversa com um NPC (o retrato grande), 1024 o mapa grande.
 
 No canto do minimapa ficava também o retrato pequeno do alvo: `_PtWeb_HudTarget(x, y)` diz o meio dele em pixels do
 jogo. `_PtWeb_EndTalk()` encerra a conversa com o NPC, como sair andando.
+`_PtWeb_BigMap(1/0)` abre e fecha o mapa grande, o mesmo do clique duplo no minimapa.
 
 Sem chamar `_PtWeb_Hud` nada muda: é assim no computador.
 

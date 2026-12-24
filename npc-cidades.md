@@ -69,5 +69,5 @@ Os Guardas de Ricarten e de Pillai com `*계급`, Derik, Ray, Minuren e a Guia R
 ## Mestres de habilidade e troca de classe
 
 - Verkan (Ricarten) e o Mestre de Pillai atendem **todas** as classes. Antes cada um só atendia as da sua cidade, e o outro abria nada.
-- Na troca dos níveis 20, 40 e 60 o Mestre diz o que falta (`sinSkillMasterExplain`, `sinSubMain.cpp`): o nível, as habilidades sem nenhum ponto ou os itens da missão. Com tudo certo, manda tocar no botão. A fala sai em cima dele e no chat.
+- Na troca dos níveis 20, 40 e 60 o Mestre diz o que falta (`sinSkillMasterExplain`, `sinSubMain.cpp`): o nível, as habilidades sem nenhum ponto ou os itens da missão. Com tudo certo, manda tocar no botão. A fala sai na caixa dele, no chat e num aviso da página (`Module.ptNpcSay`, `autohunt.js` do site), porque a janela de habilidades cobre a caixa.
 - O botão só vem com 1 ponto em cada habilidade já liberada. Clicar de novo em menos de 5 segundos também escondia o botão; agora isso só vale com missão em andamento, para não entregar duas vezes.

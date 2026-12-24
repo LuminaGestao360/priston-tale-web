@@ -1335,10 +1335,18 @@ void NpcSay( const char *szMsg )
 		}
 		szOut[len] = 0;
 		lpNpc->dwChatMessageTimer = dwPlayTime+1000*12;
+		if ( chrEachPlayer.Flag && chrEachMaster==lpNpc ) lstrcpy( chrEachPlayer.szChatMessage , szOut );		// the box beside its portrait
 	}
 	char szLine[256];
 	lstrcpyn( szLine , szMsg , sizeof(szLine) );
 	AddChatBuff( szLine );
+#ifdef PT_WEB
+	// the page's notice: a window the talk opens lies over that box, and a phone has no chat on the screen
+	MAIN_THREAD_EM_ASM( {
+		var f = Module['ptNpcSay'];
+		if ( f ) try { f( new TextDecoder( 'windows-1252' ).decode( HEAPU8.slice( $0 , $0+$1 ) ) ); } catch ( e ) {}
+	} , szLine , lstrlen( szLine ) );
+#endif
 }
 
 int	ChatBuffFilter( char *szMsg , DWORD dwIP )

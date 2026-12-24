@@ -68,7 +68,7 @@ void cHELPPET::Draw(POINT3D *pPosi , POINT3D *pAngle) //3D
 void cHELPPET::DrawText()
 {
 	
-	if(!HelpMsgFlag)return;
+	if(!HelpMsgFlag || !PetShow)return;
 	HDC	hdc;
 	lpDDSBack->GetDC( &hdc );     
 	SelectObject( hdc, sinFont); 
@@ -440,8 +440,10 @@ int cHELPPET::CheckPetData()
 
 //랜덤 메세지
 DWORD dwRandomMsgTime = 0;
+int PtPet_HidesGuide();		// Pet.cpp
 int cHELPPET::PetRandomNormalMessage()
 {
+	if(PtPet_HidesGuide())return TRUE;	// his own companion does the talking
 
 	if(!PetKind || !PetShow)return FALSE;	
 
@@ -472,6 +474,7 @@ int PetExpIndex = 0;
 int ExpMessageFlag = 0;
 int cHELPPET::PetRandomBattleMessage()
 {
+	if(PtPet_HidesGuide())return TRUE;	// his own companion does the talking
 	int RandomNum = 0;
 	int i = 0;
 	//레벨 1~7 사이에 경험치획득에 따라 전투메세지를 보낸다
@@ -564,6 +567,8 @@ int cHELPPET::ClosePet()
 {
 	
 	PetShow = 0;
+	HelpMsgFlag = 0;		// a lesson still on the screen goes with it, and those that were waiting
+	Message_Keep.clear();
 	g_LowLevelDeletePet(lpCurPlayer); //레벨10이됬으니 Pet은 보낸다 님아 즐~
 	
 	return TRUE;

@@ -876,8 +876,12 @@ static int OthersOwn( scITEM *t , DWORD age )
 }
 
 // The same request as his own click (playmain.cpp)
+static DWORD dwBrings = 0;
+int PtPet_Brings()		{ return dwBrings && GetCurrentTime()-dwBrings<3000; }
+
 static void PickUp( int i )
 {
+	dwBrings = GetCurrentTime()|1;
 	scITEM *t = &scItems[i];
 	smTRANS_ACITON_ITEM a;
 	a.code = smTRANSCODE_PUTITEM; a.size = sizeof(a);
@@ -1102,6 +1106,7 @@ void PtPet_Draw( smCHAR * )		{}
 void PtPet_Names()				{}
 int  PtPet_My( sPETNOW * )		{ return 0; }
 int  PtPet_Dragon()				{ return 0; }
+int  PtPet_Brings()				{ return 0; }
 int  PtPet_HidesGuide()			{ return 0; }
 int  PtPet_WillFetch( scITEM * )	{ return 0; }
 void PtPet_Thrown()				{}

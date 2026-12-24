@@ -459,7 +459,7 @@ static char *LoginFaceName( int tribe, int job, int face )
 	static char *(*temp[6])[3] = { szTempMechFaceName, szTempFighterFaceName, szTempPikeFaceName, szTempArcherFaceName, szTempAssassinFaceName, szTempMartialFaceName };
 	static char *(*mor[5])[3]  = { szMorMechFaceName, szMorFighterFaceName, szMorPikeFaceName, szMorArcherFaceName, szMorShamanFaceName };
 	if ( job<0 || job>=LoginJobCount(tribe) ) job = 0;
-	// six hairs to choose from (Aparencia.h): the class's own table, whose first three are the ones below
+	// all the hairs to choose from (Aparencia.h): the class's own table, whose first three are the ones below
 	char *szHair = PtLook_HairName( LoginNewCharInit( tribe, job )[0], face>=0 && face<PTLOOK_FREE_HAIRS ? face : 0 );
 	if ( szHair ) return szHair;
 	if ( face<0 || face>=3 ) face = 0;
@@ -475,6 +475,10 @@ static int *LoginNewCharInit( int tribe, int job )
 // The creation screen with the page's buttons (aparencia.md; PtWeb_Create* of HoOpening.cpp). What
 // they ask for is kept here and done in the game's own turn: another head may need its files first.
 static int PtCreateHair = -1;		// the hair asked for
+static int PtCreateFuture = 0;		// "Ver o futuro" asked for; PtLook_Future is what is on the screen
+static int PtCreateShown = 0;			// what the figure wears already: 1 = level 200
+static int PtCreateDressing = 0;		// its files are coming; the screen goes on meanwhile
+static DWORD dwFutureStrike = 0;		// when he strikes again
 static int PtCreateDo = 0;			// 1 create, 2 back
 static int PtCreateError = 0;		// ERROR_* of HoLogin.h, until the next try
 
@@ -717,7 +721,7 @@ int HoLogin::Init()
 		//UserCharacter
 		for(int index = 0; index < DownUserCharacterCount; index++)
 		{
-			AddUserCharacter( DownUserCharacterInfo[index].BodyName, DownUserCharacterInfo[index].FaceName, DownUserCharacterInfo[index].Job);
+			AddUserCharacter( DownUserCharacterInfo[index].BodyName, (char *)PtLook_ShownHead( DownUserCharacterInfo[index].dwLook, DownUserCharacterInfo[index].FaceName ), DownUserCharacterInfo[index].Job);
 			PtLook_Put( &UserCharacter[index].smCharInfo, DownUserCharacterInfo[index].dwLook );
 	 		HONG_GetChaClanName(UserAccount, DownUserCharacterInfo[index].Name);
 		}
@@ -1927,6 +1931,7 @@ int HoLogin::Main()
 		if(SelectCurrentState == FACE_SELECT_STATE && SelectNextState == JOB_SELECT_STATE)
 		{
 			if(JobBodySelectNum != -1) PtLook_Put( &JobCharacter[JobBodySelectNum].smCharInfo, 0 );
+			PtCreateFuture = PtCreateShown = PtLook_Future = 0;
 			JobBodySelectNum = -1;
 			JobFaceSelectNum = -1;
 			memset(UserCharacterNewName, 0, sizeof(UserCharacterNewName));
@@ -1944,6 +1949,7 @@ int HoLogin::Main()
 				PtLook_Turn = 0;
 				PtLook_Near = 1;
 				PtCreateHair = -1;
+				PtCreateFuture = PtCreateShown = PtLook_Future = 0;
 				PtCreateDo = PtCreateError = 0;
 				hFocusWnd    = hTextWnd;
 				FocusWndFlag = TRUE;
@@ -2016,8 +2022,45 @@ void HoLogin::PtCreate_Ask( int Hair, int Do )
 	if ( Do ) { PtCreateDo = Do; PtCreateError = 0; }
 }
 
-int HoLogin::PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError )
+void HoLogin::PtCreate_AskFuture( int On ) { PtCreateFuture = On ? 1 : 0; }
+
+// Dresses the character of the creation screen: his own clothes and hair, or those of level 200. Only
+// this figure changes; the character to be created is made from the class and JobFaceSelectNum.
+void HoLogin::PtCreate_Dress( int Future )
 {
+	smCHAR *lpChar = &JobCharacter[JobBodySelectNum];
+	int Job = LoginNewCharInit( tribeNum, JobBodySelectNum )[0];
+	char szBody[128], szHead[128];
+
+	PtCreateDressing = 1;
+	if ( lpChar->lpDinaRightPattern ) lpChar->SetTool( 0, hvPOSI_RHAND );
+	if ( lpChar->lpDinaLeftPattern ) lpChar->SetTool( 0, hvPOSI_LHAND );
+	if ( Future && !PtLook_FutureBody( Job, szBody ) ) Future = PtCreateFuture = 0;
+	PtLook_Future = Future;
+	if ( Future ) PtLook_FutureHead( Job, JobFaceSelectNum, szHead );
+	else {
+		lstrcpy( szBody, LoginBodyName( tribeNum, JobBodySelectNum ) );
+		lstrcpy( szHead, LoginFaceName( tribeNum, JobBodySelectNum, JobFaceSelectNum ) );
+	}
+	SetChangeJobFace( szBody, szHead, JobBodySelectNum );
+	lpChar->Flag = 1;
+	if ( Future ) {
+		DWORD dwWeapon = PtLook_FutureWeapon( Job );
+		lpChar->smCharInfo.JOB_CODE = Job;			// for his own motions with it
+		lpChar->smCharInfo.State = smCHAR_STATE_USER;		// SetTool works on players only
+		lpChar->SetTool( dwWeapon, (dwWeapon&sinITEM_MASK2)==sinWS1 ? hvPOSI_LHAND : hvPOSI_RHAND );
+		lpChar->SetMotionFromCode( CHRMOTION_STATE_STAND );
+		ReadTextures();
+		dwFutureStrike = 0;
+	}
+	OpenEachPlayer( lpChar );
+	PtCreateShown = Future;
+	PtCreateDressing = 0;
+}
+
+int HoLogin::PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError, int *lpFuture )
+{
+	*lpFuture = PtCreateShown;
 	*lpError = PtCreateError;
 	*lpBusy = SelectSubState!=SUB_SELECT_NONE || SelectNextState==COMPLETE_SELECT_STATE || SelectNextState==START_GAME_STATE;
 	*lpHair = PtCreateHair>=0 ? PtCreateHair : JobFaceSelectNum;
@@ -2028,17 +2071,32 @@ int HoLogin::PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError 
 void HoLogin::PtCreate_Tick()
 {
 	extern smCHAR chrEachPlayer;
+	void PtNet_StayAwake();		// netplay.cpp
+	static DWORD dwAwake = 0;
 
-	if ( JobBodySelectNum<0 ) return;
+	if ( GetTickCount()-dwAwake>=60*1000 ) {
+		dwAwake = GetTickCount();
+		PtNet_StayAwake();
+	}
+
+	if ( JobBodySelectNum<0 || PtCreateDressing ) return;
 	smCHAR *lpChar = &JobCharacter[JobBodySelectNum];
 	if ( PtCreateHair>=0 && SelectSubState==SUB_SELECT_NONE ) {
-		if ( PtCreateHair!=JobFaceSelectNum ) {
-			JobFaceSelectNum = PtCreateHair;
-			SetChangeJobFace( LoginBodyName( tribeNum, JobBodySelectNum ), LoginFaceName( tribeNum, JobBodySelectNum, JobFaceSelectNum ), JobBodySelectNum );
-			lpChar->Flag = 1;
-			OpenEachPlayer( lpChar );
-		}
+		int Hair = PtCreateHair;
 		PtCreateHair = -1;
+		if ( Hair!=JobFaceSelectNum ) {
+			JobFaceSelectNum = Hair;
+			PtCreate_Dress( PtCreateFuture );
+		}
+	}
+	if ( PtCreateFuture!=PtLook_Future && SelectSubState==SUB_SELECT_NONE ) PtCreate_Dress( PtCreateFuture );
+	if ( PtCreateShown && chrEachPlayer.Flag && chrEachPlayer.MotionInfo ) {
+		DWORD dwNow = GetTickCount();
+		if ( !dwFutureStrike ) dwFutureStrike = dwNow+350;
+		if ( (int)( dwNow-dwFutureStrike )>=0 ) {
+			chrEachPlayer.SetMotionFromCode( CHRMOTION_STATE_ATTACK );
+			dwFutureStrike = dwNow+4000;
+		}
 	}
 	PtLook_Put( &lpChar->smCharInfo, PtLook_New );
 	PtLook_Put( &chrEachPlayer.smCharInfo, PtLook_New );
@@ -2053,6 +2111,10 @@ void HoLogin::PtCreate_Tick()
 	int Do = PtCreateDo;
 	PtCreateDo = 0;
 	if ( SelectSubState!=SUB_SELECT_NONE ) return;
+	if ( Do && PtLook_Future ) {				// back to himself before he is created, or left
+		PtCreateFuture = 0;
+		PtCreate_Dress( 0 );
+	}
 	if ( Do==1 ) {
 		if ( !UserCharacterNewName[0] ) { PtCreateError = ERROR_NONAME_NEWPLAYER; return; }
 		hFocusWnd = NULL;

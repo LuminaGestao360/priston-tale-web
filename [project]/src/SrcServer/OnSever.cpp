@@ -1163,6 +1163,10 @@ void Pets_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 int Pets_ExpPercent( rsPLAYINFO *p );
 int Pets_GoldPercent( rsPLAYINFO *p );
 void Pets_Tick();
+int Forca_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Forca.cpp
+void Forca_Tick();
+int Novidades_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Novidades.cpp
+void Novidades_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Pvp_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Pvp.cpp
 int Pvp_Targets( rsPLAYINFO *p , int *field , int *who );
@@ -3208,7 +3212,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
 	static const char *volatile szOrders = "ORDEM-2"; (void)szOrders;		// and for the Sede, trials and week of the Orders (Ordem.cpp)
 	static const char *volatile szContracts = "CONTRATOS-48";	// and for the NPCs with contracts above the old limit of 16 (Contratos.cpp)
-	static const char *volatile szSeals = "FORCA-SELOS-1"; (void)szSeals;		// and for the strength of the seals and the EXP of the first levels (Jornada.cpp, Aventura.cpp)
+	static const char *volatile szSeals = "FORCA-SELOS-1"; (void)szSeals;		static const char *volatile szPace = "EXP-NORMAL-1"; (void)szPace;		// and for the strength of the seals and the EXP of the first levels (Jornada.cpp, Aventura.cpp)
 	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
 	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szContracts; (void)szLetters;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
@@ -20390,6 +20394,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
 	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
+	if ( Forca_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Forca.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
@@ -20403,6 +20408,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
 	if ( Pvp_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pvp.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
+	if ( Novidades_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Novidades.cpp: before the letters, whose turn it says
 	if ( Cartas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cartas.cpp
 	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
@@ -28355,6 +28361,8 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Casamento_Tick();
 			Grupo_Tick();
 			Pets_Tick();
+			Forca_Tick();
+			Novidades_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료

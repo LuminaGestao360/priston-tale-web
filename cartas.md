@@ -5,7 +5,7 @@ O dragãozinho que recebe todo personagem novo vai embora no nível 10 e promete
 **Por que:** o jogo tinha todas as mecânicas (contratos, masmorras, Ordens, Caçadas, Maré, Asas, títulos, aging...), mas nada as apresentava. O menu mostrava tudo de uma vez no nível 1, e o jogador ficava só caçando.
 
 ## Regras
-- Uma carta "do momento" por vez: a mais antiga ainda aberta que o nível já alcança. "Deixar para depois" guarda a carta e mostra a seguinte; dá para voltar a ela.
+- Uma carta "do momento" por vez: a última que chegou, entre as ainda abertas. Quando cada uma chega é com a fila (`novidades.md`): uma por vez, com 10 minutos de jogo entre elas. "Deixar para depois" guarda a carta e mostra a seguinte; dá para voltar a ela.
 - Fazer a coisa antes da hora vale: a carta fica devida e paga quando o nível chega. Nada obriga ninguém a seguir a ordem.
 - Personagem que já existia: as cartas de mais de 10 níveis abaixo dele nascem guardadas ("Para depois"), sem avisos. As que ele já cumpriu por ser quem é (classe, clã, Ordem) são pagas na primeira entrada.
 - Prêmio é só apoio (poções, horas de EXP, Lembranças) e vai para o Distribuidor de Itens. Nada de força nem item de combate.

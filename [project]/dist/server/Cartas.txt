@@ -36,3 +36,17 @@ carta 220 | 100 | arena | Eu voltei | Lembra da promessa? Você virou um grande 
 carta 230 | 120 | contrato:141 | O mar por baixo da névoa | A Sábia Celina, de Pillai, achou o lugar de onde a Maré vem. Eu não consigo voar lá: a névoa apaga até as asas. Você precisa ir por nós dois. | Cumpra O Eco do Abismo, com a Sábia Celina. | contratos:25 | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 3
 carta 240 | 140 | masmorra:1 | Embaixo da terra | O povo lagarto fugiu para o fundo e algo desceu atrás dele. Os melhores itens do mundo começam a cair daqui para baixo, e nenhum deles vem fácil. | Vença o Desafio do Ninho dos Lagartos, em Masmorras. | masmorras | 1 hora de EXP e 1 Aging Stone | BI179 BI110 | 3
 carta 250 | 145 | novojogo | Os lugares de antes | Voltei ao jardim onde a gente se conheceu. A Maré o deixou irreconhecível, e os monstros de lá não são mais pequenos. Vamos de novo, desde o começo? | Vá a um mapa do Novo Jogo+ com o Teleport Core e derrote um monstro lá. | - | 3 Teleport Core | BI108:3 | 3
+//
+// ---- a fila (Novidades.cpp, novidades.md): uma carta por vez, com 10 minutos de jogo entre elas e nunca no meio de uma luta ----
+// portas ID nome,nome = botoes do Menu que aparecem quando a carta chega. frente ID = passa na frente das outras (o teste de classe nao pode esperar)
+portas 10 jornada,auto,grupo,foto
+portas 50 missoes,pets
+portas 60 eventos,loja
+portas 70 roupa
+portas 100 masmorras
+portas 110 montaria
+portas 140 cacadas,segredos
+portas 160 casamento,pvp
+portas 180 cla
+frente 80
+frente 190

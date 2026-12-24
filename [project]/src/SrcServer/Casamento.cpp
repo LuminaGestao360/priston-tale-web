@@ -340,6 +340,16 @@ int Casamento_ExpPercent( rsPLAYINFO *p )
 	return t && On && t->active ? BodasExp[ Bodas( &Casais[t->couple] )-1 ] : 0;
 }
 
+// The Bodas (1 to 5) while the spouse is on the same map, 0 none (Forca.cpp)
+int Casamento_Bodas( rsPLAYINFO *p )
+{
+	sCASTOG *t = On ? TogOf( p ) : NULL;
+	if ( !t ) return 0;
+	sCASAL *c = &Casais[t->couple];
+	rsPLAYINFO *o = FindUserFromName( c->who[1-t->me].name );
+	return Ready( o ) && !lstrcmpi( o->szID , c->who[1-t->me].id ) && o->Position.Area==p->Position.Area ? Bodas( c ) : 0;
+}
+
 // The light round p: the Bodas (1 to 5) while the spouse is near, 0 none; *mate: the spouse's name (Aura.cpp)
 int Casamento_Glow( rsPLAYINFO *p , const char **mate )
 {

@@ -136,6 +136,7 @@ static void PtWeb_PollOptions()
 #include "character.h"
 #include "playmain.h"
 #include "PaginaChat.h"
+#include "PaginaHud.h"			// up here, outside PT_WEB: the server compiles it too
 #include "srcsound\\dxwav.h"
 #include "effectsnd.h"
 #include "fileread.h"
@@ -3417,7 +3418,6 @@ static void PtLerp_Restore()
 struct PtLerpGuard { ~PtLerpGuard() { PtLerp_Restore(); } };	// every return out of PlayD3D
 BOOL g_PtExtraFrame = FALSE;		// drawing without a game tick since the last frame (smooth motion)
 
-#include "PaginaHud.h"
 #include "PhotoMode.h"				// photo mode (modofoto.md)
 
 // The settings that used to need a restart, applied while the game runs (PtWeb_PollOptions).

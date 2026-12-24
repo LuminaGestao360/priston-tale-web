@@ -5424,17 +5424,20 @@ int sinCostumeBonus_Here()
 	return f!=COSTUME_NO_BONUS_FIELD && !PVP_IS_FIELD( f );		// the PVP maps too (pvp.md)
 }
 
+// The Forca do Mundo's life, in tenths of a percent, already as it counts on this map (SrcServer\Forca.cpp, "#PTFORCA|")
+int sinForca_Life = 0;
+
 // Every frame: walking into or out of the tournament's map, or changing wings or pet, works the stats out again.
 void sinCostumeBonus_Frame()
 {
-	static int Here = TRUE, Wings = 0;
+	static int Here = TRUE, Wings = 0, Forca = 0;
 	int now = sinCostumeBonus_Here(), lv, wings = PtAura_MyWings( &lv ), pet = 0;
 	sPETNOW Mine;
 	if ( PtPet_My( &Mine ) ) pet = ( ( ( Mine.Kind*32 + Mine.Level )*4 + Mine.Stage )*8 + Mine.Star )*2 + Mine.Hungry;
 	wings = ( wings*8 + lv )*65536 + pet;
-	if ( now==Here && wings==Wings ) return;
-	int again = wings!=Wings || wings || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
-	Here = now; Wings = wings;
+	if ( now==Here && wings==Wings && sinForca_Life==Forca ) return;
+	int again = sinForca_Life!=Forca || wings!=Wings || wings || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
+	Here = now; Wings = wings; Forca = sinForca_Life;
 	if ( again ) cInvenTory.SetItemToChar();
 }
 
@@ -6890,6 +6893,12 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				}
 			}
 		}
+	}
+
+	// the Forca do Mundo, over all of it (forca.md)
+	if ( sinForca_Life>0 && sinForca_Life<=2000 ) {
+		int life = sinChar->Life[1] + sinChar->Life[1]*sinForca_Life/1000;
+		sinChar->Life[1] = (short)( life>32000 ? 32000 : life );
 	}
 
 	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){  

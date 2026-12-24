@@ -11,6 +11,8 @@ selo 5 10 15
 // Do nivel 140 em diante tudo vai diminuindo aos poucos, ate valer 50% no nivel 200
 topo 140 200 50
 // Os contratos tem a porcentagem no fim da linha deles, em Contratos.txt
+// Ritmo normal do servidor: EXP de todo monstro, em todo nivel, sem nenhum evento (300 = o triplo). Os eventos somam por cima.
+normal 300
 // EXP a mais por monstro nos primeiros niveis: "comeco NIVEL PORCENTAGEM". Entre dois pontos vai mudando aos poucos;
 // depois do ultimo nao ha extra. Vale ate o nivel 10: 500% a mais (6 vezes).
 comeco 10 500

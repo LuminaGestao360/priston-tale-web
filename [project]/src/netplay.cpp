@@ -2268,6 +2268,12 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				PtAura_Line( lpTransChatMessage->szMessage );
 				break;
 			}
+			// the percent of life his Forca do Mundo gives here (SrcServer\Forca.cpp): sinInvenTory.cpp
+			if ( !memcmp( lpTransChatMessage->szMessage , "#PTFORCA|" , 9 ) ) {
+				extern int sinForca_Life;
+				sinForca_Life = atoi( lpTransChatMessage->szMessage+9 );
+				break;
+			}
 			// whose companion walks on the map (SrcServer\Pets.cpp): drawn beside them (Pet.cpp)
 			if ( !memcmp( lpTransChatMessage->szMessage , "#PTPET|" , 7 ) ) {
 				extern void PtPet_Line( const char *szLine );

@@ -459,6 +459,14 @@ void Ordem_Tick()			// closes the week on Monday and saves the points, every 10 
 	WeekCheck();
 }
 
+// 0 Iniciado, up to the last rank; -1 before the oath (Forca.cpp)
+int Ordem_Rank( rsPLAYINFO *p )
+{
+	CheckLoad();
+	sORDCHAR *c = Get( p );
+	return c->joined ? c->rank : -1;
+}
+
 int Ordem_Joined( rsPLAYINFO *p )		// for the letters (Cartas.cpp)
 {
 	CheckLoad();

@@ -3,7 +3,7 @@
 // gemas_conta: total de gemas por conta. Aumentar o numero da a diferenca a quem ja recebeu menos.
 // vida e mana: quanto soma no maximo (fixo + por nivel). restaura: porcentagem e de quantos em quantos segundos.
 ligado 1
-exp 300
+exp 150
 drop 300
 ouro 10000000
 gemas_conta 30000

@@ -25,6 +25,7 @@
 
 #include "effectsnd.h"
 #include "playsub.h"
+#include "Aparencia.h"
 #include "skillsub.h"
 #include "language.h"
 
@@ -8257,6 +8258,7 @@ int smCHAR::Draw()
 		if ( Pattern2->TmParent ) Pattern2->TmParent->TmLastFrame = -1;
 		else Pattern2->TmLastFrame = -1;
 
+		PtLook_Begin( this );			// the player's hair colour, eyes and mark (Aparencia.cpp)
 		if ( lpModelGroup->ModelNameCnt ) {
 			ModelNameList[0] = lpModelGroup->szModelName[0];
 			ModelNameList[1] = lpModelGroup->szModelName[1];
@@ -8280,14 +8282,16 @@ int smCHAR::Draw()
 				RendSucess += Pattern2->RenderD3D( &CameraPosi, &CameraAngle, &FrameInfo );
 		}
 		//######################################################################################
+		PtLook_End();
 	}
 
 	// *ENABLE_CHRISTMAS: monsters and NPCs wear a Santa hat (grows with an enlarged monster:
 	// the size scale is still on). Players wear one while the Santa Hat's blessing lasts
-	// (dwXmasHat_T: the end, set by their own client; HaPremiumItem.cpp).
+	// (dwXmasHat_T: the end, set by their own client; HaPremiumItem.cpp). None on the character
+	// screens, where it hung at the neck.
 	if ( RendSucess ) {
 		int bUser = smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER;
-		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas && !Veterano_NoHat( this ) )
+		if ( bUser ? ( smCharInfo.dwXmasHat_T && smCharInfo.dwXmasHat_T>GetPlayTime_T() ) : PtChristmas && GameMode==2 && !Veterano_NoHat( this ) )
 			DrawXmasHat( AnimPattern, Pattern, bUser ? Pattern2 : 0, &Posi, &angle, &CameraPosi, &CameraAngle );
 		if ( smCharInfo.State==smCHAR_STATE_USER || Veterano_Of( this ) ) PtAura_Body( this, AnimPattern );		// where the wings go (auravisual.cpp)
 		if ( smCharInfo.State==smCHAR_STATE_USER ) PtPet_Draw( this );		// the companion beside him (Pet.cpp)

@@ -6,6 +6,7 @@
 //#include "..\\HanDes.h"			//한게임 암호화 모듈 //해외 블럭
 #include "..\\smReg.h"
 #include "..\\language.h"
+#include "..\\Aparencia.h"
 
 HoLogin		*lpLogin = 0;
 HoOpening	*lpOpening = 0;
@@ -199,6 +200,9 @@ int HoRecvMessage( DWORD dwCode , void *RecvBuff )
 			
 			DownUserCharacterInfo[index].PosX = ServerUserCharacterInfo->CharInfo[index].PosX;
 			DownUserCharacterInfo[index].PosZ = ServerUserCharacterInfo->CharInfo[index].PosZ;
+			// an older server leaves this place as it was
+			if ( ServerUserCharacterInfo->CharInfo[index].dwTemp[0]==PTLOOK_LIST_SIGN )
+				DownUserCharacterInfo[index].dwLook = ServerUserCharacterInfo->CharInfo[index].dwTemp[1];
 
 			
 		}

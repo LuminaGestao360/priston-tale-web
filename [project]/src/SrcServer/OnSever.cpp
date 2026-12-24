@@ -1186,6 +1186,8 @@ int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
 int Casamento_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Casamento.cpp
 void Casamento_OnDelete( const char *szID , const char *szName );
 int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Ordem.cpp
+void Ordem_OnCraft( rsPLAYINFO *p );
+void Ordem_PointsReopen();			// OrdemCasas.cpp: the birth places closed around the houses
 int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
@@ -3210,7 +3212,7 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szExpCount = "EXP-CONTA-64";		// same check, for the 64-bit EXP count (exp-conferencia.md)
 	static const char *volatile szCurve80 = "CURVA-80-119";		// same check, for the EXP table that goes with the level 80-119 monsters (tools/curva/faixa80.py)
 	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
-	static const char *volatile szOrders = "ORDEM-2"; (void)szOrders;		// and for the Sede, trials and week of the Orders (Ordem.cpp)
+	static const char *volatile szOrders = "ORDEM-3"; (void)szOrders;		// and for the houses, ten posts and Espelhos of the Orders (Ordem.cpp)
 	static const char *volatile szContracts = "CONTRATOS-48";	// and for the NPCs with contracts above the old limit of 16 (Contratos.cpp)
 	static const char *volatile szSeals = "FORCA-SELOS-1"; (void)szSeals;		static const char *volatile szPace = "EXP-NORMAL-1"; (void)szPace;		// and for the strength of the seals and the EXP of the first levels (Jornada.cpp, Aventura.cpp)
 	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
@@ -8353,6 +8355,7 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 	int cnt;
 
 	Segredos_PointsReopen();		// the file must never be saved without them
+	Ordem_PointsReopen();
 
 	//이미 위치에 존재함
 	cnt = FindStartPoint( x, z );
@@ -8378,6 +8381,7 @@ int STG_AREA::DeleteStartPoint( int x, int z )
 	int cnt;
 
 	Segredos_PointsReopen();		// the file must never be saved without them
+	Ordem_PointsReopen();
 
 	cnt = FindStartPoint( x, z );
 	if ( cnt>=0 ) {
@@ -14269,6 +14273,7 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 
 	if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
 		lpPlayInfo->lpsmSock->Send2( (char *)&sAging_Recv , sAging_Recv.size , TRUE );
+		if ( QuestMode!=TRUE && sAging_Recv.Result>=3 ) Ordem_OnCraft( lpPlayInfo );		// it worked: a step of "Criar"
 		if ( QuestMode!=TRUE ) Cartas_On( lpPlayInfo , "aging" , 0 );		// lucky or not, he has tried it
 	}
 
@@ -14486,6 +14491,7 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 				rsRecord_ItemLog_Change( lpPlayInfo , sItemInfo.CODE , sItemInfo.ItemHeader.Head , sItemInfo.ItemHeader.dwChkSum , 
 						sCraftItem_Recv.DesCraftItem.sItemInfo.CODE , sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.Head , sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.dwChkSum ,	ITEMLOG_MIXING );
 				Cartas_On( lpPlayInfo , "mix" , 0 );
+				Ordem_OnCraft( lpPlayInfo );
 			}
 
 			//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장

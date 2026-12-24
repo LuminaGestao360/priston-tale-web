@@ -1,47 +1,81 @@
 # Ordens de classe
 
-Cada classe tem uma Ordem, com um Mestre, uma história e uma sede. O texto todo fica no site (`ordem-historia.js`); aqui
-ficam as contas, os prêmios e o lugar. Código: `SrcServer/Ordem.cpp`. Marca no server.exe: `ORDEM-2`.
+Cada classe tem uma Ordem, com um Mestre, uma casa no mundo, dez postos e um Espelho do mês. O texto fica no site
+(`ordem-historia.js`); aqui ficam as contas, os prêmios e os lugares. Marca no server.exe: `ORDEM-3`.
 
-## O caminho do jogador
+| Arquivo | O que faz |
+|---|---|
+| `SrcServer/Ordem.cpp` | juramento, dez postos, provas, semana, viagem, comandos e as linhas que a janela lê |
+| `SrcServer/OrdemCasas.cpp` | Mestres, estátuas e moradores no mundo, Salão das Onze, mês, Espelho e baús |
+| `SrcServer/OrdemProva.cpp` | o desafio do Mestre (prova Provar), um por classe |
+| `SrcServer/Ordem.h` | o que os três dividem |
+| `dist/server/Ordem.txt` | todos os números e lugares, relido a cada 5 minutos |
 
-1. **Juramento** (nível 20): pelo Mestre das Ordens das cidades ou por Meus títulos. O Mestre da classe conta a história e o
-   jogador jura (`/ordem_juramento`).
-2. **Sede das Ordens**: o mapa 47, a antiga Ricarten, que estava sem uso. Só entra quem jurou (`/ordem_sede`, botão na
-   janela); `/ordem_sair` volta para a cidade do reino. Não dá para ir morto, do PVP, do Sod ou do castelo. Os 11 Mestres
-   ficam em roda no jardim, com armazém e loja de poções. Clicar em um Mestre abre a Ordem dele.
-3. **Provas**: uma para cada posto, com três tarefas. Monstros de um mapa da classe, chefes em qualquer lugar e desafios de
-   masmorra vencidos no nível certo.
+## As onze casas
 
-   | Posto | Nível | Monstros | Chefes | Desafios |
-   |---|---|---|---|---|
-   | Companheiro | 20 | 200 | 1 | 1 |
-   | Veterano | 50 | 500 | 5 | 3 |
-   | Mestre da Ordem | 90 | 1000 | 15 | 10 |
+Quatro Mestres moram em cidades (Lutador em Ricarten, Atalanta em Pillai, Mecânico em Navisko, Artista Marcial em Eura) e
+sete em mapas. Todos dão exatamente a mesma coisa. O servidor abre cada Mestre, a estátua e, nas casas longe da cidade, um
+armazém e uma loja, nas linhas `casa`, `estatua` e `morador`. Nenhum `.spc` muda. O ponto de nascimento de monstro a menos de
+600 de uma casa fica fechado enquanto o servidor roda (`Ordem_PointsReopen` o devolve antes de gravar o arquivo do mapa).
 
-4. **O posto** é entregue na Sede (`/ordem_posto`): título sob o nome (`Titulo.cpp`) e prêmio no Distribuidor. Quem chega a
-   Mestre é anunciado a todos.
-5. **Disputa da semana**: de segunda a domingo, horário de Brasília. A Ordem soma os seus 10 melhores membros, então classe
-   cheia não leva vantagem. Na virada a campeã é anunciada e quem fez 100 pontos ou mais ganha Lembranças.
+- **Primeira visita**: a janela mostra o caminho e marca o lugar no mapa. Navisko e Eura têm caravana grátis nessa primeira
+  vez, saindo de Ricarten ou de Pillai.
+- **Depois dela**: `/ordem_casa` leva de graça e `/ordem_volta` traz de volta à cidade do reino. Não dá para ir morto, do PVP,
+  do Sod ou do castelo.
+- **Salão das Onze** (mapa 47, a antiga Sede, `/ordem_sede`): as onze estátuas em roda, armazém e loja.
 
-Nada aqui dá força de combate. Todos os números ficam em `dist/server/Ordem.txt`, relido a cada 5 minutos.
-Ao trocar o mapa de uma classe em `lugar`, troque também o texto da prova em `ordem-historia.js`.
+## Os dez postos
+
+O juramento (nível 21) dá o posto 1. Cada posto seguinte sobe na casa do Mestre com **três das cinco provas**.
+
+| Posto | Nível | Caçar | Ajudar | Níveis abaixo | Criar |
+|---|---|---|---|---|---|
+| 1 Iniciado | 21 | | | | |
+| 2 Companheiro | 45 | 200 | 1 | 10 | 3 |
+| 3 Veterano | 65 | 500 | 1 | 15 | 5 |
+| 4 Guardião | 80 | 800 | 2 | 20 | 6 |
+| 5 Mestre da Ordem | 100 | 1000 | 2 | 20 | 8 |
+| 6 Arauto | 120 | 1500 | 3 | 20 | 10 |
+| 7 Cronista | 140 | 2000 | 3 | 20 | 12 |
+| 8 Sábio | 160 | 2500 | 4 | 20 | 15 |
+| 9 Lenda | 180 | 3000 | 5 | 20 | 18 |
+| 10 Eterno | 200 | 4000 | 6 | 20 | 20 |
+
+- **Caçar**: monstros do mapa da classe (`mapa`).
+- **Ajudar**: vencer um Desafio de masmorra ao lado de alguém com os níveis a menos da tabela.
+- **Explorar**: chegar aos três marcos do posto (`marco`).
+- **Criar**: aprimoramentos e misturas que deram certo.
+- **Provar**: o desafio do Mestre, um para cada classe (`provar`).
+
+A força de cada posto (+1% de dano e de vida) é do `Forca.txt`, que lê `Ordem_Rank`. O Dom da classe lê `Ordem_Posto`.
+Os prêmios são itens do Distribuidor e Lembranças (`premio_posto`). Capa, pose e traje próprios das Ordens não existem ainda.
+
+## Semana e Espelho do mês
+
+Os pontos vêm das cinco provas, com um teto por tipo e por semana (`tetos`), então só matar monstro não leva ninguém ao topo.
+Na segunda-feira a Ordem campeã é anunciada (soma dos seus 10 melhores, para classe cheia não ter vantagem).
+
+No primeiro dia do mês, quem fez mais pontos em cada Ordem vira o **Espelho**: a estátua ganha o corpo e o nome dele, a
+entrada dele no jogo é anunciada, e o clique mostra os itens equipados, as asas, o pet e os pontos de habilidade. É honra e
+prêmio, sem força. Os dez melhores ganham um baú e quem fez o mínimo ganha Lembranças. Até o primeiro Espelho, a estátua é a
+do Mestre.
 
 ## Quem já estava em uma Ordem
 
-O posto continua. O que já tinha caçado vale a mesma parte da prova nova: quem fez metade dos 5000 monstros de antes começa
-com metade da caçada de Veterano (`Convert`).
+O posto continua com o mesmo nome: Companheiro é o 2, Veterano é o 3 e Mestre da Ordem é o 5. Quem estava no meio de uma
+prova começa a nova com a mesma parte já feita (`Convert`).
 
 ## Dados
 
-- `DataServer\Ordem\<hash>\<personagem>.txt`: jurou, monstros, chefes, posto, classe, e as três tarefas da prova atual.
-- `DataServer\Ordem\semana.txt` e `campea.txt`: os pontos da semana e a última campeã.
+- `DataServer\Ordem\<hash>\<personagem>.txt`: a linha 1 é a do formato antigo, então o server.exe de antes ainda lê o arquivo;
+  a linha 2 (`V3`) tem posto, provas, marcos e visita.
+- `DataServer\Ordem\semana.txt`, `campea.txt`, `mes.txt`, `espelho.txt` e `bau.txt` (baús de quem estava fora do jogo).
 
 ## NPCs
 
 - **Mestre das Ordens** (`ordens.npc`, código 9) em Ricarten e Pillai: `tools/ordem/npc.sh ligar|desligar` (`npc_ordem.py`).
-- **Mestres da Sede** (`sede-*.npc`, códigos 151 a 161 = 150 + classe): `python3 tools/ordem/sede.py` escreve os `.npc` e o
-  `o_village-2.ase.spc`. Os nomes são os de `ordem-historia.js`. `*이동범위 0` deixa o NPC parado, mesmo com modelo que anda.
-- `tools/ordem/titulo_sede.py` desenha o nome do mapa no minimapa.
+- **Mestres** (`sede-*.npc`, código 150 + classe) e **estátuas** (`salao-*.npc`, 180 + classe): `python3 tools/ordem/sede.py`.
+- `tools/ordem/titulo_sede.py` desenha o nome do mapa 47 no minimapa.
+- GM: `/ordem_gm espelho` fecha o mês na hora, para teste, e `/ordem_gm casa N` leva à casa da classe N.
 
 VPS: `tools/cidades/atualizar.sh`.

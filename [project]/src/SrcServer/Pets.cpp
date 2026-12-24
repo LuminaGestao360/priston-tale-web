@@ -324,6 +324,8 @@ int Pets_Forca( rsPLAYINFO *p , int *side , int *species )
 }
 
 // ---- answers ----
+int Pets_Walking( rsPLAYINFO *p ) { sPETS *w = PetGet( p ); return w ? w->active : 0; }		// the species beside him, 0 none (OrdemCasas.cpp)
+
 void Pets_SendMap( rsPLAYINFO *p )
 {
 	char msg[120]; int sent = 0;

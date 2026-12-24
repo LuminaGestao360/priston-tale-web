@@ -43,11 +43,11 @@ static sGOAL Goal[ORD_CLASSES+1] = { { 0 } ,
 	{ 90 , 300 , 120 } ,		// Mecanico: seconds of work, limit, how near the machine
 	{ 15 , 240 , 150 } ,		// Arqueira: monsters, limit, from at least this far
 	{ 20 , 240 , 350 } ,		// Pikeman: monsters alive around him, limit, circle
-	{ 3 , 0 , 200 } ,			// Atalanta: hills, limit (0 = by the distance), how near
+	{ 3 , 0 , 280 } ,			// Atalanta: hills, limit (0 = by the distance), how near
 	{ 180 , 180 , 200 } ,		// Cavaleiro: seconds, the same, circle
 	{ 5 , 180 , 15 } ,			// Mago: monsters, limit, all inside this many seconds
 	{ 10 , 240 , 15 } ,			// Sacerdotisa: heals, limit, longest pause
-	{ 1 , 300 , 200 } ,			// Assassina: -, limit, how near the other side
+	{ 1 , 300 , 280 } ,			// Assassina: -, limit, how near the other side
 	{ 7 , 300 , 350 } ,			// Xama: monsters alive around, limit, circle (20 seconds together)
 	{ 10 , 240 , 10 } };		// Artista Marcial: monsters, limit, longest pause
 

@@ -43,7 +43,7 @@ int Aura_IsGm( rsPLAYINFO *p );				// Aura.cpp
 #define ORD_PRIZES 40
 #define ORD_CACHE 512
 #define ORD_WEEK_MAX 4000			// characters with points in one week
-#define ORD_MARK_NEAR 220			// this near a mark finds it
+#define ORD_MARK_NEAR 350			// this near a mark finds it
 
 const char *OrdemPost[ORD_POSTS+1] = { "" , "Iniciado" , "Companheiro" , "Veterano" , "Guardiao" , "Mestre da Ordem" , "Arauto" , "Cronista" , "Sabio" , "Lenda" , "Eterno" };
 const char *OrdemName[ORD_CLASSES+1] = { "" , "do Punho Ardente" , "da Engrenagem Eterna" , "do Vento Claro" , "da Lanca Firme" , "da Aurora de Prata" ,

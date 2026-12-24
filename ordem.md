@@ -76,6 +76,6 @@ prova começa a nova com a mesma parte já feita (`Convert`).
 - **Mestre das Ordens** (`ordens.npc`, código 9) em Ricarten e Pillai: `tools/ordem/npc.sh ligar|desligar` (`npc_ordem.py`).
 - **Mestres** (`sede-*.npc`, código 150 + classe) e **estátuas** (`salao-*.npc`, 180 + classe): `python3 tools/ordem/sede.py`.
 - `tools/ordem/titulo_sede.py` desenha o nome do mapa 47 no minimapa.
-- GM: `/ordem_gm espelho` fecha o mês na hora, para teste, e `/ordem_gm casa N` leva à casa da classe N.
+- GM: `/ordem_gm espelho` põe este personagem como Espelho da classe dele, para teste (sem prêmio, até o servidor reiniciar), e `/ordem_gm casa N` leva à casa da classe N.
 
 VPS: `tools/cidades/atualizar.sh`.

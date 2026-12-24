@@ -233,6 +233,7 @@ FILE *fpNetLog = 0;
 
 //서버와의 연결 끊어짐
 DISCONNECT_FLAG	DisconnectFlag = { 0 };
+static DWORD	dwSessionKey[2];		// smTRANSCODE_SESSION_KEY
 int	DisconnectServerCode = 0;
 
 #ifdef PT_WEB
@@ -3786,6 +3787,16 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_GAMEGUARD_AUTH:
 			//GameGuard 보안첵크
 			npAuth(((smTRANS_COMMAND_DWORD *)pData->Buff)->WParam);
+			break;
+
+		case smTRANSCODE_SESSION_KEY:
+			// shown to the server when a dropped connection comes back (SendContinueServer)
+			dwSessionKey[0] = ((smTRANS_COMMAND *)pData->Buff)->WParam;
+			dwSessionKey[1] = ((smTRANS_COMMAND *)pData->Buff)->LParam;
+			{
+				smWINSOCK *lpSock = smWsockDataServer ? smWsockDataServer : smWsockUserServer ? smWsockUserServer : smWsockServer;	// at the login only the first is there
+				if ( lpSock ) lpSock->Send2( pData->Buff , sizeof(smTRANS_COMMAND) , TRUE );
+			}
 			break;
 
 		case smTRANSCODE_OPEN_CLANMENU:
@@ -8064,8 +8075,8 @@ int SendContinueServer( DWORD dwObjectSerial , smWINSOCK *lpsmSock )
 	TransCommand.code =	smTRANSCODE_CONT_OBJSERIAL;
 	TransCommand.size = sizeof(smTRANS_COMMAND);
 	TransCommand.WParam = dwObjectSerial;
-	TransCommand.LParam = 0;
-	TransCommand.SParam = 0;
+	TransCommand.LParam = dwSessionKey[0];
+	TransCommand.SParam = dwSessionKey[1];
 
 	return lpsmSock->Send( (char *)&TransCommand , TransCommand.size , TRUE );
 }

@@ -1066,7 +1066,9 @@ int CheckRecordDataItem( TRANS_RECORD_DATA *lpRecordData )
 
 	for( cnt=0;cnt<ItemCount;cnt++ ) {
 
+		if ( SizeCount+4>DataSize ) return FALSE;
 		size = ((int *)lpRecordItem)[0];
+		if ( size<4 || size>DataSize-SizeCount ) return FALSE;
 		SizeCount += size;
 		lpRecordItem += size;
 
@@ -2775,6 +2777,13 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 	lpData = (char *)&TransRecordData;
 
 
+	// a piece of the character: inside the packet that brought it and inside the character
+	if ( lpTransRecord->TransSize<=0 || lpTransRecord->TransSize>TRANS_RECORD_LEN ||
+		(int)( (char *)lpTransRecord->szData-(char *)lpTransRecord )+lpTransRecord->TransSize>lpTransRecord->size ||
+		lpTransRecord->Count<0 || lpTransRecord->Count>(int)sizeof(TransRecordData)/TRANS_RECORD_LEN ||
+		lpTransRecord->Count*TRANS_RECORD_LEN+lpTransRecord->TransSize>(int)sizeof(TransRecordData) )
+		return -4;
+
 	memcpy( &lpData[lpTransRecord->Count*TRANS_RECORD_LEN] ,  lpTransRecord->szData , lpTransRecord->TransSize );
 
 	if ( lpTransRecord->Count>0 ) {
@@ -2803,6 +2812,16 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			TransRecordData.code=0;
 			return -15;
 		}
+
+		if ( TransRecordData.size>(int)sizeof(TransRecordData) ||
+			TransRecordData.ItemCount<0 || TransRecordData.ItemCount>RECORD_ITEM_MAX ||
+			TransRecordData.DataSize<0 || TransRecordData.DataSize>(int)sizeof(TransRecordData.Data) ||
+			TransRecordData.ThrowItemCount<0 || TransRecordData.ThrowItemCount>THROW_ITEM_INFO_MAX ) {
+			TransRecordData.code = 0;
+			return -4;
+		}
+		if ( TransRecordData.GameSaveInfo.PlayStageNum<0 || TransRecordData.GameSaveInfo.PlayStageNum>=FIELD_MAX )
+			TransRecordData.GameSaveInfo.PlayStageNum = START_FIELD_NUM;
 
 		if ( TransRecordData.size<=0 ) {
 			return -4;						//크기 오류

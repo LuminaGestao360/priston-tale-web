@@ -23,7 +23,9 @@
 #pragma comment(lib, "ws2_32.lib")
 
 #define WSB_MAX_HEADER		8192
-#define WSB_MAX_FRAME		(16*1024*1024)
+#define WSB_MAX_FRAME		(1024*1024)			// the game's packets have 8 KB at most
+#define WSB_MAX_OUT			(4*1024*1024)		// how much may wait for a browser that does not read
+#define WSB_IP_MAX			40					// connections from one address (a house, a cyber cafe, a phone company)
 #define WSB_BUF				65536
 
 static int s_GamePort;
@@ -102,15 +104,13 @@ static void Base64( const unsigned char *in, int len, char *out )
 
 // ---- helpers ----
 
-static bool SendAll( SOCKET s, const char *p, int n )
-{
-	while ( n > 0 ) {
-		int r = send( s, p, n, 0 );
-		if ( r <= 0 ) return false;
-		p += r; n -= r;
-	}
-	return true;
-}
+enum { WSB_WS = 0, WSB_TCP = 1 };		// the two sides of a connection
+
+struct WsbConn;
+static bool ConnSend( WsbConn *c, int side, const char *p, int n );
+
+extern "C" void Seg_BridgeOpen( unsigned short port, const char *szIp );		// Seguranca.cpp
+extern "C" void Seg_BridgeClose( unsigned short port );
 
 // value of header `name` (lower case, with ':') in the request, trimmed; false if missing
 static bool GetHeader( const char *req, const char *name, char *out, int outSize )
@@ -139,7 +139,7 @@ static bool ContainsNoCase( const char *hay, const char *needle )
 	return false;
 }
 
-static bool SendFrame( SOCKET s, int opcode, const char *data, int len )
+static bool SendFrame( WsbConn *s, int opcode, const char *data, int len )
 {
 	unsigned char h[10];
 	int hl;
@@ -155,24 +155,24 @@ static bool SendFrame( SOCKET s, int opcode, const char *data, int len )
 		char tmp[4096 + 10];
 		memcpy( tmp, h, hl );
 		if ( len ) memcpy( tmp + hl, data, len );
-		return SendAll( s, tmp, hl + len );
+		return ConnSend( s, WSB_WS, tmp, hl + len );
 	}
-	return SendAll( s, (const char *)h, hl ) && SendAll( s, data, len );
+	return ConnSend( s, WSB_WS, (const char *)h, hl ) && ConnSend( s, WSB_WS, data, len );
 }
 
-static void SendClose( SOCKET s, int code )
+static void SendClose( WsbConn *s, int code )
 {
 	char b[2] = { (char)( code >> 8 ), (char)code };
 	SendFrame( s, 0x8, b, 2 );
 }
 
-static void HttpError( SOCKET s, const char *status, const char *text )
+static void HttpError( WsbConn *s, const char *status, const char *text )
 {
 	char r[512];
 	_snprintf( r, sizeof(r) - 1, "HTTP/1.1 %s\r\nContent-Type: text/plain\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s",
 		status, (int)strlen( text ), text );
 	r[sizeof(r) - 1] = 0;
-	SendAll( s, r, (int)strlen( r ) );
+	ConnSend( s, WSB_WS, r, (int)strlen( r ) );
 }
 
 // ---- every browser connection, on ONE thread ----
@@ -184,8 +184,16 @@ static void HttpError( SOCKET s, const char *status, const char *text )
 
 #define WSB_CONN_MAX	500			// web players at once (2 sockets each, under FD_SETSIZE)
 
+struct WsbOut {			// what one socket has not taken yet
+	char	*p;
+	int		at, len, cap;
+};
+
 struct WsbConn {
 	SOCKET	ws;			// the browser (through Caddy/IIS)
+	WsbOut	out[2];		// WSB_WS, WSB_TCP
+	char	ip[40];		// the player's address, from the front server; "" when there is none (a local test)
+	u_short	port;		// of tcp, on this side: how the game finds the address (Seguranca.cpp)
 	SOCKET	tcp;		// the game port, once the WebSocket is open
 	char	*in;		// bytes from the browser not yet handled
 	int		inLen, inCap;
@@ -199,14 +207,66 @@ static SOCKET s_Listen = INVALID_SOCKET;
 static BOOL s_Prepared;
 static char s_TcpBuf[WSB_BUF];
 
+static bool OutFlush( SOCKET s, WsbOut *o )
+{
+	while ( o->len > 0 ) {
+		int r = send( s, o->p + o->at, o->len, 0 );
+		if ( r <= 0 ) return r < 0 && WSAGetLastError() == WSAEWOULDBLOCK;
+		o->at += r; o->len -= r;
+	}
+	o->at = 0;
+	return true;
+}
+
+// Never waits: one browser that stops reading must not hold the others.
+static bool ConnSend( WsbConn *c, int side, const char *p, int n )
+{
+	WsbOut *o = &c->out[side];
+	SOCKET s = side == WSB_WS ? c->ws : c->tcp;
+	if ( o->len == 0 ) {
+		while ( n > 0 ) {
+			int r = send( s, p, n, 0 );
+			if ( r <= 0 ) {
+				if ( r < 0 && WSAGetLastError() == WSAEWOULDBLOCK ) break;
+				return false;
+			}
+			p += r; n -= r;
+		}
+		if ( n <= 0 ) return true;
+	}
+	if ( o->len + n > WSB_MAX_OUT ) return false;
+	if ( o->at + o->len + n > o->cap ) {
+		if ( o->at ) { memmove( o->p, o->p + o->at, o->len ); o->at = 0; }
+		if ( o->len + n > o->cap ) {
+			int cap = ( o->len + n ) * 2;
+			char *big = (char *)realloc( o->p, cap );
+			if ( !big ) return false;
+			o->p = big; o->cap = cap;
+		}
+	}
+	memcpy( o->p + o->at + o->len, p, n );
+	o->len += n;
+	return true;
+}
+
+static void NoWait( SOCKET s )
+{
+	u_long on = 1;
+	ioctlsocket( s, FIONBIO, &on );
+}
+
 static void ConnClose( int i, const char *who )
 {
 	WsbConn *c = &s_Conn[i];
 	if ( c->tcp != INVALID_SOCKET ) WsbLog( "player connection closed by %s after %u s", who, (unsigned)( GetTickCount() - c->tStart ) / 1000 );
 	if ( c->tcp != INVALID_SOCKET ) { shutdown( c->tcp, SD_BOTH ); closesocket( c->tcp ); }
+	OutFlush( c->ws, &c->out[WSB_WS] );
 	shutdown( c->ws, SD_BOTH );
 	closesocket( c->ws );
+	if ( c->port ) Seg_BridgeClose( c->port );
 	free( c->in );
+	free( c->out[0].p );
+	free( c->out[1].p );
 	s_Conn[i] = s_Conn[--s_ConnCount];
 	InterlockedDecrement( &s_Clients );
 }
@@ -217,7 +277,7 @@ static bool ConnHandshake( WsbConn *c )
 	c->in[c->inLen] = 0;
 	char *end = strstr( c->in, "\r\n\r\n" );
 	if ( !end ) {
-		if ( c->inLen >= WSB_MAX_HEADER ) { HttpError( c->ws, "431 Request Header Fields Too Large", "Too large." ); return false; }
+		if ( c->inLen >= WSB_MAX_HEADER ) { HttpError( c, "431 Request Header Fields Too Large", "Too large." ); return false; }
 		return true;
 	}
 	int headerLen = (int)( end + 4 - c->in );
@@ -226,8 +286,32 @@ static bool ConnHandshake( WsbConn *c )
 	char key[128], upgrade[64];
 	if ( !GetHeader( c->in, "upgrade:", upgrade, sizeof(upgrade) ) || !ContainsNoCase( upgrade, "websocket" )
 		|| !GetHeader( c->in, "sec-websocket-key:", key, sizeof(key) ) || !key[0] ) {
-		HttpError( c->ws, "400 Bad Request", "Priston Tale game server bridge: WebSocket connections only." );
+		HttpError( c, "400 Bad Request", "Priston Tale game server bridge: WebSocket connections only." );
 		return false;
+	}
+	// The front server adds the address of who called it at the end; anything before that came from the browser.
+	char fwd[512];
+	if ( GetHeader( c->in, "x-forwarded-for:", fwd, sizeof(fwd) ) ) {
+		char *last = strrchr( fwd, ',' );
+		last = last ? last + 1 : fwd;
+		while ( *last == ' ' ) last++;
+		char *colon = strchr( last, ':' );
+		if ( colon && strchr( last, '.' ) && !strchr( colon + 1, ':' ) ) *colon = 0;		// IIS writes ip:port
+		else if ( colon ) {				// IPv6: a house has the first four groups
+			int groups = 0;
+			for ( char *p = last; *p; p++ ) if ( *p == ':' && ++groups == 4 ) { *p = 0; break; }
+		}
+		int i = 0;
+		for ( ; last[i] && i < (int)sizeof(c->ip) - 1; i++ ) c->ip[i] = ( isalnum( (unsigned char)last[i] ) || last[i] == '.' || last[i] == ':' ) ? last[i] : '_';
+		c->ip[i] = 0;
+		if ( !c->ip[0] ) strcpy( c->ip, "?" );
+		int same = 0;
+		for ( i = 0; i < s_ConnCount; i++ ) if ( strcmp( s_Conn[i].ip, c->ip ) == 0 ) same++;
+		if ( same > WSB_IP_MAX ) {
+			WsbLog( "too many connections from %s", c->ip );
+			HttpError( c, "429 Too Many Requests", "Too many connections." );
+			return false;
+		}
 	}
 	c->in[headerLen] = saved;
 	c->inLen -= headerLen;
@@ -244,7 +328,7 @@ static bool ConnHandshake( WsbConn *c )
 	_snprintf( resp, sizeof(resp) - 1,
 		"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n", acc );
 	resp[sizeof(resp) - 1] = 0;
-	if ( !SendAll( c->ws, resp, (int)strlen( resp ) ) ) return false;
+	if ( !ConnSend( c, WSB_WS, resp, (int)strlen( resp ) ) ) return false;
 
 	// the game server, on this computer
 	SOCKET tcp = socket( AF_INET, SOCK_STREAM, IPPROTO_TCP );
@@ -255,12 +339,18 @@ static bool ConnHandshake( WsbConn *c )
 	sa.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
 	if ( tcp == INVALID_SOCKET || connect( tcp, (sockaddr *)&sa, sizeof(sa) ) != 0 ) {
 		if ( tcp != INVALID_SOCKET ) closesocket( tcp );
-		SendClose( c->ws, 1011 );
+		SendClose( c, 1011 );
 		return false;
 	}
 	BOOL one = TRUE;
 	setsockopt( tcp, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one) );
+	NoWait( tcp );
 	c->tcp = tcp;
+	int saLen = sizeof(sa);
+	if ( getsockname( tcp, (sockaddr *)&sa, &saLen ) == 0 ) {
+		c->port = ntohs( sa.sin_port );
+		Seg_BridgeOpen( c->port, c->ip );
+	}
 	return true;
 }
 
@@ -283,7 +373,7 @@ static bool ConnFrames( WsbConn *c )
 			for ( int i = 0; i < 8; i++ ) plen = ( plen << 8 ) | p[2 + i];
 			hl = 10;
 		}
-		if ( plen > WSB_MAX_FRAME ) { SendClose( c->ws, 1009 ); return false; }
+		if ( plen > WSB_MAX_FRAME ) { SendClose( c, 1009 ); return false; }
 		int maskAt = hl;
 		if ( masked ) hl += 4;
 		unsigned long long need = hl + plen;
@@ -303,12 +393,12 @@ static bool ConnFrames( WsbConn *c )
 			for ( int i = 0; i < n; i++ ) data[i] ^= mk[i & 3];
 		}
 		if ( opcode == 0x0 || opcode == 0x1 || opcode == 0x2 ) {
-			if ( n && !SendAll( c->tcp, data, n ) ) { SendClose( c->ws, 1011 ); return false; }
+			if ( n && !ConnSend( c, WSB_TCP, data, n ) ) { SendClose( c, 1011 ); return false; }
 		} else if ( opcode == 0x8 ) {
-			SendClose( c->ws, 1000 );
+			SendClose( c, 1000 );
 			return false;
 		} else if ( opcode == 0x9 ) {
-			if ( !SendFrame( c->ws, 0xA, data, n ) ) return false;
+			if ( !SendFrame( c, 0xA, data, n ) ) return false;
 		}
 		c->inLen -= (int)need;
 		memmove( c->in, c->in + need, c->inLen );
@@ -320,15 +410,19 @@ static DWORD WINAPI BridgeThread( LPVOID param )
 	WaitForSingleObject( s_hListenReady, INFINITE );
 	SOCKET ls = s_Listen;
 	for ( ;; ) {
-		fd_set rd;
+		fd_set rd, wr;
 		FD_ZERO( &rd );
+		FD_ZERO( &wr );
 		if ( s_ConnCount < WSB_CONN_MAX ) FD_SET( ls, &rd );
 		for ( int i = 0; i < s_ConnCount; i++ ) {
-			FD_SET( s_Conn[i].ws, &rd );
-			if ( s_Conn[i].tcp != INVALID_SOCKET ) FD_SET( s_Conn[i].tcp, &rd );
+			WsbConn *c = &s_Conn[i];
+			if ( c->out[WSB_TCP].len < WSB_BUF ) FD_SET( c->ws, &rd );		// what the game has not taken yet waits in the browser
+			if ( c->tcp != INVALID_SOCKET ) FD_SET( c->tcp, &rd );
+			if ( c->out[WSB_WS].len ) FD_SET( c->ws, &wr );
+			if ( c->out[WSB_TCP].len ) FD_SET( c->tcp, &wr );
 		}
 		timeval tv = { 1, 0 };
-		int sel = select( 0, &rd, NULL, NULL, &tv );
+		int sel = select( 0, &rd, &wr, NULL, &tv );
 		if ( sel < 0 ) { Sleep( 50 ); continue; }
 
 		if ( sel > 0 && FD_ISSET( ls, &rd ) ) {
@@ -340,6 +434,10 @@ static DWORD WINAPI BridgeThread( LPVOID param )
 				else {
 					BOOL one = TRUE;
 					setsockopt( a, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one) );
+					NoWait( a );
+					memset( c->out, 0, sizeof(c->out) );
+					c->ip[0] = 0;
+					c->port = 0;
 					c->ws = a;
 					c->tcp = INVALID_SOCKET;
 					c->inLen = 0;
@@ -355,17 +453,21 @@ static DWORD WINAPI BridgeThread( LPVOID param )
 			WsbConn *c = &s_Conn[i];
 			bool keep = true;
 			const char *who = "the browser or the network";
-			if ( sel > 0 && c->tcp != INVALID_SOCKET && FD_ISSET( c->tcp, &rd ) ) {
+			if ( sel > 0 && FD_ISSET( c->ws, &wr ) ) keep = OutFlush( c->ws, &c->out[WSB_WS] );
+			if ( keep && sel > 0 && c->tcp != INVALID_SOCKET && FD_ISSET( c->tcp, &wr ) ) keep = OutFlush( c->tcp, &c->out[WSB_TCP] );
+			if ( keep && sel > 0 && c->tcp != INVALID_SOCKET && FD_ISSET( c->tcp, &rd ) ) {
 				int r = recv( c->tcp, s_TcpBuf, WSB_BUF, 0 );
-				if ( r <= 0 ) { SendClose( c->ws, 1000 ); keep = false; who = "the game server"; }
-				else if ( !SendFrame( c->ws, 0x2, s_TcpBuf, r ) ) keep = false;
+				if ( r < 0 && WSAGetLastError() == WSAEWOULDBLOCK ) { }
+				else if ( r <= 0 ) { SendClose( c, 1000 ); keep = false; who = "the game server"; }
+				else if ( !SendFrame( c, 0x2, s_TcpBuf, r ) ) keep = false;
 			}
 			if ( keep && sel > 0 && FD_ISSET( c->ws, &rd ) ) {
 				int room = c->inCap - 1 - c->inLen;
 				if ( room <= 0 ) keep = false;
 				else {
 					int r = recv( c->ws, c->in + c->inLen, room, 0 );
-					if ( r <= 0 ) keep = false;
+					if ( r < 0 && WSAGetLastError() == WSAEWOULDBLOCK ) { }
+					else if ( r <= 0 ) keep = false;
 					else {
 						c->inLen += r;
 						if ( c->tcp == INVALID_SOCKET ) keep = ConnHandshake( c );

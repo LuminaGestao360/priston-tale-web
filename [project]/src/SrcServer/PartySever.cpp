@@ -946,6 +946,8 @@ char *GetWhereParamString( int WareParam )
 }
 
 
+void Seg_Log( rsPLAYINFO *p , const char *szWhat , int a , int b );		// Seguranca.cpp
+
 #define	CHK_SERVER_MONEY_MAX	100000000
 #define	CHK_SERVER_MONEY_MAX2	150000000
 #define	CHK_SERVER_MONEY_MIN	-150000000
@@ -953,6 +955,11 @@ char *GetWhereParamString( int WareParam )
 int	rsPLAYINFO::AddServerMoney( int Money , int WhereParam )	//서버 머니 추가
 {
 	int money = ServerMoney;
+
+	if ( Money<0 ) {			// a price or an amount made up by the game: gold never moves backwards
+		Seg_Log( this , "negative gold" , WhereParam , Money );
+		return FALSE;
+	}
 
 	ServerMoney += Money;
 
@@ -984,6 +991,11 @@ int	rsPLAYINFO::AddServerMoney( int Money , int WhereParam )	//서버 머니 추
 int	rsPLAYINFO::SubServerMoney( int Money , int WhereParam )	//서버 머니 감소
 {
 	int money = ServerMoney;
+
+	if ( Money<0 ) {			// a price or an amount made up by the game: gold never moves backwards
+		Seg_Log( this , "negative gold" , WhereParam , Money );
+		return FALSE;
+	}
 
 	ServerMoney -= Money;
 

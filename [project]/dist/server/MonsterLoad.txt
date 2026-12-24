@@ -539,3 +539,8 @@ Sb9_Hulk.inf
 Soldier_A.inf
 Soldier_B.inf
 Soldier_C.inf
+// The level 20 rank-up quest: the three Wolverines that rsOpenEventMonster( 100 ) spawns at night.
+// No field file names them, so without these lines they fall past MonsterLimit.txt and are never born.
+37_BronzeWolverine.inf
+38_SilverWolverine.inf
+41_GoldenWolverine.inf

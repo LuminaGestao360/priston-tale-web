@@ -18,7 +18,7 @@ Cada personagem tem **uma asa, que evolui em oito formas** com o que ele conquis
 - **Plumas**: cada Selo da Jornada dá 1 (Bronze), mais 2 (Prata), mais 3 (Ouro). São contadas direto dos Selos, então quem já tinha Selos já tem as plumas. Outras caem nas caçadas dos mapas da Jornada (1 a cada 500 monstros, `pluma_cai`); só essas podem ser dadas a outro jogador do mesmo mapa.
 - **Troféu**: do chefe que fecha o capítulo, garantido para todos que ajudaram a derrubar (os mesmos que recebem o chefe na Jornada). É do personagem.
 - **Engaste**: encomendado com Lembranças (500, 1000, 2500, 5000) enquanto os Ofícios não existem.
-- Evoluir nunca falha, e a forma nunca se perde. O brilho passa de forma em forma. Uma conta GM evolui de graça.
+- Evoluir nunca falha, e a forma nunca se perde. A asa evoluída é vestida na hora só se ele estava com a forma anterior (ou sem asa): quem escolheu outra aparência continua com ela. O brilho passa de forma em forma. Uma conta GM evolui de graça.
 - **Quem já jogava** começa na forma do seu nível na primeira vez que entra (40 Folha, 80 Andorinha, 120 Cristal) e, se já tinha uma asa rara, ela continua contando na Força. As raras caçadas ou compradas depois disso são só aparência.
 - Regras puras, sem o jogo: `SrcServer/AsaConta.h`, com o teste em `tools/asas/teste.cpp`. Números: `Asas.txt`. O resto: `SrcServer/Asas.cpp` (as linhas `#PTDAILY|EVO|` estão descritas no começo).
 - Fica em `DataServer\Asas\NN\<personagem>.evo`: forma, asas raras de antes (bits) e troféus (bits); engastes; plumas da caçada de cada forma.

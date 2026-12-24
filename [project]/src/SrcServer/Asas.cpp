@@ -97,6 +97,7 @@ struct sEVO {
 	int hunted[AE_FORMS+1];			// plumes he may give away
 	int seals[AE_FORMS+1];			// plumes of the seals: worked out from the Jornada, not kept
 	int told;						// the form he was told is ready
+	DWORD dwLemb;					// when his Lembrancas were last looked at for that
 };
 static sEVO Evo[CONNECTMAX];
 static char EvoFor[CONNECTMAX][32];
@@ -536,7 +537,7 @@ static void EvoNext( rsPLAYINFO *p , sASA *w )
 		wsprintf( msg , "A asa de %s evoluiu: %s!" , p->smCharInfo.szName , AsaName[k->wing] );
 		rsSetNoticeMessage( msg );
 	}
-	AsaUse( p , w , k->wing );
+	if ( !w->chosen || w->chosen==c->form[was.form].wing ) AsaUse( p , w , k->wing );		// another look, picked by him, stays
 }
 
 static void EvoSetting( rsPLAYINFO *p )
@@ -641,6 +642,10 @@ void Asas_Look( rsPLAYINFO *p )
 	if ( !e || e->told==e->form+1 || e->form>=AE_FORMS ) return;
 	int f = e->form+1;
 	if ( AsaEvo_Missing( *c , f , p->smCharInfo.Level , EvoPlumes( e , f ) , ( e->trophies>>f ) & 1 , 1 , c->form[f].lemb )!=AE_OK ) return;
+	if ( e->dwLemb && GetTickCount()-e->dwLemb<30000 ) return;		// his Lembrancas are in a file: not at every tick
+	e->dwLemb = GetTickCount();
+	int k = c->form[f].setting, price = k && e->setting[k]<=0 ? c->settingPrice[k] : 0;
+	if ( Oferenda_GetLemb( p->szID )<c->form[f].lemb+price ) return;
 	e->told = f;
 	wsprintf( msg , "Sua asa pode evoluir para %s! Abra o Guarda-roupa, aba Evoluir asa." , AsaName[c->form[f].wing] );
 	EvoNotice( p , "pronta" , f , msg );

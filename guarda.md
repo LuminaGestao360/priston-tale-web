@@ -20,6 +20,8 @@ prêmio entra quando houver lugar: a página pede a lista uma vez por minuto (`S
 - Vale para: Diárias, Oferenda, Contratos, Jornada, Grande Caçada, Ordem (posto e baú do mês) e Criatura rara.
 - As Cartas, o Torneio e os kits já esperavam lugar por conta própria. A Loja não vende se não couber.
 - O kit de boas-vindas só é marcado como dado quando couber inteiro.
+- As 256 pastas de `PostBox\` são criadas sempre que o servidor liga. Antes, se a pasta já existia (ela vem no pacote só com
+  6), as outras não eram criadas, e a conta perdia ao sair do jogo o que estava esperando no Distribuidor.
 - Prêmio novo: use `Premio_Dar( jogador , codigo , motivo )` no lugar de `rsAddPostBoxItem`.
 
 ## 3. Personagem apagado leva o que era dele

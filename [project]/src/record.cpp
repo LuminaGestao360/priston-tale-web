@@ -536,11 +536,12 @@ int CreateDataServerDirectory()
 	}
 
 	//우편함 디렉토리 만들기
-	if ( CreateDirectory( szPostBoxDir , NULL ) ) {			//디렉토리 생성
-		for( cnt=0;cnt<256;cnt++ ) {
-			wsprintf( szBuff , "%s\\%d" , szPostBoxDir , cnt );
-			CreateDirectory( szBuff , NULL );				//디렉토리 생성
-		}
+	// always all of them: the folder comes with the server files with only some of the 256 inside, and without his
+	// subfolder an account lost what was waiting as soon as it left the game
+	CreateDirectory( szPostBoxDir , NULL );
+	for( cnt=0;cnt<256;cnt++ ) {
+		wsprintf( szBuff , "%s\\%d" , szPostBoxDir , cnt );
+		CreateDirectory( szBuff , NULL );
 	}
 
 	return TRUE;

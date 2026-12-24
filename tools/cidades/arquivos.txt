@@ -7,7 +7,7 @@ marca #PTDAILY|K|A|
 marca /segredos_dados
 marca ORDEM-2
 marca CONTRATOS-48
-marca SEGURANCA-1
+marca SEGURANCA-2
 [project]/dist/server/Contratos.txt
 [project]/dist/server/GameServer/NPC/Stella.npc
 [project]/dist/server/GameServer/NPC/casamento.npc

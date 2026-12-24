@@ -106,7 +106,7 @@ int Seg_IsLocal( rsPLAYINFO *p )
 
 void Seg_Connect( rsPLAYINFO *p )
 {
-	static const char *volatile szMark = "SEGURANCA-1";		// lets the update script check that this server.exe has it
+	static const char *volatile szMark = "SEGURANCA-2";		// lets the update script check that this server.exe has it
 	(void)szMark;
 	ZeroMemory( &p->Seg , sizeof(p->Seg) );
 }

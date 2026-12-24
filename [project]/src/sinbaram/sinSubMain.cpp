@@ -2536,6 +2536,45 @@ int sinRequestTrade(DWORD CODE , char *CharName)
 	
 }
 
+// A class change quest is going on, or was just finished: the master has something to hand in
+int sinSkillMasterOnQuest()
+{
+	return sinQuest_ChangeJob.CODE || sinQuest_ChangeJob2.CODE || sinQuest_ChangeJob3.CODE || sinQuest_ChangeJob4.CODE || sinQuest_ChangeJob5.CODE ||
+		( sinChar->ChangeJob<1 && ( FindLastQuestCode(SIN_QUEST_CODE_CHANGEJOB2_NPC_M) || FindLastQuestCode(SIN_QUEST_CODE_CHANGEJOB2_NPC_D) ) );
+}
+
+// What is missing for the next class change, said by the master: without it the button just did not come.
+void NpcSay( const char *szMsg );		// netplay.cpp, cp1252
+static void sinSkillMasterExplain( int SkillsReady )
+{
+	static const int Need[3] = { 20 , 40 , 60 };
+	int Rank = sinChar->ChangeJob , Level = sinChar->Level;
+	char szMsg[256];
+	if ( Rank<0 || Rank>2 ) return;
+	if ( ItemIndex1[0] && ItemIndex1[1] && ItemIndex1[2] ) return;		// all the quest's items are here: its window is open
+	if ( sinQuest_ChangeJob.CODE && sinQuest_ChangeJob.State==SIN_QUEST_PROGRESS ) {
+		NpcSay( "Sua miss\343o continua: \340 noite, nas florestas, derrote os tr\352s tipos de Wolverine e me traga o chifre, a garra e a cauda." );
+		return;
+	}
+	if ( sinSkillMasterOnQuest() ) return;			// their own windows say it
+	if ( Level<Need[Rank] ) {
+		if ( Level<Need[Rank]-5 ) return;			// far from it: only teaches skills
+		wsprintf( szMsg , "A troca de classe \351 no n\355vel %d. Volte quando chegar l\341." , Need[Rank] );
+	}
+	else if ( !SkillsReady ) {
+		int len = wsprintf( szMsg , "Para trocar de classe falta 1 ponto em: " ) , Names = 0;
+		for ( int i=1; i<ChangeJobSkillPlus; i++ ) {
+			if ( sinSkill.UseSkill[i].Point ) continue;
+			const char *szName = sinSkill.UseSkill[i].Skill_Info.SkillName;
+			if ( len+lstrlen( szName )>170 ) { lstrcpy( szMsg+len , "..." ); len += 3; break; }
+			len += wsprintf( szMsg+len , "%s%s" , Names++ ? ", " : "" , szName );
+		}
+		lstrcpy( szMsg+len , "." );
+	}
+	else lstrcpy( szMsg , "Voc\352 est\341 pronto! Toque no bot\343o de troca de classe, junto das habilidades." );
+	NpcSay( szMsg );
+}
+
 DWORD dwCurrentTime = 0;
 
 //스킬을 배우고 전업을 한다 
@@ -2698,6 +2737,8 @@ int sinSkillMaster(int ChangeJob)
 		break;
 
 	}
+
+	if(ChangeJob)sinSkillMasterExplain(SkillTreeCheckFlag);
 
 	return TRUE;
 }

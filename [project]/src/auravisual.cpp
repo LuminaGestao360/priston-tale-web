@@ -161,16 +161,17 @@ static BODY		Body[AURA_MAX];
 static int		nBody = 0;
 
 static WEARER	Self;				// the player while he tries something on (the previews)
-static WEARER	Veteran;			// the NPC with wings (Veteranos.cpp)
+static WEARER	Veteran[VETERANOS];	// the NPCs with wings (Veteranos.cpp)
 
 // Who holds the wings on c, NULL: none; *wing: which ones
 static WEARER *WearsWings( smCHAR *c, int *wing )
 {
 	if ( const VETERANO *v = Veterano_Of( c ) ) {
-		*wing = Veteran.Wing = v->Wing;
-		Veteran.WingLevel = v->WingLevel;
-		Veteran.Fade = 1;
-		return v->Wing ? &Veteran : NULL;
+		WEARER *w = &Veteran[Veterano_Index( v )];
+		*wing = w->Wing = v->Wing;
+		w->WingLevel = v->WingLevel;
+		w->Fade = 1;
+		return v->Wing ? w : NULL;
 	}
 	if ( c==lpCurPlayer && ( Preview || WingPreview ) ) {
 		*wing = WingPreview;
@@ -333,22 +334,24 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 	if ( dt>0.1f ) dt = 0.1f;
 	int bodies = nBody;
 	nBody = 0;							// for the next picture
-	smCHAR *veteran = NULL;
-	for ( int k=0; k<bodies; k++ ) if ( Veterano_Of( Body[k].c ) ) veteran = Body[k].c;
-	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview && !veteran ) ) return;
+	smCHAR *veteran[VETERANOS] = { NULL };
+	int veterans = 0;
+	for ( int k=0; k<bodies; k++ )
+		if ( const VETERANO *v = Veterano_Of( Body[k].c ) ) { veteran[Veterano_Index( v )] = Body[k].c; veterans = VETERANOS; }
+	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview && !veterans ) ) return;
 
 	// who is here and seen, nearest first
 	struct SEEN { WEARER *w; smCHAR *c; float d; } seen[AURA_DRAWN];
 	int n = 0;
 	WEARER *mine = NULL;
-	for ( int i=veteran ? -1 : 0; i<nWearer; i++ ) {
-		WEARER *w = i<0 ? &Veteran : &Wearer[i];
+	for ( int i=-veterans; i<nWearer; i++ ) {		// below 0: the veterans
+		WEARER *w = i<0 ? &Veteran[-1-i] : &Wearer[i];
 		int gone = i>=0 && w->Round!=Round;			// not in the last answer: fades out, then forgotten
 		w->Fade += gone ? -dt : dt;
 		if ( w->Fade>1 ) w->Fade = 1;
 		if ( w->Fade<=0 && gone ) { *w = Wearer[--nWearer]; i--; continue; }
 
-		smCHAR *c = i<0 ? veteran : Named( w->Name );
+		smCHAR *c = i<0 ? veteran[-1-i] : Named( w->Name );
 		if ( !Standing( c ) ) continue;			// also one with no news for long: not drawn (smCHAR::Draw)
 		float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE;
 		float d = sqrtf( dx*dx + dz*dz );

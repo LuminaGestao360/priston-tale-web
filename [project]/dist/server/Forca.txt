@@ -5,7 +5,7 @@
 ligada 1
 teto 800
 //
-// asa N valor = forma da asa (vale a melhor que ele tem, vestida ou nao). As de conquista (4 a 8) sao so aparencia
+// asa N valor = forma da asa que evolui (asas.md), vestida ou nao. As de conquista (4 a 8), compradas ou cacadas sao so aparencia
 asa 1 20
 asa 11 30
 asa 2 40

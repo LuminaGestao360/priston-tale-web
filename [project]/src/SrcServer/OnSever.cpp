@@ -7124,6 +7124,11 @@ int STG_AREA::OpenNpc( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 				lpChar->smMonsterInfo.szName[0] = 0;
 			}
 			Nomes_Apply( NOMES_NPC , lpChar->smCharInfo.szName );
+			// what it says, in Portuguese (Falas.txt); the lines keep their order, the arena NPCs answer by number
+			const char *szFala = Falas_Get( lpChar->szChatMessage );
+			if ( szFala ) lstrcpy( lpChar->szChatMessage , szFala );
+			for ( int f=0; f<lpChar->smMonsterInfo.NpcMsgCount; f++ )
+				if ( ( szFala = Falas_Get( lpChar->smMonsterInfo.lpNpcMessage[f] ) )!=NULL ) lpChar->smMonsterInfo.lpNpcMessage[f] = (char *)szFala;
 			srLinkNpcItem( lpChar );
 			//이동범위 설정
 			dist = lpChar->smMonsterInfo.MoveRange>>FLOATNS;

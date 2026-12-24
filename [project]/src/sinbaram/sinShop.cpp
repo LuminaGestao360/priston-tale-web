@@ -7,6 +7,7 @@
 
 #include "sinLinkHeader.h"
 #include "sinItemWant.h"
+#include "../NomesItens.hpp"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\tjboy\\clanmenu\\clan_Enti.h"
 #include "..\\CurseFilter.h"		//IsCurse 함수(해외)
@@ -1031,7 +1032,7 @@ void cSHOP::LButtonDown(int x , int y)
 							cMyShop.MyShopItem[i].y < pCursorPos.y  && cMyShop.MyShopItem[i].y + cMyShop.MyShopItem[i].h > pCursorPos.y ){
 							Index3 = cMyShop.SearchShopItemToInven(&cMyShop.MyShopItem[i]);
 							if(Index3){
-								cMessageBox.ShowMessage3(MESSAGE_MYSHOP_ITEM_CANCEL,cInvenTory.InvenItem[Index3-1].sItemInfo.ItemName);
+								cMessageBox.ShowMessage3(MESSAGE_MYSHOP_ITEM_CANCEL,NomeItemPt( cInvenTory.InvenItem[Index3-1].sItemInfo.ItemName ));
 								MyShopItemCancelIndex[0] = Index3;
 								MyShopItemCancelIndex[1] = i+1;
 								break;
@@ -2217,30 +2218,30 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 										if ( lpChar ) {
 #ifdef _LANGUAGE_THAI
 											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->sTime,lpShopItem->Price);
+												NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->sTime,lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_ENGLISH		
 											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+												lpShopItem->sTime,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_CHINESE
 											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+												lpShopItem->sTime,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_BRAZIL		
 											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+												lpShopItem->sTime,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_VEITNAM
 											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+												lpShopItem->sTime,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_ARGENTINA		
 											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												lpShopItem->sTime,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+												lpShopItem->sTime,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 											wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-												cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price,lpShopItem->sTime);
+												NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price,lpShopItem->sTime);
 #endif
 #endif
 #endif
@@ -2269,30 +2270,30 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 									if ( lpChar ) {
 #ifdef _LANGUAGE_THAI
 										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											cInvenTory.InvenItem[index-1].sItemInfo.ItemName,1,lpShopItem->Price);
+											NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),1,lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_ENGLISH		
 										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+											1,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_CHINESE
 										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+											1,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_BRAZIL
 										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+											1,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_VEITNAM		
 										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+											1,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_ARGENTINA
 										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											1,cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price);
+											1,NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price);
 #else
 										wsprintf(szChatBuff,BuyMyShopItem7,lpChar->smCharInfo.szName,
-											cInvenTory.InvenItem[index-1].sItemInfo.ItemName,lpShopItem->Price,1);
+											NomeItemPt( cInvenTory.InvenItem[index-1].sItemInfo.ItemName ),lpShopItem->Price,1);
 #endif
 #endif
 #endif
@@ -2347,32 +2348,32 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 				if(MASK_CODE == sinPM1 || MASK_CODE == sinPL1 || MASK_CODE == sinPS1 ){
 					if ( lpChar ) {
 #ifdef	_LANGUAGE_THAI	
-						wsprintf(szChatBuff,BuyMyShopItem8,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,
+						wsprintf(szChatBuff,BuyMyShopItem8,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),
 							lpChar->smCharInfo.szName,lpShopItem->sTime,lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_ENGLISH		
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							lpShopItem->sTime,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 //중국
 #ifdef	_LANGUAGE_CHINESE
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							lpShopItem->sTime,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 #ifdef  _LANGUAGE_BRAZIL
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							lpShopItem->sTime,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_VEITNAM
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							lpShopItem->sTime,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 #ifdef  _LANGUAGE_ARGENTINA
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							lpShopItem->sTime,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							lpShopItem->sTime,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price,lpShopItem->sTime);
+							NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price,lpShopItem->sTime);
 #endif
 #endif
 #endif
@@ -2396,32 +2397,32 @@ int cMYSHOP::RecvMyShopItem( DWORD dwCharCode , sMYSHOP_ITEM_SERVER *lpShopItem 
 				else{
 					if ( lpChar ) {
 #ifdef	_LANGUAGE_THAI	
-						wsprintf(szChatBuff,BuyMyShopItem8,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,
+						wsprintf(szChatBuff,BuyMyShopItem8,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),
 							lpChar->smCharInfo.szName,1,lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_ENGLISH		
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							1,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 //중국
 #ifdef	_LANGUAGE_CHINESE
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							1,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 #ifdef _LANGUAGE_BRAZIL
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							1,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 #ifdef	_LANGUAGE_VEITNAM
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							1,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 #ifdef _LANGUAGE_ARGENTINA
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							1,sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price);
+							1,NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price);
 #else
 						wsprintf(szChatBuff,BuyMyShopItem8,lpChar->smCharInfo.szName,
-							sRecvMyShop.sMyShopItem[index-1].sItem.ItemName,lpShopItem->Price,1);
+							NomeItemPt( sRecvMyShop.sMyShopItem[index-1].sItem.ItemName ),lpShopItem->Price,1);
 #endif
 #endif
 #endif
@@ -2602,7 +2603,7 @@ int cCHARSHOP::BuyItem(int Index)
 		if( (sinChar->Money - (int)sMyShop_Server.Price) >=0 ){ 
 			if(cInvenTory.CheckInvenEmpty(&TempItem)){
 				if(sinChar->Weight[0]+sRecvMyShop.sMyShopItem[Index2-1].sItem.Weight <= sinChar->Weight[1] ){
-					cMessageBox.ShowMessage3(MESSAGE_MYSHOP_ITEM_BUY,sRecvMyShop.sMyShopItem[Index2-1].sItem.ItemName);
+					cMessageBox.ShowMessage3(MESSAGE_MYSHOP_ITEM_BUY,NomeItemPt( sRecvMyShop.sMyShopItem[Index2-1].sItem.ItemName ));
 				}
 				else{
 					cMessageBox.ShowMessage(MESSAGE_OVER_WEIGHT);

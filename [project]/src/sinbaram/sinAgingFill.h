@@ -129,7 +129,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AgingState()
 	if ( pItem->Flag ) {
 		s += "{\"c\":"; JsonText( s , pItem->LastCategory );
 		s += ",\"aging\":"; JsonNumber( s , pItem->sItemInfo.ItemAgingNum[0] );
-		s += ",\"name\":"; JsonText( s , pItem->sItemInfo.ItemName );
+		s += ",\"name\":"; JsonText( s , NomeItemPt( pItem->sItemInfo.ItemName ) );
 		s += "}";
 	}
 	else s += "null";

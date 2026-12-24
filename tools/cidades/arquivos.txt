@@ -391,6 +391,9 @@ marca gemas_conta
 # Nomes de monstros, NPCs e itens em portugues (traducao.md, SrcServer/Nomes.cpp)
 marca Nomes.txt
 [project]/dist/server/Nomes.txt
+# Falas dos NPCs em portugues (traducao.md, SrcServer/Nomes.cpp)
+marca Falas.txt
+[project]/dist/server/Falas.txt
 [project]/dist/server/Masmorras.txt
 # Bloco unico (tools/bloco/atualizar.sh): asa que evolui, pets que crescem, Forca do Mundo e equilibrio das classes
 marca #PTDAILY|EVO|

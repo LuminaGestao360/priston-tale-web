@@ -8,6 +8,7 @@
 
 void Nomes_Apply( char kind , char *name );								// name: 32 bytes
 int Nomes_Same( char kind , const char *name , const char *want );
+const char *Falas_Get( const char *msg );									// an NPC's line in Portuguese, NULL = not in Falas.txt
 void Nomes_NoKorean( const char *file , const char *name , char *out );	// out: 32 bytes, may be name itself
 
 #endif

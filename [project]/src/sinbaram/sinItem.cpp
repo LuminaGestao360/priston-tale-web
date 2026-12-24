@@ -7,6 +7,7 @@
 
 #include "sinLinkHeader.h"
 #include "../language.h"
+#include "../NomesItens.hpp"
 
 /*----------------------------------------------------------------------------*
 *    						전역 변수 	
@@ -2094,9 +2095,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 
 	//아이템 이름
 	if(tWeaponClass) 
-		wsprintf(szInfoBuff,"%s%s\r",sInfo.ItemName,"  "); //그림이 들어갈 공백 
+		wsprintf(szInfoBuff,"%s%s\r",NomeItemPt( sInfo.ItemName ),"  "); //그림이 들어갈 공백 
 	else
-		wsprintf(szInfoBuff,"%s\r",sInfo.ItemName);
+		wsprintf(szInfoBuff,"%s\r",NomeItemPt( sInfo.ItemName ));
 	
 	//복주머니일경우
 	if((sInfo.CODE & sinITEM_MASK2) == sinPZ1 || (sInfo.CODE & sinITEM_MASK2) == sinPZ2){

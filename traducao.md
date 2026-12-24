@@ -8,9 +8,15 @@
 # Nomes de monstros, NPCs e itens
 
 - O servidor mostra os nomes de `[project]/dist/server/Nomes.txt` (`SrcServer/Nomes.cpp`), lido ao ligar. As fichas de `GameServer/` não mudam: os nomes de dentro continuam sendo a chave das listas de monstros, dos cristais e de Bellatra. Não importa se a ficha está em inglês ou se um script da VPS a trocou: o nome da tela sai do `Nomes.txt`.
-- O arquivo é gerado: `python3 tools/nomes/gerar.py <pasta do eternalpriston>`. O dicionário é o `scripts/game-data/pt-BR.json` do site. Com `conferir` no fim, só diz se está em dia. Limite de 31 letras por nome.
-- Itens que já estão com os jogadores ficam com o nome antigo de propósito: o nome entra na conta de segurança do item (`playsub.cpp`), e trocá-lo faria o servidor tomar o item por adulterado. Só o que cair ou for comprado depois sai com o nome novo.
+- Os arquivos são gerados: `python3 tools/nomes/gerar.py <pasta do eternalpriston>` (`Nomes.txt`, `Falas.txt` e `NomesItens.h`). O dicionário é o `scripts/game-data/pt-BR.json` do site. Com `conferir` no fim, só diz se está em dia. Limite de 31 letras por nome.
+- Itens que já estão com os jogadores ficam com o nome antigo de propósito: o nome entra na conta de segurança do item (`playsub.cpp`), e trocá-lo faria o servidor tomar o item por adulterado. Só o que cair ou for comprado depois sai com o nome novo. Na tela eles também aparecem em português: o programa do jogo troca o nome só na hora de mostrar (`NomesItens.cpp`, com o jogo em português), sem gravar nada no item.
 - Uma ficha sem nome em inglês usa o `*Name` dela mesma, para não aparecer coreano.
 - Bellatra e Ardor leem `Bellatra/*.ini` de novo a cada partida, pelo nome da ficha: `rsMonsterCalled` compara com a chave guardada (`chrMonsterKey`), porque a essa altura o nome já é o da tela.
 - Em `Masmorras.txt`, o chefe das linhas `masmorra` é só texto. O das linhas `desafio` chama o monstro e fica como está.
 - Vai para a VPS pelo `tools/cidades/atualizar.sh`.
+
+# Falas dos NPCs
+
+- O servidor troca as falas pelas de `[project]/dist/server/Falas.txt` (`Falas_Get` em `SrcServer/Nomes.cpp`), quando põe o NPC no mundo. Os arquivos `GameServer/NPC/` não mudam. A busca não liga para espaços, porque os arquivos completam as linhas com espaços para a caixa de fala, que corta a cada 36 letras.
+- A ordem das falas não muda: os NPCs das arenas respondem pelo número da fala (`SendOpenEvent`).
+- O dicionário é o `chats` do mesmo `pt-BR.json`. As falas nossas que estão sem acento nos arquivos ganham o acento em `ACENTOS`, no `tools/nomes/gerar.py`. Limite de 240 letras, já com os espaços.

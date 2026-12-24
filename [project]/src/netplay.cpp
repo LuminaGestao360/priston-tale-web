@@ -13,6 +13,7 @@
 #include "field.h"
 #include "cracker.h"
 #include "language.h"
+#include "NomesItens.hpp"
 #include "srcLang\\jts.h"
 #include "TextMessage.h"
 
@@ -3718,7 +3719,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//윙 아이템 획득 도착
 			/*
 			if ( ((sCRAFTITEM_SERVER *)pData->Buff)->Result!=FALSE ) {
-				wsprintf( szBuff, mgRecvItem , ((sCRAFTITEM_SERVER *)pData->Buff)->DesCraftItem.sItemInfo.ItemName );
+				wsprintf( szBuff, mgRecvItem , NomeItemPt( ((sCRAFTITEM_SERVER *)pData->Buff)->DesCraftItem.sItemInfo.ItemName ) );
 				cMessageBox.ShowMessageEvent( szBuff );
 			}
 			*/
@@ -4087,7 +4088,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				if((sMessageBox_RecvItem.RecvItem.CODE & sinITEM_MASK1) == 	0x04000000){
 					sMessageBox_RecvItem.RecvItem.PotionCount =  lpTransPostItem->dwItemJobCode;
 					cInvenTory.CheckInvenEmpty(&sMessageBox_RecvItem.RecvItem); //이미지로드
-					lstrcpy(sMessageBox_RecvItem.szItem,lpTransPostItem->szItemName);
+					lstrcpy(sMessageBox_RecvItem.szItem,NomeItemPt( lpTransPostItem->szItemName ));
 					lstrcpy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
 					break;
 
@@ -4095,7 +4096,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 				//아이템
 				cInvenTory.CheckInvenEmpty(&sMessageBox_RecvItem.RecvItem); //이미지로드
-				lstrcpy(sMessageBox_RecvItem.szItem,lpTransPostItem->szItemName);
+				lstrcpy(sMessageBox_RecvItem.szItem,NomeItemPt( lpTransPostItem->szItemName ));
 				lstrcpy(sMessageBox_RecvItem.szDoc,lpTransPostItem->szDoc);
 			}
 			break;
@@ -9719,7 +9720,7 @@ int	LoadWareHouse( TRANS_WAREHOUSE *lpTransWareHouse , sWAREHOUSE *lpWareHouse ,
 				if ( DeleteEventItem_TimeOut( &lpWareHouse->WareHouseItem[cnt].sItemInfo )==TRUE ) {
 					//이벤트 아이템 날짜맞춰 제거
 					lpWareHouse->WareHouseItem[cnt].Flag = 0;
-					wsprintf( szMsgBuff , mgItemTimeOut , lpWareHouse->WareHouseItem[cnt].sItemInfo.ItemName );
+					wsprintf( szMsgBuff , mgItemTimeOut , NomeItemPt( lpWareHouse->WareHouseItem[cnt].sItemInfo.ItemName ) );
 					AddChatBuff( szMsgBuff , 0 );
 				}
 			}

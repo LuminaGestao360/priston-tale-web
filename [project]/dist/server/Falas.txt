@@ -1,0 +1,453 @@
+// Falas dos NPCs em portugues (SrcServer/Nomes.cpp, traducao.md). UTF-8. O servidor le ao ligar.
+// Nao edite: gerado por tools/nomes/gerar.py com o dicionario do site (scripts/game-data/pt-BR.json).
+// fala nos arquivos do servidor, sem os espacos|fala na tela (os espacos fazem a linha virar no fim de uma palavra)
+ACursedTempleisintheeasternpartoftheBattlefieldoftheAncientsbehindme.|Há um Templo Maldito na parte leste do Campo de Batalha dos Anciões,    atrás de mim.
+AMarelevouamemoriadeles,naoocoracao.Tragaoseu,queeucuido.|A Maré levou a memória deles, não o coração. Traga o seu, que eu cuido.
+Acrystalturnstoveryusefulruneforitemmakingbyinfusingthepowerofsheltoms.|Um cristal vira uma runa muito útil para criar itens quando recebe o    poder dos sheltoms.
+ActuallyIthinkhisswagisalsoveryattractivetoo.|Na verdade, acho o estilo dele bem  atraente também.
+AfterSODampitheateropened,manywarriorsvistNavisko.ItbecomeoneoftheattractionsinPristonLand.|Depois que o anfiteatro do SOD      abriu, muitos guerreiros visitam    Navisko. Virou uma das atrações de  Priston.
+AllrunesusedforitemmakingcanonlybemadebymeonthecontinentofPriston.|Todas as runas usadas para criar    itens só podem ser feitas por mim nocontinente de Priston.
+AllthesnakesthatIcapturedhasescaped|Todas as cobras que eu capturei     fugiram
+Aluzacaba,acordaacaba.Ateimosianao.|A luz acaba, a corda acaba. A       teimosia não.
+Always,becareful.Monstersareveryviolent.|Tenha sempre cuidado. Os monstros   são muito violentos.
+Amanhajaestouemoutrolugar.Pedraparadacriamusgo.|Amanhã já estou em outro lugar.     Pedra parada cria musgo.
+Anyuselessstonecanbeturnedintocrystalthroughsmelting.|Qualquer pedra inútil pode virar    cristal pela fundição.
+ApairofAmuletswasasealofourloveandIwillneverforgivewhostolethem.|Um par de Amuletos era o selo do    nosso amor, e nunca vou perdoar quemos roubou.
+Aperteaminhamaocomforca.Querosaberquemchegou.|Aperte a minha mão com força. Quero saber quem chegou.
+Areyoulookingforsomethingelse?Ifso,pleaseseeBlacksmithGus.He'sonthewestsideoftown.|Procura outra coisa? Então fale com o Ferreiro Gus. Ele fica no lado    oeste da cidade.
+Areyouready?Nowlet'sstarttheAging!|Está pronto? Então vamos começar o  Aging!
+AreyoureallygoingtoPillaivillagetoexperiencetheteleport?|Você vai mesmo à vila de Pillai paraexperimentar o teleporte?
+Asyouaccumlatemoreskillpoints,yourabilitieswillbecomestronger.|Quanto mais pontos de habilidade    você acumula, mais fortes ficam as  suas habilidades.
+AttheentranceoftheAcaciaGrove,thereisaplacecalledGoblinHillwherearemanyHobgoblinsrover.|Na entrada da Floresta Acácia há um lugar chamado Colina dos Goblins,   onde vagam muitos Hobgoblins.
+Becareful!Movearoundwithoutcautionbecausetherearedangerousmonstersaround.|Cuidado! Não ande por aí sem        atenção, porque há monstros         perigosos por perto.
+Becareful.Walkslowly!Thisbridgecouldcollapseatanytime.|Cuidado. Ande devagar! Esta ponte   pode desabar a qualquer momento.
+BecarefulofCyclopshere.Theyarestrongerthanothermonsters.|Cuidado com os Ciclopes aqui. Eles  são mais fortes que os outros       monstros.
+BecauseIdon'thavemuchtime,youcanonlybuyoneitemin3min.|Como não tenho muito tempo, você só pode comprar um item a cada 3       minutos.
+Becauseofheavysnow,mostersaremovingslowly,butEuravillagestillrestrictsentry.|Por causa da neve forte os monstros andam devagar, mas a vila de Eura   ainda restringe a entrada.
+BeedogsandDevilishTreeintheForestofSpiritsouthofhere,producehoneyandmysteriousoil.Whataretheyfor?|Os Cães Abelha e as Árvores         Diabólicas da Floresta dos          Espíritos, ao sul daqui, produzem   mel e óleo misterioso. Para que     servem?
+Behindme,thereistheWarpGatethatteleportsyoueverywhere.YouneedtoawingtousetheWarpGate.|Atrás de mim fica o Portal, que     teleporta você para todo lugar. Vocêprecisa de uma asa para usar o      Portal.
+Beingawarehousekeeperismuchmorecomplicatedthanyouthink.Trynottovisitmetoooften.|Cuidar do armazém é bem mais        complicado do que você pensa. Tente não me visitar com tanta frequência.
+Bellatra'scommitteewillbesetbythesenateafterthedecision.|O comitê da Bellatra será definido  pelo senado depois da decisão.
+Bellatrawasincrediblelastmonth.Powerfulwarriorsfromalloverthecontinenthaveparticipated.|A Bellatra foi incrível no mês      passado. Guerreiros poderosos de    todo o continente participaram.
+Beware!Monsterswillattackyoubeyondthebridge.|Cuidado! Os monstros vão atacar vocêdepois da ponte.
+Blacksnakeshavestrongpowerweneverknew.|As cobras negras têm um poder forte que nunca conhecemos.
+BlessCastlehastallandsolidwallstoprotectitselfwell.|O Bless Castle tem muralhas altas e sólidas para se proteger bem.
+BlessCastlestartsoneaweek,andifaclanisbrokenTowerofValhalla,theclangettheownership.|O cerco ao Bless Castle acontece umavez por semana, e o clã que destruira Torre de Valhalla fica com o      castelo.
+Bravewarrior.PleasetakeourPillaiback.|Bravo guerreiro. Por favor, recuperea nossa Pillai.
+BringmethreeofthesamemonstercrystalandIcancraftyouatriplemonstercrystal.|Traga três cristais do mesmo monstroe eu crio para você um cristal de   monstro triplo.
+CHEATER!|TRAPACEIRO!
+CadaclassetemasuaOrdem.Facaojuramentoesubadeposto.|Cada classe tem a sua Ordem. Faça o juramento e suba de posto.
+Cadacristalguardaumacorqueanevoatentoulevar.|Cada cristal guarda uma cor que a   névoa tentou levar.
+Callmegeniusclan'Mr.Buma.'cough..cough..|Me chame de 'Sr. Buma', o gênio do  clã. cof.. cof..
+Can'tfindwhatyou'relookingfor?ThengotoBlacksmithGoden.HeisjustontheEastsideoftown.|Não achou o que procurava? Então vá ao Ferreiro Goden. Ele fica logo no lado leste da cidade.
+Chegouateaqui?Entaovoceprecisamesmodoqueeuvendo:ocaminhodevolta.|Chegou até aqui? Então você precisa mesmo do que eu vendo: o caminho de volta.
+Clanowners:clickthemarkboxinmyclanmenutouploadamark.|Donos de clã: cliquem na caixa do   emblema no meu menu de clã para     enviar um emblema.
+Comeheretobuyagain!|Volte para comprar de novo!
+Couldyoupleasesay'Hello'tomyyoungerbrother?^0^|Você poderia dizer 'Olá' ao meu     irmão mais novo? ^0^
+CrystalTowershavethreedifferentattributetypes:fire,ice,andelectric.Usethemwell.|As Torres de Cristal têm três       atributos diferentes: fogo, gelo e  raio. Use-as bem.
+Currently,allthekingdomsinPristonareundersuppressingmonsters.|Atualmente, todos os reinos de      Priston estão combatendo os         monstros.
+Denoitecertaspalavraspesammais.Experimentenasruinas.|De noite certas palavras pesam mais.Experimente nas ruínas.
+Depe,soldado.Aquininguemseajoelhaparaanevoa.|De pé, soldado. Aqui ninguém se     ajoelha para a névoa.
+Didyouordersomething?Ifyoudonotseeit,youmayneedtologintotheworldagain!|Você encomendou algo? Se não estivervendo, talvez precise entrar no     mundo de novo!
+DidyouseetheWarpGateatthecenterofthevillage?It'sanincredibledevicethatenablesyoutoteleportinamoment.|Viu o Portal no centro da vila? É umaparelho incrível que teleporta vocênum instante.
+Digaoseunomedevagar.Nomessaoamagiamaisantiga.|Diga o seu nome devagar. Nomes são amagia mais antiga.
+Dizemnacidadequeeumorri.Deixequedigam:ninguemcobraimpostodemorto.|Dizem na cidade que eu morri. Deixe que digam: ninguém cobra imposto de morto.
+Doisnomes,umasomemoria.Tragamaoferendaeeucelebroauniao.|Dois nomes, uma só memória. Tragam aoferenda e eu celebro a união.
+Don'tbotherme,orI'llcalltheroyalguardstoremoveyou.|Não me incomode, ou chamo os guardasreais para tirar você daqui.
+Don'tfeedthemorbullythemfromtheoutside.Wedon'tknowwhattheywoulddoiftheygetmad.|Não dê comida nem provoque do lado  de fora. Não sabemos o que eles     fariam se ficassem bravos.
+Don'tgettooclosetothecage!I'mscaredtothinkwhatmighthappen!|Não chegue perto demais da jaula!   Tenho medo só de pensar no que pode acontecer!
+Donotspankme.Coughcough|Não me bata. Cof cof
+DoyouknowNewterinPillai?Ithinkhetookmyskill...|Você conhece o Newter, de Pillai?   Acho que ele roubou a minha         técnica...
+DoyouknowabouttheWarpGate?Aninventormadeitforteleportation.It'sanincredibledevicetotakeyoufromoneplacetootherplaceinnotime.Whatawonderfulworld...|Conhece o Portal? Um inventor o     criou para o teleporte. É um        aparelho incrível que leva você de  um lugar a outro num instante. Que  mundo maravilhoso...
+Duetoheavysnow,youcannotgofurther.Ihaveorderstorestrictentryintothearea.|Por causa da neve forte, você não   pode seguir adiante. Tenho ordens derestringir a entrada na área.
+Duringspecialevent,youcanusestarpointstoseeamovieorredeemforgifts.Seeifyoustandthechancetowinaprize.|Durante eventos especiais, você podeusar pontos estrela para ver um     filme ou trocar por presentes. Veja se tem chance de ganhar um prêmio.
+Elaaindaespera,nofimdapraia.Soquersaberquenaofoiesquecida.|Ela ainda espera, no fim da praia.  Só quer saber que não foi esquecida.
+Elesesqueceramosdonos,masnaoocaminhodecasa.Escolhaumedeaeleumnome.|Eles esqueceram os donos, mas não o caminho de casa. Escolha um e dê a  ele um nome.
+Escute.Aindagira,laembaixo.Enquantogirar,haconserto.|Escute. Ainda gira, lá embaixo.     Enquanto girar, há conserto.
+Eventhestrongestwarriorcan'tmaintainhisstrengthwithoutmyinstanthealingpotions!|Nem o guerreiro mais forte mantém a força sem as minhas poções de cura  instantânea!
+Eventhestrongestwarriorwillgetbeatenupbymonsterswithoutthesepotions.|Até o guerreiro mais forte apanha   dos monstros sem estas poções.
+Everythingfloatingintheairinthecityiscontrolledbythemagicalpower,inwhichMorionstakeapride.|Tudo que flutua no ar da cidade é   controlado pelo poder mágico, do    qual os Morions se orgulham.
+Everythinghaschangedinonenight.Mylegsgotlonger.Myfacebecamedifferent.Besides,thewholetownchanged.OK,OK...That'sfine,butwhataboutthestatueherebefore?Itfeelssoemptyherewithoutit.|Tudo mudou em uma noite. Minhas     pernas cresceram. Meu rosto ficou   diferente. E a cidade inteira mudou.Tudo bem... mas e a estátua que     ficava aqui? Fica tão vazio sem ela.
+Exceptheisbeingtooshowofftoothers,hewouldbeperfect..|Se ele não fosse tão exibido com os outros, seria perfeito..
+Finally,Midrandahascometothisplace|Finalmente, Midranda chegou a este  lugar
+Fiqueondeapontadalancaalcanca.Daliparatrasecasa.|Fique onde a ponta da lança alcança.Dali para trás é casa.
+Forfuture,theforceoffireandbraverybewithyou...|Que a força do fogo e da bravura    esteja com você no futuro...
+GhostCastleturnedinto'CrosswaysScroll'field.|O Castelo Fantasma virou o campo    'Pergaminho da Encruzilhada'.
+Givemeanyquest...|Me dê qualquer missão...
+GobacktoEuravillage,youcouldbetrappedbysnow.|Volte para a vila de Eura, você podeficar preso na neve.
+GoingtoNavisko?BesuretosayhellototheDesertGuard!|Vai para Navisko? Não deixe de      cumprimentar o Guarda do Deserto!
+Gordensoqueriaouvirumapalavra.Ninguemtevecoragemdedizer.|Gorden só queria ouvir uma palavra. Ninguém teve coragem de dizer.
+HappyNewYear|Feliz Ano Novo
+HaveyouheardoftheSanctaryofDarkness?ItislocatedbetweenBeehiveCaveandMushroomCave.Horriblemonstersappearthere!|Já ouviu falar do Santuário Sombrio?Fica entre a Caverna das Abelhas e aCaverna dos Cogumelos. Monstros     horríveis aparecem lá!
+Havingenoughpotionsbeforehuntingisstandardpreparation.|Ter poções suficientes antes de     caçar é o preparo básico.
+Hello!I'mJin.I'vetraveledalloverthePristoncontinent.|Olá! Sou o Jin. Viajei por todo o   continente de Priston.
+Hello!I'mScadywhohastraveledalloverthePristoncontinent.|Olá! Sou a Scady e viajei por todo ocontinente de Priston.
+Hello,HowmayIhelpyou?MynameisKarina.ImanageBellatra!|Olá, em que posso ajudar? Meu nome éKarina. Eu administro a Bellatra!
+Herearevariousequipmentssuitablefornovicewarriors.|Aqui há vários equipamentos         adequados para guerreiros           iniciantes.
+Hereisthekey.Justtakeitanddonottouchmybelongings!|Aqui está a chave. Pegue e não mexa nas minhas coisas!
+Hewasamonsterbutwelovedeachothersomuch.|Ele era um monstro, mas nós nos     amávamos muito.
+Heythere!Don'tcutintheline.Pleasebehaveyourself.|Ei! Não fure a fila. Comporte-se,   por favor.
+Heyyo!Don'tpointyourweaponatmelikethat.|Ei! Não aponte sua arma para mim    desse jeito.
+Heyyou..IwillgiveyouagreatitemifyoubringmetheBabel'sHorn|Ei, você.. Eu te dou um ótimo item  se me trouxer o Chifre de Babel
+HiI'mRune.I'mtheonlyoneyoucanbuypotionsfromaroundhere.|Oi, sou a Rune. Sou a única de quem você pode comprar poções por aqui.
+Hideyouridentitywiththesefuncostumes!|Esconda sua identidade com estes    trajes divertidos!
+Hmm..I'mnotsureIcancreateitforsomereason...|Hmm.. Por algum motivo, não tenho   certeza se consigo criar isso...
+Howareyou?I'mIan,themessengerofTemskron.|Como vai? Sou Ian, o mensageiro de  Tempskron.
+Howareyou?I'mthemessengerofMorion,Rusia.|Como vai? Sou Rusia, a mensageira deMorion.
+Howcomeyouaresofaroutinthecountry?|Como você veio parar tão longe, aquino interior?
+I'llprovideyousomeusefulitemsifyouhelpmeout.|Dou alguns itens úteis se você me   ajudar.
+I'mOwen,ahunter.I'mnotsuperb,butIcankillmostmonsters!|Sou Owen, um caçador. Não sou       excelente, mas consigo matar a      maioria dos monstros!
+I'mYampiwhosellsitemsonlyfor5min.Please,chooseone.|Sou Yampi e vendo itens só por 5    minutos. Por favor, escolha um.
+I'mheretohelpthebeginnersonhowtoliveinthecontinent.|Estou aqui para ensinar os          iniciantes a viver no continente.
+I'mjustasinner,Icouldn'tdefendPillai,thecityofMoraion.|Sou só um pecador, não consegui     defender Pillai, a cidade de Morion.
+I'mresponsibleforallthethingsregardingclans.|Sou responsável por tudo que envolveos clãs.
+I'mtemporarilyhelpingtheKingdomwiththetestingfortheRank-Uptests.|Estou ajudando o Reino              temporariamente com os testes de    mudança de classe.
+I'mtheonlypersonwhocanteleportpeopletoBlessCastle.|Sou a única pessoa que pode         teleportar gente para o Bless       Castle.
+I'vebeenputtingasidegoldtohelpestablishhugevillagehere.|Venho guardando ouro para ajudar a  fundar uma vila enorme aqui.
+I'vebeensavingmoneytoestablishdecentvillagehereinRuinen.|Venho guardando dinheiro para fundaruma vila decente aqui em Ruinen.
+I'vebeenspendingallmylifeadvisingyouonfinanceanddefenceoftheTower.|Passei a vida toda aconselhando vocêsobre as finanças e a defesa da     Torre.
+I'vepreparedagiftforyou|Preparei um presente para você
+IalwaysthoughtthatPillaiissafe,butthisthoughtisnowbroken.|Sempre achei que Pillai fosse       segura, mas essa ideia agora se     desfez.
+IamnotasexperiencedasMorifsothereisriskoffailure.ButIwilldomybest.|Não tenho tanta experiência quanto oMorif, então há risco de falha. Mas farei o meu melhor.
+IamthefirstofVenderSisters.|Sou a mais velha das Irmãs          Vendedoras.
+IamtheyoungestsisteroftheVendorSisters.|Sou a irmã mais nova das Irmãs      Vendedoras.
+IamtiredofGoblin'sclothesandIthinktheBabel'sHornlooksgoodonapersonlikeme|Estou cansado das roupas de Goblin eacho que o Chifre de Babel fica bem em alguém como eu
+Iamworriedaboutstoringitems.Theymaybefrozenbythisweather!|Estou preocupado com os itens       guardados. Eles podem congelar com  este tempo!
+Ibecameagoodboy,butpeopleusedtocallmeLongbotheobnoxious.Peoplegotterrifiedofme.Ifyoubugmetoomuch,I'llgetbacktomyformerself.So,don'tyoudare,ok?|Virei um bom menino, mas antes me   chamavam de Longbo, o insuportável. As pessoas morriam de medo de mim.  Se você me irritar demais, volto a  ser como antes. Então nem ouse, ok?
+IcameallthewaytolookforapairofAmulets.|Vim de longe à procura de um par de Amuletos.
+Ican'tbelievethatprosperousPillaijustbecameashesinsuchashorttime.|Não acredito que a próspera Pillai  virou cinzas em tão pouco tempo.
+Icanfeelamysteriousspiritaroundthosegems.|Sinto um espírito misterioso em     volta dessas gemas.
+IcannotsleepbecauseoftheBabel'sHorn.CanyoubringmetheBabel'sHorn?Iwillgiveyouagreatitemtotheexchange.|Não consigo dormir por causa do     Chifre de Babel. Pode me trazer o   Chifre de Babel? Eu te dou um ótimo item em troca.
+IcanstillrememberthebeatifulsceneryofPillai.|Ainda me lembro da bela paisagem de Pillai.
+Idefeated18monstersatoncewhenIwasyoung.|Derrotei 18 monstros de uma vez     quando era jovem.
+Ideliverurgentmessagesalloverthecontinent.|Eu entrego mensagens urgentes por   todo o continente.
+Ideliverurgentmessagestothecontinent.|Eu entrego mensagens urgentes pelo  continente.
+Ididn'texpectMidrandatoinvadePillai...|Eu não esperava que Midranda        invadisse Pillai...
+Idon'tdeservedtobehonoredasaguardofPillai...|Não mereço a honra de ser guarda de Pillai...
+Idon'thavefancysmithery,butmyequipmentsaregoodenoughtosell.|Não sou um ferreiro sofisticado, masmeus equipamentos são bons o        bastante para vender.
+Idon'thavethebestequipmentbutyoumayfindthemusefulhereandthere.|Não tenho os melhores equipamentos, mas eles podem ser úteis aqui e ali.
+Idon'tmakethesamespearsthatthetownguardsuse,butIdohaveotheritemsthatyoumightlike.|Não faço as mesmas lanças que os    guardas da cidade usam, mas tenho   outros itens de que você pode       gostar.
+Idon'tseewhyonlyRuinenhasnotbeenchangedatall...|Não entendo por que só Ruinen não   mudou nada...
+Idon'tthinkIhaveanythingnewforyou.Letmecheckagain.|Acho que não tenho nada novo para   você. Deixe-me conferir de novo.
+Ifeelexhaustedafteralongday'swork.Canyoucomeagainlater?|Estou exausto depois de um longo diade trabalho. Pode voltar mais tarde?
+IfgrandpaMoraldknows,hewouldbedisappointed.|Se o vovô Morald souber, vai ficar  decepcionado.
+Ifit'syour1sttimetogohunting,youmaywanttogoafterHoppies.Ifyoufeelmoreconfident,youcangotothewestandcatchHopgoblinsinAcasiaGrove.|Se é a sua primeira caçada, vá atrásdos Hopies. Quando se sentir mais   confiante, vá para o oeste caçar    Hobgoblins na Floresta Acácia.
+Ifyouareaskilledworrior,youbetterjointheKnight'sKingdom.|Se você é um guerreiro habilidoso, émelhor entrar para o Reino dos      Cavaleiros.
+Ifyoubringmeadragoncapsule,Iwillexchangewithagift.|Se me trouxer uma cápsula do dragão,troco por um presente.
+IfyoubringmethepictureofPriestess/Mechanician,Iwillgiveyouanitem.|Se me trouxer a imagem da           Sacerdotisa/Mecânico, dou um item a você.
+Ifyouhavesomethingtosell,takethemout.Ifyouneedsomething,thisistheplaceforthestrongestequipmentsinthecontinent.|Se tem algo para vender, mostre. Se precisa de algo, aqui é o lugar dos equipamentos mais fortes do         continente.
+Ifyouhavetoomanythingstohold,youcanleavethemtome.I'llkeepthemsafe.|Se tiver coisas demais para         carregar, pode deixar comigo. Eu    guardo em segurança.
+Ifyouhelpthetownpeople,theywillprovideyouwithlotsofitems.|Se você ajudar o povo da cidade,    eles darão muitos itens a você.
+Ifyouneedtobuywitchcraftequipments,takeacloselookatourproducts.|Se precisa comprar equipamentos de  bruxaria, olhe bem os nossos        produtos.
+Ifyouneedtomakeawing,orupgradeyouroldone,youcanusethewarpnowtovisittheinventoroftheWarpGateinRicarten.|Se precisa fazer uma asa ou melhorara antiga, agora pode usar o portal  para visitar o inventor do Portal emRicarten.
+IfyouseemyCecillia,pleasetellherIamfine.|Se vir a minha Cecillia, por favor  diga que estou bem.
+Ifyoutellmethecheeringphrase,Iwillgiveyouanitem.|Se me disser a frase de torcida, douum item a você.
+Ifyouwanttoremovetheimprint,you'llneedaBrushofOblivion.|Para remover a gravação, você vai   precisar de um Pincel do            Esquecimento.
+Ifyouwereteleportedtothisplace,you'llneedacoretoleave.|Se foi teleportado para este lugar, vai precisar de um núcleo para sair.
+Ifyouwinthebattle,getagreatreward.Doyouwanttotry?|Se vencer a batalha, ganha uma ótimarecompensa. Quer tentar?
+Ihadtraveledforfewyears,butnowI'vebeendoingvolunteerworkaftermanymonsterscameout.|Viajei por alguns anos, mas agora   faço trabalho voluntário, depois quetantos monstros apareceram.
+Ihavealmostfoundallofthem.IamplanningtofindtherestbyJuly26th,sopleasebringmetherestbythen.|Já encontrei quase todos. Pretendo  achar o resto até 26 de julho, entãome traga o que falta até lá.
+Ihaveatwinsister.Wearetravelers,andnowweareapart.Iwonderwheresheis~|Tenho uma irmã gêmea. Somos         viajantes e agora estamos separadas.Onde será que ela está~
+Ihavebeencaughtdoingnaughtythingsandhavebeenpermanentlydisabled.Donotmixyouritemswith'MixingCraftsman,Morald'inordertoresetthestats,youwillbeunabletounmixthemwithme.-->|Fui pego fazendo coisas feias e fui desativado para sempre. Não misture seus itens com o 'Artesão de Mix,   Morald' para zerar os atributos:    você não poderá desfazer a mistura  comigo. -->
+Ihavejustjoinedamilitia.Howcouldtheyordermearoundlikeaguard!Itdoesn'tmakesense!|Acabei de entrar na milícia. Como   podem me dar ordens como se eu fosseum guarda! Não faz sentido!
+Ihavelearnedtheskillofdrillingcoloredholesinyourequipment.|Aprendi a técnica de abrir furos    coloridos no seu equipamento.
+Ihavemanythingsforsale.Here,havealook.|Tenho muita coisa à venda. Aqui, dê uma olhada.
+Ihaveorderstoallowentry,onlytothosewhoaremorethanlevel85|Tenho ordens de só deixar entrar    quem está acima do nível 85
+IhaveresearchedandstudiedfortheprosperityofPillaiallmylife.Ijustcan'tleavethistownevenafterhavingbeeninjuredlikethis.|Pesquisei e estudei a vida toda pelaprosperidade de Pillai. Não consigo deixar esta cidade, mesmo ferido    deste jeito.
+IheardTempskronsconfineWolvesinjail.Whatawaste!|Ouvi dizer que os Tempskrons prendemLobos na cadeia. Que desperdício!
+Iheardmanypeoplefromthistownarewarm-hearted.Itwillbegreatifyoudonatesomemoneyforthephysicallychallenged.|Ouvi dizer que muita gente desta    cidade tem bom coração. Seria ótimo se você doasse algum dinheiro para  as pessoas com deficiência.
+IheardthatwarmatchcalledSODisheldinNavisko.Onceyoupassthedesignatedround,you'llgetpaidsomeprizemoney.Youseemstrongenough.Whydon'tyoujoininSODmatch?|Ouvi dizer que em Navisko acontece  uma competição de guerra chamada    SOD. Quem passa da rodada marcada   ganha um prêmio em dinheiro. Você   parece forte o bastante. Por que nãoparticipa?
+IheardthereistheCursedTempleinthemiddleofdesert.I'veneverbeentherebeforemyself.Youwouldnotdreamofgoingthereeitherbecauseonlythestrongestcanpassthetemple.|Ouvi dizer que há um Templo Maldito no meio do deserto. Eu nunca fui lá.Você também nem sonharia em ir,     porque só os mais fortes conseguem  passar pelo templo.
+Ijustmadesomenewitemstoday.Thequalityistopnotch!|Acabei de fazer alguns itens novos  hoje. A qualidade é de primeira!
+IkeepthinkingaboutwhatIcandotogetPillaiback.|Fico pensando no que posso fazer    para recuperar Pillai.
+Ilearnedfromthebest...Verkan,skillmasterofTempskron.|Aprendi com o melhor... Verkan,     mestre de habilidades de Tempskron.
+IlovesoccersomuchthatIcollectmanyscoccerballs.|Amo tanto futebol que coleciono     muitas bolas de futebol.
+Imadeallthepotionsthatsellinthisstoreonmyown.Whatkindofpotiondoyouneed?|Eu mesma faço todas as poções       vendidas nesta loja. De que tipo de poção você precisa?
+Imprinteditemscannotbemovedfromyourinventorytoother's.|Itens gravados não podem sair do seuinventário para o de outra pessoa.
+Imprintingonyourequipmentwilldecreasetheriskoflosingthem.|Gravar o seu equipamento diminui o  risco de perdê-lo.
+IneedastrongclantomemanagetheBelletrarooms!|Preciso de um clã forte para me     ajudar a administrar as salas da    Bellatra!
+InordertojointheRoyalCourt,lookforRoyalmageRayinPillia.|Para entrar na Corte Real, procure oMago Real Ray em Pillai.
+IpraythatFreedomofwindwouldfollowyoureyes...|Rezo para que a Liberdade do vento  acompanhe os seus olhos...
+IsuggestyouuseForceOrbstofightstrongermonsters.|Sugiro que você use Force Orbs para enfrentar monstros mais fortes.
+It'sevencoldertothenorth.Areyougoingtherenow?|Ao norte é ainda mais frio. Você vaipara lá agora?
+It'snotwell-establishedvillagehere,butwemanagetoearnsomemoneythankstothetravelers.|Aqui não é uma vila bem estruturada,mas conseguimos ganhar algum        dinheiro graças aos viajantes.
+It'ssocoldtoday,youmayresthereforawhileandbeforeleaving.|Está tão frio hoje, pode descansar  um pouco aqui antes de partir.
+It'suptomegivingyoupresentsornot!|Sou eu que decido se dou presentes  ou não!
+It'suptoyoutohelpbringpeacebackaftertheIgolanos'conspiracy.|Cabe a você ajudar a trazer a paz devolta depois da conspiração de      Igolanos.
+It'sverydangerousintheruins.Makesuretotakevitalpotionsatalltimes.|As ruínas são muito perigosas. Leve sempre poções de vida.
+Itcanbemixedwithamysteriouskey,sothiscanopenthebox.|Pode ser misturado com uma chave    misteriosa, e assim abre a caixa.
+Itemscanbelostduringreinforcementsession.It'sbetterthanMixturesystemthatcombinestheabilitiesonlyonce.|Itens podem se perder durante o     reforço. É melhor que o sistema de  Mix, que combina as habilidades só  uma vez.
+IthinkIcancombinethosegemsthatyouhave.|Acho que consigo combinar essas     gemas que você tem.
+IthinkIsawabunchofBargonslastnight.Iforgotwhathappenedafter.Somethingmustbewronghere.|Acho que vi um bando de Bargons     ontem à noite. Esqueci o que        aconteceu depois. Tem algo errado   aqui.
+Ithinkmostofthepartsarefound.IamlookingforthecompletepictureuntilJuly26th.|Acho que a maioria das partes já foiencontrada. Procuro a imagem        completa até 26 de julho.
+IthinkroyalmagesareonlyoneswhocanfightagainstIgolanos.|Acho que só os magos reais conseguemlutar contra Igolanos.
+Ithinkthenextseigeisgoingtobeadeadlybattle.|Acho que o próximo cerco vai ser umabatalha mortal.
+Itisthegoldenruleforwarriorstobringpotionsinperson.|É regra de ouro dos guerreiros levaras próprias poções.
+Itisveryboringtoguardthejailbymyself.Justdropbywhenyouhavetime.Yawnnnn...|É muito chato vigiar a prisão       sozinho. Passe por aqui quando tivertempo. Aaaah...
+Itseemsthattheguardoverthereisdozingoff.Wakehimup!I'veneverseenhimawake!Tuttut...|Parece que aquele guarda ali está   cochilando. Acorde-o! Nunca o vi    acordado! Tsc tsc...
+Itseemsthattheguardoverthereisdozingoff.Wakehimup!I'veneverseenhimawake...tuttut...|Parece que aquele guarda ali está   cochilando. Acorde-o! Nunca o vi    acordado... tsc tsc...
+ItseemstobeearlyforyoutogetintoArdor.Youneedmoreexp.|Parece cedo para você entrar em     Ardor. Você precisa de mais         experiência.
+ItseemstobeearlyforyoutogetintoBellatra.Youneedmoreexp.|Parece cedo para você entrar na     Bellatra. Você precisa de mais      experiência.
+ItwascalledBeehiveCavebefore,butnowitturnedintomonsters'denbecausethewallleadingtotheSanctuaryofDarknessbrokedown,throughwhichevilspiritprevailed.|Antes se chamava Caverna das        Abelhas, mas virou um covil de      monstros: a parede que dava no      Santuário Sombrio caiu e o espírito maligno se espalhou por ela.
+Itwillbesafehidinghere..|Vai ser seguro me esconder aqui..
+Iusuallysellitemsthatarehardtofind.Please,findmeoftenbecauseIsometimessellverygooditems.|Costumo vender itens difíceis de    achar. Venha sempre, porque às vezesvendo itens muito bons.
+IwanttheBabel'shorn..There'ssomethingspecialaboutit...|Eu quero o Chifre de Babel.. Há algoespecial nele...
+Iwasbornfromatravelerfamilywithatwin.I'mdoingvolunteerworkatthevillageduringthisdangeroustime.|Nasci em uma família de viajantes,  com uma irmã gêmea. Faço trabalho   voluntário na vila nestes tempos    perigosos.
+Iwillescapeandseekmyrevenge!|Vou escapar e buscar minha vingança!
+Iwillgetyoutheappropriateopponenteveryweek.Sobeprepared!|Toda semana vou arranjar o oponente certo para você. Então prepare-se!
+Iwillgiveyouagiftifyoubringme7soccerballs.|Dou um presente se você me trouxer 7bolas de futebol.
+Iwillgiveyouanitemifyoumatchthe8piecesofthepicture.|Dou um item se você juntar as 8     peças da imagem.
+IwillusemyknowledgeforthePrisoncontinentanditsforeverpeace.|Usarei meu conhecimento pelo        continente de Priston e por sua paz eterna.
+IwishtheWealthofGroundandlovewillfollowyourlife...|Desejo que a Riqueza da Terra e o   amor acompanhem a sua vida...
+IwishtobeVerkan'spupilsomedayandfightasoneofthemercenary.|Quero ser pupilo do Verkan um dia e lutar como um dos mercenários.
+IworkinaSecretLabratory.|Eu trabalho em um Laboratório       Secreto.
+Keepinmindthatinterferingotherwarriors'trainingordeceivingthemisshamefulthingtodo.|Lembre-se de que atrapalhar o treinode outros guerreiros ou enganá-los éalgo vergonhoso.
+Kelvezuisafearsomemonsterwithincredibleattackpower.You'renotgonnasurvivewithyourcurrentdefensepowerfromthemostfuriousmonsterever!!|Kelvezu é um monstro temível, com umpoder de ataque incrível. Com a sua defesa atual você não vai sobreviverao monstro mais furioso de todos!!
+KingHopy,captainoftheHopyunit,appearsintheAncientDungeon.Ithorrfiesmetothinkofitsheavilybuiltmusclesanddreadfulhorn.|O Rei Hopy, capitão da tropa Hopy,  aparece na Prisão Antiga. Fico      horrorizado só de pensar nos        músculos enormes e no chifre medonhodele.
+KingHopybrokethewallinthedungeonandahiddenroomwasdiscovered.What'stheroom'spurpose?|O Rei Hopy quebrou a parede da      masmorra e uma sala escondida foi   descoberta. Para que serve a sala?
+Knight'sKingdomandRoyalCourt.Theyarethefewselectedpeople.|Reino dos Cavaleiros e Corte Real.  São os poucos escolhidos.
+LastnightIdreamtamechanicianattackedme.Ithurtmesobadlyandfeltsoreal.Itfeelssorealevennow.|Ontem à noite sonhei que um mecânicome atacava. Doeu muito e pareceu tãoreal. Parece real até agora.
+LazyBastard!|Vagabundo preguiçoso!
+Letmeexchangeanunmixeditemtorandom.|Deixe-me trocar um item sem mix por um aleatório.
+LetsseeifIhavesomethingunderyournametopickup.|Vamos ver se tenho algo no seu nome para retirar.
+Leveareceitaaomestredamistura.Enaodigaquemvendeu.|Leve a receita ao mestre da mistura.E não diga quem vendeu.
+Listen!fornow,it'snottoomuchtosaythatKelvezuistheinvincibleonelivingintheLair!!|Escute! Por enquanto, não é exagero dizer que Kelvezu é o invencível quevive no Covil!!
+LookattheRudolph'snose...nomoreshines.|Olhe o nariz do Rudolph... não      brilha mais.
+Lookatyourarmorthatlooksgreat,canitryon?|Olha essa sua armadura, que linda.  Posso experimentar?
+Makesuretokeepenoughpotionstocrossthedesert.I'msureyoucan'taffordtoreturnheretobuymore.|Leve poções suficientes para        atravessar o deserto. Aposto que    você não vai querer voltar aqui paracomprar mais.
+ManypeoplecomeinandouttovisittheSODamphitheater.It'snoteasytoguardthecityallbymyself.|Muita gente entra e sai para visitaro anfiteatro do SOD. Não é fácil    guardar a cidade sozinho.
+Manypeopleliveinthiscity,yetit'sapeacefulplacetobe.|Muita gente mora nesta cidade, e    mesmo assim é um lugar tranquilo.
+Manypeoplepassbythecity,whichmakesourcitythemeccaofbusinessandtradeintheentirecontinent.|Muita gente passa pela cidade, o quefaz dela a meca dos negócios e do   comércio em todo o continente.
+Midrandaanditssubordinateshaveburnedthiscityintoashes.|Midranda e seus subordinados        reduziram esta cidade a cinzas.
+Mineriobomnaosecompranacidade.Secompradequemtemamaosuja.|Minério bom não se compra na cidade.Se compra de quem tem a mão suja.
+MixingbasicallydiffersfromAgingsystemwithwhichyoucanlosetheitemsduringreinforcement.|O Mix é diferente do sistema de     Aging, em que você pode perder os   itens durante o reforço.
+Mixtureisnotonlyhighly-developedtechnologybutalsothesafestwaytoupgradeequipment.|O Mix não é só uma tecnologia       avançada, mas também o jeito mais   seguro de melhorar o equipamento.
+Mixturesystemwasintroducedafewofmillenniumsagoandyetonlyhalfofthesystemhasbeendiscovered.|O sistema de Mix surgiu há alguns   milênios e, mesmo assim, só metade  dele foi descoberta.
+Monstersoftencomeinsidethevillage.Thereisnothingtostopthembecausethisvillageislocatedinthemiddleofwilderness.|Monstros entram na vila com         frequência. Não há nada que os      impeça, porque esta vila fica no    meio do ermo.
+MonsterssneakinthroughtheWarpGatefromtimetotime.|De vez em quando, monstros se       infiltram pelo Portal.
+Morifhasnotreturnedsincehehasgoneouttofindnewsheltoms.Iwilldotheagingfortimebeing.|O Morif não voltou desde que saiu   para procurar novos sheltoms. Por   enquanto eu faço o aging.
+Morionspowersarenotstrongenoughtoholdmehereforever!|Os poderes dos Morions não são      fortes o bastante para me prender   aqui para sempre!
+Mostofwitchcraftequipmentsinthecontinentaredesignedandbuiltbyme.|A maioria dos equipamentos de       bruxaria do continente é projetada efeita por mim.
+Mybodyisinjured,butIcanstillmakegoodweapons.|Meu corpo está ferido, mas ainda    consigo fazer boas armas.
+Mydearprince,isn'thesogorgeous?|Meu querido príncipe, ele não é     lindo?
+Mydrillscanpenetratethetoughestofarmors.|Minhas brocas perfuram as armaduras mais resistentes.
+MysistersandImanagehopetoopenastreetvendorinbigtown!|Minhas irmãs e eu esperamos abrir   uma banca em uma cidade grande!
+NaPrisaoAntiga3temcoisaescritanaparede.Euli.Naogostei.|Na Prisão Antiga 3 tem coisa escritana parede. Eu li. Não gostei.
+NaviskoisasmallcitylocatedintheCenterofTempskron.Notmanypeopledaretoenterbecauserumourhasitthatbizarrethingshappen.|Navisko é uma cidade pequena no     centro de Tempskron. Pouca gente se atreve a entrar, porque dizem que   coisas bizarras acontecem lá.
+Nooneshere..right?|Não tem ninguém aqui.. certo?
+NoteveryonecanentertheBeehiveCaveinthewestsideoftheLandofDusk.|Nem todos podem entrar na Caverna   das Abelhas, no lado oeste da Terra do Crepúsculo.
+Nowadays,theseadventurersseemtolackmentalstrength.|Hoje em dia, esses aventureiros     parecem não ter força mental.
+OEspelhodomesdestaOrdemficaaqui.|O Espelho do mês desta Ordem fica   aqui.
+OKay.Letmesee.Hmmm.Hmmmm.Whatisyournameagain?|Certo. Deixe-me ver. Hmmm. Hmmmm.   Qual é mesmo o seu nome?
+OLagodaGananciadevolveoquesepedecomjeito.Dinheiroelejatem.|O Lago da Ganância devolve o que se pede com jeito. Dinheiro ele já tem.
+Oh,youareamazingtofindmeinthecontinentofPriston.|Oh, que incrível você me encontrar  no continente de Priston.
+Oh~Bravesoldier.Nicetoseeyou.|Oh~ Bravo soldado. Que bom ver você.
+Oncetechnologyisimproved,variousforceorbalchemyispossible.|Quando a tecnologia avançar, várias alquimias de force orb serão        possíveis.
+Onceyoureachlevel40,youdon'thavetotalktomeanymore.|Quando chegar ao nível 40, você não precisa mais falar comigo.
+OnlyMorionscanstudyattheAcademiadeWitchcraft.|Só os Morions podem estudar na      Academia de Bruxaria.
+Onlylevel55orhigherlevelcanpassinhere.|Só quem está no nível 55 ou acima   pode passar aqui.
+Onlylevel75orhighercanenterthesecondflooroftheTemple.|Só quem está no nível 75 ou acima   pode entrar no segundo andar do     Templo.
+OnlytheclanchiefmanagingBellatracanreceiveincome.|Só o chefe do clã que administra a  Bellatra pode receber a renda.
+OnlyuseoptionalRespecStoneswithTeiwaz,Jera,Soltorespecyouritems.Ifyouhavemixedyouritembyaccident,sendinatickettosupporttogetitreplaced.ThiswillONLYbedoneonceforyou.Afterthat,badluck.-->|Use só as Pedras de Redistribuição  opcionais com Teiwaz, Jera e Sol    para refazer seus itens. Se misturouum item por engano, peça a troca ao suporte. Isso só será feito UMA vez.Depois, azar. -->
+Onlywarriorswhoselevelis70orhighermayenter.Thatisthelaw!|Só guerreiros de nível 70 ou acima  podem entrar. É a lei!
+Osantigosfalaramdevoceanoitetoda.Nemmedeixaramdormir.|Os antigos falaram de você a noite  toda. Nem me deixaram dormir.
+Ourproductsrangesfromnoviceweaponstoarmory.Takealook.|Nossos produtos vão de armas para   iniciantes a armaduras. Dê uma      olhada.
+Ovelhodosacojalevoumetadedomeuestoque.Seovir,batapormim.|O velho do saco já levou metade do  meu estoque. Se o vir, bata por mim.
+Oventomeavisoudevoceantesdosseuspassos.|O vento me avisou de você antes dos seus passos.
+PeoplecomingthroughtheWarpGategivesmeaheadache.Ican'tcontrolthemunlesstheypasstheofficialgateway.|Essa gente que chega pelo Portal me dá dor de cabeça. Não consigo       controlá-los se não passarem pela   entrada oficial.
+Peoplewanttobuylargeamountofpotionsasmonstersgetmorefurious.|As pessoas querem comprar muitas    poções, já que os monstros estão    cada vez mais furiosos.
+Pillaiissafefromoutsidethreatsbecauseit'sdriftingintheair.|Pillai está a salvo de ameaças de   fora porque flutua no ar.
+Please,bringamixeditemtome.|Por favor, traga-me um item com mix.
+Please,savepristonContinentfromevil!|Por favor, salve o continente de    Priston do mal!
+Pleasecheckonitemmixturerecipebeforeyoumakeoneastheproduceditemdependsontheruneusedtomakeanitem.|Confira a receita antes de criar um item, pois o item produzido depende da runa usada.
+Pleasecomebacklater.|Volte mais tarde, por favor.
+PleasekeepquietwhenyoustayinthecitybecausemostwarriorshereareinMeditation.|Faça silêncio enquanto estiver na   cidade, porque a maioria dos        guerreiros aqui está em Meditação.
+Pleasekeeptheline.|Respeite a fila, por favor.
+PleasenotethatForceorbswillbeexpendedwhenused.|Lembre-se de que os Force orbs se   gastam quando usados.
+PleasesayhellotoForceMasterinRicartenandPillai?|Pode cumprimentar os Mestres de     Force de Ricarten e de Pillai por   mim?
+Pleaseshareyourstrengthtous.|Por favor, compartilhe a sua força  conosco.
+PleasetakebackourPillai,Bravewarrior.|Por favor, recupere a nossa Pillai, bravo guerreiro.
+PleasetellAllyainRicartenthatImisshersomuch|Por favor, diga à Allya, em         Ricarten, que sinto muita falta dela
+PleasetellMoriftocomebackonceyouseehim.Ihopeheisnotinanytrouble.|Diga ao Morif para voltar quando o  vir. Espero que ele não esteja em   apuros.
+PleaseusetheTeleportCorewhenyougotobattle,itisthecrystalIhavestudied.|Use o Núcleo de Teleporte quando forpara a batalha; é o cristal que eu  estudei.
+PlisSir,itwasn'tme,itwasmyfriend,howlongIbannedforSir?|Por favor, senhor, não fui eu, foi  meu amigo. Por quanto tempo fui     banido, senhor?
+Potionscanfreezeincoldweather,butthey'rejustaseffective.|As poções podem congelar no frio,   mas continuam com o mesmo efeito.
+Potionsforemergencytreatmentareasimportantaswaterinthedesert.|Poções de emergência são tão        importantes quanto água no deserto.
+Pristoncontinentisgettingweak,somethingisgonnahappen.|O continente de Priston está        enfraquecendo, algo vai acontecer.
+Receitadearmaduraboanaoficaemvitrine.|Receita de armadura boa não fica em vitrine.
+RedpotionsrestoreHPandgreenpotionsisforSTM.Besuretohavethemwithyoualways.|Poções vermelhas restauram HP e as  verdes são para STM. Tenha-as semprecom você.
+Respire.Ocorpolembraoqueacabecaperdeu.|Respire. O corpo lembra o que a     cabeça perdeu.
+Rewardsarehandedandthestadiumiscleanedandundermaintenanceatthistimeofday.|A esta hora do dia as recompensas   são entregues e o estádio é limpo e passa por manutenção.
+Rewardsarehandedandthestadiumiscleanedandundermaintenanceatthistimeofeveryday.|Todos os dias a esta hora as        recompensas são entregues e o       estádio é limpo e passa por         manutenção.
+RicartenliesonthesouthmostofthePristonLand.|Ricarten fica no extremo sul da     Terra de Priston.
+Royalmagesarehavingadifficultbattleinsomeplaces.weneedtothinkabouthowtohelpthem.|Os magos reais travam uma batalha   difícil em alguns lugares.          Precisamos pensar em como ajudá-los.
+Rozalin,RossaandIwouldliketoopenbigstreetvendorinRicarten.|Rozalin, Rossa e eu queremos abrir  uma grande banca em Ricarten.
+Runestonesadddifferentabilitiestoyourequipment.|As pedras rúnicas dão habilidades   diferentes ao seu equipamento.
+Runestonescanbeequippedtodrillholesofthesamecolor.|As pedras rúnicas podem ser         encaixadas em furos da mesma cor.
+RunestonescanbefoundallovertheworldofPriston,butthebestareinSecretLabratoryandAncientWeapon!|Há pedras rúnicas por todo o mundo  de Priston, mas as melhores estão noLaboratório Secreto e na Arma       Ancestral!
+SODstartsateverydawn.Arriveontime.|O SOD começa toda madrugada. Chegue na hora.
+SODwarriorsnevershowuphere.Doesitmeanthattheydon'tcareformyweapons?Howstrongarethey?|Os guerreiros do SOD nunca aparecem aqui. Será que não ligam para as    minhas armas? Quão fortes eles são?
+Savingyoumillionsofdollars|Economizando milhões para você
+See?EveryequipmentherehasSir.Maron'sautographonit.|Viu? Todo equipamento aqui tem o    autógrafo do Sr. Maron.
+Seetheplacebehindyou?ThisisKelvezu'sLair!Idoubtyouwillsurviveinthere!|Vê o lugar atrás de você? É o Covil de Kelvezu! Duvido que você         sobreviva lá dentro!
+Seeyouagain.Goodbye.|Até a próxima. Adeus.
+Sente-seumpouco.Euguardooquevocenaoconseguecarregar.|Sente-se um pouco. Eu guardo o que  você não consegue carregar.
+Shellbi,RossaandIwouldliketoopenbigstreetvendorinRicarten.|Shellbi, Rossa e eu queremos abrir  uma grande banca em Ricarten.
+Sheltommagico,semperguntaesemrecibo.|Sheltom mágico, sem pergunta e sem  recibo.
+SheltompieceswhichhaveinheritedinvisiblepowerarecalledForceorbs.|Pedaços de sheltom que herdaram um  poder invisível são chamados de     Force orbs.
+Shhh!Seaguardasouberquetemveioaquiembaixo,acaboumeunegocio.|Shhh! Se a guarda souber que tem    veio aqui embaixo, acabou meu       negócio.
+Someday,I'llestablishadecentvillagehere.Iwill!|Um dia vou fundar uma vila decente  aqui. Vou sim!
+Someonesaidyoushoulduseacoreifyouwanttogoreturntotown.|Alguém disse que você deve usar um  núcleo se quiser voltar para a      cidade.
+Somepeopleouttheretrytogetinthejailtoattractotherpeople'sattention.Whatashame!|Tem gente por aí que tenta entrar naprisão para chamar a atenção dos    outros. Que vergonha!
+Sometimes,youcanseethelightofValhallatowerhere.|Às vezes dá para ver daqui a luz da torre de Valhalla.
+SometimesIjustwanttorest,butittakesawaymyfatiguewhenIseeyouhappytogetitemsbackfromme.|Às vezes só quero descansar, mas meucansaço passa quando vejo você felizpor receber seus itens de volta.
+Sorry,YoucannotjoininArdorrightnow.|Desculpe, você não pode entrar em   Ardor agora.
+Sorry,YoucannotjoininBellatrarightnow.|Desculpe, você não pode entrar na   Bellatra agora.
+Stayaway.Thisisareaishighlydangerousandonlynationallycertifiedstrongwarriorscanpass.|Afaste-se. Esta área é muito        perigosa e só guerreiros fortes     certificados pelo reino podem       passar.
+Stayhere.Somethingdangerousiswaitingforyoubehindthisbridge.|Fique aqui. Algo perigoso espera porvocê depois desta ponte.
+Stoutbodyandnoblemindarethekeyfactorsthatreinforcesskillability.|Corpo forte e mente nobre são os    fatores que reforçam as habilidades.
+Strongorweak,youhavetocarrythesepotionswithyou.|Forte ou fraco, você precisa levar  estas poções com você.
+Takealookatmyinventory.ThereareequipmentsthatbothTempskronsandMorionscanuse.|Veja o meu estoque. Há equipamentos que tanto Tempskrons quanto Morions podem usar.
+Talktometomakeaclan,ortolookafteryours.|Fale comigo para criar um clã ou    para cuidar do seu.
+TeleportationisfreeforRicartenandPillai.Youneedawingforgainaccesstootherareas.|O teleporte é gratuito para Ricartene Pillai. Você precisa de uma asa   para acessar outras áreas.
+Teleportcanonlymoveyoutofourplaces,butWarpgatescantakeyoumuchfarther!|O teleporte só leva você a quatro   lugares, mas os Portais levam muito mais longe!
+Tempskron'srank-upquestistocatch3ofthesefellahsandbringback3tokens.|A missão de classe de Tempskron é   capturar 3 desses sujeitos e trazer 3 símbolos.
+Tempskron'sstrengthcomesfromthestoutbody.Now,disciplineyourselfforbetterphysicalcondition.|A força de Tempskron vem do corpo   robusto. Agora discipline-se para   melhorar o condicionamento físico.
+ThankyouforattendingSOD.ThetimeisforSODterm.Everyday:01:00am~06:00am(GMT+09:00).Haveafun!|Obrigado por participar do SOD.     Divirta-se!
+TheAgingsystemisdesignedtodrawmaximumcapacityoftheitems,andthereisapossibilitytolosetheitemsatthesametime.|O sistema de Aging foi feito para   extrair a capacidade máxima dos     itens, e ao mesmo tempo existe a    possibilidade de perdê-los.
+TheEnergythattransformsMPintophysicalpower,iscalledamagic!|A Energia que transforma MP em poderfísico se chama magia!
+TheMushroomCaveisonthewestsideoftheAcaciaGrove,butonlystrongwarriorscanpass.|A Caverna dos Cogumelos fica no ladooeste da Floresta Acácia, mas só    guerreiros fortes conseguem passar.
+TheTowerofTribulation,BellatraismanagedbyClan'XXX'|A Torre da Tribulação, Bellatra, é  administrada pelo Clã 'XXX'
+ThecityofPillaiisasereneandsimpleplace.Trynottomakeasceneandcalmdownaroundhere.|A cidade de Pillai é um lugar serenoe simples. Tente não fazer escândaloe mantenha a calma por aqui.
+ThecityofPillaiisasereneandsimpleplace.Trynottomakeasceneandgetyourselfintrouble.|A cidade de Pillai é um lugar serenoe simples. Tente não fazer escândalonem se meter em encrenca.
+ThecityofPillaiisfloatingintheairbutyoudon'thavetoworryaboutfallingdown.|A cidade de Pillai flutua no ar, masvocê não precisa se preocupar em    cair.
+ThecoldweatherdosenotaffecttheperformanceofForceOrbs.|O frio não afeta o desempenho dos   Force Orbs.
+ThecurseofIgolanosispowerful.Weareforeverchainedhere...|A maldição de Igolanos é poderosa.  Estamos acorrentados aqui para      sempre...
+ThefirstflooroftheTempleisnowunsealed.Nevergointhere.It'sverydangerous.|O primeiro andar do Templo agora    está sem selo. Nunca entre lá. É    muito perigoso.
+Themessagewillbesentbythelast"ok"button,itispossibletorewriteby"cancel"button.|A mensagem é enviada pelo último    botão 'ok'; dá para reescrever pelo botão 'cancel'.
+TheonlywaytogotoBlessIslandisbyteleportation.|O único jeito de ir à Ilha Bless é  por teleporte.
+Thepathendshere.Ifyouwanttogototheforest,youcanusetheWarpGateinthesouthofthecity.|O caminho termina aqui. Se quiser irpara a floresta, use o Portal ao sulda cidade.
+Thequalityissame.TheonlydifferenceisthattheseitemsaremadeinPillai.|A qualidade é a mesma. A única      diferença é que estes itens são     feitos em Pillai.
+There'sawaytoprotectyourequipmentinthischaotictime.|Há um jeito de proteger o seu       equipamento nestes tempos caóticos.
+Therearemanypowerfulmonsteroutofthevillage,sobecareful.|Há muitos monstros poderosos fora davila, então tenha cuidado.
+Therearemanypowerfulmonstersoutofthevillage,sobecareful.|Há muitos monstros poderosos fora davila, então tenha cuidado.
+Therearestrongmonstersaroundthisarea,butmanywarriorshavepassedsoyouwillhavemanycompany|Há monstros fortes nesta área, mas  muitos guerreiros já passaram por   aqui, então você terá bastante      companhia
+ThereisacitycalledNaviskowhereciviliansturnintomonstersatnight.Thecityiscursedbyanevilspirit.Strangely,they,themselvesdon'tevenknowtheytransformintomonsters.|Existe uma cidade chamada Navisko   onde os moradores viram monstros à  noite. A cidade foi amaldiçoada por um espírito maligno. O estranho é   que eles mesmos nem sabem que se    transformam.
+Thereisapassagedeepdowninthecave,whichleadstotheSantuaryofDarkness.Evilspiritreignsoverthecave.Iadviseyoutostayaway.|Há uma passagem no fundo da caverna que leva ao Santuário Sombrio. Um   espírito maligno reina sobre a      caverna. Aconselho você a ficar     longe.
+ThereisheavysnowintheicefieldanditmaydamageEuravillage.|Neva forte no campo de gelo, e isso pode danificar a vila de Eura.
+Thereislevel-restrictionwhenyouenterSODAmphitheater.Afterlevel10,youcanbeenteringtheSODbyBUMA.|Há restrição de nível para entrar noAnfiteatro do SOD. A partir do nível10, você pode entrar no SOD pelo    BUMA.
+Thereisnoonewhomanufacturesstrongerweaponsandarmorythanmeinthiscontinent.|Não há ninguém neste continente que fabrique armas e armaduras mais     fortes do que eu.
+ThereisnothingtoworryaboutbecausethiswarehouseisconnectedtothewarehouseinTempskron.|Não há com o que se preocupar,      porque este armazém é ligado ao     armazém de Tempskron.
+Thereisrumouraboutabunchofmonsterswanderinginthevillage,butI'veneverseenanyofthem.Howstrange..!|Corre o boato de um bando de        monstros vagando pela vila, mas     nunca vi nenhum. Que estranho..!
+Thereusedbeahugestatuehere.Iwouldtakeanapleaningonit...Thosewerethedays.|Havia uma estátua enorme aqui. Eu   tirava um cochilo encostado nela... Bons tempos.
+Therookiearena,Ardor,belongstothebestclanoftheweek.|A arena dos novatos, Ardor, pertenceao melhor clã da semana.
+TheseareNavisko'sspecialties.OnlyIcanproducethem.Takealookatmypreciousproducts.|Estas são as especialidades de      Navisko. Só eu sei produzi-las. Dê  uma olhada nos meus preciosos       produtos.
+Thesecostumesareonlyforthegents!|Estes trajes são só para os         cavalheiros!
+Thesecostumesareonlyfortheladies!|Estes trajes são só para as damas!
+Thesefellahsdisappearatnightandshowupagaininthemorning.Theyareweirdcreatures,youknow.|Esses sujeitos somem à noite e      reaparecem de manhã. São criaturas  esquisitas, sabe.
+Thetaxesarenowbeingpaidbyeverytown.|Os impostos agora são pagos por     todas as cidades.
+Thetowerisfulloftorturedsouls.Please,freeus...|A torre está cheia de almas         torturadas. Por favor,              liberte-nos...
+Theysaythatthemonstersintheicefieldsaremuchstrongerthanintheironfields.|Dizem que os monstros dos campos de gelo são muito mais fortes que os   dos campos de ferro.
+Thisareaisopenforthewarriorswhoareapprovedbythekingdom.Staybackit'sverydangerous.|Esta área é aberta aos guerreiros   aprovados pelo reino. Fique longe, émuito perigoso.
+ThisisBeehiveCave.Onlytrainedwarriorscanpasshere.|Esta é a Caverna das Abelhas. Só    guerreiros treinados podem passar   aqui.
+Thisisarestrictedareabecausemanydeadlymonsterswanderaboutinthedesert.|Esta é uma área restrita, porque    muitos monstros mortais vagam pelo  deserto.
+ThisistheTowerShieldImade.Nobodycanmakesuchthings.|Este é o Escudo Torre que eu fiz.   Ninguém mais consegue fazer algo    assim.
+ThisisthecityofRicartenlocatedinthesouthofTempskronLand.|Esta é a cidade de Ricarten, no sul da Terra de Tempskron.
+Thisisthedungeonconstructedbytheancienttoimprisonsomething.|Esta é a masmorra construída pelos  antigos para aprisionar alguma      coisa.
+ThisistheentrancetotheMushroomCaveleadingtotheSantuaryofDarkness.CreaturesinthecaveweretransformedintomonstersbyanevilspiritintheSantuaryofDarkness.|Esta é a entrada da Caverna dos     Cogumelos, que leva ao Santuário    Sombrio. As criaturas da caverna    foram transformadas em monstros por um espírito maligno do Santuário.
+Thisistheitemyouwant.I'msellingitnow.Ihavetogosoon,sopleasehurryup|Este é o item que você quer. Estou  vendendo agora. Preciso ir logo,    então se apresse
+Thisisthejailtoimprisoncriminals.Behaveyourselfifyoudonottogetconfinedhere.|Esta é a prisão onde ficam os       criminosos. Comporte-se se não      quiser ficar preso aqui.
+Thisistheonlyplacewhereyoucanpurchasepotionsaroundhere.|Este é o único lugar por aqui onde  você pode comprar poções.
+ThisisthesecondbranchofSir.Maron'sWitchcraftStore.Ofcourse,Sir.Maronsuppliesuswithhiscommercialproduct.|Esta é a segunda filial da Loja de  Bruxaria do Sr. Maron. Claro, é o   Sr. Maron quem nos fornece os       produtos.
+ThisisthethirdbranchofSir.Maron'sWitchcraftStore.Weensurethesamequalityasthemainbranch.|Esta é a terceira filial da Loja de Bruxaria do Sr. Maron. Garantimos a mesma qualidade da matriz.
+ThisoldmanbecameamessbecauseofMidranda.|Este velho ficou um trapo por causa de Midranda.
+Thispotionismadefromnaturalspringwater.Priestesseswashthemselvesinthespringfromtimetotime.It'sveryeffective!!|Esta poção é feita com água de fontenatural. As sacerdotisas se lavam nafonte de vez em quando. É muito     eficaz!!
+Thistechniqueisfromadifferentculture,apartfromTempskronandMorion.|Esta técnica vem de uma cultura     diferente, fora de Tempskron e      Morion.
+Toonoisyhereformetoperformmymindtraining.Pleasebequiet!|Barulho demais aqui para eu treinar a mente. Silêncio, por favor!
+Type/clanlistinchattoseeeveryoneinyourclan.|Digite /clan list no chat para ver  todos do seu clã.
+Umavezpordiaeutedouumabencaoparasubirdenivelmaisrapido.|Uma vez por dia eu te dou uma bênçãopara subir de nível mais rápido.
+Vitalwaterfromthisspringisforsale.Ifyouneedvitalwaterorhaveitemstosell,letmeknow.|A água vital desta fonte está à     venda. Se precisar de água vital ou tiver itens para vender, me avise.
+Voceolhouparamim.Amaioriasoolhaparaasombra.|Você olhou para mim. A maioria só   olha para a sombra.
+Vocetambemouve?Aterracantaquandoagenteparadecorrer.|Você também ouve? A terra canta     quando a gente para de correr.
+Volteamanha.Semeachar,claro.|Volte amanhã. Se me achar, claro.
+Waitingforyourpreviousopinion.|Aguardando a sua valiosa opinião.
+Wakeuptheguardnextyouifhedozesoff.|Acorde o guarda ao seu lado se ele  cochilar.
+Warriorsatlevel40maypasshere.|Guerreiros de nível 40 podem passar aqui.
+Warriorsatlevel50maypasshere.|Guerreiros de nível 50 podem passar aqui.
+Warriorsatlevel70maypasshere.|Guerreiros de nível 70 podem passar aqui.
+Watchout.Therearestrongmonstersbehindthisbridge.|Cuidado. Há monstros fortes depois  desta ponte.
+Watchoverthelivebattlegameonlineeasily.|Assista facilmente à batalha ao vivopela internet.
+Watchyourback!Evenmoredeadlymonstersappearonthesecondfloor.|Cuidado com a retaguarda! Monstros  ainda mais mortais aparecem no      segundo andar.
+Waytogo|Muito bem
+We'renotabletomanufactureManapotionswithcurrenttechnology.|Não conseguimos fabricar poções de  Mana com a tecnologia atual.
+We'reoriginallynomads,butnowwerunastoreinthearoundtheborderofTempskronandMorion.|Somos nômades de origem, mas agora  temos uma loja perto da fronteira   entre Tempskron e Morion.
+Wearealittlefarfromabigtownbutwehaveeverythingyouneed.|Estamos um pouco longe de uma cidadegrande, mas temos tudo de que você  precisa.
+WeareprovidingtheResetServiceofStatsandSkillpoints.Pleaseenjoyusingourservice.|Oferecemos o Serviço de Reset de    pontos de Atributo e de Habilidade. Aproveite o nosso serviço.
+WearesellingwitchcraftequipmentsmadebySir.Maron.Havealook.|Vendemos equipamentos de bruxaria   feitos pelo Sr. Maron. Dê uma       olhada.
+Wehavealargeselectionofitemsfornovicewarriors.Comeonin!|Temos uma grande seleção de itens   para guerreiros iniciantes. Entre!
+Wehavethe2ndbranchstoreinRuinenandthe3rdbranchstoreinNavisko.Ifyouarelookingformorepowerfulequipments,pleasevisitourbranchstores.|Temos a 2ª filial em Ruinen e a 3ª  filial em Navisko. Se procura       equipamentos mais poderosos, visite as nossas filiais.
+Welcome.ThisisarefreshingareaintheAcaciaGrove.|Bem-vindo. Esta é uma área de       descanso na Floresta Acácia.
+Welcome.Wedealwithequipmentsformagesandpriestess(Witchcraft!).Takealookatourproducts.|Bem-vindo. Trabalhamos com          equipamentos para magos e           sacerdotisas (Bruxaria!). Veja os   nossos produtos.
+WelcometoGoden's.Wedealwithequipmentfornovicewarriors.|Bem-vindo à loja do Goden.          Trabalhamos com equipamentos para   guerreiros iniciantes.
+WelcometoRune'sShop!WedealwithavarietyofpotionsandCores.|Bem-vindo à Loja da Rune!           Trabalhamos com várias poções e     Núcleos.
+Welcometothemonsters'den!!Ohhhhhhhhhoooo..|Bem-vindo ao covil dos monstros!!   Ohhhhhhhhhoooo..
+WelcometotheworldofPrisontale.|Bem-vindo ao mundo de Priston Tale.
+Well,Icaneasilymakemuchbetterarmorthanthis.Butwhybother?Thereisnoonetobuythem,anyway.|Bem, eu faria fácil uma armadura    muito melhor que esta. Mas para quê?Não há ninguém para comprar mesmo.
+Well,hereisyourstuff.|Bem, aqui estão as suas coisas.
+Weprohibitthisareabecausethereareverydangerousmonsters.|Esta área é proibida porque há      monstros muito perigosos.
+Wesellwitchcraftequipmentshere.Ifyouareamagician,youcanfindmanyusefulthingsinhere.|Vendemos equipamentos de bruxaria   aqui. Se você é mago, vai encontrar muita coisa útil.
+Wewillputamagicalspellonyouonceadaytohelpyougrowupfaster.|Lançaremos um feitiço mágico em vocêuma vez por dia para ajudar você a  crescer mais rápido.
+Wewillputaspellonyouonceadaytohelpyougrowupfaster.|Lançaremos um feitiço em você uma   vez por dia para ajudar você a      crescer mais rápido.
+Wewillputaspellonyouonceadaytohelpyourdevelopment.|Lançaremos um feitiço em você uma   vez por dia para ajudar no seu      desenvolvimento.
+Wewishtheforceofwaterandwisdomandgracetobewithyou...|Desejamos que a força da água, a    sabedoria e a graça estejam com     você...
+What'sthenameofthiscity?ThisisRicarten,thecapitalcityofTempskron.Rememberthat!|Qual é o nome desta cidade? Esta é  Ricarten, a capital de Tempskron.   Lembre-se disso!
+What?I'maclumsyblacksmith?WhataboutmygreatTowerShield,Huh?|O quê? Eu, um ferreiro desajeitado? E o meu grande Escudo Torre, hein?
+Whatarethesepeopledoinginfrontofme?Ineedroomtobreathe!|O que essa gente está fazendo na    minha frente? Preciso de espaço pararespirar!
+Whatdoyouneed?|Do que você precisa?
+Whatisstarpoint?It'sabonuspointthatyoucanredeemforvariousgifts.PleasevisitthePristonTalehomepageformoredetails.|O que é ponto estrela? É um ponto   bônus que você troca por vários     presentes. Visite a página do       Priston Tale para mais detalhes.
+WhatisthepurposeofMixture?Well,youcanmaximizethecapacityofequipmentsthroughone-timereinforcement.It'smuchbetterthanAgingsincetheitemscanbebreakduringimperfectreinforcement.|Para que serve o Mix? Bem, você     maximiza a capacidade dos           equipamentos com um único reforço. Ébem melhor que o Aging, em que os   itens podem quebrar em um reforço   imperfeito.
+WhenBlessCastleopens,manywarriorsdoabattlehere.|Quando o Bless Castle abre, muitos  guerreiros batalham aqui.
+Whereisthis?|Onde é isto?
+Whichteamisgoingtowin?|Qual time vai vencer?
+Whowillbecomeawinnerthisweekend?|Quem será o vencedor neste fim de   semana?
+WhyyouhangaroundalonesuchgoodtimeonChristmas!|Por que você anda sozinho por aí    numa data tão boa como o Natal!
+WillIeverbeabletoseePillaiintactagainbeforeIdie?|Será que ainda verei Pillai inteira de novo antes de morrer?
+WilltherebeAbsolutegoodandevilexist.|Será que existem o bem e o mal      absolutos.
+Wishyoubestofluck|Boa sorte para você
+Yes,Master,howmayIserveyou?|Sim, Mestre, como posso servi-lo?
+You'relate!Ardorisgoingonthebattle.|Você se atrasou! A batalha de Ardor já começou.
+You'relate!Bellatrahasbegun.|Você se atrasou! A Bellatra já      começou.
+You'renotsupposedtolookfortheweaponshere.GoandseeMr.Bartzatthenextstore.Don'tbotherme...|Não é aqui que você deve procurar   armas. Vá falar com o Sr. Bartz, na loja ao lado. Não me incomode...
+You,CanyoudevoteyourlifeforPristoncontinent?|Você! Consegue dedicar a sua vida aocontinente de Priston?
+Youareagreatwarriorwhomadethisfarbutduetoheavysnow,youcannotgofurther.|Você é um grande guerreiro por ter  chegado até aqui, mas por causa da  neve forte não pode seguir adiante.
+YoubroughtKahn'streasurethatIwaslookingfor|Você trouxe o tesouro de Khan que euprocurava
+YoucanberewardedthepointsforGoldbySODmatches.Trytogetpointsasmanyasyoucan.|Você pode ganhar pontos de Ouro nas partidas do SOD. Tente conseguir o  máximo de pontos que puder.
+YoucandepositsomethinghereinRicartenandtakeitbackfromthewarehouseinPillaibecasuethesetwowarehousesareconncted!|Você pode guardar algo aqui em      Ricarten e retirar no armazém de    Pillai, porque os dois armazéns são ligados!
+Youcangeta'VictoryCapsule'fromdistributionNPC.|Você pode conseguir uma 'Cápsula da Vitória' com o NPC de distribuição.
+YoucangototheBeehiveCaveinthelandofMorion,whichisalsolinkedtotheSantuaryofDarkness.|Você pode ir à Caverna das Abelhas, na terra de Morion, que também é    ligada ao Santuário Sombrio.
+YoucangototheMushroomCaveinthelandofTempskron,whichisalsolinkedtotheSantuaryofDarkness.|Você pode ir à Caverna dos          Cogumelos, na terra de Tempskron,   que também é ligada ao Santuário    Sombrio.
+Youcanlearnthe2ndskillsonlyifyourrank-upisdone.|Você só aprende as habilidades de 2ªclasse depois de mudar de classe.
+Youcannotenterthiscastlerightnow!|Você não pode entrar neste castelo  agora!
+Youcanresetonlyoncewhileyouaresccessingthegame.However,pleasenotethatyoucanresetagainafterre-accessingthegame.|Você só pode fazer o reset uma vez  enquanto estiver conectado ao jogo. Mas pode fazer de novo depois de    entrar outra vez.
+YoucanusetheAgingSystemanytimeifyouhaveneededSheltomsandrequiredmoney.|Você pode usar o Sistema de Aging a qualquer momento se tiver os        Sheltoms necessários e o dinheiro   exigido.
+Youcomethisfar,areyoufamouswarriorinthecontinent?|Você chegou até aqui... é um        guerreiro famoso no continente?
+YoudobettertalkwithUncleDamoninBambooForestifyouwanttogoBlessCastle.|É melhor falar com o Tio Damon, na  Floresta de Bambu, se quiser ir ao  Bless Castle.
+Youhavedefeatedmeandmyminions!|Você derrotou a mim e aos meus      lacaios!
+Youhavetobecarefulhowtodistributeskillpointsbecauseyouonlyhaveonechance!|Cuidado ao distribuir os pontos de  habilidade, porque você só tem uma  chance!
+Youhavetorearrangeitemsoccasionallybecauseofthespacelimitofthewarehouse.|De vez em quando você precisa       reorganizar os itens por causa do   limite de espaço do armazém.
+Youhavetotrainyourskillsharderinordertousethemwithgreateaseanytimeyouwant.|Você precisa treinar mais as suas   habilidades para usá-las com        facilidade quando quiser.
+Youlooksostrong,Iwouldliketochallengeyouoneday.|Você parece tão forte, quero        desafiar você um dia.
+Youlookverystrongtoo.|Você também parece muito forte.
+YoumayhaveunbelievableattackingpowerduringtheuseofForceOrbs.|Você pode ter um poder de ataque    inacreditável enquanto usa Force    Orbs.
+Youmustbeabraveworriorcometothisfar.|Você deve ser um guerreiro corajoso para chegar tão longe.
+Youmustnotgetinthewayofotherwarriorsforyourowngood.|Não atrapalhe os outros guerreiros, para o seu próprio bem.
+Youmustnotgetinthewayofotherwarriorsjustforyourownbenefit.|Não atrapalhe os outros guerreiros  só para benefício próprio.
+YoumustselectthepotionthatgoeswithyourHP.|Escolha a poção que combina com o   seu HP.
+Youneedarecipeandthreetypesofrunetomakeanitem.|Você precisa de uma receita e de    três tipos de runa para criar um    item.
+YourMajestry.Pleaselistentome.|Vossa Majestade. Por favor, me      escute.
+Yourmuscleswillbesorewhenyouwakeupinthemorning.Maybeit'sbecauseofawaterwitchunderlyingthecity.Whatadesolateplace!|Seus músculos vão doer quando       acordar de manhã. Talvez seja por   causa de uma bruxa da água que vive debaixo da cidade. Que lugar        desolado!
+Yourwarehousesineverytownarebeingsharedwitheachother.|Os seus armazéns de todas as cidadessão compartilhados entre si.
+YoushouldconcentratewhileintheSantuaryofDarknessbecausetheevilcanabsorbyourpower.|Concentre-se enquanto estiver no    Santuário Sombrio, porque o mal podeabsorver o seu poder.
+huhhuh...I'mjustanoldmanwholivesfaroutinthecountry.|heh heh ...Sou só um velho que mora longe, no interior.
+ourmissionmustbecompletednomatterwhat.|nossa missão precisa ser cumprida,  custe o que custar.
+sir.Maronistheonlypersonwhocanmakesuchequipmentinthewholecontinent.|o Sr. Maron é a única pessoa em todoo continente que sabe fazer         equipamentos assim.

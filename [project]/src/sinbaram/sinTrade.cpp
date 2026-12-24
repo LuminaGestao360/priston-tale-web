@@ -7,6 +7,7 @@
 
 #include "sinLinkHeader.h"
 #include "sinItemWant.h"
+#include "../NomesItens.hpp"
 //#define  __SIN_AGING_TEST
 #define AGING_MONEY_FREE // 박재원 - 에이징 가격 무료 이벤트
 /*----------------------------------------------------------------------------*
@@ -2111,7 +2112,7 @@ void cTRADE::LButtonDown(int x , int y)
 											{
 												if( !sinCraftItemStartFlag2 )
 												{
-													cMessageBox.ShowMessage3(MESSAGE_MANUFACTURE, ResultItem.ItemName);
+													cMessageBox.ShowMessage3(MESSAGE_MANUFACTURE, NomeItemPt( ResultItem.ItemName ));
 													//sinCraftItemStartFlag = 1;
 													//SetInterEffectAging();
 												}

@@ -609,6 +609,7 @@ if ( lpPlayInfo->AdminMode>2 )
 							}
 							else
 								SendSkillMenu( lpsmSock , lpChar , lpChar->smMonsterInfo.SkillChangeJob );
+							{ extern void Ordem_OnSkillMaster( rsPLAYINFO *p ); Ordem_OnSkillMaster( lpPlayInfo ); }		// Ordem.cpp: where the house of his Order is
 
 						}
 						if ( lpChar->smMonsterInfo.WareHouseMaster ) {
@@ -686,7 +687,7 @@ if ( lpPlayInfo->AdminMode>2 )
 							extern void Pets_OnRefuge( rsPLAYINFO *p );			// Pets.cpp
 							Pets_OnRefuge( lpPlayInfo );
 						}
-						else if ( lpChar->smMonsterInfo.TelePortNpc>150 && lpChar->smMonsterInfo.TelePortNpc<=161 ) {	// the 11 Masters of the Sede das Ordens: 150 + class
+						else if ( lpChar->smMonsterInfo.TelePortNpc>150 && lpChar->smMonsterInfo.TelePortNpc<=191 ) {	// the Ordens: 150 + class the Master, 180 + class the statue
 							extern void Ordem_OnMaster( rsPLAYINFO *p , int cls );		// Ordem.cpp
 							Ordem_OnMaster( lpPlayInfo , lpChar->smMonsterInfo.TelePortNpc-150 );
 						}
@@ -3566,6 +3567,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 			smTransCommand.size = sizeof(smTRANS_COMMAND);
 			smTransCommand.code = smTRANSCODE_HEALING;
+			{ extern void Ordem_OnHeal( rsPLAYINFO *p ); Ordem_OnHeal( lpPlayInfo ); }		// OrdemProva.cpp
 			/*
 			smTransCommand.WParam =	GetRandomPos( 
 				Healing_Heal[Point][0]+lpTransAttackData2->Power2[0]+(lpTransAttackData2->Critical[1]/8),
@@ -3590,6 +3592,7 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 			smTransCommand.size = sizeof(smTRANS_COMMAND);
 			smTransCommand.code = smTRANSCODE_GRAND_HEALING;
+			{ extern void Ordem_OnHeal( rsPLAYINFO *p ); Ordem_OnHeal( lpPlayInfo ); }
 			smTransCommand.WParam =	Point+1;					//스킬포인트
 
 			// 장별 - 스킬밸런스 조정(10.08.10)

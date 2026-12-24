@@ -372,6 +372,7 @@ static int HasDragon( sPETS *w )
 	for ( int i=1; i<=PET_STARTERS; i++ ) if ( w->pet[i].level ) return TRUE;
 	return FALSE;
 }
+int Pets_Walking( rsPLAYINFO *p ) { sPETS *w = PetGet( p ); return w ? w->active : 0; }		// the species beside him, 0 none (OrdemCasas.cpp)
 
 void Pets_SendMap( rsPLAYINFO *p )
 {

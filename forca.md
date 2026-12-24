@@ -7,7 +7,7 @@ O percentual de dano e de vida que o personagem ganha por tudo o que conquistou 
 | Asa | 17% | a forma da asa que evolui, `asas.md` (Folha 2, Fada 3, Andorinha 4, Corvo 5, Cristal 6, Maré 8, Fênix 10, Dragão 12) +1 por nível de brilho | ligada |
 | Selos | 12% | +0,5 por capítulo com Prata em todos os mapas, +0,5 com Ouro | ligada |
 | Pet ao lado | 10% | poder dele (1 a 11). Ataque: até 15 de dano e 5 de vida. Defesa: o contrário | ligada |
-| Ordem | 10% | Iniciado 1, Companheiro 2, Veterano 3, Mestre 5 (os dez postos vêm na obra 5) | ligada |
+| Ordem | 10% | 1 por posto, dos dez postos da Ordem | ligada |
 | Casamento | 10% | Bodas 2, 2, 4, 8, 10, com o par no mesmo mapa | ligada |
 | Álbum de pets | 8% | +1 a cada 7 espécies | ligada |
 | Ofício, Marcos, Clã | 5, 4, 4% | | esperam as obras delas |

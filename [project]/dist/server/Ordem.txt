@@ -1,52 +1,238 @@
-// Ordens de classe (Ordem.cpp, ordem.md). Vale em ate 5 minutos, sem reiniciar o servidor.
-// nivel = nivel minimo para fazer o juramento.
-nivel 20
-// prova POSTO NIVEL MONSTROS CHEFES DESAFIOS   (POSTO 1 Companheiro, 2 Veterano, 3 Mestre; DESAFIOS = desafios de masmorra vencidos)
-prova 1 20 200 1 1
-prova 2 50 500 5 3
-prova 3 90 1000 15 10
-// lugar POSTO CLASSE MAPA   (onde a cacada da prova conta; a copia antiga "o_" do mapa tambem vale)
-// classes: 1 Lutador 2 Mecanico 3 Arqueira 4 Pikeman 5 Atalanta 6 Cavaleiro 7 Mago 8 Sacerdotisa 9 Assassina 10 Xama 11 Artista Marcial
-lugar 1 1 ruin-2
-lugar 1 2 ruin-3
-lugar 1 3 forever-fall-04
-lugar 1 4 ruin-1
-lugar 1 5 fore-3
-lugar 1 6 ruin-3
-lugar 1 7 ruin-1
-lugar 1 8 forever-fall-04
-lugar 1 9 ruin-2
-lugar 1 10 fore-3
-lugar 1 11 ruin-3
-lugar 2 1 de-3
-lugar 2 2 mcave
-lugar 2 3 de-2
-lugar 2 4 de-4
-lugar 2 5 de-3
-lugar 2 6 dun-3
-lugar 2 7 tcave
-lugar 2 8 dun-2
-lugar 2 9 dun-3
-lugar 2 10 dcave
-lugar 2 11 de-4
-lugar 3 1 ice1
-lugar 3 2 iron-2
-lugar 3 3 ice1
-lugar 3 4 dun-6a
-lugar 3 5 ice_2
-lugar 3 6 ice_2
-lugar 3 7 boss
-lugar 3 8 dun-6a
-lugar 3 9 iron-1
-lugar 3 10 boss
-lugar 3 11 iron-1
-// pontos CACA CHEFE DESAFIO POSTO   (pontos da semana; monstro mais de 15 niveis abaixo do jogador nao conta)
-pontos 1 25 100 500
-// semana MELHORES MINIMO LEMB-CAMPEA LEMB-OUTRAS TETO-CACA
-// soma os MELHORES de cada Ordem; quem fez o MINIMO ganha Lembrancas na segunda-feira; a caca de cada um para no TETO
-semana 10 100 40 10 5000
-// premio N CODIGO [QUANTIDADE]  (vai para o Distribuidor de Itens)
-premio 1 BI108 1
-premio 2 BI179 2
-premio 3 BI124 2
-premio 3 BI112 1
+// Ordens de classe (Ordem.cpp, OrdemCasas.cpp, OrdemProva.cpp, ordem.md). Vale em ate 5 minutos, sem reiniciar o servidor.
+// So texto sem acento aqui. Classes: 1 Lutador 2 Mecanico 3 Arqueira 4 Pikeman 5 Atalanta 6 Cavaleiro 7 Mago
+// 8 Sacerdotisa 9 Assassina 10 Xama 11 Artista Marcial.  CAMPO e o numero do mapa em src/field.cpp.
+
+// nivel = nivel minimo para fazer o juramento (posto 1, Iniciado).
+nivel 21
+
+// posto N NIVEL CACA AJUDA ABAIXO CRIA    o posto sobe com 3 das 5 provas:
+//   Cacar: CACA monstros no mapa da classe.  Ajudar: AJUDA Desafios ao lado de alguem ABAIXO niveis menor.
+//   Explorar: os 3 marcos do posto.  Criar: CRIA aprimoramentos ou misturas que deram certo.  Provar: linha provar.
+posto 2 45 200 1 10 3
+posto 3 65 500 1 15 5
+posto 4 80 800 2 20 6
+posto 5 100 1000 2 20 8
+posto 6 120 1500 3 20 10
+posto 7 140 2000 3 20 12
+posto 8 160 2500 4 20 15
+posto 9 180 3000 5 20 18
+posto 10 200 4000 6 20 20
+
+// mapa POSTO CLASSE MAPA    onde a prova Cacar conta
+// Companheiro
+mapa 2 1 ruin-2
+mapa 2 2 ruin-3
+mapa 2 3 forever-fall-04
+mapa 2 4 ruin-1
+mapa 2 5 fore-3
+mapa 2 6 ruin-3
+mapa 2 7 ruin-1
+mapa 2 8 forever-fall-04
+mapa 2 9 ruin-2
+mapa 2 10 fore-3
+mapa 2 11 ruin-3
+// Veterano
+mapa 3 1 de-3
+mapa 3 2 mcave
+mapa 3 3 de-2
+mapa 3 4 de-4
+mapa 3 5 de-3
+mapa 3 6 dun-3
+mapa 3 7 tcave
+mapa 3 8 dun-2
+mapa 3 9 dun-3
+mapa 3 10 dcave
+mapa 3 11 de-4
+// Guardiao
+mapa 4 1 greedy
+mapa 4 2 dun-4
+mapa 4 3 greedy
+mapa 4 4 dun-5
+mapa 4 5 dcave
+mapa 4 6 dun-4
+mapa 4 7 dcave
+mapa 4 8 dun-4
+mapa 4 9 dun-5
+mapa 4 10 dun-5
+mapa 4 11 greedy
+// Mestre da Ordem
+mapa 5 1 ice1
+mapa 5 2 iron-2
+mapa 5 3 ice1
+mapa 5 4 dun-6a
+mapa 5 5 ice_2
+mapa 5 6 ice_2
+mapa 5 7 boss
+mapa 5 8 dun-6a
+mapa 5 9 iron-1
+mapa 5 10 boss
+mapa 5 11 iron-1
+// Arauto
+mapa 6 1 dun-7
+mapa 6 2 dun-8
+mapa 6 3 lostisland
+mapa 6 4 lost_temple
+mapa 6 5 lostisland
+mapa 6 6 lost_temple
+mapa 6 7 dun-9
+mapa 6 8 lost_temple
+mapa 6 9 dun-8
+mapa 6 10 lostisland
+mapa 6 11 dun-7
+// Cronista
+mapa 7 1 mine-1
+mapa 7 2 slab
+mapa 7 3 seaa
+mapa 7 4 ancientw
+mapa 7 5 mine-1
+mapa 7 6 ancientw
+mapa 7 7 slab
+mapa 7 8 stemple
+mapa 7 9 slab
+mapa 7 10 seaa
+mapa 7 11 stemple
+// Sabio
+mapa 8 1 llcave1
+mapa 8 2 llcave1
+mapa 8 3 o_fore-2
+mapa 8 4 oblivion
+mapa 8 5 o_forever-fall-01
+mapa 8 6 oblivion
+mapa 8 7 llcave1
+mapa 8 8 o_forever-fall-02
+mapa 8 9 o_fore-1
+mapa 8 10 o_fore-1
+mapa 8 11 o_forever-fall-01
+// Lenda
+mapa 9 1 llcave2
+mapa 9 2 o_forever-fall-03
+mapa 9 3 o_forever-fall-04
+mapa 9 4 o_ruin-3
+mapa 9 5 o_fore-3
+mapa 9 6 o_ruin-3
+mapa 9 7 o_ruin-4
+mapa 9 8 o_forever-fall-04
+mapa 9 9 o_ruin-2
+mapa 9 10 o_fore-3
+mapa 9 11 llcave2
+// Eterno
+mapa 10 1 o_de-3
+mapa 10 2 lldungeon2
+mapa 10 3 o_de-2
+mapa 10 4 o_ruin-1
+mapa 10 5 o_de-1
+mapa 10 6 lldungeon1
+mapa 10 7 lldungeon2
+mapa 10 8 o_de-2
+mapa 10 9 lldungeon1
+mapa 10 10 o_de-4
+mapa 10 11 o_de-4
+
+// marco POSTO CAMPO X Z NOME    os tres lugares da prova Explorar
+marco 2 1 -2280 -10176 Casa da Arqueira
+marco 2 6 5976 25272 Casa da Assassina
+marco 2 5 3072 15456 Casa do Cavaleiro
+marco 3 10 11121 -10362 Marco: Oasis
+marco 3 11 29000 2397 Marco: Campo de Batalha dos Ancioes
+marco 3 12 32207 5925 Marco: Terra Proibida
+marco 4 15 -2016 -23287 Marco: Prisao Antiga 3
+marco 4 26 165159 19562 Marco: Santuario Sombrio
+marco 4 34 21671 20142 Marco: Lago da Ganancia
+marco 5 27 50247 21683 Marco: Trilhos do Caos
+marco 5 28 44828 25537 Marco: Coracao de Perum
+marco 5 31 29360 40661 Marco: Vale de Gallubia
+marco 6 35 38288 48896 Marco: Santuario Congelado
+marco 6 37 -13281 5566 Marco: Ilha Perdida
+marco 6 38 -13118 14545 Marco: Templo Perdido
+marco 7 74 -11999 -54312 Marco: Laboratorio Secreto
+marco 7 71 10114 -72027 Marco: Arma Ancestral
+marco 7 76 -27083 7943 Marco: Mar do Abismo
+marco 8 77 27400 -66600 Marco: Coracao de Fogo
+marco 8 78 28600 -89000 Marco: Ninho de Cristal
+marco 8 80 -3000 149800 Marco: Praia do Esquecimento
+marco 9 45 -136831 -14478 Marco: Eco da Floresta de Bambu
+marco 9 63 -130821 50780 Marco: Eco do Vale da Tranquilidade
+marco 9 49 -128152 14819 Marco: Sombra do Castelo dos Perdidos
+marco 10 51 -117593 18143 Marco: Sombra da Terra Amaldicoada
+marco 10 52 -118906 -4062 Marco: Furia da Terra Esquecida
+marco 10 55 -95577 3240 Marco: Furia do Campo de Batalha
+
+// casa CLASSE CAMPO X Z ANGULO    onde o Mestre mora (4 em cidades, 7 em mapas de caca)
+casa 1 3 1896 -15744 1209
+casa 2 9 22944 -480 2048
+casa 3 1 -2280 -10176 2559
+casa 4 7 13272 7656 13
+casa 5 21 1224 76392 1255
+casa 6 5 3072 15456 2165
+casa 7 4 2328 -4944 3968
+casa 8 19 1704 52704 3259
+casa 9 6 5976 25272 1536
+casa 10 0 -13896 -9264 1501
+casa 11 29 31104 24360 2326
+
+// estatua CLASSE CAMPO X Z ANGULO    a estatua do Espelho do mes, ao lado do Mestre
+estatua 1 3 1776 -15816 1107
+estatua 2 9 22824 -408 2164
+estatua 3 1 -2448 -10248 2506
+estatua 4 7 13152 7680 72
+estatua 5 21 1056 76392 1226
+estatua 6 5 2976 15360 2106
+estatua 7 4 2328 -4800 3950
+estatua 8 19 1680 52584 3334
+estatua 9 6 5856 25320 2682
+estatua 10 0 -13776 -9408 1473
+estatua 11 29 31032 24480 2219
+
+// morador CAMPO X Z ANGULO ARQUIVO    armazem e loja nas casas que ficam longe da cidade
+morador 1 -2568 -10296 2453 ricarden-warehouse
+morador 19 1512 52656 3334 ricarden-warehouse
+morador 0 -13776 -9528 1362 ricarden-warehouse
+morador 4 2328 -4680 3931 ricarden-warehouse
+morador 6 5712 25272 2659 ricarden-warehouse
+morador 5 3048 15264 2173 ricarden-warehouse
+morador 7 13440 7608 4031 ricarden-warehouse
+morador 1 -2208 -10320 2660 ricarden-store
+morador 19 1392 52656 3373 ricarden-store
+morador 4 2136 -4944 4076 ricarden-store
+morador 5 2880 15432 2034 ricarden-store
+morador 7 13272 7464 11 ricarden-store
+
+// provar CLASSE META SEGUNDOS RAIO    o desafio do Mestre; sem a linha vale o que esta em OrdemProva.cpp
+
+// pontos_v3 CACA CHEFE MASMORRA AJUDA MARCO CASA CRIAR PROVAR POSTO    pontos da semana e do mes
+// (monstro mais de 15 niveis abaixo do jogador nao conta)
+pontos_v3 1 25 100 150 150 50 20 150 500
+// tetos CACA AJUDA EXPLORAR CRIAR PROVAR    o maximo de cada tipo por semana: ninguem vira Espelho so matando monstro
+tetos 3000 2000 1000 1000 1050
+// semana_v3 MELHORES MINIMO LEMB-CAMPEA LEMB-OUTRAS
+semana_v3 10 100 40 10
+
+// mes MINIMO LEMB-ESPELHO LEMB-DEZ LEMB-TODOS    com MINIMO pontos no mes o membro ganha LEMB-TODOS
+mes 1000 500 200 50
+// bau_espelho e bau_dez CODIGO QTD    itens do bau do Espelho e dos dez melhores de cada Ordem
+bau_espelho BI179 3
+bau_espelho BI108 2
+bau_dez BI179 1
+
+// premio_posto POSTO CODIGO QTD    vai para o Distribuidor de Itens (LEMBRANCAS vai direto para a conta)
+premio_posto 1 LEMBRANCAS 10
+premio_posto 2 BI108 1
+premio_posto 2 LEMBRANCAS 20
+premio_posto 3 BI179 2
+premio_posto 3 LEMBRANCAS 40
+premio_posto 4 BI179 2
+premio_posto 4 LEMBRANCAS 60
+premio_posto 5 BI124 2
+premio_posto 5 BI112 1
+premio_posto 5 LEMBRANCAS 80
+premio_posto 6 BI179 3
+premio_posto 6 LEMBRANCAS 100
+premio_posto 7 BI108 3
+premio_posto 7 LEMBRANCAS 120
+premio_posto 8 BI179 4
+premio_posto 8 LEMBRANCAS 150
+premio_posto 9 BI124 2
+premio_posto 9 LEMBRANCAS 200
+premio_posto 10 BI124 3
+premio_posto 10 BI112 1
+premio_posto 10 LEMBRANCAS 300

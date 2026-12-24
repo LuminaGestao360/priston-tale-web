@@ -452,6 +452,7 @@ int Seg_Packet( rsPLAYINFO *p , char *Buff , int BuffSize , int RecvLen )
 
 	case smTRANSCODE_SYSTEM:					// between servers: there is only one here
 	case smTRANSCODE_SET_OBJSERIAL:
+	case smTRANSCODE_OPENLIVE:
 		Seg_Log( p , "only for servers" , (int)dwCode , size );
 		return FALSE;
 

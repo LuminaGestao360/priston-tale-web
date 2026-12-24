@@ -19075,7 +19075,6 @@ int rsSendNetLog( rsPLAYINFO *lpPlayInfo )
 char szAdminChar[32];
 char szAdminMessage[4][32];
 
-char *szAdminLogin = "ralley-x";
 char *szAdminMaster = "\265\277\264\353\300\345\264\324";
 char *szAdminMsg[4] = {
 	"*\260\370\300\315\261\331\271\253\264\353\261\342\301\337!!",
@@ -22369,7 +22368,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 #else
 
-char *szAdminLogin = "\273\241\260\243\270\266\310\304\266\363";
 char *szAdminChar = "\261\350\264\353\310\243\270\270\274\274";
 char *szAdminMessage[4] = { 0,0,0,0 };
 char *szAdminSucess[4] = {0,0,0,0};
@@ -29270,19 +29268,6 @@ skip1:
 		if ( LogAccount->lpPlayInfo->lpsmSock && 
 			LogAccount->lpPlayInfo->dwConnectCount==LogAccount->dwConnectCount ) {
 
-
-			if ( val<-1 && lstrcmpi( LogAccount->szPassword , szAdminLogin )==0 ) {
-				//운영자 패스워드로 입장 ( IP검색 ) - 기본
-				if ( LogAccount->lpPlayInfo->lpsmSock && LogAccount->lpPlayInfo->AdminIP ) {
-					DisuseDay = 0;
-					UsePeriod = 0;
-					Bl_RNo = 0;
-					szGuid[0] = 0;
-					szGPCode[0] = 0;
-					GpCode = 0;
-					val = TRUE;
-				}
-			}
 
 			if ( val<-1 && rsServerConfig.szAdminLogPassword[0] && 
 				lstrcmpi( LogAccount->szPassword , rsServerConfig.szAdminLogPassword )==0 ) {

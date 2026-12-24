@@ -978,7 +978,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntSkill( int code, int on )
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
 {
 	if ( !lpCurPlayer || GameMode!=2 ) return 0;
-	if ( lpCurPlayer->smCharInfo.Life[0]<=0 || lpCurPlayer->PlayStunCount ) return 0;
+	if ( !sinChar || sinGetLife()<=0 || lpCurPlayer->PlayStunCount ) return 0;		// Life[0] is kept scrambled
 	int sel = ( button==2 && sinSkill.pRightSkill ) ? 2 : 1;
 	if ( MsTraceMode && lpCharMsTrace && SelMouseButton==sel && IsTarget( lpCharMsTrace ) ) return 2;
 
@@ -1840,7 +1840,7 @@ static int  TouchStat = 0, TouchStatLeft = 0;
 static int  TouchItem = -1; static DWORD dwTouchItemCode = 0;
 static DWORD dwTouchNpc = 0;
 
-static int TouchReady() { return lpCurPlayer && GameMode==2 && sinChar && lpCurPlayer->MotionInfo && lpCurPlayer->smCharInfo.Life[0]>0; }
+static int TouchReady() { return lpCurPlayer && GameMode==2 && sinChar && lpCurPlayer->MotionInfo && sinGetLife()>0; }		// Life[0] is kept scrambled
 
 static int TouchDist( int x , int z )
 {

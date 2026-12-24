@@ -59,11 +59,9 @@ desenhar. O site liga isso no toque e desliga se um mouse de verdade se mexer. N
 que o jogo esperava um item: agora o jogo avisa a página com `Module.ptCursorMode(n)` (`SIN_CURSOR_SELL`, `_BUY`,
 `_REPAIR`) e ela escreve "Toque no item para vender", "comprar" ou "consertar".
 
-## Painel de toque (`toque.js`, `AutoHunt.cpp`, `sinTouchBag.h`)
+## Pegar, falar, largar, pontos e Teleport Core (`AutoHunt.cpp`, `sinTouchBag.h`, site `toque.js`)
 
-`toque.js` põe na tela de toque o botão "Ajuda". A página do jogo só precisa carregá-lo depois do `game.js`:
-`<script src="toque.js"></script>`. Ele fica escondido enquanto o `game.wasm` não tiver as funções abaixo.
-Num computador, `?toque=1` no endereço mostra o painel para testar.
+Os botões ficam no site (`src/game-page-site/toque.js` e `bolsa.js`); aqui ficam só as funções que eles chamam.
 
 A página só pede. O jogo atende no passo seguinte com o mesmo código do clique, então nível, preço, bloqueios e
 conferências do servidor continuam valendo.

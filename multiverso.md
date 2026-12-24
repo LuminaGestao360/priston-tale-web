@@ -1,0 +1,33 @@
+# Encruzilhada dos Mundos: Ricarten e Pillai o ano todo
+
+O jogo é um multiverso, então as duas cidades mostram os outros mundos. Pedido do dono: adornos novos na versão normal, sem data comemorativa. Só enfeite: nada aqui muda o servidor, as passagens, os NPCs ou o relevo.
+
+| Cidade | Adorno | Lugar |
+|---|---|---|
+| Ricarten | Portal roxo, com aro de pedra, runas e pedras preciosas | Céu atrás do altar de teleporte (734, -20760) |
+| Ricarten | Portal do Gelo e Portal do Fogo | Além da ponta dos dois píeres do leste (4075, -17470 e -18272) |
+| Ricarten | Astrolábio: três aros girando com planetas em órbita | Acima da torre (1760, -19700) |
+| Ricarten | Fonte dos mundos: quatro cristais rodando em volta da máquina e runas na água | Fonte grande (2468, -16664) |
+| Ricarten | Seis cristais de luz | Acima dos vasos da ponte |
+| Ricarten | Círculos de runas no chão | Praça oeste (-305, -17413) e leste (2532, -17900) |
+| Ricarten | Ilhas de Gelo, Fogo, Outono (com cachoeira) e Mar | No céu, em volta da cidade |
+| Pillai | Aros e planetas em volta da coluna de luz, runas no chão | Praça central (2149, 75713) |
+| Pillai | Portal roxo saindo do buraco | Buraco ao lado da ponte, onde ninguém anda (2254, 74610) |
+| Pillai | Portal verde | Céu atrás do portão das asas (2245, 78760) |
+| Pillai | Três cristais de luz | Entrada do anfiteatro e coluna de luz do leste |
+| Pillai | Ilhas de Gelo, Fogo e Mar | No céu, em volta da cidade |
+
+## Como funciona
+
+- Cada adorno é um modelo `.smd` em `data/Field/Ricarten/mv_*` (os `mv_pi_*` são de Pillai), carregado com `AddStageObject` em `field.cpp`, junto dos `v-ani`. Por isso aparece também no mapa de Natal, sem mexer em `village-2.smd` nem em `pilai.smd`.
+- Modelo assim não tem colisão. Ponha no céu, acima da cabeça, fora da beirada ou como desenho no chão.
+- As ilhas usam pedaços dos mapas do próprio jogo (HeartOfFire, Ice, forever-fall, SeaA) e as texturas deles.
+- Uma cidade aceita até 64 modelos (`FIELD_STAGE_OBJ_MAX`); Pillai tem 51. O que passar disso some sem aviso.
+
+## Como mudar
+
+1. Lugar, tamanho ou peça nova: função `tudo()` de `tools/multiverso/multiverso.py`. Rode `python3 tools/multiverso/multiverso.py` (precisa de numpy e pillow).
+2. Peça nova também precisa de uma linha em `field.cpp` e de compilar o jogo.
+3. Atualize `data_manifest.txt` com `[project]/src/web/manifest_add.py` e, no site, `src/lib/multiverso-manifest.ts`. Sem isso o navegador não acha o arquivo.
+
+O formato do arquivo está explicado em `tools/multiverso/modelo.py`.

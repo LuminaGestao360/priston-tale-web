@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from modelo import DATA, Malha, Mapa, Mat, Objeto, grava, malha_grade
+import vida
 
 PASTA = os.path.join(DATA, 'Field', 'Ricarten')
 T = 'field\\ricarten\\mv_%s.bmp'
@@ -291,7 +292,7 @@ def tudo():
         'mv_portal_gelo': portal((4075, 330, -17470), 180, 'gelo', -90, 'gelo'),
         'mv_portal_fogo': portal((4075, 330, -18272), 180, 'fogo', -90, 'fogo'),
         'mv_cristais': cristais(),
-        'mv_runas_o': runas(-305, 208, -17413, 150), 'mv_runas_l': runas(2532, 224, -17900, 120),
+        'mv_runas_o': runas(-305, 208, -17413, 150), 'mv_runas_l': vida.praca(halo) + runas(2532, 224, -17900, 120),
         'mv_ilha_gelo': flutua('gelo', (4720, 330, -16980), 0), 'mv_ilha_fogo': flutua('fogo', (4720, 300, -18800), .3),
         'mv_ilha_outono': flutua('outono', (180, 330, -15700), .6, 180), 'mv_ilha_mar': flutua('mar', (1420, 430, -21080), .8),
         'mv_fonte': fonte(2468, 225, -16664),
@@ -304,5 +305,5 @@ def tudo():
 
 
 if __name__ == '__main__':
-    texturas(); p = tudo()
+    texturas(); vida.textura(); p = tudo()
     for nome, o in p.items(): print('%-16s %7d bytes %6d faces %2d partes' % (nome, *grava(os.path.join(PASTA, nome + '.smd'), o), len(o)))

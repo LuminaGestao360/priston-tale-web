@@ -37,6 +37,7 @@ int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	{50,46,145}, {51,64,145}, {52,45,149}, {53,63,149}, {54,44,154}, {55,62,154}, {56,48,159}, {57,61,159}, {58,49,163}, {59,50,168},
 	{60,51,173}, {61,52,177}, {62,54,181}, {63,55,185}, {64,56,189}
 };
+extern const int TelePort_FieldCount = TELEPORT_FIELDMAX;		// for the list of the phone (AutoHunt.cpp)
 
 
 //

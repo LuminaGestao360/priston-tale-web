@@ -92,7 +92,7 @@ def texturas():
         s = s.rotate(-t - 90, Image.BICUBIC); x, y = m + 204 * math.cos(math.radians(t)), m + 204 * math.sin(math.radians(t)); im.paste(s, (int(x) - 26, int(y) - 26), s)
     g = np.array(im) / 255.; h = np.array(im.filter(ImageFilter.GaussianBlur(9))) / 255.
     r, a = polar(512); tom = np.stack([90 + 80 * np.cos(a), 130 + 60 * np.cos(a - 2.1), np.full_like(a, 255)], -1)
-    x = (g[..., None] * .75 + h[..., None] * .9) * tom; salva('runas', np.array(Image.fromarray(np.clip(x, 0, 255).astype('u1')).resize((256, 256), Image.LANCZOS)))
+    x = (g[..., None] * .75 + h[..., None] * .9) * tom * .68; salva('runas', np.array(Image.fromarray(np.clip(x, 0, 255).astype('u1')).resize((256, 256), Image.LANCZOS)))
     p = np.zeros((256, 256, 3)); f = ruido(256, 4, 5); u = np.linspace(-1, 1, 64)[:, None]  # planetas: terra, fogo, gelo, gas
     p[:64] = np.where(f[:64, :, None] > .52, rampa(f[:64], [(20, 80, 20), (60, 150, 50), (220, 210, 150)]), rampa(f[:64] * 1.6, [(5, 20, 80), (30, 110, 220)]))
     p[64:128] = rampa(np.abs(f[64:128] - .5) * 5, [(255, 230, 110), (240, 80, 10), (70, 15, 10), (40, 12, 14)])
@@ -284,20 +284,20 @@ def ilhas():
 
 
 def tudo():
-    i = ilhas(); pi = Mapa('forever-fall/pilai.smd')
+    i = ilhas(); pi = Mapa('forever-fall/pilai.smd'); leste, oeste, da_fonte, altar = vida.ricarten(halo); pillai, pillai_sul = vida.pillai()
     flutua = lambda nome, p, fase, giro=0, escala=1.: [Objeto(i[nome].move(giro=giro, escala=escala), p, None, (16, 3, fase))]
     return {
         'mv_astrolabio': astrolabio((1760, 720, -19700)),
-        'mv_portal_roxo': portal((734, 590, -20760), 250, 'roxo', 0, 'roxo'),
+        'mv_portal_roxo': altar + portal((734, 590, -20760), 250, 'roxo', 0, 'roxo'),
         'mv_portal_gelo': portal((4075, 330, -17470), 180, 'gelo', -90, 'gelo'),
         'mv_portal_fogo': portal((4075, 330, -18272), 180, 'fogo', -90, 'fogo'),
         'mv_cristais': cristais(),
-        'mv_runas_o': runas(-305, 208, -17413, 150), 'mv_runas_l': vida.praca(halo) + runas(2532, 224, -17900, 120),
+        'mv_runas_o': oeste + runas(-305, 208, -17413, 150), 'mv_runas_l': leste + runas(2532, 224, -17900, 120),
         'mv_ilha_gelo': flutua('gelo', (4720, 330, -16980), 0), 'mv_ilha_fogo': flutua('fogo', (4720, 300, -18800), .3),
         'mv_ilha_outono': flutua('outono', (180, 330, -15700), .6, 180), 'mv_ilha_mar': flutua('mar', (1420, 430, -21080), .8),
-        'mv_fonte': fonte(2468, 225, -16664),
-        'mv_pi_feixe': feixe((2149, 800, 75713)), 'mv_pi_runas': runas_no_chao(pi, 2149, 75713, 330),
-        'mv_pi_poco': portal((2254, 715, 74610), 195, 'roxo', 0, 'gelo'), 'mv_pi_portal': portal((2245, 1090, 78760), 260, 'verde', 0, 'fogo'),
+        'mv_fonte': da_fonte + fonte(2468, 225, -16664),
+        'mv_pi_feixe': feixe((2149, 800, 75713)), 'mv_pi_runas': pillai + runas_no_chao(pi, 2149, 75713, 330),
+        'mv_pi_poco': pillai_sul + portal((2254, 715, 74610), 195, 'roxo', 0, 'gelo'), 'mv_pi_portal': portal((2245, 1090, 78760), 260, 'verde', 0, 'fogo'),
         'mv_pi_cristais': cristais_pillai(),
         'mv_pi_ilha_gelo': flutua('gelo', (4850, 720, 74500), .1, 150), 'mv_pi_ilha_fogo': flutua('fogo', (4800, 760, 76900), .4, 90),
         'mv_pi_ilha_mar': flutua('mar', (3600, 800, 78300), .7, 180),

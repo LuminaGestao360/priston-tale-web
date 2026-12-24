@@ -267,9 +267,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateSet( int Hair, int Color, int E
 	DWORD dwLook = PtLook_New;
 	if ( WorkMode!=LOGIN_MODE || !lpLogin || !lpLogin->PtWeb_NewName() ) return;
 	if ( Color>=0 && Color<=PTLOOK_HAIR_MAX ) dwLook = ( dwLook&~0x00F )|Color;
-	if ( Eye>=0 && Eye<=PTLOOK_EYE_MAX ) dwLook = ( dwLook&~0x0F0 )|( Eye<<4 );
+	if ( Eye>=0 && Eye<=PTLOOK_EYE_MAX ) dwLook = ( dwLook&~PTLOOK_EYE_BITS )|PTLOOK_EYE_PUT( Eye );
 	if ( Mark>=0 && Mark<=PTLOOK_MARK_MAX ) dwLook = ( dwLook&~0xF00 )|( Mark<<8 );
-	dwLook &= 0xFFF;
+	dwLook &= ~PTLOOK_SIGN_MASK;
 	PtLook_New = dwLook ? dwLook|PTLOOK_SIGN : 0;
 	PtLook_Turn = ( Turn%360*ANGLE_360/360 )&ANGCLIP;
 	PtLook_Near = Near;

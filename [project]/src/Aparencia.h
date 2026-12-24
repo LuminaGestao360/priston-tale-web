@@ -20,7 +20,7 @@ inline DWORD PtLook_Of( const smCHAR_INFO *lpInfo )
 {
 	DWORD dwLook;
 	memcpy( &dwLook, lpInfo->szModelName2+PTLOOK_PLACE, sizeof(dwLook) );
-	return ( dwLook&0xFFFFF000 )==PTLOOK_SIGN && lstrlen( lpInfo->szModelName2 )<PTLOOK_PLACE ? dwLook : 0;
+	return ( dwLook&PTLOOK_SIGN_MASK )==PTLOOK_SIGN && lstrlen( lpInfo->szModelName2 )<PTLOOK_PLACE ? dwLook : 0;
 }
 inline void PtLook_Put( smCHAR_INFO *lpInfo, DWORD dwLook )		// 0 = none
 {

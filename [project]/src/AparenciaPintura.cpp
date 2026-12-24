@@ -47,7 +47,7 @@ DWORD PtLook_Relevant( int Tex, DWORD dwLook )
 	DWORD dwBits = 0;
 	if ( PtLookTex[Tex].Gain && PTLOOK_HAIR( dwLook )<=PTLOOK_HAIR_MAX ) dwBits |= PTLOOK_HAIR( dwLook );
 	if ( PtLookTex[Tex].Eyes ) {
-		if ( PTLOOK_EYE( dwLook )<=PTLOOK_EYE_MAX ) dwBits |= PTLOOK_EYE( dwLook )<<4;
+		if ( PTLOOK_EYE( dwLook )<=PTLOOK_EYE_MAX ) dwBits |= PTLOOK_EYE_PUT( PTLOOK_EYE( dwLook ) );
 		if ( PTLOOK_MARK( dwLook )<=PTLOOK_MARK_MAX ) dwBits |= PTLOOK_MARK( dwLook )<<8;
 	}
 	return dwBits;
@@ -150,6 +150,8 @@ static void Tint( float *c, float Alpha, float r, float g, float b )
 	c[2] += ( r-c[2] )*Alpha;
 }
 
+static int EyeDark( int Eye ) { return Eye==14 || Eye==21; }		// the white of the eye turns black
+
 // One point of an iris: x, y from its middle, 1 = its edge, y down. c: B, G, R
 static void EyeArt( int Eye, float x, float y, float *c )
 {
@@ -212,8 +214,96 @@ static void EyeArt( int Eye, float x, float y, float *c )
 		a = -y*1.75f+.12f;
 		if ( ( k*k+a*a-1 )*( k*k+a*a-1 )*( k*k+a*a-1 )-k*k*a*a*a<0 ) Tint( c, 1, 255, 240, 248 );
 		break;
+	case 16:	// red fox: a slit with flames round it
+		Tint( c, 1, 236, 34, 22 );
+		Tint( c, Ramp( r, .35f, 1 ), 128, 4, 10 );
+		if ( r>.62f+.2f*fabsf( sinf( t*5.5f ) ) ) Tint( c, 1, 255, 138, 34 );
+		k = 1-( y/.8f )*( y/.8f );
+		if ( k>0 && fabsf( x )<.2f*k ) Tint( c, 1, 12, 2, 4 );
+		break;
+	case 17:	// hermit: a lying pupil, moss round the gold
+		Tint( c, 1, 250, 206, 76 );
+		Tint( c, Ramp( r, .45f, .95f ), 92, 132, 34 );
+		a = sqrtf( x*x/.42f+y*y/.05f );
+		if ( a<1.35f ) Tint( c, 1, 255, 240, 170 );
+		if ( a<1 ) Tint( c, 1, 34, 24, 4 );
+		break;
+	case 18:	// white sight: no pupil, a breath of light
+		Tint( c, 1, 250, 250, 255 );
+		Tint( c, Ramp( r, .25f, .95f ), 176, 188, 226 );
+		Tint( c, .4f*Ramp( sinf( t*12 ), .3f, 1 )*Ramp( r, .3f, .6f ), 255, 255, 255 );
+		break;
+	case 19:	// oracle: ripples on water
+		Tint( c, 1, 176, 246, 232 );
+		Tint( c, Ramp( r, .1f, 1 ), 20, 142, 152 );
+		k = r*3.2f+.12f*sinf( t*3 );
+		k -= floorf( k );
+		if ( k>.62f ) Tint( c, 1, 4, 58, 78 );
+		if ( r<.13f ) Tint( c, 1, 250, 255, 250 );
+		break;
+	case 20:	// serpent: green scales, a thin slit
+		Tint( c, 1, 206, 232, 60 );
+		Tint( c, Ramp( r, .3f, 1 ), 38, 112, 30 );
+		if ( fabsf( sinf( ( x+y )*7 ) )<.24f || fabsf( sinf( ( x-y )*7 ) )<.24f ) Tint( c, .45f*Ramp( r, .3f, .6f ), 16, 54, 14 );
+		k = 1-y*y;
+		if ( k>0 && fabsf( x )<.13f*k ) Tint( c, 1, 6, 14, 4 );
+		break;
+	case 21:	// eclipse: the sun's crown behind a black disc; the white of the eye is black too
+		Tint( c, 1, 14, 10, 16 );
+		k = .76f+.13f*fabsf( sinf( t*9 ) );
+		if ( r<k ) Tint( c, 1, 255, 196, 52 );
+		if ( r<.62f ) Tint( c, 1, 255, 244, 190 );
+		if ( r<.5f ) Tint( c, 1, 8, 6, 12 );
+		break;
+	case 22:	// pinwheel: four bent blades
+		Tint( c, 1, 214, 12, 26 );
+		Tint( c, Ramp( r, .4f, 1 ), 140, 0, 14 );
+		k = ( t+r*1.7f )*4/( 2*Pi );
+		k -= floorf( k );
+		if ( r<.92f && k<.62f-.5f*r ) Tint( c, 1, 14, 4, 8 );
+		if ( r<.27f ) Tint( c, 1, 14, 4, 8 );
+		if ( r<.13f ) Tint( c, 1, 255, 120, 90 );
+		break;
+	case 23:	// wind rose: a long and a short four-pointed star
+		Tint( c, 1, 24, 6, 16 );
+		k = fabsf( t*8/( 2*Pi )-floorf( t*8/( 2*Pi )+.5f ) )*2;
+		a = floorf( t*8/( 2*Pi )+.5f );
+		a = a-2*floorf( a/2 )<.5f ? .92f : .58f;
+		if ( r<a/( 1+3.2f*k ) ) Tint( c, 1, 240, 26, 44 );
+		if ( r>.62f && r<.7f ) Tint( c, 1, 240, 26, 44 );
+		if ( r<.12f ) Tint( c, 1, 255, 226, 200 );
+		break;
+	case 24:	// fire rune: a diamond and four sparks
+		Tint( c, 1, 150, 10, 14 );
+		Tint( c, Ramp( r, .3f, 1 ), 60, 0, 10 );
+		a = fabsf( x )+fabsf( y );
+		if ( a<.46f ) Tint( c, 1, 255, 168, 40 );
+		if ( a<.27f ) Tint( c, 1, 30, 2, 6 );
+		k = fabsf( fabsf( x )-.47f )+fabsf( fabsf( y )-.47f );
+		if ( k<.2f ) Tint( c, 1, 255, 168, 40 );
+		break;
+	case 25:	// ghost: a pinhole in white, a heavy edge
+		Tint( c, 1, 246, 250, 252 );
+		Tint( c, Ramp( r, .3f, .8f ), 196, 210, 222 );
+		if ( r>.74f ) Tint( c, 1, 18, 22, 34 );
+		if ( r<.17f ) Tint( c, 1, 18, 22, 34 );
+		break;
+	case 26:	// jade: a cut stone, no pupil
+		Tint( c, 1, 150, 255, 200 );
+		k = floorf( ( t+Pi )*8/( 2*Pi ) );
+		Tint( c, k-2*floorf( k/2 )<.5f ? .75f : .35f, 14, 148, 96 );
+		if ( r<.42f ) Tint( c, .8f, 206, 255, 228 );
+		Tint( c, Ramp( r, .7f, 1 ), 4, 78, 58 );
+		break;
+	case 27:	// thunder: a bolt on a night sky
+		Tint( c, 1, 74, 58, 214 );
+		Tint( c, Ramp( r, .2f, 1 ), 18, 10, 84 );
+		k = y<0 ? x-.16f+( y+.8f )*.45f : x+.2f+( y-.05f )*.45f-.22f;
+		a = y<0 ? .24f : .24f*( 1-y/.85f );
+		if ( fabsf( y )<.82f && fabsf( k )<a ) Tint( c, 1, 255, 236, 74 );
+		break;
 	}
-	if ( Eye!=14 ) Tint( c, .8f*Ramp( r, .86f, 1 ), 16, 4, 10 );				// the dark edge
+	if ( !EyeDark( Eye ) ) Tint( c, .8f*Ramp( r, .86f, 1 ), 16, 4, 10 );				// the dark edge
 	Tint( c, .4f*Ramp( y, -.2f, -1 ), 0, 0, 0 );								// the eyelid's shadow
 	if ( ( x+.36f )*( x+.36f )+( y+.42f )*( y+.42f )<.026f ) Tint( c, .9f, 255, 255, 255 );		// the shine
 }
@@ -231,7 +321,7 @@ static void DrawEye( int Eye, const PTLOOKTEX *T, int e, BYTE *px, float fx, flo
 	float Lid = Ramp( r, y>0 ? .62f : .45f, .82f )*Ramp( (float)( px[2]-px[0] ), 38, 62 )*Ramp( Light, 80, 115 );
 	if ( y<0 ) { float l = Ramp( -y, .5f, .75f )*Ramp( Light, 58, 34 ); if ( l>Lid ) Lid = l; }
 
-	if ( Eye==14 && r>.9f ) {			// the white of the eye
+	if ( EyeDark( Eye ) && r>.9f ) {			// the white of the eye
 		float s = Clip( ( 1-sqrtf( x*x/5.3f+y*y/1.1f ) )/.12f )*Ramp( (float)( px[2]-px[0] ), 62, 34 )*Ramp( Light, 35, 70 );
 		Mix( px, s*.92f, 14, 6, 12 );
 	}
@@ -353,3 +443,18 @@ void PtLook_Paint( int Tex, DWORD dwBits, BYTE *lpBits, int Width, int Height, i
 		}
 	}
 }
+
+#ifdef PTLOOK_ALONE
+// tools/aparencia/olhos.py: one iris alone, Size x Size points of B, G, R
+void PtLook_EyePicture( int Eye, BYTE *lpBits, int Size )
+{
+	for ( int y=0; y<Size; y++ ) for ( int x=0; x<Size; x++, lpBits+=3 ) {
+		float c[3], s[3] = { 0, 0, 0 };
+		for ( int k=0; k<16; k++ ) {
+			EyeArt( Eye, ( x+( k%4+.5f )/4 )*2/Size-1, ( y+( k/4+.5f )/4 )*2/Size-1, c );
+			for ( int i=0; i<3; i++ ) s[i] += c[i]/16;
+		}
+		for ( int i=0; i<3; i++ ) lpBits[i] = (BYTE)s[i];
+	}
+}
+#endif

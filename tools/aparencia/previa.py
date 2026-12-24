@@ -53,4 +53,4 @@ folha(['mfhb01-f.bmp', 'mfhc01-01.bmp', 'mfhc02.bmp', 'mfhc03.bmp', 'mmha01.bmp'
 folha(['mfhb01-h.bmp', 'mfbc01h-02.tga', 'mfhc02-01.bmp', 'mmha03.bmp', 'mmhd01c_tie.tga', 'mmhe01.tga', 'tfhd02b.tga', 'tfhe01.tga', 'tfhf01.tga', 'tmha03.bmp', 'tmhb02.bmp', 'tmhc02.bmp', 'tmhc03.bmp', 'yun_hair06.tga'],
       list(range(10)), 'cabelos.png')
 folha(['mfhb01-f.bmp', 'mfhc01-01.bmp', 'mfhc02.bmp', 'mmha01.bmp', 'mmhd01.tga', 'mmhe_face_01.tga', 'tfhd01a.bmp', 'tfhe.tga', 'tfhf.tga', 'tmha01.bmp', 'tmhb01.bmp', 'tmhb02.bmp', 'tmhc02.bmp', 'tmhc01-1.bmp'],
-      [0] + [k << 4 for k in range(8, 16)], 'olhos.png', True)
+      [0] + [(k & 15) << 4 | (k & 16) << 8 for k in range(8, 28)], 'olhos.png', True)

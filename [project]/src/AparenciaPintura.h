@@ -11,16 +11,18 @@ typedef unsigned int	DWORD;
 #endif
 #endif
 
-// The look (PtLook_Of, Aparencia.h): bits 0-3 hair colour, 4-7 eyes, 8-11 mark, 16-31 the signature. 0 in a part =
+// The look (PtLook_Of, Aparencia.h): bits 0-3 hair colour, 4-7 and 12 eyes, 8-11 mark, 13-15 free, 16-31 the signature. 0 in a part =
 // as the picture was drawn. Without the signature (old saves) the whole of it is ignored.
 #define PTLOOK_SIGN			0xA5C30000
 #define PTLOOK_SIGN_MASK	0xFFFF0000
 #define PTLOOK_HAIR( d )	( (d)&15 )
-#define PTLOOK_EYE( d )		( ( (d)>>4 )&15 )
+#define PTLOOK_EYE( d )		( ( ( (d)>>4 )&15 )|( ( (d)>>8 )&16 ) )
+#define PTLOOK_EYE_PUT( e )	( ( ( (e)&15 )<<4 )|( ( (e)&16 )<<8 ) )
+#define PTLOOK_EYE_BITS		0x10F0
 #define PTLOOK_MARK( d )	( ( (d)>>8 )&15 )
 #define PTLOOK_HAIR_MAX		9		// black, brown, red, blond, silver, blue, green, pink, purple
-#define PTLOOK_EYE_MAX		15		// blue, green, brown, amber, grey, violet, red, then the drawn ones
-#define PTLOOK_EYE_ART		8		// from here on a drawing (EyeArt): dragon, blood moon, spiral, sun, ice, flower, abyss, heart
+#define PTLOOK_EYE_MAX		27		// blue, green, brown, amber, grey, violet, red, then the drawn ones
+#define PTLOOK_EYE_ART		8		// from here on a drawing (EyeArt): their names are in EyeArt, in order
 #define PTLOOK_MARK_MAX		6		// make-up, war paint, scar, tribal, dark band, freckles
 
 int PtLook_Find( const char *szPath );				// the head picture's number, -1 for any other picture

@@ -1529,7 +1529,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 								break;
 
 							case SKILL_PLAY_DIASTROPHISM:
-								if (  !Classes_IsBoss( lpCharInfo ) )
+								if (  lpCharInfo->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS )
 									StnPers = 0;
 								break;
 
@@ -1556,7 +1556,7 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 								break;
 
 							case SKILL_PLAY_CHAIN_LIGHTNING:
-								if (  !Classes_IsBoss( lpCharInfo ) &&
+								if (  lpCharInfo->smCharInfo.wPlayClass[0]!=MONSTER_CLASS_BOSS &&
 									lpCharInfo->smCharInfo.Resistance[sITEMINFO_LIGHTING]<=20 )
 									StnPers = 0;
 								break;

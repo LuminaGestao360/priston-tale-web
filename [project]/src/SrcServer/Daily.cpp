@@ -14,6 +14,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the map's boss list
 
@@ -222,11 +223,11 @@ static void DailySave( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 {
 	char szFile[128]; FILE *fp;
 	DailyFile( lpPlayInfo , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return;
 	fprintf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d\n" , d->date , d->kills[0] , d->kills[1] , d->kills[2] , d->kills[3] ,
 		d->closed , d->week , d->weekDays , d->weekGiven , d->month , d->monthDays , d->monthGiven );
-	fclose( fp );
+	Guarda_Fechar( fp , szFile );
 }
 
 static int DailyDone( sDAILY *d , const sDAILY_BAND *b )
@@ -244,7 +245,7 @@ static int DailyGiveChest( rsPLAYINFO *lpPlayInfo , const char *szKind , const c
 	int given = 0;
 	CheckLoad();
 	for ( int i=0; i<ItemCount; i++ )
-		if ( lstrcmpi( Items[i].kind , szKind )==0 && rsAddPostBoxItem( lpPlayInfo , Items[i].code , (char *)szDocText ) ) given++;
+		if ( lstrcmpi( Items[i].kind , szKind )==0 && Premio_Dar( lpPlayInfo , Items[i].code , szDocText ) ) given++;
 	return given;
 }
 

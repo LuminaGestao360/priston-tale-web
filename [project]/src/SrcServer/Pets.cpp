@@ -59,6 +59,7 @@
 #include "..\\record.h"
 #include "..\\sinbaram\\sinPetBonus.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *rsPlayInfo;
@@ -265,10 +266,15 @@ static int PetSave( int slot )
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
 	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
-	DeleteFile( szFile );
-	if ( !MoveFile( szTemp , szFile ) ) return FALSE;
+	if ( !Guarda_Trocar( szTemp , szFile ) ) return FALSE;
 	w->dirty = 0; w->dwSaved = GetTickCount();
 	return TRUE;
+}
+
+// Guarda.cpp: the character was deleted
+void Pets_Forget( const char *szName )
+{
+	for ( int i=0; i<CONNECTMAX; i++ ) if ( !lstrcmpi( PetsFor[i] , szName ) ) { PetsFor[i][0] = 0; ZeroMemory( &Pets[i] , sizeof(Pets[i]) ); }
 }
 
 static int PetSlot( rsPLAYINFO *p )

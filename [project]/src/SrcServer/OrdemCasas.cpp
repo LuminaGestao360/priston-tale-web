@@ -30,6 +30,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 #include "Ordem.h"
 
 int Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
@@ -338,9 +339,7 @@ static void MonthSave()
 	if ( !fp ) return;
 	fprintf( fp , "%d\n" , MonthNow );
 	for ( int i=0; i<MonthCount; i++ ) fprintf( fp , "%d %d %s %s\n" , Month[i].cls , Month[i].pts , Month[i].id , Month[i].name );
-	fclose( fp );
-	DeleteFile( "DataServer\\Ordem\\mes.txt" );
-	MoveFile( "DataServer\\Ordem\\mes.novo" , "DataServer\\Ordem\\mes.txt" );
+	if ( fclose( fp ) || !Guarda_Trocar( "DataServer\\Ordem\\mes.novo" , "DataServer\\Ordem\\mes.txt" ) ) return;
 	MonthDirty = 0; dwMonthSaved = GetTickCount();
 }
 
@@ -418,6 +417,13 @@ static void MonthCheck()
 	}
 	if ( MonthNow!=MonthId() ) MonthClose();
 	else if ( MonthDirty && GetTickCount()-dwMonthSaved>60000 ) MonthSave();
+}
+
+// Guarda.cpp: the character was deleted, and the month's points are found by the name
+void Mes_Forget( const char *szName )
+{
+	MonthCheck();
+	for ( int i=MonthCount-1; i>=0; i-- ) if ( !lstrcmpi( Month[i].name , szName ) ) { Month[i] = Month[--MonthCount]; MonthDirty = 1; }
 }
 
 static sMONTH *MonthOf( sORDCHAR *c , int make )
@@ -552,7 +558,7 @@ static void Seen()			// an Espelho or a winner of the month is playing
 			ChestSave();				// before the items: never twice
 			sCHESTITEM *list = kind==1 ? ChestMirror : ChestTen; int count = kind==1 ? ChestMirrors : ChestTens;
 			wsprintf( doc , "Ordem - %s" , kind==1 ? "Espelho do mes" : "Dez melhores do mes" );
-			for ( int j=0; j<count; j++ ) for ( int q=0; q<list[j].qty && q<50; q++ ) rsAddPostBoxItem( p , list[j].code , doc );
+			for ( int j=0; j<count; j++ ) for ( int q=0; q<list[j].qty && q<50; q++ ) Premio_Dar( p , list[j].code , doc );
 			Ordem_Notice( p , kind==1 ? "Voce foi o Espelho do mes! O seu bau esta no Distribuidor de Itens." : "Voce ficou entre os dez melhores do mes! O seu bau esta no Distribuidor de Itens." );
 			break;
 		}

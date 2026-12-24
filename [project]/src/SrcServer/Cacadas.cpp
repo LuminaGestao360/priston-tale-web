@@ -33,6 +33,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 #define CA_BANDS	3
 #define CA_HUNTS	24
@@ -427,7 +428,7 @@ static int GiveItems( rsPLAYINFO *p , int band )
 {
 	int given = 0;
 	for ( int i=0; i<Cfg.itemCount; i++ ) if ( Cfg.item[i].band==band )
-		for ( int q=0; q<Cfg.item[i].qty; q++ ) if ( rsAddPostBoxItem( p , Cfg.item[i].code , "Grande Cacada" ) ) given++;
+		for ( int q=0; q<Cfg.item[i].qty; q++ ) if ( Premio_Dar( p , Cfg.item[i].code , "Grande Cacada" ) ) given++;
 	return given;
 }
 

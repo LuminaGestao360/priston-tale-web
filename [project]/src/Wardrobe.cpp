@@ -8,6 +8,7 @@
 #include "record.h"
 #include "playsub.h"
 #include "Wardrobe.h"
+#include "Aparencia.h"
 
 #ifdef PT_WEB
 #include <emscripten.h>
@@ -93,8 +94,8 @@ DWORD Wardrobe_Show( DWORD dwArmor )
 
 #ifdef PT_WEB
 // The page gets the character, the armour worn, the look shown, the looks unlocked (codes) and
-// the one just unlocked; names come from PtWeb_WardrobeName.
-EM_JS( void, WardrobeTell, ( const char *name, unsigned armor, unsigned look, const unsigned *codes, int count, unsigned unlocked ), {
+// the one just unlocked; names come from PtWeb_WardrobeName. helmet: 1 shown, 0 hidden (PtWeb_HideHelmet).
+EM_JS( void, WardrobeTell, ( const char *name, unsigned armor, unsigned look, const unsigned *codes, int count, unsigned unlocked, int helmet ), {
 	var nameOf = function ( c ) { var p = Module['_PtWeb_WardrobeName']( c ); return p ? UTF8ToString( p ) : ''; };
 	var looks = [];
 	for ( var i = 0; i < count; i++ ) {
@@ -102,7 +103,7 @@ EM_JS( void, WardrobeTell, ( const char *name, unsigned armor, unsigned look, co
 		looks.push( { code: c, name: nameOf( c ) } );
 	}
 	var s = { name: UTF8ToString( name ), armor: armor >>> 0, armorName: armor ? nameOf( armor ) : '',
-			  look: look >>> 0, looks: looks, unlocked: unlocked >>> 0 };
+			  look: look >>> 0, looks: looks, unlocked: unlocked >>> 0, helmet: helmet };
 	Module['ptWardrobe'] = s;
 	if ( Module['ptWardrobeChanged'] ) Module['ptWardrobeChanged']( s );
 } );
@@ -128,7 +129,8 @@ static void Notify( DWORD dwUnlocked )
 		if ( k>=0 && num<WR_MAXNUM && ( ( WardrobeBits[k][num>>5]>>(num&31) )&1 ) ) dup = 1;		// already listed above
 		if ( !dup ) Codes[count++] = PasseLooks[i];
 	}
-	WardrobeTell( lpCurPlayer->smCharInfo.szName, sinWornArmorCode, WardrobeLook, Codes, count, dwUnlocked );
+	WardrobeTell( lpCurPlayer->smCharInfo.szName, sinWornArmorCode, WardrobeLook, Codes, count, dwUnlocked,
+		PtLook_Of( &lpCurPlayer->smCharInfo )&PTLOOK_NOHELMET ? 0 : 1 );
 #endif
 }
 
@@ -188,10 +190,39 @@ static int LookAsked = FALSE;			// PtWeb_Wardrobe: change to LookRequest
 static DWORD LookRequest = 0;
 static int BodyAsked = FALSE;			// PtWeb_PasseLook: the list changed, dress the body again
 
+static int HelmetAsked = -1;			// PtWeb_HideHelmet: 1 hide, 0 show
+
+// Helmets and crowns are not items: they are part of the head each rank gets (playmodel.h). Hidden, the class's
+// plain head with the same hair is loaded in its place (PtLook_ShownHead); the choice goes with the rest of his
+// look, so it is saved and the others see it. The rank, the head he owns and what he wears stay as they are.
+static void SetHelmet( int Hide )
+{
+	smCHAR_INFO *lpInfo = &lpCurPlayer->smCharInfo;
+	DWORD dwLook = PtLook_Of( lpInfo );
+	if ( !!( dwLook&PTLOOK_NOHELMET )!=Hide ) {
+		dwLook = ( dwLook&~( PTLOOK_NOHELMET|PTLOOK_SIGN_MASK ) )|( Hide ? PTLOOK_NOHELMET : 0 );
+		PtLook_Put( lpInfo, dwLook ? dwLook|PTLOOK_SIGN : 0 );
+		if ( lpInfo->szModelName2[0] ) {		// a costume with a head of its own has none here
+			lpCurPlayer->PatLoading = TRUE;
+			AddLoaderPattern( lpCurPlayer, lpInfo->szModelName, lpInfo->szModelName2 );
+		}
+		lpInfo->bUpdateInfo[0]++;				// the others ask for him again
+		ReformCharForm();
+		SendSetObjectSerial( lpCurPlayer->dwObjectSerial );
+		SaveGameData();
+	}
+	Notify( 0 );
+}
+
 void Wardrobe_Frame()
 {
-	if ( !LookAsked && !BodyAsked ) return;
 	if ( !lpCurPlayer || !lpCurPlayer->MotionInfo ) return;
+	if ( HelmetAsked>=0 && !lpCurPlayer->PatLoading ) {
+		int Hide = HelmetAsked;
+		HelmetAsked = -1;
+		SetHelmet( Hide );
+	}
+	if ( !LookAsked && !BodyAsked ) return;
 	int look = LookAsked;
 	LookAsked = BodyAsked = FALSE;
 	if ( look ) SetLook( LookRequest );
@@ -205,6 +236,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Wardrobe( int code )
 	if ( code==-1 ) Notify( 0 );
 	else { LookRequest = (DWORD)code; LookAsked = TRUE; }
 }
+
+// The page: 1 hides the helmet or crown of his rank, 0 shows it
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_HideHelmet( int on ) { HelmetAsked = on ? 1 : 0; }
 #endif
 
 #ifdef PT_WEB

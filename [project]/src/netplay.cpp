@@ -7684,6 +7684,20 @@ int GetSaveResult()
 
 smTRANS_COMMAND	smMessageCommandBuff;
 
+// The server closes a connection that says nothing for 6 minutes, and choosing a face may take longer:
+// the session key again, which it only reads (Seguranca.cpp).
+void PtNet_StayAwake()
+{
+	smTRANS_COMMAND	TransCommand;
+
+	ZeroMemory( &TransCommand , sizeof(TransCommand) );
+	TransCommand.code = smTRANSCODE_SESSION_KEY;
+	TransCommand.size = sizeof(smTRANS_COMMAND);
+	TransCommand.WParam = dwSessionKey[0];
+	TransCommand.LParam = dwSessionKey[1];
+	if ( smWsockDataServer ) smWsockDataServer->Send2( (char *)&TransCommand , TransCommand.size , TRUE );
+}
+
 //유저 정보 관련 통신 코멘드 ( 데이타 서버용 )
 int	TransUserCommand ( DWORD dwCode , char *szID , char *szName )
 {

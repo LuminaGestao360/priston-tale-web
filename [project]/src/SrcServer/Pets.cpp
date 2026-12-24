@@ -41,7 +41,7 @@
 //                          #PTDAILY|PET|D|kind  (it fell)      #PTDAILY|PET|E|kind;stage  (it evolved)      #PTDAILY|PET|A|kind;hearts
 //                          #PTDAILY|PET|M|kind  (the first level: they have just met)      #PTDAILY|PET|V|kind  (it came back: choose)
 //                          #PTDAILY|PET|K|kind  (level 10: keep it, or another?)
-//   /pets_mapa             answers  #PTPET|-|  ,  #PTPET|=|fetch  ,  #PTPET|*|0  (when he has no dragon)  and
+//   /pets_mapa             answers  #PTPET|-|  ,  #PTPET|=|fetch;first dragon  ,  #PTPET|*|0  (when he has no dragon)  and
 //                          #PTPET|player|kind|level;stage;star;hearts;hungry|name  for each on the map
 //                          #PTPET|!|degrees  by itself: a secret near, and to which side
 #include <windows.h>
@@ -378,7 +378,7 @@ void Pets_SendMap( rsPLAYINFO *p )
 	char msg[120]; int sent = 0; sPETS *mine = PetGet( p );
 	SendQuickMessage2( p , "#PTPET|-|" );
 	if ( mine ) {
-		wsprintf( msg , "#PTPET|=|%d" , mine->fetch );
+		wsprintf( msg , "#PTPET|=|%d;%d" , mine->fetch , mine->first );
 		SendQuickMessage2( p , msg );
 		if ( !HasDragon( mine ) ) SendQuickMessage2( p , "#PTPET|*|0" );
 		else if ( mine->form==PET_FORM_MET && p->smCharInfo.Level>=PET_FIRST_LEVEL && !mine->told ) {

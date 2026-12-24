@@ -2000,6 +2000,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_StatAdd( int stat , int count )
 extern int PointButtonPosi;			// sinCharStatus.cpp: the button of the status window under the pointer
 extern int sinPointButtonDown;
 void TouchBag_Frame();				// sinTouchBag.h
+static DWORD dwTouchTrace = 0;		// since when the hand's click is going for its target from the same place
+static void *lpTouchTrace = 0;
+static int TouchTraceX = 0 , TouchTraceZ = 0;
 
 static void Touch_Frame()
 {
@@ -2030,6 +2033,19 @@ static void Touch_Frame()
 			cCharStatus.LButtonDown( 0 , 0 );
 			cCharStatus.OpenFlag = open; PointButtonPosi = posi; ChatKindIndexNum = chat; NoticeChatIndexNum = notice;
 			sinPointButtonDown = 0;
+		}
+	}
+
+	// Something in the way of the last steps (an item inside a hedge): the click would run on the spot for ever
+	if ( !MsTraceMode || AutoHunt.On || ( lpMsTraceItem ? (void *)lpMsTraceItem : (void *)lpCharMsTrace )!=lpTouchTrace ) dwTouchTrace = 0;
+	if ( dwTouchTrace ) {
+		int x = lpCurPlayer->pX>>FLOATNS , z = lpCurPlayer->pZ>>FLOATNS;
+		if ( abs( x-TouchTraceX )+abs( z-TouchTraceZ )>8 ) { TouchTraceX = x; TouchTraceZ = z; dwTouchTrace = dwPlayTime|1; }
+		else if ( dwPlayTime-dwTouchTrace>4000 ) {
+			dwTouchTrace = 0;
+			CancelAttack();
+			lpCurPlayer->MoveFlag = FALSE;
+			EM_ASM( { if ( Module['ptTouchBlocked'] ) Module['ptTouchBlocked'](); } );
 		}
 	}
 
@@ -2067,5 +2083,7 @@ static void Touch_Frame()
 	AutoCameraFlag = FALSE;
 	if ( lpNpc ) { SelMouseButton = 1; lpCharMsTrace = lpNpc; AttFlag = TRUE; }
 	else lpMsTraceItem = lpGround;
+	lpTouchTrace = lpNpc ? (void *)lpNpc : (void *)lpGround;
+	dwTouchTrace = dwPlayTime|1; TouchTraceX = lpCurPlayer->pX>>FLOATNS; TouchTraceZ = lpCurPlayer->pZ>>FLOATNS;
 }
 #endif

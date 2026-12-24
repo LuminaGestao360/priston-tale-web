@@ -83,4 +83,5 @@ Com o dedo (`PtTouchCursor`), o item pego do chão vai direto para a bolsa mesmo
 preso no ponteiro, que no celular não aparece: nada mais era pego e a câmera não virava. Fechar a bolsa com um item na mão
 guarda o item (`TouchBag_Frame`). Com o mouse nada mudou.
 
-Pegar e falar dão a volta nas paredes: com um muro no meio, o personagem segue o caminho do Guia (`GoToTouch`) e o clique vem no fim. Um toque do jogador na tela cancela.
+Pegar e falar dão a volta nas paredes: com um muro no meio, o personagem segue o caminho do Guia (`GoToTouch`) e o clique vem no fim. Um toque do jogador na tela cancela. Parado 4 s sem
+chegar (item dentro de um arbusto), o jogo desiste e chama `Module.ptTouchBlocked()`.

@@ -27,6 +27,7 @@
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *rsPlayInfo;
 int Asa_Owned( rsPLAYINFO *p , int *glow );								// Asas.cpp
+void Asas_Look( rsPLAYINFO *p );
 void Jornada_Chapters( const char *szName , int *silver , int *gold );	// Jornada.cpp
 int Pets_Forca( rsPLAYINFO *p , int *side , int *species );				// Pets.cpp
 int Ordem_Rank( rsPLAYINFO *p );										// Ordem.cpp
@@ -134,6 +135,17 @@ static sFORCA *Get( rsPLAYINFO *p )
 	return w;
 }
 
+// For the window of the wings (Asas.cpp): what wings n give as a form, without the brilho, or what his wing gives now (n 0)
+int Forca_WingNow( rsPLAYINFO *p , int n , int *most )
+{
+	int glow = 0;
+	Config();
+	if ( most ) *most = Cfg.max[FM_ASA];
+	if ( n ) return n>=1 && n<=FM_WINGS ? Cfg.wing[n] : 0;
+	n = Asa_Owned( p , &glow );
+	return Forca_Wing( Cfg , n , glow );
+}
+
 // a new seal (Jornada.cpp)
 void Forca_Seals( rsPLAYINFO *p )
 {
@@ -170,6 +182,7 @@ void Forca_Tick()		// WM_TIMER, OnSever.cpp
 		if ( !p->lpsmSock || !p->TransInfoFlag || !p->smCharInfo.szName[0] ) { Forca[i].name[0] = 0; continue; }
 		int was[FM_KINDS][2], place; sFORCA *w = Get( p );
 		if ( !w ) continue;
+		Asas_Look( p );
 		memcpy( was , w->part , sizeof(was) ); place = w->place;
 		Work( p , w );
 		if ( w->game && Life( w )!=w->saidLife ) SendLife( p , w );

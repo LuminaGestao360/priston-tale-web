@@ -124,17 +124,20 @@ def pillai():
     v = lambda n: original(n, PASTAS['p']); o = {}
     for i, n in enumerate(('la_1_02', 'la_1_03', 'la_1_04', 'la_1_05', 'lb_1_03', 'lb_1_05', 'lb_2_03', 'li003', 'mo_g_046')): o[n + '.bmp'] = detalha(v(n + '.bmp'), 20 + i, 6 if n[1] in 'ai' else 4)
     o['mo_g_043.bmp'] = nitido(cor(v('mo_g_043.bmp'), 1.04, 1.06, ganho=1.03), 1., .4)
-    o['ma_1_01.bmp'] = nitido(cor(v('ma_1_01.bmp'), 1.05, 1.08), 1.2, .4)
+    # pedras maiores e mais calmas: a de antes, vista de longe, virava um chuvisco
+    o['ma_1_01.bmp'] = pavimento(irregulares(256, 5, 8), v('ma_1_01.bmp'), [(178, 164, 138), (188, 173, 146), (168, 157, 136), (182, 160, 128), (172, 166, 148), (184, 172, 150)], musgo=(128, 104, 52), semente=8, torto=2.2)
     for n in ('www.BMP', 'www_2.BMP', 'www_m.BMP', 'mo_g_051.bmp', 'mo_te1.BMP', 'mo_g_040.bmp', 'na01_06.bmp', *('ff%s.bmp' % i for i in ('04', '05', '07', '08', '10', '11', '12'))):
         o[n] = nitido(cor(v(n), 1.06, 1.07), 1.1, .4)
     return o
 
 
 if __name__ == '__main__':
+    lista = []                                              # dados.sh leva estes nomes para a VPS
     for k, feitas in (('r', ricarten()), ('p', pillai())):
         for n, a in feitas.items():
-            P = PASTAS[k]; salva(n, a, P); print(P + n, a.shape[:2])
+            P = PASTAS[k]; salva(n, a, P); print(P + n, a.shape[:2]); lista.append(P[5:] + n)
             for i in (1, 2):                                # as versoes menores que o jogo usa de longe
                 m = n[:-4] + '_mm%d.bmp' % i
                 if os.path.exists(os.path.join(RAIZ, P, m)):
-                    t = original(m, P).shape; salva(m, np.array(Image.fromarray(np.clip(a, 0, 255).astype('u1')).resize((t[1], t[0]), Image.BOX), float), P)
+                    t = original(m, P).shape; salva(m, np.array(Image.fromarray(np.clip(a, 0, 255).astype('u1')).resize((t[1], t[0]), Image.BOX), float), P); lista.append(P[5:] + m)
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pinturas.txt'), 'w').write('\n'.join(sorted(lista)) + '\n')

@@ -24,6 +24,14 @@ O jogo é um multiverso, então as duas cidades mostram os outros mundos. Pedido
 - As ilhas usam pedaços dos mapas do próprio jogo (HeartOfFire, Ice, forever-fall, SeaA) e as texturas deles.
 - Uma cidade aceita até 64 modelos (`FIELD_STAGE_OBJ_MAX`); Pillai tem 51. O que passar disso some sem aviso.
 
+## Cidades mais vivas
+
+Segundo pedido do dono: melhorar os detalhes das próprias cidades, sem pesar no celular e **sem cara artificial**.
+
+- **Pinturas** (`tools/multiverso/pintura.py`): chão, relva, paredes e telhados de Ricarten, e relva, pedra e trilhas de Pillai. Mesmo nome de arquivo e mesmo tamanho, menos as relvas de 64 pontos, que passaram para 128. Parte sempre da pintura original guardada no git. As pinturas de `forever-fall` também aparecem nos campos de outono em volta de Pillai.
+- **Vida** (`tools/multiverso/vida.py`): flores e capim nos canteiros, varais de lanternas e bandeirinhas, borboletas, pássaros, pétalas e folhas de ginkgo. Vai dentro de modelos que o jogo já carregava (`mv_runas_l`, `mv_runas_o`, `mv_fonte`, `mv_portal_roxo`, `mv_pi_runas`, `mv_pi_poco`), então não precisa compilar. Uma pintura só, `mv_vida.tga`.
+- Regra de estilo: cores queimadas, flores miúdas em grupos da mesma espécie, tamanhos variados, nada de cor viva nem de desenho que se repete.
+
 ## Como mudar
 
 1. Lugar, tamanho ou peça nova: função `tudo()` de `tools/multiverso/multiverso.py`. Rode `python3 tools/multiverso/multiverso.py` (precisa de numpy e pillow).

@@ -92,7 +92,7 @@ def texturas():
         s = s.rotate(-t - 90, Image.BICUBIC); x, y = m + 204 * math.cos(math.radians(t)), m + 204 * math.sin(math.radians(t)); im.paste(s, (int(x) - 26, int(y) - 26), s)
     g = np.array(im) / 255.; h = np.array(im.filter(ImageFilter.GaussianBlur(9))) / 255.
     r, a = polar(512); tom = np.stack([90 + 80 * np.cos(a), 130 + 60 * np.cos(a - 2.1), np.full_like(a, 255)], -1)
-    x = (g[..., None] * .75 + h[..., None] * .9) * tom * .68; salva('runas', np.array(Image.fromarray(np.clip(x, 0, 255).astype('u1')).resize((256, 256), Image.LANCZOS)))
+    x = (g[..., None] * .75 + h[..., None] * .9) * tom * .55; salva('runas', np.array(Image.fromarray(np.clip(x, 0, 255).astype('u1')).resize((256, 256), Image.LANCZOS)))
     p = np.zeros((256, 256, 3)); f = ruido(256, 4, 5); u = np.linspace(-1, 1, 64)[:, None]  # planetas: terra, fogo, gelo, gas
     p[:64] = np.where(f[:64, :, None] > .52, rampa(f[:64], [(20, 80, 20), (60, 150, 50), (220, 210, 150)]), rampa(f[:64] * 1.6, [(5, 20, 80), (30, 110, 220)]))
     p[64:128] = rampa(np.abs(f[64:128] - .5) * 5, [(255, 230, 110), (240, 80, 10), (70, 15, 10), (40, 12, 14)])

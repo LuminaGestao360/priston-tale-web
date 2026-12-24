@@ -177,8 +177,8 @@ def ricarten(halo):
 
 def pillai():
     """Pillai: flores do campo na beira das trilhas e folhas de ginkgo caindo. Sul (z < 75000) e resto."""
-    m = Mapa('forever-fall/pilai.smd'); k = dict(gramas=('la_1_02.bmp', 'la_1_04.bmp', 'la_1_05.bmp', 'la_1_03.bmp', 'mo_g_043.bmp', 'li003.bmp'), perto_de=('ma_1_01.bmp', 105), especies=(1, 3, 6, 2), alt=1.25)
-    a, fa = flores(m, 200, 75000, 4900, 78300, 2600., 21, **k); b, fb = flores(m, 200, 73200, 4900, 75000, 2600., 22, **k)
+    m = Mapa('forever-fall/pilai.smd'); k = dict(gramas=('la_1_02.bmp', 'la_1_04.bmp', 'la_1_05.bmp', 'la_1_03.bmp', 'mo_g_043.bmp', 'li003.bmp'), perto_de=('ma_1_01.bmp', 105), especies=(1, 3, 6, 2), alt=1.45)
+    a, fa = flores(m, 200, 75000, 4900, 78300, 1700., 21, **k); b, fb = flores(m, 200, 73200, 4900, 75000, 1700., 22, **k)
     y = lambda x, z: float(m.chao(x, z)); print('moitas de pillai', len(fa), len(fb))
     return ([_monta((2149, 800, 75713), [a]), *bichos(fa, 6, 7), *[vento((x, y(2149 if i == 3 else x, 75713 if i == 3 else z) + 30, z), r, 150, q, 30 + i, True) for i, (x, z, r, q) in enumerate(((3870, 75960, 330, 24), (1088, 76792, 330, 20), (380, 75544, 300, 16), (2300, 75400, 480, 16)))], passaros((2149, 1250, 75713), 800)],
             [_monta((2254, 715, 74610), [b]), *bichos(fb, 4, 8)])

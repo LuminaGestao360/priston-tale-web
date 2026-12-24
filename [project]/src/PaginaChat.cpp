@@ -78,6 +78,16 @@ int PtPage_ChatOpen( const char *szChannel , const char *szName )
 	return TRUE;
 }
 
+// An NPC's words as a notice of the page (netplay.cpp NpcSay): the window its talk opens lies over the game's own box, and a
+// phone has no chat on the screen
+void PtPage_NpcSay( const char *szMsg )
+{
+	MAIN_THREAD_EM_ASM( {
+		var f = Module['ptNpcSay'];
+		if ( f ) try { f( new TextDecoder( 'windows-1252' ).decode( HEAPU8.slice( $0 , $0+$1 ) ) ); } catch ( e ) {}
+	} , szMsg , lstrlen( szMsg ) );
+}
+
 int PtPage_Party( int Kind , const char *szData )
 {
 	if ( !( PtPageUi&PT_PAGE_GROUP ) ) return FALSE;

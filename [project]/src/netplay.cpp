@@ -1341,11 +1341,8 @@ void NpcSay( const char *szMsg )
 	lstrcpyn( szLine , szMsg , sizeof(szLine) );
 	AddChatBuff( szLine );
 #ifdef PT_WEB
-	// the page's notice: a window the talk opens lies over that box, and a phone has no chat on the screen
-	MAIN_THREAD_EM_ASM( {
-		var f = Module['ptNpcSay'];
-		if ( f ) try { f( new TextDecoder( 'windows-1252' ).decode( HEAPU8.slice( $0 , $0+$1 ) ) ); } catch ( e ) {}
-	} , szLine , lstrlen( szLine ) );
+	void PtPage_NpcSay( const char *szMsg );		// PaginaChat.cpp
+	PtPage_NpcSay( szLine );
 #endif
 }
 

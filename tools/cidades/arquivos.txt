@@ -377,3 +377,7 @@ marca gemas_conta
 [project]/dist/server/GameServer/Monster/Soldier_A.inf
 [project]/dist/server/GameServer/Monster/Soldier_B.inf
 [project]/dist/server/GameServer/Monster/Soldier_C.inf
+# Nomes de monstros, NPCs e itens em portugues (traducao.md, SrcServer/Nomes.cpp)
+marca Nomes.txt
+[project]/dist/server/Nomes.txt
+[project]/dist/server/Masmorras.txt

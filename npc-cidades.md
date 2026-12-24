@@ -12,7 +12,7 @@ Quem fica onde, quando o dono pede para mudar um NPC de lugar. As posições fic
 | Cavalo, 2 galinhas e porco (Ricarten) | Na mesma praça, perto da grade, todos ao norte de z -17190 | Enfeite: andam em volta e respondem ao clique. Pedido do dono: deixar livre a passagem para a ponte |
 | Lyra, Hopy, Kakoa e Lobo Dourado (Ricarten) | Canto de pedra entre a casa das sacadas e o obelisco, ao sul: Lyra em x 800, z -19250 | Pedido do dono, com print do lugar. O site guarda essa posição em `REFUGES` (`pets-historia.js`). Lugares em `tools/pets/npc_pets.py` |
 | Caçador Owen (Ricarten) | Na calçada: x 2080, z -17860, altura 211 | Ficava dentro da árvore de Natal |
-| Baldur, Cavaleiro Lendário, e a Quimera de Brasa (Ricarten) | Na frente da fonte: x 2455, z -16345 e x 2380, z -16365, altura 164,5 | Veterano de enfeite, nível 160, com asas e a fera ao lado |
+| Baldur, Cavaleiro Lendário, e a Quimera de Brasa (Ricarten) | Na frente da fonte: x 2455, z -16345 e x 2385, z -16315, altura 164,5 | Veterano de enfeite, nível 160, com asas e a fera ao lado |
 | Nyra, Assassina Lendária, e a Loba das Sombras (Ricarten) | Ao lado do Baú: x 20, z -17130 e x 95, z -17115, altura 205,5 | Veterana de enfeite, nível 170, com asas e a fera ao lado |
 | Aldren, Mago Lendário, e o Guardião de Gelo (Ricarten) | Perto do portão de saída, no canto aberto depois da árvore de Natal: x 2740, z -15610 e x 2830, z -15580, altura 155 | Veterano de enfeite, nível 190, com asas e a fera ao lado |
 | Stella (Jardim da Liberdade) | Onde sempre esteve: x 1681, z -13908 | Não fazia nada; agora dá 5 missões (contratos 301 a 305, níveis 1 a 15) |

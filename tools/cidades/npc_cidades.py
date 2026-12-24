@@ -54,7 +54,7 @@ NOVOS = [
     ("village-2.ase.spc", "veterana-assassina.npc", "Nyra, Assassina Lendária", r"char\npc\veterana-assassina\veterana-assassina.INI", (20, -17130, 205.5), 0),
     ("village-2.ase.spc", "veterano-mago.npc", "Aldren, Mago Lendário", r"char\npc\veterano-mago\veterano-mago.INI", (2740, -15610, 155), 0),
     ("village-2.ase.spc", "veterano-guardiao.npc", "Guardião de Gelo", r"char\monster\Sabertooth\Sabertooth.ini", (2830, -15580, 155), 0),
-    ("village-2.ase.spc", "veterano-quimera.npc", "Quimera de Brasa", r"char\monster\Chimera\kimera_A.ini", (2380, -16365, 164.5), 2048),
+    ("village-2.ase.spc", "veterano-quimera.npc", "Quimera de Brasa", r"char\monster\Chimera\kimera_A.ini", (2385, -16315, 164.5), 2048),
     ("village-2.ase.spc", "veterano-loba.npc", "Loba das Sombras", r"char\monster\Wolverin\Wolverin_A.ini", (95, -17115, 205.5), 0),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]

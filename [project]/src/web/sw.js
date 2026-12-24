@@ -121,7 +121,10 @@ function download(url, rel, entry, batch) {
 		h.set('Content-Length', String(body.byteLength));
 		h.set('X-PT-Version', entry.hash);
 		var cache = await caches.open(CACHE);
-		await cache.put(url, new Response(body, { status: 200, statusText: 'OK', headers: h })).catch(function () {});	// storage full: still played
+		// storage full: still played, and the page's full download is told (web\fulldl.js), so it
+		// never counts a file as kept that is not
+		await cache.put(url, new Response(body, { status: 200, statusText: 'OK', headers: h }))
+			.catch(function () { h.set('X-PT-Stored', '0'); });
 		return { body: body, headers: h };
 	})();
 	inflight.set(url, p);

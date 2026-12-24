@@ -285,7 +285,7 @@ int HoOpening::Init()
 	MidX = WinSizeX / 2;
 	MidY = WinSizeY	/ 2;
 	//smRender.Init();
-	smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_WIDE_MULT_PERSPECTIVE_HEIGHT;
+	smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;		// the whole screen: the original (WIDE) left black strips above and below
 
 	SetWindowText(hTextWnd, NULL);
 	//ID, 비밀번호 Buffer초기화..
@@ -995,7 +995,7 @@ int HoOpening::Draw()
 		// the game's version as players see it; Client_Version stays the protocol number the
 		// server checks (LimitVersion, ClientFuncPos), so it is not shown here
 		wsprintf(buffer, "%s%s", "Ver: ", PT_GAME_VERSION );
-     		dsTextLineOut(opHdc, smScreenWidth-80, smScreenHeight-75, buffer, strlen(buffer));
+     		dsTextLineOut(opHdc, smScreenWidth-80, smScreenHeight-24, buffer, strlen(buffer));
 		
 		if(oldFont)
 			SelectObject(opHdc, oldFont);

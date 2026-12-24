@@ -605,7 +605,7 @@ void Asas_OnChapterKill( rsPLAYINFO *p , int chapter )
 	if ( !e ) return;
 	e->hunted[f]++;
 	if ( !EvoSave( p , e ) ) { e->hunted[f]--; return; }
-	if ( f>e->form ) wsprintf( msg , "Voce achou uma Pluma para as %s: %d de %d." , AsaName[c->form[f].wing] , EvoPlumes( e , f ) , c->form[f].plumes );
+	if ( f>e->form && EvoPlumes( e , f )<=c->form[f].plumes ) wsprintf( msg , "Voce achou uma Pluma para as %s: %d de %d." , AsaName[c->form[f].wing] , EvoPlumes( e , f ) , c->form[f].plumes );
 	else wsprintf( msg , "Voce achou uma Pluma das %s. De a quem precisa dela!" , AsaName[c->form[f].wing] );
 	EvoNotice( p , "pluma" , f , msg );
 }

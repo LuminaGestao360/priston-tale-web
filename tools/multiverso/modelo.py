@@ -86,7 +86,7 @@ class Mapa:
 
 # ---------------------------------------------------------------- malhas
 class Mat(tuple):
-    """tex, recorte (alfa da tga), dois lados, soma (luz), aceso (nao escurece), corre (textura andando), vazado."""
+    """tex, recorte (alfa da tga), dois lados, soma (luz), aceso (de 0 a 1: nao escurece), corre (textura andando), vazado."""
     def __new__(cls, tex, recorte=False, dois=False, soma=False, aceso=False, corre=0, vazado=False):
         return tuple.__new__(cls, (tex, recorte, dois, soma, aceso, corre, vazado))
 
@@ -208,7 +208,7 @@ def grava(caminho, objetos, ciclo=32.):
         m = bytearray(320); struct.pack_into('<2I', m, 0, 1, 1)
         struct.pack_into('<I', m, 72, corre); struct.pack_into('<i', m, 104, 1 << corre if corre else 0)
         struct.pack_into('<5I', m, 108, int(recorte), 0, 4 if soma else 1, 1, int(dois))
-        struct.pack_into('<3f2f', m, 132, .588, .588, .588, .3 if soma or vazado else 0., 1. if aceso else 0.)
+        struct.pack_into('<3f2f', m, 132, .588, .588, .588, .3 if soma or vazado else 0., float(aceso))
         struct.pack_into('<I', m, 168, 0x2000 if soma or vazado else 0)      # desenha depois dos outros
         n = tex.encode() + b'\0' + (tex.encode() if recorte else b'') + b'\0'
         bm += bytes(m) + struct.pack('<i', len(n)) + n

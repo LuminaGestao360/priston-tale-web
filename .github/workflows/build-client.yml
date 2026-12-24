@@ -35,7 +35,7 @@ jobs:
       - name: Compilar
         shell: cmd
         env:
-          PT_LINK_FLAGS: -sMAXIMUM_MEMORY=2GB
+          PT_LINK_FLAGS: -sMAXIMUM_MEMORY=4GB
         run: |
           cd /d C:\PristonBuild\src
           python web\build_web.py --release

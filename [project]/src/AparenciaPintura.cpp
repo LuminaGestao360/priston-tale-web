@@ -228,7 +228,7 @@ static void DrawEye( int Eye, const PTLOOKTEX *T, int e, BYTE *px, float fx, flo
 	float r = sqrtf( x*x+y*y );
 
 	// eyelid and lashes stay over it: only away from the middle, where a brown iris looks like skin
-	float Lid = Ramp( r, .45f, .75f )*Ramp( (float)( px[2]-px[0] ), 38, 62 )*Ramp( Light, 80, 115 );
+	float Lid = Ramp( r, y>0 ? .62f : .45f, .82f )*Ramp( (float)( px[2]-px[0] ), 38, 62 )*Ramp( Light, 80, 115 );
 	if ( y<0 ) { float l = Ramp( -y, .5f, .75f )*Ramp( Light, 58, 34 ); if ( l>Lid ) Lid = l; }
 
 	if ( Eye==14 && r>.9f ) {			// the white of the eye

@@ -5,7 +5,7 @@
 *ÀÌ¸§		"Tratador de Montarias"
 *Name		"Tratador de Montarias"
 
-*´ëÈ­		"Pode fazer carinho, são todos       mansos! O Cavalo pode ser seu sem   gastar nada: no nível 20, fale com aAventureira Skadi, aqui em Ricarten.Os outros estão na Loja."
+*´ëÈ­		"Ganhe montarias em missões! Cavalo, nível 20: Skadi, em Ricarten. Hopy, nível 32: Stella, no Jardim.        Festival, nível 42: Noa, na Estrada do Vento. As outras estão na Loja."
 
 // npc-cidades.md: 30 = o servidor manda a pagina abrir a Loja em Montarias (Svr_Damge.cpp).
 *ÅÚ·¹Æ÷Æ®	30

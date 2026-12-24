@@ -1,0 +1,2213 @@
+// Nomes que o jogador ve, em portugues (SrcServer/Nomes.cpp, traducao.md). UTF-8. O servidor le ao ligar.
+// Nao edite: gerado por tools/nomes/gerar.py com o dicionario do site (scripts/game-data/pt-BR.json).
+// tipo|nome nos arquivos do servidor|nome na tela (ate 31 letras)
+item|(E)Blue Stone|(E)Pedra Azul
+item|(E)Red Stone|(E)Pedra Vermelha
+item|(P)Kelvezu Amulet|(P)Amuleto Kelvezu
+item|(P)Tulla Amulet|(P)Amuleto Tulla
+item|(P)Valento Ring|(P)Anel Valento
+item|100Lv Weapon Box|Caixa de Armas Nv100
+item|80Lv Weapon Box|Caixa de Armas Nv80
+item|90Lv Weapon Box|Caixa de Armas Nv90
+item|A Reference|Uma Referência
+item|Abyss  Armor|Armadura Abyss
+item|Abyss Axe|Machado Abyss
+item|Abyss Boots|Botas Abyss
+item|Abyss Bow|Arco Abyss
+item|Abyss Bracelets|Braceletes Abyss
+item|Abyss Dagger|Adaga Abyss
+item|Abyss Gauntlets|Manoplas Abyss
+item|Abyss Hammer|Martelo Abyss
+item|Abyss Javelin|Dardo Abyss
+item|Abyss Phantom|Phantom Abyss
+item|Abyss Robe|Roupão Abyss
+item|Abyss Scythe|Foice Abyss
+item|Abyss Shield|Escudo Abyss
+item|Abyss Staff|Cajado Abyss
+item|Abyss Sword|Espada Abyss
+item|Abyss Talon|Garra Abyss
+item|Abyss Vambrace|Braçadeira Abyss
+item|Acala Phantom|Phantom Acala
+item|Acala Phantom(5H)|Phantom Acala(5h)
+item|Agile Stone|Pedra da Agilidade
+item|Aging Master(A)|Mestre do Aging(A)
+item|Aging Master(B)|Mestre do Aging(B)
+item|Aging Master(C)|Mestre do Aging(C)
+item|Aging Master(D)|Mestre do Aging(D)
+item|Aging Master(E)|Mestre do Aging(E)
+item|Aging Master(F)|Mestre do Aging(F)
+item|Aging Stone|Pedra de Aging
+item|Aging Stone(S)|Pedra de Aging(S)
+item|Alchemist Robe|Roupão de Alquimista
+item|Alli Khan's Gold Chest|Baú de Ouro de Alli Khan
+item|Alli Khan's Treasure Chest|Baú do Tesouro de Alli Khan
+item|Amentia Armor|Armadura Amentia
+item|Amentia Axe|Machado Amentia
+item|Amentia Boots|Botas Amentia
+item|Amentia Bow|Arco Amentia
+item|Amentia Bracelet|Bracelete Amentia
+item|Amentia Dagger|Adaga Amentia
+item|Amentia Gauntlets|Manoplas Amentia
+item|Amentia Hammer|Martelo Amentia
+item|Amentia Javelin|Dardo Amentia
+item|Amentia Phantom|Phantom Amentia
+item|Amentia Robe|Roupão Amentia
+item|Amentia Scythe|Foice Amentia
+item|Amentia Shield|Escudo Amentia
+item|Amentia Staff|Cajado Amentia
+item|Amentia Sword|Espada Amentia
+item|Amentia Talon|Garra Amentia
+item|Amentia Vambrace|Braçadeira Amentia
+item|Amulet of Love|Amuleto do Amor
+item|Ancient Armor|Armadura Antiga
+item|Ancient Axe|Machado Antigo
+item|Ancient Crossbow|Besta Antiga
+item|Ancient Rage|Fúria Antiga
+item|Ancient Revenge|Vingança Antiga
+item|Ancient Sword|Espada Antiga
+item|Anel Sangrento Rosa|Anel Bloody Rose
+item|Anel Shy do Diabo|Anel Devil Shy
+item|Angel|Anjo
+item|Angel Gauntlets|Manoplas de Anjo
+item|Angel Robe|Roupão de Anjo
+item|Anima Armor|Armadura Anima
+item|Anima Axe|Machado Anima
+item|Anima Bow|Arco Anima
+item|Anima Bracelet|Bracelete Anima
+item|Anima Dagger|Adaga Anima
+item|Anima Gauntlets|Manoplas Anima
+item|Anima Hammer|Martelo Anima
+item|Anima Javelin|Dardo Anima
+item|Anima Phantom|Phantom Anima
+item|Anima Robe|Roupão Anima
+item|Anima Scythe|Foice Anima
+item|Anima Shield|Escudo Anima
+item|Anima Staff|Cajado Anima
+item|Anima Sword|Espada Anima
+item|Anima Talon|Garra Anima
+item|Anima Vambrace|Braçadeira Anima
+item|Anime Student (Female Armor)|Colegial (arm. fem.)
+item|Anime Student (Female Robe)|Colegial (robe fem.)
+item|Anime Student (Male Armor)|Colegial (arm. masc.)
+item|Anime Student (Male Robe)|Colegial (robe masc.)
+item|Apostasy Ring|Anel da Apostasia
+item|Apostle Wand|Varinha do Apóstolo
+item|Apprentice Robe|Roupão de Aprendiz
+item|Aragonian Ring|Anel Aragonian
+item|Arcana Dagger|Adaga Arcana
+item|Arcane Ring|Anel Arcano
+item|Arch Orb|Orbe Arqui
+item|Arch Robe|Roupão Arqui
+item|Arch Wand|Varinha Arqui
+item|Archangel Robe|Roupão de Arcanjo
+item|Archon Hammer|Martelo Archon
+item|Archon Robe|Roupão Archon
+item|Archon Robe(5H)|Roupão Archon(5h)
+item|Ares Vambrace|Braçadeira Ares
+item|Ares Vambrace(5h)|Braçadeira Ares(5h)
+item|Arina Vambrace|Braçadeira Arina
+item|Armonia Vambrace|Braçadeira Armonia
+item|Astral Orb|Orbe Astral
+item|Astral Robe|Roupão Astral
+item|Astral Staff|Cajado Astral
+item|Avail of Evade|Proveito da Esquiva
+item|Avenger Sword|Espada Vingadora
+item|Avernus Beads|Contas Avernus
+item|Avert Scroll|Pergaminho de Desvio
+item|Awell's Earring(1Day)|Brinco de Awell(1d)
+item|Awell's Earring(30Days)|Brinco de Awell(30d)
+item|Awell's Earring(7Days)|Brinco de Awell(7d)
+item|Axe|Machado
+item|Azuron Amulet|Amuleto Azuron
+item|Azuron Armor|Armadura Azuron
+item|Azuron Axe|Machado Azuron
+item|Azuron Boots|Botas Azuron
+item|Azuron Bow|Arco Azuron
+item|Azuron Bracelet|Bracelete Azuron
+item|Azuron Dagger|Adaga Azuron
+item|Azuron Gauntlets|Manoplas Azuron
+item|Azuron Hammer|Martelo Azuron
+item|Azuron Javelin|Dardo Azuron
+item|Azuron Orb|Orbe Azuron
+item|Azuron Phantom|Phantom Azuron
+item|Azuron Ring|Anel Azuron
+item|Azuron Robe|Roupão Azuron
+item|Azuron Scythe|Foice Azuron
+item|Azuron Shield|Escudo Azuron
+item|Azuron Staff|Cajado Azuron
+item|Azuron Sword|Espada Azuron
+item|Azuron Talon|Garra Azuron
+item|Azuron Vambrace|Braçadeira Azuron
+item|Babel Ring|Anel Babel
+item|Bane Hammer|Martelo Bane
+item|Bane Hammer(5H)|Martelo Bane(5h)
+item|Bargon Crystal|Cristal Bargon
+item|Bastard Sword|Espada Bastarda
+item|Bat Axe|Machado Morcego
+item|Battle Axe|Machado de Batalha
+item|Battle Bow|Arco de Batalha
+item|Battle Robe|Roupão de Batalha
+item|Battle Suit|Traje de Batalha
+item|Bauton Ring|Anel Bauton
+item|Beach Costume(30Days)|Traje de Praia(30d)
+item|Bighead Potion|Poção do Cabeção
+item|Bill|Bisarma
+item|Bishop Robe|Roupão de Bispo
+item|Black Crystal|Cristal Negro
+item|Black Dress(1Day)|Vestido Preto(1d)
+item|Black Gaia Armor|Armadura Gaia Preta
+item|Black Gaia Robe|Roupão Gaia Preto
+item|Black Iris Armor|Armadura Preta Iris
+item|Black Iris Robe|Roupão Preto Iris
+item|Black Tuxedo(1Day)|Smoking Preto(1d)
+item|Blade|Lâmina
+item|Blaze Shield|Escudo em Chamas
+item|Blind Seal|Selo da Cegueira
+item|Bloody Rose Ring|Anel Bloody Rose
+item|Blue Hanbok (Female Armor)|Hanbok Azul (arm. fem.)
+item|Blue Hanbok (Female Robe)|Hanbok Azul (robe fem.)
+item|Blue Hanbok (Male Armor)|Hanbok Azul (arm. masc.)
+item|Blue Hanbok (Male Robe)|Hanbok Azul (robe masc.)
+item|Blue Rune Drill|Broca Rúnica Azul
+item|Blue Stone|Pedra Azul
+item|Bluemountain Ring|Anel Bluemountain
+item|Bolster Recovery|Recuperação Reforçada
+item|Bone Age|Era dos Ossos
+item|Bone Beads|Contas de Osso
+item|Bone Bow|Arco de Osso
+item|Bone Crasher|Quebra-Ossos
+item|Bonehound Ring|Anel Bonehound
+item|Bottle|Garrafa
+item|Box Of Mana Potion|Caixa de Poções de Mana
+item|Brake Rune(A)|Runa Brake(A)
+item|Brake Rune(B)|Runa Brake(B)
+item|Brass Boots|Botas de Latão
+item|Brass Gauntlets|Manoplas de Latão
+item|Breast Plate|Peitoral
+item|Brigandine|Brigantina
+item|Broad Sword|Espada Larga
+item|Bronze Package(1Day)|Pacote Bronze(1d)
+item|Bronze Package(30Days)|Pacote Bronze(30d)
+item|Bronze Package(3H)|Pacote Bronze(3h)
+item|Bronze Package(7Day)|Pacote Bronze(7d)
+item|Bronze Package(7Days)|Pacote Bronze(7d)
+item|BronzeVamp|Vamp de Bronze
+item|Brush of Oblivion|Pincel do Esquecimento
+item|Brutal Claw|Garra Brutal
+item|Brutal Hammer|Martelo Brutal
+item|Brutal Hand|Mão Brutal
+item|Butterfly|Borboleta
+item|Button|Botão
+item|Canku Phantom|Phantom Canku
+item|Cealum Khan Armor|Armadura Cealum Khan
+item|Cealum Khan Robe|Roupão Cealum Khan
+item|Celestial Robe|Roupão Celestial
+item|Celestial Staff|Cajado Celestial
+item|Celestial Staff(5H)|Cajado Celestial(5h)
+item|Celtic Dagger|Adaga Celta
+item|Ceremonial Sphere|Esfera Cerimonial
+item|Chain Boots|Botas de Corrente
+item|Changpao Armor(30Days)|Armadura Changpao(30d)
+item|Changpao Robe(30Days)|Roupão Changpao(30d)
+item|Chaos Axe|Machado do Caos
+item|Chaos Boots|Botas do Caos
+item|Chaos Claw|Garra do Caos
+item|Chaos Crystal|Cristal do Caos
+item|Chaos Mace|Maça do Caos
+item|Chaos Spear|Lança do Caos
+item|Chaos Staff|Cajado do Caos
+item|Chaos Wing|Asa do Caos
+item|Chaos bow|Arco do Caos
+item|Chaotic Dagger|Adaga Caótica
+item|Chestnuts|Castanhas
+item|Chimera Talon|Garra Chimera
+item|Chimera Talon(5H)|Garra Chimera(5h)
+item|Chipao Armor(30Days)|Armadura Chipao(30d)
+item|Chipao Robe(30Days)|Roupão Chipao(30d)
+item|Christmas Box|Caixa de Natal
+item|Clairvoyance|Clarividência
+item|Clamshell Gauntletss|Manoplas de Concha
+item|Claw Shield|Escudo de Garra
+item|Cleaver|Cutelo
+item|Club|Clava
+item|Cobra Javelin|Dardo Cobra
+item|Compound Seal|Selo Composto
+item|Concentrated Demon Soul|Alma Demoníaca Concentrada
+item|Concentrated Magic Crystal|Cristal Mágico Concentrado
+item|Concentrated Soul|Alma Concentrada
+item|Copper Ore|Minério de Cobre
+item|Cotton|Algodão
+item|Creak Phantom|Phantom Creak
+item|Creation Beads|Contas da Criação
+item|Cro Khan's Gold Chest|Baú de Ouro de Cro Khan
+item|Cro Khan's Treasure Chest|Baú do Tesouro de Cro Khan
+item|Cronus Armor|Armadura Cronus
+item|Cronus Boots|Botas Cronus
+item|Cronus Bow|Arco Cronus
+item|Cronus Bracelets|Braceletes Cronus
+item|Cronus Gauntlets|Manoplas Cronus
+item|Cronus Javelin|Dardo Cronus
+item|Cronus Shield|Escudo Cronus
+item|Cross Hammer|Martelo Cruz
+item|CrossBow|Besta
+item|Crow Crystal|Cristal Crow
+item|Crystal Dagger|Adaga de Cristal
+item|Crystal Of Acero Soul|Cristal da Alma de Acero
+item|Crystal Of Chalybs Soul|Cristal da Alma de Chalybs
+item|Crystal Of TElite Soul|Cristal da Alma de TElite
+item|Crystal Of TSoldier Soul|Cristal da Alma de TSoldier
+item|Crystal Sphere|Esfera de Cristal
+item|Cuepy Armor(1Day)|Armadura Cuepy
+item|Cuepy Robe(1Day)|Roupão Cuepy
+item|Cursed Ring|Anel Amaldiçoado
+item|Cute Potion|Poção Fofa
+item|Cutlas|Sabre Curto
+item|Cyclops Ring|Anel do Ciclope
+item|Dagger|Adaga
+item|Dagony Sword|Espada Dagony
+item|Dandy Santa Armor(7Days)|Armadura Dandy Noel
+item|Dandy Santa Robe(7Days)|Roupão Dandy Noel
+item|Dare Vambrace(108Lv)|Braçadeira Dare(Nv108)
+item|Dark Chocolate|Chocolate Amargo
+item|Dark Crystal|Cristal Sombrio
+item|Dark Moon|Lua Sombria
+item|Dark Shining Dagger|Adaga Brilho Sombrio
+item|Dark Vambrace|Braçadeira Sombria
+item|Dark Vambrace(102Lv)|Braçadeira Sombria(Nv102)
+item|Dark Vambrace(80Lv)|Braçadeira Sombria(Nv80)
+item|Deadlt Vambrace|Braçadeira Mortal
+item|Deadly  Armor|Armadura Mortal
+item|Deadly Axe|Machado Mortal
+item|Deadly Boots|Botas Mortais
+item|Deadly Bow|Arco Mortal
+item|Deadly Bracelets|Braceletes Mortais
+item|Deadly Dagger|Adaga Mortal
+item|Deadly Edge|Lâmina Mortal
+item|Deadly Gauntlets|Manoplas Mortais
+item|Deadly Hammer|Martelo Mortal
+item|Deadly Javelin|Dardo Mortal
+item|Deadly Phantom|Phantom Mortal
+item|Deadly Robe|Roupão Mortal
+item|Deadly Shield|Escudo Mortal
+item|Deadly Spear|Lança Mortal
+item|Deadly Staff|Cajado Mortal
+item|Deadly Sword|Espada Mortal
+item|Deadly Talon|Garra Mortal
+item|Death Sword Seal|Selo da Espada da Morte
+item|Decoy Crystal|Cristal Decoy
+item|Deep-Blue Crystal|Cristal Azul-Escuro
+item|Deep-Blue Ore|Minério Azul-Escuro
+item|Deep-Blue Rune(A)|Runa Azul-Escuro(A)
+item|Deep-Blue Rune(B)|Runa Azul-Escuro(B)
+item|Defender of Royal|Defensor Real
+item|Defense Box(5H)|Caixa de Defesa(5h)
+item|Defiance Stone|Pedra do Desafio
+item|Degney Armor|Armadura Degney
+item|Degney Axe|Machado Degney
+item|Degney Bow|Arco Degney
+item|Degney Bracelet|Bracelete Degney
+item|Degney Dagger|Adaga Degney
+item|Degney Gauntlets|Manoplas Degney
+item|Degney Hammer|Martelo Degney
+item|Degney Javelin|Dardo Degney
+item|Degney Phantom|Phantom Degney
+item|Degney Robe|Roupão Degney
+item|Degney Scythe|Foice Degney
+item|Degney Staff|Cajado Degney
+item|Degney Talon|Garra Degney
+item|Degney Vambrace|Braçadeira Degney
+item|Deimos Vambrace|Braçadeira Deimos
+item|Deimos Vambrace(5h)|Braçadeira Deimos(5h)
+item|Demon Hunter|Caçador de Demônios
+item|Destroyer|Destruidor
+item|Destruction Bomb|Bomba de Destruição
+item|Devil Scythe|Foice do Diabo
+item|Devil Shy Ring|Anel Devil Shy
+item|Devil Shy Summon Scroll|Invocação: Devil Shy
+item|Devilian Dagger|Adaga Devilian
+item|Devilian Dagger(5H)|Adaga Devilian(5h)
+item|Devine Robe|Roupão Devine
+item|Diamond Axe|Machado de Diamante
+item|Diamond Gauntlets|Manoplas de Diamante
+item|Diamond Wing|Asa de Diamante
+item|Dion's Bow|Arco de Dion
+item|Disciple Robe|Roupão de Discípulo
+item|Doom Armor|Armadura da Perdição
+item|Doom Talon|Garra da Perdição
+item|Double CrossBow|Besta Dupla
+item|Double Headed Axe|Machado de Duas Cabeças
+item|Double Javelin|Dardo Duplo
+item|Double Scythe|Foice Dupla
+item|Double Sided War Axe|Machado de Guerra Duplo
+item|Dragon Armor|Armadura do Dragão
+item|Dragon Axe|Machado do Dragão
+item|Dragon Bone Hammer|Martelo de Osso de Dragão
+item|Dragon Boots|Botas do Dragão
+item|Dragon Bow|Arco do Dragão
+item|Dragon Bracelets|Braceletes do Dragão
+item|Dragon Capsule|Cápsula do Dragão
+item|Dragon Crystal|Cristal do Dragão
+item|Dragon Dual Sword|Espada Dupla do Dragão
+item|Dragon Dual Sword(5H)|Espada Dupla do Dragão(5h)
+item|Dragon Hammer|Martelo do Dragão
+item|Dragon Javelin|Dardo do Dragão
+item|Dragon Scythe|Foice do Dragão
+item|Dragon Shield|Escudo do Dragão
+item|Dragon Staff|Cajado do Dragão
+item|Dragon Talon|Garra do Dragão
+item|Dragon Wing|Asa do Dragão
+item|Draxos Boots|Botas Draxos
+item|Draxos Summon Scroll|Invocação: Draxos
+item|Drayd Robe|Roupão de Dríade
+item|Dreadnaught Shield|Escudo Dreadnaught
+item|Dreadnaught Spear|Lança Dreadnaught
+item|Dreadnaught Spear(5H)|Lança Dreadnaught(5h)
+item|Dreary Bone|Osso Sombrio
+item|Dryad Wand|Varinha de Dríade
+item|EXPup100% Potion(1Day)|Poção EXP+100%(1d)
+item|EXPup100% Potion(1H)|Poção EXP+100%(1h)
+item|EXPup100% Potion(30Days)|Poção EXP+100%(30d)
+item|EXPup100% Potion(7Days)|Poção EXP+100%(7d)
+item|EXPup30% Potion(1Day)|Poção EXP+30%(1d)
+item|EXPup30% Potion(1H)|Poção EXP+30%(1h)
+item|EXPup30% Potion(7Days)|Poção EXP+30%(7d)
+item|EXPup50% Potion(1Day)|Poção EXP+50%(1d)
+item|EXPup50% Potion(7Days)|Poção EXP+50%(7d)
+item|Eagle Claw|Garra de Águia
+item|Ebony Manes|Crinas de Ébano
+item|Ede Ring|Anel Ede
+item|Edged Javelin|Dardo Afiado
+item|El Rasi Kun Ring|Anel El Rasi Kun
+item|Elder Copper Ore|Minério de Cobre Antigo
+item|Elven Armlets|Braçais Élficos
+item|Elven Boots|Botas Élficas
+item|Elven Javelin|Dardo Élfico
+item|Elven Robe|Roupão Élfico
+item|Elven Wand|Varinha Élfica
+item|Emperor Ring|Anel do Imperador
+item|Enas Vambrace|Braçadeira Enas
+item|Enhanced Robe|Roupão Aprimorado
+item|Enigma Crystal|Cristal Enigma
+item|Enigma Dagger|Adaga Enigma
+item|Enriched Scythe|Foice Enriquecida
+item|Essence of aging(H)|Essência de Aging(H)
+item|Essence of aging(M)|Essência de Aging(M)
+item|Essence of aging(S)|Essência de Aging(S)
+item|Eternal Amulet|Amuleto Eternal
+item|Eternal Armor|Armadura Eternal
+item|Eternal Axe|Machado Eternal
+item|Eternal Boots|Botas Eternal
+item|Eternal Bow|Arco Eternal
+item|Eternal Bracelet|Bracelete Eternal
+item|Eternal Dagger|Adaga Eternal
+item|Eternal Gauntlets|Manoplas Eternal
+item|Eternal Hammer|Martelo Eternal
+item|Eternal Javelin|Dardo Eternal
+item|Eternal Life|Vida Eterna
+item|Eternal Orb|Orbe Eternal
+item|Eternal Phantom|Phantom Eternal
+item|Eternal Ring|Anel Eternal
+item|Eternal Robe|Roupão Eternal
+item|Eternal Robe(5H)|Roupão Eterno(5h)
+item|Eternal Scythe|Foice Eternal
+item|Eternal Shield|Escudo Eternal
+item|Eternal Staff|Cajado Eternal
+item|Eternal Sword|Espada Eternal
+item|Eternal Talon|Garra Eternal
+item|Eternal Vambrace|Braçadeira Eternal
+item|Ether Core|Núcleo de Éter
+item|Event Amulet|Amuleto do Evento
+item|Evidence|Evidência
+item|Evil Scythe|Foice Maligna
+item|Evil Vambrace|Braçadeira Maligna
+item|Extreme Armor|Armadura Extrema
+item|Extreme Axe(5H)|Machado Extremo(5h)
+item|Extreme Shield|Escudo Extremo
+item|Extreme Spear(5H)|Lança Extrema(5h)
+item|Extreme Sword|Espada Extrema
+item|Extreme Sword(5H)|Espada Extrema(5h)
+item|Extreme Talon|Garra Extrema
+item|Extreme crystal|Cristal Extremo
+item|Fadeo FOrce|Fadeo Force
+item|Faith Wand|Varinha da Fé
+item|Fatal Edge|Lâmina Fatal
+item|Fatal Javelin|Dardo Fatal
+item|Fatal Sword|Espada Fatal
+item|Female Apus Armor(7Days)|Armadura Apus Fem.(7d)
+item|Female Apus Robe(7Days)|Roupão Apus Fem.(7d)
+item|Female Aquila Armor(30Days)|Armadura Aquila Fem.(30d)
+item|Female Aquila Armor(7Days)|Armadura Aquila Fem.(7d)
+item|Female Aquila Robe(30Days)|Roupão Aquila Fem.(30d)
+item|Female Aquila Robe(7Days)|Roupão Aquila Fem.(7d)
+item|Female Artsy Green Santa Armor|Armadura Artsy Noel Verde Fem.
+item|Female Artsy Santa Armor|Armadura Artsy Noel Fem.
+item|Female Caribbean Armor(30Days)|Armadura Caribenha Fem.(30d)
+item|Female Caribbean Armor(7Days)|Armadura Caribenha Fem.(7d)
+item|Female Caribbean Robe(30Days)|Roupão Caribenho Fem.(30d)
+item|Female Caribbean Robe(7Days)|Roupão Caribenho Fem.(7d)
+item|Female Corvus Armor(30Days)|Armadura Corvus Fem.(30d)
+item|Female Corvus Armor(7Days)|Armadura Corvus Fem.(7d)
+item|Female Corvus Robe(30Days)|Roupão Corvus Fem.(30d)
+item|Female Corvus Robe(7Days)|Roupão Corvus Fem.(7d)
+item|Female Kimono Armor(30Days)|Armadura Kimono Fem.(30d)
+item|Female Kimono Robe(30Days)|Roupão Kimono Fem.(30d)
+item|Female Korean Armor(30Days)|Armadura Coreana Fem.(30d)
+item|Female Korean Robe(30Days)|Roupão Coreano Fem.(30d)
+item|Female Mechanic Amor(30Days)|Armadura Mecânica Fem.
+item|Female Mechanic Amor(7Days)|Armadura Mecânica Fem.
+item|Female Mechanic Robe(30Days)|Roupão Mecânico Fem.
+item|Female Mechanic Robe(7Days)|Roupão Mecânico Fem.
+item|Female Party Armor(1Day)|Armadura de Festa Fem.(1d)
+item|Female Party Robe(1Day)|Roupão de Festa Fem.(1d)
+item|Female School Look Armor(30Days)|Armadura Escolar Fem.
+item|Female School Look Armor(7Days)|Armadura Escolar Fem.
+item|Female School Look Robe(30Days)|Roupão Escolar Fem.
+item|Female School Look Robe(7Days)|Roupão Escolar Fem.
+item|Female Sirius Armor(7Days)|Armadura Sirius Fem.(7d)
+item|Female Sirius Robe(7Days)|Roupão Sirius Fem.(7d)
+item|Female cygnus Armor(30Days)|Armadura cygnus Fem.(30d)
+item|Female cygnus Armor(7Days)|Armadura cygnus Fem.(7d)
+item|Female cygnus Robe(30Days)|Roupão cygnus Fem.(30d)
+item|Female cygnus Robe(7Days)|Roupão cygnus Fem.(7d)
+item|Figon Crystal|Cristal Figon
+item|Finger Gauntlets|Manoplas de Dedos
+item|Fingered Edge|Lâmina de Dedos
+item|Firecracker|Rojão
+item|Fist Vambrace|Braçadeira Fist
+item|Flame  Armor|Armadura de Chamas
+item|Flame Axe|Machado de Chamas
+item|Flame Boots|Botas de Chamas
+item|Flame Bow|Arco de Chamas
+item|Flame Bracelets|Braceletes de Chamas
+item|Flame Dagger|Adaga de Chamas
+item|Flame Gauntlets|Manoplas de Chamas
+item|Flame Hammer|Martelo de Chamas
+item|Flame Javelin|Dardo de Chamas
+item|Flame Maiden Bracelet|Bracelete Donzela das Chamas
+item|Flame Phantom|Phantom de Chamas
+item|Flame Robe|Roupão de Chamas
+item|Flame Scythe|Foice de Chamas
+item|Flame Shield|Escudo de Chamas
+item|Flame Staff|Cajado de Chamas
+item|Flame Sword|Espada de Chamas
+item|Flame Talon|Garra de Chamas
+item|Flame Vambrace|Braçadeira de Chamas
+item|Focus Ring|Anel do Foco
+item|Fold Armlets|Braçais Dobrados
+item|Force of Black Snake|Força da Cobra Negra
+item|Fortress Dagger|Adaga da Fortaleza
+item|Freeze Seal|Selo do Congelamento
+item|Frenzy Armor|Armadura do Frenesi
+item|Frenzy Armor(5H)|Armadura do Frenesi(5h)
+item|Frenzy Boots|Botas do Frenesi
+item|Frenzy Bracelet|Bracelete do Frenesi
+item|Frenzy Gauntlets|Manoplas do Frenesi
+item|Freyja Orb|Orbe Freyja
+item|Freyja Robe|Roupão Freyja
+item|Freyja Staff|Cajado Freyja
+item|Freyja Wand|Varinha Freyja
+item|Fright Nemyun Ring|Anel Fright Nemyun
+item|Full Metal Armor|Armadura Full Metal
+item|Full Plate Armor|Armadura de Placas Completa
+item|Fury Axe|Machado da Fúria
+item|Fury Ring|Anel da Fúria
+item|G-Zone Ring|Anel G-Zone
+item|Gaia Armor|Armadura Gaia
+item|Gaia Robe|Roupão Gaia
+item|Gem Amulet|Amuleto de Gema
+item|Gem Amulet +1|Amuleto de Gema +1
+item|Gem Amulet +2|Amuleto de Gema +2
+item|Gem Amulet +3|Amuleto de Gema +3
+item|Gem Of Hestian|Gema de Hestian
+item|Gem Ring|Anel de Gema
+item|Gem Ring +1|Anel de Gema +1
+item|Gem Ring +2|Anel de Gema +2
+item|Gem Ring +3|Anel de Gema +3
+item|Gemstone|Pedra Preciosa
+item|Ghost|Fantasma
+item|Ghost Ticket(S)|Bilhete Fantasma(S)
+item|Giant Gauntlets|Manoplas Gigantes
+item|Gift Bag|Bolsa de Presente
+item|Gift Card (1,000,000)|Vale-Presente (1,000,000)
+item|Gift Card (10,000)|Vale-Presente (10,000)
+item|Gift Card (100,000)|Vale-Presente (100,000)
+item|Gift Card (5,000)|Vale-Presente (5,000)
+item|Gift Card (50,000)|Vale-Presente (50,000)
+item|Gift Card (500,000)|Vale-Presente (500,000)
+item|Gigantic Axe|Machado Gigantesco
+item|Gigantic Sword|Espada Gigantesca
+item|Gladiator Hammer|Martelo de Gladiador
+item|Gladiator Shield|Escudo de Gladiador
+item|Gold Crystal|Cristal de Ouro
+item|Gold Drop|Gota de Ouro
+item|Gold Ore|Minério de Ouro
+item|Gold Package(1Day)|Pacote Ouro(1d)
+item|Gold Package(30Days)|Pacote Ouro(30d)
+item|Gold Package(3H)|Pacote Ouro(3h)
+item|Gold Package(7Day)|Pacote Ouro(7d)
+item|Gold Package(7Days)|Pacote Ouro(7d)
+item|Gold Rune(A)|Runa de Ouro(A)
+item|Gold Rune(B)|Runa de Ouro(B)
+item|Gold Wing|Asa de Ouro
+item|Golden Lizard Ticket|Bilhete do Lagarto Dourado
+item|GoldenVamp|Vamp Dourado
+item|Gothic Gauntlets|Manoplas Góticas
+item|Gothic Mace|Maça Gótica
+item|Gothic Staff|Cajado Gótico
+item|Grand Boots|Botas Grandiosas
+item|Grand Bow|Arco Grandioso
+item|Grand Bracelets|Braceletes Grandiosos
+item|Grand Gauntlets|Manoplas Grandiosas
+item|Grand Shield|Escudo Grandioso
+item|Grave Shakins Ring|Anel Grave Shakins
+item|Gravity Stone|Pedra da Gravidade
+item|Great Axe|Machado Grande
+item|Great Bow|Arco Grande
+item|Great Bracelets|Braceletes Grandes
+item|Great CrossBow|Grande Besta
+item|Great Gauntlets|Manoplas Grandes
+item|Great Life Potion|Poção de Vida Grande
+item|Great Mana Potion|Poção de Mana Grande
+item|Great Shield|Escudo Grande
+item|Great Stamina Potion|Poção de Vigor Grande
+item|Greater Adventure Box|Caixa de Aventura Maior
+item|Greedy Gauntlets|Manoplas Greedy
+item|Greedy Summon Scroll|Invocação: Greedy
+item|Green Cloth|Tecido Verde
+item|Green Crystal|Cristal Verde
+item|Green Female Santa Armor|Armadura Verde Noel Fem.
+item|Green Female Santa Robe|Roupão Verde Noel Fem.
+item|Green Male Santa Armor|Armadura Verde Noel Masc.
+item|Green Male Santa Robe|Roupão Verde Noel Masc.
+item|Green Ore|Minério Verde
+item|Green Rune Drill|Broca Rúnica Verde
+item|Green Rune(A)|Runa Verde(A)
+item|Green Rune(B)|Runa Verde(B)
+item|Green Stone|Pedra Verde
+item|Green Xmas (Female Armor)|Natal Verde (arm. fem.)
+item|Green Xmas (Female Robe)|Natal Verde (robe fem.)
+item|Green Xmas (Male Armor)|Natal Verde (arm. masc.)
+item|Green Xmas (Male Robe)|Natal Verde (robe masc.)
+item|Griffin Claw|Garra de Grifo
+item|Guard Force(3H)|Force da Guarda(3h)
+item|Guardian Hammer|Martelo Guardião
+item|Guardian Hammer(5H)|Martelo Guardião(5h)
+item|Guardian Saint|Guardião Santo
+item|Guardian Saint Seal|Selo do Guardião Santo
+item|Guidance Amulet|Amuleto da Orientação
+item|Guidance Amulet+1|Amuleto da Orientação +1
+item|Guidance Ring|Anel da Orientação
+item|Guidance Ring+1|Anel da Orientação +1
+item|Guilty Gorden Ring|Anel Guilty Gorden
+item|Hairtint Potion(A)|Tintura de Cabelo(A)
+item|Hairtint Potion(B)|Tintura de Cabelo(B)
+item|Hairtint Potion(C)|Tintura de Cabelo(C)
+item|Hairtint Potion(D)|Tintura de Cabelo(D)
+item|Hairtint Potion(E)|Tintura de Cabelo(E)
+item|Hairtint Potion(F)|Tintura de Cabelo(F)
+item|Hairtint Potion(G)|Tintura de Cabelo(G)
+item|Hairtint Potion(H)|Tintura de Cabelo(H)
+item|Hairtint Potion(I)|Tintura de Cabelo(I)
+item|Hairtint Potion(J)|Tintura de Cabelo(J)
+item|Hairtint Potion(K)|Tintura de Cabelo(K)
+item|Hairtint Potion(L)|Tintura de Cabelo(L)
+item|Hairtint Potion(M)|Tintura de Cabelo(M)
+item|Hairtint Potion(N)|Tintura de Cabelo(N)
+item|Hairtint Potion(O)|Tintura de Cabelo(O)
+item|Hairtint Potion(P)|Tintura de Cabelo(P)
+item|Hairtint Potion(Q)|Tintura de Cabelo(Q)
+item|Hairtint Potion(R)|Tintura de Cabelo(R)
+item|Halberd|Alabarda
+item|Hammer|Martelo
+item|Hand Blade|Lâmina de Mão
+item|Hand Crossbow|Besta de Mão
+item|Harmony Sphere|Esfera da Harmonia
+item|HeadCutter Crystal|Cristal HeadCutter
+item|Health Stone|Pedra da Saúde
+item|Heart Candy|Doce de Coração
+item|Hell Hound Crystal|Cristal Hell Hound
+item|HellSing Ringg|Anel HellSing
+item|Hellfire Scythe|Foice do Fogo do Inferno
+item|Heretic Javelin|Dardo Herege
+item|Heretic Javelin(5H)|Dardo Herege(5h)
+item|Heretic Talon|Garra Herege
+item|HighLander Armor|Armadura HighLander
+item|Hobgoblin Crystal|Cristal Hobgoblin
+item|Holy Boots|Botas Sagradas
+item|Holy Gauntlets|Manoplas Sagradas
+item|Holy Javelin|Dardo Sagrado
+item|Holy Mace|Maça Sagrada
+item|Holy Orb|Orbe Sagrado
+item|Honey|Mel
+item|Hopy Armor(1Day)|Armadura Hopy
+item|Hopy Crystal|Cristal Hopy
+item|Hopy Robe(1Day)|Roupão Hopy
+item|Horn|Chifre
+item|Horn Scythe|Foice de Chifre
+item|Horn of Babel|Chifre de Babel
+item|Horned Bow|Arco Chifrudo
+item|Hulk Crystal|Cristal Hulk
+item|Hunting knife|Faca de Caça
+item|Hydra Claw|Garra de Hidra
+item|Hyper Scythe|Foice Hiper
+item|Ibuki Armor|Armadura Ibuki
+item|Ibuki Axe|Machado Ibuki
+item|Ibuki Bow|Arco Ibuki
+item|Ibuki Bracelet|Bracelete Ibuki
+item|Ibuki Dagger|Adaga Ibuki
+item|Ibuki Gauntlets|Manoplas Ibuki
+item|Ibuki Hammer|Martelo Ibuki
+item|Ibuki Javelin|Dardo Ibuki
+item|Ibuki Phantom|Phantom Ibuki
+item|Ibuki Robe|Roupão Ibuki
+item|Ibuki Scythe|Foice Ibuki
+item|Ibuki Shield|Escudo Ibuki
+item|Ibuki Staff|Cajado Ibuki
+item|Ibuki Sword|Espada Ibuki
+item|Ibuki Talon|Garra Ibuki
+item|Ibuki Vambrace|Braçadeira Ibuki
+item|Icegoblin Crystal|Cristal Icegoblin
+item|Idas Armor(30Days)|Armadura Idas(30d)
+item|Idas Armor(7Days)|Armadura Idas(7d)
+item|Ideal Rune(A)|Runa Ideal(A)
+item|Ideal Rune(B)|Runa Ideal(B)
+item|Igolation Crystal|Cristal Igolation
+item|Illusion Rune(A)|Runa Illusion(A)
+item|Illusion Rune(B)|Runa Illusion(B)
+item|Immortal Bow|Arco Imortal
+item|Immortal Bow(5H)|Arco Imortal(5h)
+item|Immortal Javelin|Dardo Imortal
+item|Immortal Javelin(5H)|Dardo Imortal(5h)
+item|Immortal Scythe|Foice Imortal
+item|Immortal Sword|Espada Imortal
+item|Immortal sword|Espada Imortal
+item|Inferna Crystal|Cristal Inferna
+item|Inferno Boots|Botas do Inferno
+item|Inferno Bracelets|Braceletes do Inferno
+item|Inferno Gauntlets|Manoplas do Inferno
+item|Inferno Shield|Escudo do Inferno
+item|Injustice|Injustiça
+item|Injustice Talon|Garra Injustice
+item|Injustice Talon(5H)|Garra Injustice(5h)
+item|Io(1Day)|Io(1d)
+item|Io(30Days)|Io(30d)
+item|Io(7Days)|Io(7d)
+item|Ira Force(3H) lvl-80|Ira Force(3h) Nv80
+item|Ira Khan Armor|Armadura Ira Khan
+item|Ira Khan Robe|Roupão Ira Khan
+item|Iria Robe|Roupão Iria
+item|Iris Armor|Armadura Iris
+item|Iron Crystal|Cristal de Ferro
+item|Iron Dagger|Adaga de Ferro
+item|Iron Seal|Selo de Ferro
+item|Ivory Gauntlets|Manoplas de Marfim
+item|Jagged Axe|Machado Serrilhado
+item|Javelin|Dardo
+item|Jungle Soldier (Female Armor)|Selva (arm. fem.)
+item|Jungle Soldier (Female Robe)|Selva (robe fem.)
+item|Jungle Soldier (Male Armor)|Selva (arm. masc.)
+item|Jungle Soldier (Male Robe)|Selva (robe masc.)
+item|Justice|Justiça
+item|Justice Bracelets|Braceletes da Justiça
+item|Justice Hammer|Martelo da Justiça
+item|Justice Hammer(5H)|Martelo da Justiça(5h)
+item|Justice Sword|Espada da Justiça
+item|Justice Sword(5H)|Espada da Justiça(5h)
+item|Kahsehtha  Phantom|Phantom Kahsehtha
+item|Kako Vambrace|Braçadeira Kako
+item|Kelvezu Amulet|Amuleto Kelvezu
+item|Kelvezu Crystal|Cristal Kelvezu
+item|Kelvezu Summon Scroll|Invocação: Kelvezu
+item|Kimono (Female Armor)|Quimono (arm. fem.)
+item|Kimono (Female Robe)|Quimono (robe fem.)
+item|Kimono (Male Armor)|Quimono (arm. masc.)
+item|Kimono (Male Robe)|Quimono (robe masc.)
+item|KingHopy Crystal|Cristal KingHopy
+item|Kite Shield|Escudo Pipa
+item|Korea replica|Réplica da Coreia
+item|Korean Dress|Vestido Coreano
+item|Kung Fu (Female Armor)|Kung Fu (arm. fem.)
+item|Kung Fu (Female Robe)|Kung Fu (robe fem.)
+item|Kung Fu (Male Armor)|Kung Fu (arm. masc.)
+item|Kung Fu (Male Robe)|Kung Fu (robe masc.)
+item|Kuril Khan's Gold Chest|Baú de Ouro de Kuril Khan
+item|Kuril Khan's Treasure Chest|Baú do Tesouro de Kuril Khan
+item|Large SongPyun|SongPyun Grande
+item|Lava Dual Sword|Espada Dupla de Lava
+item|Leather Armlets|Braçais de Couro
+item|Leather Armor|Armadura de Couro
+item|Leather Boots|Botas de Couro
+item|Leather Gloves|Luvas de Couro
+item|Leather Half Gloves|Meias Luvas de Couro
+item|Legend Axe|Machado Lendário
+item|Legend Hammer|Martelo Lendário
+item|Legend Javelin|Dardo Lendário
+item|Legend Sword|Espada Lendária
+item|Legend Talon|Garra Lendária
+item|Lesser Adventure Box|Caixa de Aventura Menor
+item|Leviathan|Leviatã
+item|Light-Blue Crystal|Cristal Azul-Claro
+item|Light-Blue Ore|Minério Azul-Claro
+item|Light-Blue Rune(A)|Runa Azul-Claro(A)
+item|Light-Blue Rune(B)|Runa Azul-Claro(B)
+item|Lightning Arm|Braço Relâmpago
+item|Link Javelin|Dardo de Elos
+item|Lizard Ticket|Bilhete do Lagarto
+item|Loaf Suger|Torrão de Açúcar
+item|Lofty Staff|Cajado Elevado
+item|Long Armlets|Braçais Longos
+item|Long Boots|Botas Longas
+item|Long Sword|Espada Longa
+item|Lost wing|Asa Perdida
+item|Love Potion|Poção do Amor
+item|Lovely Costume Box|Caixa de Trajes Adoráveis
+item|Lower Blue Runestone|Pedra Rúnica Inferior Azul
+item|Lower Green Runestone|Pedra Rúnica Inferior Verde
+item|Lower Purple Runestone|Pedra Rúnica Inferior Roxa
+item|Lower Red Runestone|Pedra Rúnica Inferior Vermelha
+item|Lower Yellow Runestone|Pedra Rúnica Inferior Amarela
+item|Lucifer|Lúcifer
+item|Lucy Khan Armor|Armadura Lucy Khan
+item|Lucy Khan Robe|Roupão Lucy Khan
+item|Lunatic Armor|Armadura Lunatic
+item|Lunatic Axe|Machado Lunatic
+item|Lunatic Boots|Botas Lunatic
+item|Lunatic Bow|Arco Lunatic
+item|Lunatic Bracelet|Bracelete Lunatic
+item|Lunatic Dagger|Adaga Lunatic
+item|Lunatic Gauntlets|Manoplas Lunatic
+item|Lunatic Hammer|Martelo Lunatic
+item|Lunatic Javelin|Dardo Lunatic
+item|Lunatic Phantom|Phantom Lunatic
+item|Lunatic Robe|Roupão Lunatic
+item|Lunatic Scythe|Foice Lunatic
+item|Lunatic Shield|Escudo Lunatic
+item|Lunatic Staff|Cajado Lunatic
+item|Lunatic Sword|Espada Lunatic
+item|Lunatic Talon|Garra Lunatic
+item|Lunatic Vambrace|Braçadeira Lunatic
+item|Luta Phantom|Phantom Luta
+item|Mage Staff|Cajado de Mago
+item|Magic Amulet|Amuleto Mágico
+item|Magic Amulet +1|Amuleto Mágico +1
+item|Magic Amulet +2|Amuleto Mágico +2
+item|Magic Amulet +3|Amuleto Mágico +3
+item|Magic Armor|Armadura Mágica
+item|Magic Celesto|Celesto Mágico
+item|Magic Celesto Force|Celesto Force Mágica
+item|Magic Devine|Devine Mágico
+item|Magic Devine Force|Devine Force Mágica
+item|Magic Fadeo|Fadeo Mágico
+item|Magic Fadeo FOrce|Fadeo Force Mágica
+item|Magic Fadeo Force|Fadeo Force Mágica
+item|Magic Inferna Force|Inferna Force Mágica
+item|Magic Ira Force(3H) lvl-80|Ira Force Mágica(3h) Nv80
+item|Magic Jail|Prisão Mágica
+item|Magic Lucidy|Lucidy Mágico
+item|Magic Lucidy Force|Lucidy Force Mágica
+item|Magic Mirage Force|Mirage Force Mágica
+item|Magic Murky|Murky Mágico
+item|Magic Murky Force|Murky Force Mágica
+item|Magic Raident|Raident Mágico
+item|Magic Raident Force|Raident Force Mágica
+item|Magic Ring|Anel Mágico
+item|Magic Ring +1|Anel Mágico +1
+item|Magic Ring +2|Anel Mágico +2
+item|Magic Ring +3|Anel Mágico +3
+item|Magic Robe|Roupão Mágico
+item|Magic Sereneo|Sereneo Mágico
+item|Magic Sereneo Force|Sereneo Force Mágica
+item|Magic Sparky|Sparky Mágico
+item|Magic Sparky Force|Sparky Force Mágica
+item|Magic Tera Force(3H) lvl-100|Tera Force Mágica(3h) Nv100
+item|Magic Transparo|Transparo Mágico
+item|Magic Transparo Force|Transparo Force Mágica
+item|Magic Vita Force(3H) lvl-50|Vita Force Mágica(3h) Nv50
+item|Magical Bracelets|Braceletes Mágicos
+item|Magikos Vambrace|Braçadeira Magikos
+item|Majesty|Majestade
+item|Major Blue RuneStone|Pedra Rúnica Maior Azul
+item|Major Green RuneStone|Pedra Rúnica Maior Verde
+item|Major Purple RuneStone|Pedra Rúnica Maior Roxa
+item|Major Red RuneStone|Pedra Rúnica Maior Vermelha
+item|Major Yellow RuneStone|Pedra Rúnica Maior Amarela
+item|Male Apus Armor(7Days)|Armadura Apus Masc.(7d)
+item|Male Apus Robe(7Days)|Roupão Apus Masc.(7d)
+item|Male Aquila Armor(30Days)|Armadura Aquila Masc.(30d)
+item|Male Aquila Armor(7Days)|Armadura Aquila Masc.(7d)
+item|Male Aquila Robe(30Days)|Roupão Aquila Masc.(30d)
+item|Male Aquila Robe(7Days)|Roupão Aquila Masc.(7d)
+item|Male Caribbean Armor(30Days)|Armadura Caribenha Masc.(30d)
+item|Male Caribbean Armor(7Days)|Armadura Caribenha Masc.(7d)
+item|Male Caribbean Robe(30Days)|Roupão Caribenho Masc.(30d)
+item|Male Caribbean Robe(7Days)|Roupão Caribenho Masc.(7d)
+item|Male Corvus Armor(30Days)|Armadura Corvus Masc.(30d)
+item|Male Corvus Armor(7Days)|Armadura Corvus Masc.(7d)
+item|Male Corvus Robe(30Days)|Roupão Corvus Masc.(30d)
+item|Male Corvus Robe(7Days)|Roupão Corvus Masc.(7d)
+item|Male Kimono Armor(30Days)|Armadura Kimono Masc.(30d)
+item|Male Kimono Robe(30Days)|Roupão Kimono Masc.(30d)
+item|Male Korean Armor(30Days)|Armadura Coreana Masc.(30d)
+item|Male Korean Robe(30Days)|Roupão Coreano Masc.(30d)
+item|Male Mechanic Amor(30Days)|Armadura Mecânica Masc.
+item|Male Mechanic Amor(7Days)|Armadura Mecânica Masc.
+item|Male Mechanic Robe(30Days)|Roupão Mecânico Masc.
+item|Male Mechanic Robe(7Days)|Roupão Mecânico Masc.
+item|Male Party Armor(1Day)|Armadura de Festa Masc.(1d)
+item|Male Party Robe(1Day)|Roupão de Festa Masc.(1d)
+item|Male School Look Armor(30Days)|Armadura Escolar Masc.
+item|Male School Look Armor(7Days)|Armadura Escolar Masc.
+item|Male School Look Robe(30Days)|Roupão Escolar Masc.
+item|Male School Look Robe(7Days)|Roupão Escolar Masc.
+item|Male Sirius Armor(7Days)|Armadura Sirius Masc.(7d)
+item|Male Sirius Robe(7Days)|Roupão Sirius Masc.(7d)
+item|Male cygnus Armor(30Days)|Armadura cygnus Masc.(30d)
+item|Male cygnus Armor(7Days)|Armadura cygnus Masc.(7d)
+item|Male cygnus Robe(30Days)|Roupão cygnus Masc.(30d)
+item|Male cygnus Robe(7Days)|Roupão cygnus Masc.(7d)
+item|Malice Rosary|Rosário Malice
+item|Mana Booster(1H)|Impulso de Mana(1h)
+item|Mana Recharging Potion(1Day)|Poção Recarga de Mana(1d)
+item|Mana Recharging Potion(1H)|Poção Recarga de Mana(1h)
+item|Mana Recharging Potion(3H)|Poção Recarga de Mana(3h)
+item|Mana Reduce Potion(1H)|Poção Redução de Mana(1h)
+item|Mana Reduce Potion(1day)|Poção Redução de Mana(1d)
+item|Mana Reduce Potion(7days)|Poção Redução de Mana(7d)
+item|Mane|Crina
+item|Maple Ring|Anel de Bordo
+item|Mardanos Robe(30Days)|Roupão Mardanos(30d)
+item|Mardanos Robe(7Days)|Roupão Mardanos(7d)
+item|Martial Artist (Female Armor)|Artista Marcial (arm. fem.)
+item|Martial Artist (Female Robe)|Artista Marcial (robe fem.)
+item|Martial Artist (Male Armor)|Artista Marcial (arm. masc.)
+item|Martial Artist (Male Robe)|Artista Marcial (robe masc.)
+item|Marvel Crystal|Cristal Marvel
+item|Master Robe|Roupão de Mestre
+item|Maximum|Máximo
+item|Mechane Vambrace|Braçadeira Mechane
+item|Mechanic Armlets|Braçais Mecânicos
+item|Mechanic Axe|Machado Mecânico
+item|Mechanic Boots|Botas Mecânicas
+item|Mechanic Costume Box|Caixa de Trajes Mecânicos
+item|Mechanician 1|Mecânico 1
+item|Mechanician 2|Mecânico 2
+item|Mechanician 3|Mecânico 3
+item|Mechanician 4|Mecânico 4
+item|Mechanician 5|Mecânico 5
+item|Mechanician 6|Mecânico 6
+item|Mechanician 7|Mecânico 7
+item|Mechanician 8|Mecânico 8
+item|Meditation|Meditação
+item|Meditation staff|Cajado da Meditação
+item|Medium Life Potion|Poção de Vida Média
+item|Medium Mana Potion|Poção de Mana Média
+item|Medium SongPyun|SongPyun Médio
+item|Medium Stamina Potion|Poção de Vigor Média
+item|Megas Vambrace|Braçadeira Megas
+item|Mekhist Ring|Anel Mekhist
+item|Meso Khan's Gold Chest|Baú de Ouro de Meso Khan
+item|Meso Khan's Treasure Chest|Baú do Tesouro de Meso Khan
+item|Metal Bracelets|Braceletes de Metal
+item|Metal Gauntlets|Manoplas de Metal
+item|Metal Hammer|Martelo de Metal
+item|Metal Hand CrossBow|Besta de Mão de Metal
+item|Metal Javelin|Dardo de Metal
+item|Metal Shield|Escudo de Metal
+item|Metal Wing|Asa de Metal
+item|Meteorite|Meteorito
+item|Middle Blue Runestone|Pedra Rúnica Média Azul
+item|Middle Green Runestone|Pedra Rúnica Média Verde
+item|Middle Purple Runestone|Pedra Rúnica Média Roxa
+item|Middle Red Runestone|Pedra Rúnica Média Vermelha
+item|Middle Yellow Runestone|Pedra Rúnica Média Amarela
+item|Midranda Gauntlets|Manoplas Midranda
+item|Midranda Summon Scroll|Invocação: Midranda
+item|Migal Robe(30Days)|Roupão Migal(30d)
+item|Migal Robe(7Days)|Roupão Migal(7d)
+item|Might Stone|Pedra do Poder
+item|Milk Chocolate|Chocolate ao Leite
+item|Mini Life Potion|Poção de Vida Mini
+item|Mini Mana Potion|Poção de Mana Mini
+item|Mini Stamina Potion|Poção de Vigor Mini
+item|Minotaur Armor|Armadura do Minotauro
+item|Minotaur Axe|Machado do Minotauro
+item|Minotaur Bracelets|Braceletes do Minotauro
+item|Mirage Bow|Arco da Miragem
+item|Mirage Bow(5H)|Arco da Miragem(5h)
+item|Mirage Javelin|Dardo da Miragem
+item|Mirage Sword|Espada da Miragem
+item|Mirotic Crystal|Cristal Mirotic
+item|Mist|Névoa
+item|Mixture Reset Stone|Pedra de Reset de Mix
+item|Mokova Boots|Botas Mokova
+item|Mokova Summon Scroll|Invocação: Mokova
+item|Montaria: Dragao|Montaria: Dragão
+item|Moon Stone|Pedra da Lua
+item|Moonstone Dagger|Adaga Pedra da Lua
+item|Morgonia Ring|Anel Morgonia
+item|Muffler|Cachecol
+item|Mundane|Mundano
+item|Mute(1Day)|Mudo(1d)
+item|Mute(30Day)|Mudo(30d)
+item|Mute(7Days)|Mudo(7d)
+item|Mysterious Oil|Óleo Misterioso
+item|Mystic Amulet|Amuleto Místico
+item|Mystic Amulet +1|Amuleto Místico +1
+item|Mystic Amulet +2|Amuleto Místico +2
+item|Mystic Amulet +3|Amuleto Místico +3
+item|Mystic Crystal|Cristal Místico
+item|Mystic Javelin|Dardo Místico
+item|Mystic Life Potion|Poção de Vida Mística
+item|Mystic Mana Potion|Poção de Mana Mística
+item|Mystic Oil|Óleo Místico
+item|Mystic Ring|Anel Místico
+item|Mystic Ring +1|Anel Místico +1
+item|Mystic Ring +2|Anel Místico +2
+item|Mystic Ring +3|Anel Místico +3
+item|Mystic Robe|Roupão Místico
+item|Mystic Shield|Escudo Místico
+item|Mystic Spear|Lança Mística
+item|Mystic Stamina Potion|Poção de Vigor Mística
+item|Mythology Armor|Armadura Mitológica
+item|Mythology Axe|Machado Mitológico
+item|Mythology Boots|Botas Mitológicas
+item|Mythology Bow|Arco Mitológico
+item|Mythology Bracelets|Braceletes Mitológicos
+item|Mythology Dagger|Adaga Mitológica
+item|Mythology Gauntlets|Manoplas Mitológicas
+item|Mythology Hammer|Martelo Mitológico
+item|Mythology Javelin|Dardo Mitológico
+item|Mythology Phantom|Phantom Mitológico
+item|Mythology Robe|Roupão Mitológico
+item|Mythology Shield|Escudo Mitológico
+item|Mythology Spear|Lança Mitológica
+item|Mythology Staff|Cajado Mitológico
+item|Mythology Sword|Espada Mitológica
+item|Mythology Talon|Garra Mitológica
+item|Mythology Vambrace|Braçadeira Mitológica
+item|Natanh Phantom|Phantom Natanh
+item|Natanh Phantom(5H)|Phantom Natanh(5h)
+item|Navy Officer (Female Armor)|Marinha (arm. fem.)
+item|Navy Officer (Female Robe)|Marinha (robe fem.)
+item|Navy Officer (Male Armor)|Marinha (arm. masc.)
+item|Navy Officer (Male Robe)|Marinha (robe masc.)
+item|Neos Vambrace|Braçadeira Neos
+item|Nepsys(1Day)|Nepsys(1d)
+item|Nepsys(30Days)|Nepsys(30d)
+item|Nepsys(7Days)|Nepsys(7d)
+item|Nine Amulet|Amuleto Nine
+item|Niyaha Phantom|Phantom Niyaha
+item|Niyaha Phantom(5H)|Phantom Niyaha(5h)
+item|Nkeez Phantom|Phantom Nkeez
+item|Nocturne Amulet|Amuleto Nocturne
+item|Nocturne Armor|Armadura Nocturne
+item|Nocturne Axe|Machado Nocturne
+item|Nocturne Boots|Botas Nocturne
+item|Nocturne Bow|Arco Nocturne
+item|Nocturne Bracelet|Bracelete Nocturne
+item|Nocturne Dagger|Adaga Nocturne
+item|Nocturne Gauntlets|Manoplas Nocturne
+item|Nocturne Hammer|Martelo Nocturne
+item|Nocturne Javelin|Dardo Nocturne
+item|Nocturne Orb|Orbe Nocturne
+item|Nocturne Phantom|Phantom Nocturne
+item|Nocturne Ring|Anel Nocturne
+item|Nocturne Robe|Roupão Nocturne
+item|Nocturne Scythe|Foice Nocturne
+item|Nocturne Shield|Escudo Nocturne
+item|Nocturne Staff|Cajado Nocturne
+item|Nocturne Sword|Espada Nocturne
+item|Nocturne Talon|Garra Nocturne
+item|Nocturne Vambrace|Braçadeira Nocturne
+item|Normal Dagger|Adaga Comum
+item|Nox Khan Armor|Armadura Nox Khan
+item|Nox Khan Robe|Roupão Nox Khan
+item|Nymph Robe|Roupão de Ninfa
+item|Obi Wand|Varinha Obi
+item|Octopus|Polvo
+item|Okute Phantom|Phantom Okute
+item|Opis Vambrace|Braçadeira Opis
+item|Oracle Spear|Lança do Oráculo
+item|Oracle Wand|Varinha do Oráculo
+item|Oracle Wand(5H)|Varinha do Oráculo(5h)
+item|Orange Crystal|Cristal Laranja
+item|Orange Ore|Minério Laranja
+item|Orange Rune(A)|Runa Laranja(A)
+item|Orange Rune(B)|Runa Laranja(B)
+item|Orb|Orbe
+item|Orbital Beads|Contas Orbitais
+item|Osto Vambrace|Braçadeira Osto
+item|Owa Phantom|Phantom Owa
+item|Paha Phantom|Phantom Paha
+item|Panthera Vambrace|Braçadeira Panthera
+item|Panthera Vambrace(5h)|Braçadeira Panthera(5h)
+item|Party Costume(30Days)|Traje de Festa(30d)
+item|Party Costume(7Days)|Traje de Festa(7d)
+item|Patos Vambrace|Braçadeira Patos
+item|Pearl Beads|Contas de Pérola
+item|Pedon Vambrace|Braçadeira Pedon
+item|Pejula Phantom|Phantom Pejula
+item|Perfect Frenzy Armor Recipe|Rec. Perfeita Armadura Frenzy
+item|Perfect Frenzy Weapon Recipe|Rec. Perfeita Arma Frenzy
+item|Perfect Sun Armor Recipe|Rec. Perfeita Armadura Sol
+item|Perfect Sun Weapon Recipe|Rec. Perfeita Arma Sol
+item|Perfect Wind Armor Recipe|Rec. Perfeita Armadura Vento
+item|Perfect Wind Weapon Recipe|Rec. Perfeita Arma Vento
+item|Pharaoh|Faraó
+item|Phobos Vambrace|Braçadeira Phobos
+item|PhoeniX Armor|Armadura da Fênix
+item|PhoeniX Armor(5H)|Armadura da Fênix(5h)
+item|Phoenix Boots|Botas da Fênix
+item|Phoenix Bracelets|Braceletes da Fênix
+item|Phoenix Gauntlets|Manoplas da Fênix
+item|Phoenix Hammer|Martelo da Fênix
+item|Phoenix Pet(30days)|Mascote Fênix(30d)
+item|Phoenix Shield|Escudo da Fênix
+item|Phoenix Spear|Lança da Fênix
+item|Phoenix Talon|Garra da Fênix
+item|Phoenix(1Day)|Fênix(1d)
+item|Phoenix(1H)|Fênix(1h)
+item|Phoenix(3Hours)|Fênix(3h)
+item|Phoenix(7Days)|Fênix(7d)
+item|Piece Of C-stone|Pedaço de C-stone
+item|Pin Phantom|Phantom Pin
+item|Pirate Captain (Female Armor)|Capitão Pirata (arm. fem.)
+item|Pirate Captain (Female Robe)|Capitão Pirata (robe fem.)
+item|Pirate Captain (Male Armor)|Capitão Pirata (arm. masc.)
+item|Pirate Captain (Male Robe)|Capitão Pirata (robe masc.)
+item|Piskin Phantom|Phantom Piskin
+item|Plated Boots|Botas Chapeadas
+item|Plated Sword|Espada Chapeada
+item|Platin Mav Ring|Anel Platin Mav
+item|Platinum Dagger|Adaga de Platina
+item|Platinum Sword|Espada de Platina
+item|Plunder Dagger|Adaga do Saque
+item|Plunder Dagger(5H)|Adaga do Saque(5h)
+item|Pole|Vara
+item|Pole Mace|Maça de Haste
+item|Poly Staff|Cajado Poly
+item|Poseidon Vambrace|Braçadeira Poseidon
+item|Potia Vmabrace|Braçadeira Potia
+item|Power Seal|Selo do Poder
+item|Premium Service(15days)|Serviço Premium(15d)
+item|Premium Service(30days)|Serviço Premium(30d)
+item|Priestess 1|Sacerdotisa 1
+item|Priestess 2|Sacerdotisa 2
+item|Priestess 3|Sacerdotisa 3
+item|Priestess 4|Sacerdotisa 4
+item|Priestess 5|Sacerdotisa 5
+item|Priestess 6|Sacerdotisa 6
+item|Priestess 7|Sacerdotisa 7
+item|Priestess 8|Sacerdotisa 8
+item|Prizm Sphere|Esfera Prizm
+item|Ptera Vambrace|Braçadeira Ptera
+item|Pulling Toolkit(1st)|Kit de Extração(1º)
+item|Pulling Toolkit(2nd)|Kit de Extração(2º)
+item|Pumpkin|Abóbora
+item|Pumpkin Gift Box(A)|Caixa Presente Abóbora(A)
+item|Pumpkin Gift Box(B)|Caixa Presente Abóbora(B)
+item|Pumpkin Gift Box(C)|Caixa Presente Abóbora(C)
+item|Pumpkin Gift Box(D)|Caixa Presente Abóbora(D)
+item|Pumpkin Gift Box(E)|Caixa Presente Abóbora(E)
+item|Pumpkin Gift Box(F)|Caixa Presente Abóbora(F)
+item|Pumpkin Pie|Torta de Abóbora
+item|Purified Engagement ring|Anel de Noivado Purificado
+item|Purple Rune Drill|Broca Rúnica Roxa
+item|Quake Seal|Selo do Tremor
+item|Questionable Document|Documento Suspeito
+item|RaShas Ring|Anel RaShas
+item|Rabie Seal|Selo Rabie
+item|Random Seal|Selo Aleatório
+item|Raptor Khan's Gold Chest|Baú de Ouro de Raptor Khan
+item|Raptor Khan's Treasure Chest|Baú do Tesouro de Raptor Khan
+item|Reaper Scythe|Foice do Ceifador
+item|Reaper Scythe(5H)|Foice do Ceifador(5h)
+item|Rebirth Scroll|Pergaminho do Renascimento
+item|Recipe of Ancient Armor|Receita de Armadura Antiga
+item|Recipe of Ancient Weapon|Receita de Arma Antiga
+item|Recipe of Doom Armor|Receita de Armadura Doom
+item|Recipe of Doom Weapon|Receita de Arma Doom
+item|Recipe of Extreme Armor|Receita de Armadura Extrema
+item|Recipe of Extreme Weapon|Receita de Arma Extrema
+item|Recipe of Frenzy Armor|Receita de Armadura Frenzy
+item|Recipe of Frenzy Weapon|Receita de Arma Frenzy
+item|Recipe of Heaven Armor|Receita de Armadura Celeste
+item|Recipe of Heaven Weapon|Receita de Arma Celeste
+item|Recipe of Memory|Receita da Memória
+item|Recipe of Minotaur Armor|Receita de Armadura Minotauro
+item|Recipe of Minotaur Weapon|Receita de Arma Minotauro
+item|Recipe of Phoenix Armor|Receita de Armadura Fênix
+item|Recipe of Phoenix Weapon|Receita de Arma Fênix
+item|Recipe of Salamander Armor|Receita de Armadura Salamandra
+item|Recipe of Salamander Weapon|Receita de Arma Salamandra
+item|Recipe of Wyvern Armor|Receita de Armadura Wyvern
+item|Recipe of Wyvern Weapon|Receita de Arma Wyvern
+item|Red Crystal|Cristal Vermelho
+item|Red Female Santa Armor|Armadura Vermelha Noel Fem.
+item|Red Female Santa Robe|Roupão Vermelho Noel Fem.
+item|Red Hanbok (Female Armor)|Hanbok Vermelho (arm. fem.)
+item|Red Hanbok (Female Robe)|Hanbok Vermelho (robe fem.)
+item|Red Hanbok (Male Armor)|Hanbok Vermelho (arm. masc.)
+item|Red Hanbok (Male Robe)|Hanbok Vermelho (robe masc.)
+item|Red Male Santa Armor|Armadura Vermelha Noel Masc.
+item|Red Male Santa Robe|Roupão Vermelho Noel Masc.
+item|Red Ore|Minério Vermelho
+item|Red Rune Drill|Broca Rúnica Vermelha
+item|Red Rune(A)|Runa Vermelha(A)
+item|Red Rune(B)|Runa Vermelha(B)
+item|Red Stone|Pedra Vermelha
+item|Redeye Ring|Anel Redeye
+item|Relic Axe|Machado Relíquia
+item|Relic Crossbow|Besta Relíquia
+item|Relic Gauntlets|Manoplas Relíquia
+item|Relic Staff|Cajado Relíquia
+item|Respec Stone|Pedra de Redistribuição
+item|Restoration|Restauração
+item|Revenge|Vingança
+item|Revenge Bow|Arco da Vingança
+item|Rice Cake|Bolo de Arroz
+item|Ring Armor|Armadura de Anéis
+item|Ring of Innocence|Anel da Inocência
+item|Ring of Love|Anel do Amor
+item|Ring of Purity|Anel da Pureza
+item|Riot Squad (Female Armor)|Choque (arm. fem.)
+item|Riot Squad (Female Robe)|Choque (robe fem.)
+item|Riot Squad (Male Armor)|Choque (arm. masc.)
+item|Riot Squad (Male Robe)|Choque (robe masc.)
+item|Roan Phantom|Phantom Roan
+item|Robe|Roupão
+item|Romantic Dress(30Days)|Vestido Romântico(30d)
+item|Romantic Dress(7Days)|Vestido Romântico(7d)
+item|Romantic Tuxedo(30Days)|Smoking Romântico(30d)
+item|Romantic Tuxedo(7Days)|Smoking Romântico(7d)
+item|Root Staff|Cajado de Raiz
+item|Round Amulet|Amuleto Redondo
+item|Round Amulet +1|Amuleto Redondo +1
+item|Round Amulet +2|Amuleto Redondo +2
+item|Round Amulet +3|Amuleto Redondo +3
+item|Round Ring|Anel Redondo
+item|Round Ring +1|Anel Redondo +1
+item|Round Ring +2|Anel Redondo +2
+item|Round Ring +3|Anel Redondo +3
+item|Rounded Armor|Armadura Arredondada
+item|Roupão Eterno|Roupão Eternal
+item|Royal Amulet|Amuleto Real
+item|Royal Boots|Botas Reais
+item|Royal Jelly|Geleia Real
+item|Royal Robe|Roupão Real
+item|Ruah Robe|Roupão Ruah
+item|Ruah Robe(5H)|Roupão Ruah(5h)
+item|Rubrion Amulet|Amuleto Rubrion
+item|Rubrion Armor|Armadura Rubrion
+item|Rubrion Axe|Machado Rubrion
+item|Rubrion Boots|Botas Rubrion
+item|Rubrion Bow|Arco Rubrion
+item|Rubrion Bracelet|Bracelete Rubrion
+item|Rubrion Dagger|Adaga Rubrion
+item|Rubrion Gauntlets|Manoplas Rubrion
+item|Rubrion Hammer|Martelo Rubrion
+item|Rubrion Javelin|Dardo Rubrion
+item|Rubrion Orb|Orbe Rubrion
+item|Rubrion Phantom|Phantom Rubrion
+item|Rubrion Ring|Anel Rubrion
+item|Rubrion Robe|Roupão Rubrion
+item|Rubrion Scythe|Foice Rubrion
+item|Rubrion Shield|Escudo Rubrion
+item|Rubrion Staff|Cajado Rubrion
+item|Rubrion Sword|Espada Rubrion
+item|Rubrion Talon|Garra Rubrion
+item|Rubrion Vambrace|Braçadeira Rubrion
+item|Rudolph's Horns|Chifres do Rudolph
+item|Rule|Regra
+item|Rune Amulet|Amuleto Rúnico
+item|Rune Amulet +1|Amuleto Rúnico +1
+item|Rune Amulet +2|Amuleto Rúnico +2
+item|Rune Amulet +3|Amuleto Rúnico +3
+item|Rune Beads|Contas Rúnicas
+item|Rune Boots|Botas Rúnicas
+item|Rune Drill|Broca Rúnica
+item|Rune Hammer|Martelo Rúnico
+item|Rune Ring|Anel Rúnico
+item|Rune Ring +1|Anel Rúnico +1
+item|Rune Ring +2|Anel Rúnico +2
+item|Rune Ring +3|Anel Rúnico +3
+item|Rune Staff|Cajado Rúnico
+item|Rune Wand|Varinha Rúnica
+item|Rusty Crystal|Cristal Enferrujado
+item|STYX Archon Ring|Anel STYX Archon
+item|STYX Scythe|Foice STYX
+item|Sad Potion|Poção Triste
+item|Sagittarius|Sagitário
+item|Saint Boots|Botas Santas
+item|Saint Bracelets|Braceletes Santos
+item|Saint Dagger|Adaga Santa
+item|Saint Gauntlets|Manoplas Santas
+item|Saint Robe|Roupão Santo
+item|Salamander Armor|Armadura da Salamandra
+item|Salamander Beads|Contas da Salamandra
+item|Salamander Bow|Arco da Salamandra
+item|Salamander Javelin|Dardo da Salamandra
+item|Salamander Sword|Espada da Salamandra
+item|Salamander Talon|Garra da Salamandra
+item|Salon's Report|Relatório do Salon
+item|Salvation Robe|Roupão da Salvação
+item|Santa Amulet|Amuleto do Noel
+item|Santa Hat|Gorro de Noel
+item|Scale Armlets|Braçais de Escamas
+item|Scale Armor|Armadura de Escamas
+item|School Look Costume Box|Caixa de Trajes Escolares
+item|Scoccer Ball Potion|Poção Bola de Futebol
+item|Sealed Amulet|Amuleto Selado
+item|Sealed Amulet +1|Amuleto Selado +1
+item|Sealed Amulet +3|Amuleto Selado +3
+item|Sealed Ring|Anel Selado
+item|Sealed Ring +1|Anel Selado +1
+item|Sealed Ring +2|Anel Selado +2
+item|Sealed Ring +3|Anel Selado +3
+item|Secret Box|Caixa Secreta
+item|Security Boots|Botas de Segurança
+item|Security Staff|Cajado de Segurança
+item|Selaim Ring|Anel Selaim
+item|Sexy Santa Armor(7Days)|Armadura Sexy Noel
+item|Sexy Santa Robe(7Days)|Roupão Sexy Noel
+item|Shadow Dagger|Adaga das Sombras
+item|Shadow Ninja (Female Armor)|Ninja Sombras (arm. fem.)
+item|Shadow Ninja (Female Robe)|Ninja Sombras (robe fem.)
+item|Shadow Ninja (Male Armor)|Ninja Sombras (arm. masc.)
+item|Shadow Ninja (Male Robe)|Ninja Sombras (robe masc.)
+item|Shark|Tubarão
+item|Sheep Head Potion|Poção Cabeça de Ovelha
+item|Shield Phantom|Phantom Escudo
+item|Shield Sword|Espada Escudo
+item|Shining Dust|Pó Brilhante
+item|Shitome Sword|Espada Shitome
+item|Short Bow|Arco Curto
+item|Short Sword|Espada Curta
+item|Siha Phantom|Phantom Siha
+item|Silrape Amulet(1Day)|Amuleto Silrape(1d)
+item|Silrape Amulet(7Days)|Amuleto Silrape(7d)
+item|Silrape Ring(1Day)|Anel Silrape(1d)
+item|Silver Bird|Pássaro de Prata
+item|Silver Crystal|Cristal de Prata
+item|Silver Ore|Minério de Prata
+item|Silver Package(1Day)|Pacote Prata(1d)
+item|Silver Package(30Days)|Pacote Prata(30d)
+item|Silver Package(3H)|Pacote Prata(3h)
+item|Silver Package(7Day)|Pacote Prata(7d)
+item|Silver Package(7Days)|Pacote Prata(7d)
+item|Silver Party Costume(30Days)|Traje de Festa Prata(30d)
+item|Silver Party Costume(7Days)|Traje de Festa Prata(7d)
+item|Silver Rune(A)|Runa de Prata(A)
+item|Silver Rune(B)|Runa de Prata(B)
+item|Silver Wing|Asa de Prata
+item|SilverVamp|Vamp de Prata
+item|Skeleton Crystal|Cristal Skeleton
+item|Skill Master(1st)|Mestre de Habilidades(1º)
+item|Skill Master(2nd)|Mestre de Habilidades(2º)
+item|Skill Master(3rd)|Mestre de Habilidades(3º)
+item|Skotadi Vambrace|Braçadeira Skotadi
+item|Skull Beads|Contas de Caveira
+item|Skull Staff|Cajado de Caveira
+item|Slaughter Knife|Faca do Massacre
+item|Slayer|Matador
+item|Slayon Ring|Anel Slayon
+item|Smile Potion|Poção do Sorriso
+item|Snake Tooth|Dente de Cobra
+item|Snowflower Amulet|Amuleto Flor de Neve
+item|Soccer Armor|Armadura de Futebol
+item|Soccer Ball|Bola de Futebol
+item|Soccer Robe|Roupão de Futebol
+item|Sol Dagger|Adaga Sol
+item|Solaris Amulet|Amuleto Solaris
+item|Solaris Armor|Armadura Solaris
+item|Solaris Axe|Machado Solaris
+item|Solaris Boots|Botas Solaris
+item|Solaris Bow|Arco Solaris
+item|Solaris Bracelet|Bracelete Solaris
+item|Solaris Dagger|Adaga Solaris
+item|Solaris Gauntlets|Manoplas Solaris
+item|Solaris Hammer|Martelo Solaris
+item|Solaris Javelin|Dardo Solaris
+item|Solaris Orb|Orbe Solaris
+item|Solaris Phantom|Phantom Solaris
+item|Solaris Ring|Anel Solaris
+item|Solaris Robe|Roupão Solaris
+item|Solaris Scythe|Foice Solaris
+item|Solaris Shield|Escudo Solaris
+item|Solaris Staff|Cajado Solaris
+item|Solaris Sword|Espada Solaris
+item|Solaris Talon|Garra Solaris
+item|Solaris Vambrace|Braçadeira Solaris
+item|Soldering Iron(1st)|Ferro de Solda(1º)
+item|Soldering Iron(2nd)|Ferro de Solda(2º)
+item|Solid Armlets|Braçais Sólidos
+item|Songpyon Amulet|Amuleto Songpyon
+item|Sosho Phantom|Phantom Sosho
+item|Spear|Lança
+item|Special Buff(3H)|Buff Especial(3h)
+item|Special Life Potion|Poção de Vida Especial
+item|Special Mana Potion|Poção de Mana Especial
+item|Special Stamina Potion|Poção de Vigor Especial
+item|Specimen Of Bluemountain|Espécime de Bluemountain
+item|Specimen Of Bonehound|Espécime de Bonehound
+item|Specimen Of Morgonia|Espécime de Morgonia
+item|Specimen Of Redeye|Espécime de Redeye
+item|Specimen Of Turtledragon|Espécime de Turtledragon
+item|Speed Boots(1H)|Botas da Velocidade(1h)
+item|Speed Boots(30Days)|Botas da Velocidade(30d)
+item|Speed Boots(7Days)|Botas da Velocidade(7d)
+item|Sphere Wand|Varinha Esfera
+item|Spike Boots|Botas de Espinhos
+item|Spike Bracelets|Braceletes de Espinhos
+item|Spike Javelin|Dardo de Espinhos
+item|Spike Javelin(5H)|Dardo de Espinhos(5h)
+item|Spike Shield|Escudo de Espinhos
+item|Spiked Armor|Armadura de Espinhos
+item|Spirit Stone|Pedra do Espírito
+item|Stamina Booster(1H)|Impulso de Vigor(1h)
+item|Stamina Reduce Potion(1Day)|Poção Redução de Vigor(1d)
+item|Stamina Reduce Potion(1H)|Poção Redução de Vigor(1h)
+item|Stamina Reduce Potion(7Days)|Poção Redução de Vigor(7d)
+item|Star|Estrela
+item|Star Dust|Pó de Estrela
+item|Star Gift|Presente Estrela
+item|Steel Armor|Armadura de Aço
+item|Steel Axe|Machado de Aço
+item|Steel Boots|Botas de Aço
+item|Steel Buckler|Broquel de Aço
+item|Steel Dagger|Adaga de Aço
+item|Steel Half Gauntlets|Meias Manoplas de Aço
+item|Steel Javelin|Dardo de Aço
+item|Steno Vambrace|Braçadeira Steno
+item|Stick Candy|Pirulito
+item|Stick Core|Núcleo Stick
+item|Stone Axe|Machado de Pedra
+item|Strength Stone|Pedra da Força
+item|Stun Seal|Selo do Atordoamento
+item|Stygian Seal|Selo Estígio
+item|Succubus Armor(30Days)|Armadura Súcubo(30d)
+item|Succubus Armor(7Days)|Armadura Súcubo(7d)
+item|Succubus Robe(30Days)|Roupão Súcubo(30d)
+item|Succubus Robe(7Days)|Roupão Súcubo(7d)
+item|Super Aging Stone|Super Pedra de Aging
+item|Super Armlets(1H)|Braçais Super(1h)
+item|Super Armlets(30Days)|Braçais Super(30d)
+item|Super Armlets(7Days)|Braçais Super(7d)
+item|Super Gravity Stone(30ays)|Super Pedra da Gravidade(30d)
+item|Super Vampiric Cuspid(1Day)|Super Presa de Vampiro(1d)
+item|Super Vampiric Cuspid(1H)|Super Presa de Vampiro(1h)
+item|Super Vampiric Cuspid(3H)|Super Presa de Vampiro(3h)
+item|Superior Blue Runestone|Pedra Rúnica Superior Azul
+item|Superior CopperOre|Minério de Cobre Superior
+item|Superior Green Runestone|Pedra Rúnica Superior Verde
+item|Superior Package(1Day)|Pacote Superior(1d)
+item|Superior Package(3H)|Pacote Superior(3h)
+item|Superior Package(7Days)|Pacote Superior(7d)
+item|Superior Purple Runestone|Pedra Rúnica Superior Roxa
+item|Superior Red Runestone|Pedra Rúnica Superior Vermelha
+item|Superior Yellow Runestone|Pedra Rúnica Superior Amarela
+item|Supreme Armor|Armadura Suprema
+item|Swift bow|Arco Veloz
+item|Sword Breaker|Quebra-Espadas
+item|Swordsman (Female Armor)|Espadachim (arm. fem.)
+item|Swordsman (Female Robe)|Espadachim (robe fem.)
+item|Swordsman (Male Armor)|Espadachim (arm. masc.)
+item|Swordsman (Male Robe)|Espadachim (robe masc.)
+item|Synthetic Armor|Armadura Sintética
+item|Synthetic Shield|Escudo Sintético
+item|TOP Secret Box3|Caixa Supersecreta 3
+item|Tail|Cauda
+item|Tail Amulet|Amuleto de Cauda
+item|Talent Stone|Pedra do Talento
+item|Taless Armor(30Days)|Armadura Taless(30d)
+item|Taless Armor(7Days)|Armadura Taless(7d)
+item|Tatanka Phantom|Phantom Tatanka
+item|Tears of Khalia|Lágrimas de Khalia
+item|Teleport Core|Núcleo de Teleporte
+item|Templar Sword|Espada Templária
+item|Tera Force(3H) lvl-100|Tera Force(3h) Nv100
+item|Termos Vambrace|Braçadeira Termos
+item|Terry((30Days)|Terry(30d)
+item|Terry(1Day)|Terry(1d)
+item|Terry(7Days)|Terry(7d)
+item|Terte Phantom|Phantom Terte
+item|Third Eyes(1Day)|Terceiro Olho(1d)
+item|Third Eyes(1H)|Terceiro Olho(1h)
+item|Third Eyes(7Days)|Terceiro Olho(7d)
+item|Throwing Trident|Tridente de Arremesso
+item|Thunder Bow|Arco do Trovão
+item|Tiger Claw|Garra de Tigre
+item|Tirbing Sword|Espada Tirbing
+item|Titan Armor|Armadura do Titã
+item|Titan Axe|Machado do Titã
+item|Titan Boots|Botas do Titã
+item|Titan Bracelets|Braceletes do Titã
+item|Titan Gauntlets|Manoplas do Titã
+item|Titan Maul|Malho do Titã
+item|Titan Shield|Escudo do Titã
+item|Titan Spear|Lança do Titã
+item|Titan Sword|Espada do Titã
+item|Titan Talon|Garra do Titã
+item|Titan bow|Arco do Titã
+item|Titoum Armor|Armadura Titoum
+item|Titoum Axe|Machado Titoum
+item|Titoum Boots|Botas Titoum
+item|Titoum Bow|Arco Titoum
+item|Titoum Bracelet|Bracelete Titoum
+item|Titoum Dagger|Adaga Titoum
+item|Titoum Gauntlets|Manoplas Titoum
+item|Titoum Hammer|Martelo Titoum
+item|Titoum Javelin|Dardo Titoum
+item|Titoum Phantom|Phantom Titoum
+item|Titoum Robe|Roupão Titoum
+item|Titoum Scythe|Foice Titoum
+item|Titoum Staff|Cajado Titoum
+item|Titoum Talon|Garra Titoum
+item|Titoum Vambrace|Braçadeira Titoum
+item|Tomahawk|Machadinha
+item|Top-secret Document|Documento Ultrassecreto
+item|Tower Shield|Escudo Torre
+item|Transcendence|Transcendência
+item|Treasure Of Cealum Khan|Tesouro de Cealum Khan
+item|Treasure Of Ira Khan|Tesouro de Ira Khan
+item|Treasure Of Lucy Khan|Tesouro de Lucy Khan
+item|Treasure Of Nox Khan|Tesouro de Nox Khan
+item|Treasure Of Vir Khan|Tesouro de Vir Khan
+item|Trident|Tridente
+item|Triple Bargon Crystal|Cristal Bargon Triplo
+item|Triple Dark Specter|Espectro Sombrio Triplo
+item|Triple Decoy Crystal|Cristal Decoy Triplo
+item|Triple Figon Crystal|Cristal Figon Triplo
+item|Triple Guardian Saint|Guardião Santo Triplo
+item|Triple HeadCutter Crystal|Cristal HeadCutter Triplo
+item|Triple Hell Hound Crystal|Cristal Hell Hound Triplo
+item|Triple Hobgoblin Crystal|Cristal Hobgoblin Triplo
+item|Triple Hopy Crystal|Cristal Hopy Triplo
+item|Triple Hulk Crystal|Cristal Hulk Triplo
+item|Triple Igolation Crystal|Cristal Igolation Triplo
+item|Triple Iron Crystal|Cristal de Ferro Triplo
+item|Triple KingHopy Crystal|Cristal KingHopy Triplo
+item|Triple Mystic Crystal|Cristal Místico Triplo
+item|Triple Web Crystal|Cristal Web Triplo
+item|Triple icegoblin Crystal|Cristal icegoblin Triplo
+item|Tromos Vambrace|Braçadeira Tromos
+item|Tulla Amulet|Amuleto Tulla
+item|Tulla Crystal|Cristal Tulla
+item|Turkey|Peru
+item|Turtledragon Ring|Anel Turtledragon
+item|Tuxedo Armor(30Days)|Armadura Smoking(30d)
+item|Tuxedo Robe(30Days)|Roupão Smoking(30d)
+item|Twin Sword|Espadas Gêmeas
+item|Twisted Javelin|Dardo Retorcido
+item|Ultra Package(1Day)|Pacote Ultra(1d)
+item|Ultra Package(3H)|Pacote Ultra(3h)
+item|Ultra Package(7Days)|Pacote Ultra(7d)
+item|Unholy Knight Ring|Anel Unholy Knight
+item|Union Stick Core|Núcleo Union Stick
+item|Union Summon Core|Núcleo de Invocação Union
+item|Unknown Key|Chave Desconhecida
+item|Unstable Magic Crystal|Cristal Mágico Instável
+item|Valento Crystal|Cristal Valento
+item|Valento Ring|Anel Valento
+item|Vambrace|Braçadeira
+item|Vampire Armor(30Days)|Armadura Vampira(30d)
+item|Vampire Armor(7Days)|Armadura Vampira(7d)
+item|Vampire Robe(30Days)|Roupão Vampiro(30d)
+item|Vampire Robe(7Days)|Roupão Vampiro(7d)
+item|Vampire Shield|Escudo Vampiro
+item|Vampiric Cuspid(1Day)|Presa de Vampiro(1d)
+item|Vampiric Cuspid(1H)|Presa de Vampiro(1h)
+item|Vampiric Cuspid(3H)|Presa de Vampiro(3h)
+item|Vega Demir Ring|Anel Vega Demir
+item|Vega Demitri Ring|Anel Vega Demitri
+item|Vermun Actarun Ring|Anel Vermun Actarun
+item|Vertex Armor|Armadura Vertex
+item|Vertex Axe|Machado Vertex
+item|Vertex Boots|Botas Vertex
+item|Vertex Bow|Arco Vertex
+item|Vertex Bracelets|Braceletes Vertex
+item|Vertex Dagger|Adaga Vertex
+item|Vertex Gauntlets|Manoplas Vertex
+item|Vertex Hammer|Martelo Vertex
+item|Vertex Javelin|Dardo Vertex
+item|Vertex Phantom|Phantom Vertex
+item|Vertex Robe|Roupão Vertex
+item|Vertex Scythe|Foice Vertex
+item|Vertex Shield|Escudo Vertex
+item|Vertex Staff|Cajado Vertex
+item|Vertex Sword|Espada Vertex
+item|Vertex Talon|Garra Vertex
+item|Vertex Vambrace|Braçadeira Vertex
+item|Verus  Armor|Armadura Verus
+item|Verus Amulet|Amuleto Verus
+item|Verus Axe|Machado Verus
+item|Verus Boots|Botas Verus
+item|Verus Bow|Arco Verus
+item|Verus Bracelets|Braceletes Verus
+item|Verus Dagger|Adaga Verus
+item|Verus Gauntlets|Manoplas Verus
+item|Verus Hammer|Martelo Verus
+item|Verus Javelin|Dardo Verus
+item|Verus Phantom|Phantom Verus
+item|Verus Ring|Anel Verus
+item|Verus Robe|Roupão Verus
+item|Verus Scythe|Foice Verus
+item|Verus Staff|Cajado Verus
+item|Verus Sword|Espada Verus
+item|Verus Talon|Garra Verus
+item|Verus Vambrace|Braçadeira Verus
+item|Victory Capsule|Cápsula da Vitória
+item|Vine Dagger|Adaga de Videira
+item|Violet Crystal|Cristal Violeta
+item|Violet Ore|Minério Violeta
+item|Violet Rune(A)|Runa Violeta(A)
+item|Violet Rune(B)|Runa Violeta(B)
+item|Violeth Amulet|Amuleto Violeth
+item|Violeth Armor|Armadura Violeth
+item|Violeth Axe|Machado Violeth
+item|Violeth Boots|Botas Violeth
+item|Violeth Bow|Arco Violeth
+item|Violeth Bracelet|Bracelete Violeth
+item|Violeth Dagger|Adaga Violeth
+item|Violeth Gauntlets|Manoplas Violeth
+item|Violeth Hammer|Martelo Violeth
+item|Violeth Javelin|Dardo Violeth
+item|Violeth Orb|Orbe Violeth
+item|Violeth Phantom|Phantom Violeth
+item|Violeth Ring|Anel Violeth
+item|Violeth Robe|Roupão Violeth
+item|Violeth Scythe|Foice Violeth
+item|Violeth Shield|Escudo Violeth
+item|Violeth Staff|Cajado Violeth
+item|Violeth Sword|Espada Violeth
+item|Violeth Talon|Garra Violeth
+item|Violeth Vambrace|Braçadeira Violeth
+item|Viper Talon|Garra Viper
+item|Viper Talon(5H)|Garra Viper(5h)
+item|Vir Khan Armor|Armadura Vir Khan
+item|Vir Khan Robe|Roupão Vir Khan
+item|Vita Force(3H) lvl-50|Vita Force(3h) Nv50
+item|Wakan Phantom|Phantom Wakan
+item|Wakinyan Phantom|Phantom Wakinyan
+item|Wand|Varinha
+item|Wankala Phantom|Phantom Wankala
+item|War Axe|Machado de Guerra
+item|War Boots|Botas de Guerra
+item|War Bow|Arco de Guerra
+item|War Gauntlets|Manoplas de Guerra
+item|War Hammer|Martelo de Guerra
+item|War Javelin|Dardo de Guerra
+item|War Mace|Maça de Guerra
+item|War Maul|Malho de Guerra
+item|WarehouseA(30D)|Armazém A(30d)
+item|WarehouseA(7D)|Armazém A(7d)
+item|WarehouseB(30D)|Armazém B(30d)
+item|WarehouseB(7D)|Armazém B(7d)
+item|WarehouseC(30D)|Armazém C(30d)
+item|WarehouseC(7D)|Armazém C(7d)
+item|WarehouseD(30D)|Armazém D(30d)
+item|WarehouseD(7D)|Armazém D(7d)
+item|Wave Bow|Arco da Onda
+item|Web Crystal|Cristal Web
+item|Wedding (Female Armor)|Casamento (arm. fem.)
+item|Wedding (Female Robe)|Casamento (robe fem.)
+item|Wedding (Male Armor)|Casamento (arm. masc.)
+item|Wedding (Male Robe)|Casamento (robe masc.)
+item|Weddingdress Armor(30Days)|Armadura Vestido de Noiva(30d)
+item|Weddingdress Robe(30Days)|Roupão Vestido de Noiva(30d)
+item|Wi Phantom|Phantom Wi
+item|Wide Armlets|Braçais Largos
+item|Wind|Vento
+item|Wing Boots|Botas Aladas
+item|Wing Bracelets|Braceletes Alados
+item|Wing Dual Sword|Espada Dupla Alada
+item|Wing Of Babel(1st)|Asa de Babel(1º)
+item|Wing Of Babel(2nd)|Asa de Babel(2º)
+item|Wing Of Babel(3rd)|Asa de Babel(3º)
+item|Wing Of Babel(4th)|Asa de Babel(4º)
+item|Wing Shield|Escudo Alado
+item|Wing Talon|Garra Alada
+item|Winged Javelin|Dardo Alado
+item|Wood Shield|Escudo de Madeira
+item|Wyvern Armor|Armadura de Wyvern
+item|Wyvern Armor(5H)|Armadura de Wyvern(5h)
+item|Wyvern Axe|Machado de Wyvern
+item|Wyvern Axe(5H)|Machado de Wyvern(5h)
+item|Wyvern Boots|Botas de Wyvern
+item|Wyvern Bow|Arco de Wyvern
+item|Wyvern Bow(5H)|Arco de Wyvern(5h)
+item|Wyvern Bracelets|Braceletes de Wyvern
+item|Wyvern Claw|Garra de Wyvern
+item|Wyvern Javelin|Dardo de Wyvern
+item|Wyvern Sword|Espada de Wyvern
+item|Wyvern Sword (5H)|Espada de Wyvern(5h)
+item|Wyvern Wand|Varinha de Wyvern
+item|Wyvern Wand(5H)|Varinha de Wyvern(5h)
+item|Yagditha Bracelet|Bracelete Yagditha
+item|Yellow Hanbok (Female Armor)|Hanbok Amarelo (arm. fem.)
+item|Yellow Hanbok (Female Robe)|Hanbok Amarelo (robe fem.)
+item|Yellow Hanbok (Male Armor)|Hanbok Amarelo (arm. masc.)
+item|Yellow Hanbok (Male Robe)|Hanbok Amarelo (robe masc.)
+item|Yellow Rune Drill|Broca Rúnica Amarela
+item|Yumni Phantom|Phantom Yumni
+item|Zard Khan's Gold Chest|Baú de Ouro de Zard Khan
+item|Zard Khan's Treasure Chest|Baú do Tesouro de Zard Khan
+item|Zebul Phantom|Phantom Zebul
+item|Zecram Axe|Machado Zecram
+item|Zecram Axe(5H)|Machado Zecram(5h)
+item|Zzangpy Ring|Anel Zzangpy
+item|eXtreme Axe|Machado Extremo
+item|eXtreme Hammer|Martelo Extremo
+item|eXtreme Javelin|Dardo Extremo
+item|eXtreme Spear|Lança Extrema
+item|watermelon|Melancia
+monstro|Ancient Golem|Golem Antigo
+monstro|Arhdyra2|Arhdyra
+monstro|Armored Beetle Titan|Besouro Blindado Titã
+monstro|Armored Bettle|Besouro Blindado
+monstro|Avelin Queen|Rainha Avelin
+monstro|Avelisk Archer|Arqueiro Avelisk
+monstro|Avelisk Lord|Lorde Avelisk
+monstro|Avelisk Queen|Rainha Avelisk
+monstro|Bee Dog|Cão Abelha
+monstro|Black Snake|Cobra Negra
+monstro|Blizzard Giant|Gigante da Nevasca
+monstro|Blood Colossus|Colosso de Sangue
+monstro|Blood Ratoo|Ratoo de Sangue
+monstro|Bloody Knight|Cavaleiro Sangrento
+monstro|Blue Mountain|Montanha Azul
+monstro|Bone hound|Cão de Ossos
+monstro|Boss bless royal guard|Chefe da Guarda de Bless
+monstro|Boss ricarten militia|Chefe da Milícia de Ricarten
+monstro|Broken Arhdyra|Arhdyra Quebrado
+monstro|Bronze Colossus|Colosso de Bronze
+monstro|Bronze Wolverine|Wolverine de Bronze
+monstro|C-DeadZone|C-Zona Morta
+monstro|C-Doom Guard|C-Guarda da Perdição
+monstro|C-Fox Hound|C-Cão Raposa
+monstro|C-GoblinShaman|C-Goblin Xamã
+monstro|C-Hound|C-Cão de Caça
+monstro|C-Marionette|C-Marionete
+monstro|C-Nightmare|C-Pesadelo
+monstro|C-Shadow|C-Sombra
+monstro|C-Succubus|C-Súcubo
+monstro|C-Turtle Cannon|C-Tartaruga Canhão
+monstro|C-Undead Chaser|C-Perseguidor Morto-Vivo
+monstro|C-Undead Stalker|C-Espreitador Morto-Vivo
+monstro|C-coldeye|C-Olho Frio
+monstro|C-m_lord|C-Lorde Múmia
+monstro|Chain Golem|Golem de Correntes
+monstro|Chimera|Quimera
+monstro|Corrupt|Corrompido
+monstro|Crow|Corvo
+monstro|Crypt|Cripta
+monstro|Crystal Wraith|Espectro de Cristal
+monstro|CurseWeb|Teia Amaldiçoada
+monstro|Cursed Archer|Arqueira Amaldiçoada
+monstro|Cursed Atalanta|Atalanta Amaldiçoada
+monstro|Cursed BloodyKnight|Cav. Sangrento Amaldiçoado
+monstro|Cursed Fighter|Lutador Amaldiçoado
+monstro|Cursed Guard|Guarda Amaldiçoado
+monstro|Cursed Knight|Cavaleiro Amaldiçoado
+monstro|Cursed Magician|Mago Amaldiçoado
+monstro|Cursed Mecanician|Mecânico Amaldiçoado
+monstro|Cursed Pikeman|Pikeman Amaldiçoado
+monstro|Cursed Priestess|Sacerdotisa Amaldiçoada
+monstro|Cyclops|Ciclope
+monstro|Cyclops Knight|Ciclope Cavaleiro
+monstro|Cyclops Warrior|Ciclope Guerreiro
+monstro|Dark Guard|Guarda Sombrio
+monstro|Dark Knight|Cavaleiro Sombrio
+monstro|Dark Mage|Mago Sombrio
+monstro|Dark Mystery|Mistério Sombrio
+monstro|Dark Phalanx|Falange Sombria
+monstro|Dark Phantom|Fantasma Sombrio
+monstro|Dark Specter|Espectro Sombrio
+monstro|Dark Stalker|Espreitador Sombrio
+monstro|DeadHopy|Hopy Morto
+monstro|DeadZone|Zona Morta
+monstro|Deadkinghopy|Rei Hopy Morto
+monstro|Devil bird|Pássaro Diabólico
+monstro|Devilish Tree|Árvore Diabólica
+monstro|Dey2|Dey
+monstro|Dire Bee|Abelha Terrível
+monstro|Doom Guard|Guarda da Perdição
+monstro|Doom Lord|Lorde da Perdição
+monstro|Door|Porta
+monstro|Dread Wolf|Lobo do Pavor
+monstro|Dusk|Crepúsculo
+monstro|Eco Maior de Haunting Maple|Eco Maior de Bordo Assombrado
+monstro|Eco Maior de Haunting Plant|Eco Maior de Planta Assombrada
+monstro|Eco Maior de Mushroom Ghost|Eco Maior de Cogumelo Fantasma
+monstro|Eco Maior de Northgoblin|Eco Maior de Goblin do Norte
+monstro|Eco de Cyclops|Eco de Ciclope
+monstro|Eco de Ghost|Eco de Fantasma
+monstro|Eco de Haunting Maple|Eco de Bordo Assombrado
+monstro|Eco de Haunting Plant|Eco de Planta Assombrada
+monstro|Eco de Hell Plant|Eco de Planta do Inferno
+monstro|Eco de Minig|Eco de Minigue
+monstro|Eco de Mushroom Ghost|Eco de Cogumelo Fantasma
+monstro|Eco de Mutant Plant|Eco de Planta Mutante
+monstro|Eco de Mutant Rabie|Eco de Rabie Mutante
+monstro|Eco de Mutant Tree|Eco de Árvore Mutante
+monstro|Eco de Northgoblin|Eco de Goblin do Norte
+monstro|Elder Tulla|Tulla Ancião
+monstro|Ember Hulk|Hulk de Brasa
+monstro|Enraged Black Snake|Cobra Negra Enfurecida
+monstro|Evil Maple|Bordo Maligno
+monstro|Evil Plant|Planta Maligna
+monstro|Evil Snail|Caracol Maligno
+monstro|Evil Spirit|Espírito Maligno
+monstro|Fallen Archer|Arqueira Caída
+monstro|Fallen Atalanta|Atalanta Caída
+monstro|Fallen Captain|Capitão Caído
+monstro|Fallen Fighter|Lutador Caído
+monstro|Fallen Knight|Cavaleiro Caído
+monstro|Fallen Magician|Mago Caído
+monstro|Fallen Mecanician|Mecânico Caído
+monstro|Fallen Pikeman|Pikeman Caído
+monstro|Fallen Priestess|Sacerdotisa Caída
+monstro|Faugn2|Faugn
+monstro|Fire Elemental|Elemental de Fogo
+monstro|Fire Worm|Verme de Fogo
+monstro|Flame Maiden|Donzela das Chamas
+monstro|Forgotten Archer|Arqueira Esquecida
+monstro|Forgotten Atalanta|Atalanta Esquecida
+monstro|Forgotten Fighter|Lutador Esquecido
+monstro|Forgotten Knight|Cavaleiro Esquecido
+monstro|Forgotten Magician|Mago Esquecido
+monstro|Forgotten Mecanician|Mecânico Esquecido
+monstro|Forgotten Pikeman|Pikeman Esquecido
+monstro|Forgotten Priestess|Sacerdotisa Esquecida
+monstro|Frost|Geada
+monstro|Frost Sabertooth|Dente-de-Sabre de Gelo
+monstro|Frozen Dragon|Dragão Congelado
+monstro|Furia Maior de Bagon|Fúria Maior de Bargon
+monstro|Furia Maior de Crypt|Fúria Maior de Cripta
+monstro|Furia Maior de Cyclops Knight|Fúria Maior: Ciclope Cavaleiro
+monstro|Furia Maior de Head Cutter|Fúria Maior de Corta-Cabeças
+monstro|Furia Maior de Skeleton Ranger|Fúria Maior do Patrulheiro
+monstro|Furia Maior de Titan|Fúria Maior de Titã
+monstro|Furia de Ancient Golem|Fúria de Golem Antigo
+monstro|Furia de Apostasy|Fúria de Apostasy
+monstro|Furia de Armored Bettle|Fúria de Besouro Blindado
+monstro|Furia de Avelisk-L|Fúria de Avelisk-L
+monstro|Furia de Avelisk-S|Fúria de Avelisk-S
+monstro|Furia de Bagon|Fúria de Bargon
+monstro|Furia de Buma|Fúria de Buma
+monstro|Furia de Crypt|Fúria de Cripta
+monstro|Furia de Cyclops|Fúria de Ciclope
+monstro|Furia de Cyclops Knight|Fúria de Ciclope Cavaleiro
+monstro|Furia de Figon|Fúria de Figon
+monstro|Furia de Ghoul|Fúria de Carniçal
+monstro|Furia de Greven|Fúria de Greven
+monstro|Furia de Head Cutter|Fúria de Corta-Cabeças
+monstro|Furia de Hellsing|Fúria de HellSing
+monstro|Furia de Mighty Goblin|Fúria de Goblin Poderoso
+monstro|Furia de Sandlem|Fúria de SandLem
+monstro|Furia de Skeleton Archer|Fúria de Esqueleto Arqueiro
+monstro|Furia de Skeleton Ranger|Fúria de Esqueleto Patrulheiro
+monstro|Furia de Slaughter|Fúria de Massacre
+monstro|Furia de Stone Giant|Fúria de Gigante de Pedra
+monstro|Furia de Titan|Fúria de Titã
+monstro|Furia de Vermun Actarun|Fúria de Vermun Actarun
+monstro|Gem|Gema
+monstro|Ghost|Fantasma
+monstro|Ghoul|Carniçal
+monstro|GoblinShaman|Goblin Xamã
+monstro|Golden Wolverine|Wolverine Dourado
+monstro|Gorgon|Górgona
+monstro|Gorgon Titan|Górgona Titã
+monstro|Grave Keeper|Guardião dos Túmulos
+monstro|Great Greaven|Grande Greaven
+monstro|Grotesque|Grotesco
+monstro|Guard Hopy|Hopy Guarda
+monstro|Guardian Divine|Guardião Divino
+monstro|Guardian Saint|Guardião Santo
+monstro|Guardian Staff|Cajado Guardião
+monstro|Gurkob2|Gurkob
+monstro|HOPY KID|Hopy Filhote
+monstro|Hammer Decoy|Decoy do Martelo
+monstro|Hammer Goblin|Goblin do Martelo
+monstro|Hammer Morif|Morif do Martelo
+monstro|Hammer Plant|Planta do Martelo
+monstro|Haunting Maple|Bordo Assombrado
+monstro|Haunting Plant|Planta Assombrada
+monstro|Head Cutter|Corta-Cabeças
+monstro|Heavy Goblin|Goblin Pesado
+monstro|Hell Hound|Cão do Inferno
+monstro|Hell Plant|Planta do Inferno
+monstro|HobGoblin Chielf|Chefe Hobgoblin
+monstro|Hyper Machine|Hiper Máquina
+monstro|I-Dark Mage|I-Mago Sombrio
+monstro|I-DeadZone|I-Zona Morta
+monstro|I-Fox Hound|I-Cão Raposa
+monstro|I-Hound|I-Cão de Caça
+monstro|I-Marionette|I-Marionete
+monstro|I-Revived Archer|I-Arqueira Revivida
+monstro|I-Revived Fighter|I-Lutador Revivido
+monstro|I-Temple Guard|I-Guarda do Templo
+monstro|I-Turtle Cannon|I-Tartaruga Canhão
+monstro|I-Undead Chaser|I-Perseguidor Morto-Vivo
+monstro|I-Undead Stalker|I-Espreitador Morto-Vivo
+monstro|I-Witch|I-Bruxa
+monstro|I-coldeye|I-Olho Frio
+monstro|I-icegoblin|I-Goblin de Gelo
+monstro|Ice Serpent|Serpente de Gelo
+monstro|Ice Worm|Verme de Gelo
+monstro|Illusion Knight|Cavaleiro da Ilusão
+monstro|Imitir Guard|Guarda Imitir
+monstro|Incubus|Íncubo
+monstro|Incubus Summoner|Íncubo Invocador
+monstro|Injured Dey|Dey Ferido
+monstro|Injured Koon|Koon Ferido
+monstro|Injured Sathla|Sathla Ferido
+monstro|Insane Crios|Crios Insano
+monstro|Insane Faugn|Faugn Insano
+monstro|Insane Witch Lord|Lorde Bruxo Insano
+monstro|Iron Colossus|Colosso de Ferro
+monstro|Iron Fist|Punho de Ferro
+monstro|Iron Guard|Guarda de Ferro
+monstro|Jade Guardian|Guardião de Jade
+monstro|Kelvezu1|Kelvezu
+monstro|Khan Door|Portão Khan
+monstro|Kind Kelvezu|Kelvezu Bondoso
+monstro|Kind Tulla|Tulla Bondoso
+monstro|Kind Valento|Valento Bondoso
+monstro|King Bat|Rei Morcego
+monstro|King Hopy|Rei Hopy
+monstro|King Rabie|Rei Rabie
+monstro|King Spider|Rei Aranha
+monstro|Koon2|Koon
+monstro|L-Corrupt|L-Corrompido
+monstro|L-Crypt|L-Cripta
+monstro|L-Fox Hound|L-Cão Raposa
+monstro|L-Ghost|L-Fantasma
+monstro|L-Ghoul|L-Carniçal
+monstro|L-Hound|L-Cão de Caça
+monstro|L-Marionette|L-Marionete
+monstro|L-Mighty Goblin|L-Goblin Poderoso
+monstro|L-Skeleton|L-Esqueleto
+monstro|L-Skeleton Archer|L-Esqueleto Arqueiro
+monstro|L-Undead Chaser|L-Perseguidor Morto-Vivo
+monstro|L-Undead Stalker|L-Espreitador Morto-Vivo
+monstro|L-Zombi|L-Zumbi
+monstro|LEEch|Sanguessuga
+monstro|Lava Archer|Arqueiro de Lava
+monstro|Lava Armor|Armadura de Lava
+monstro|Lava Giant|Gigante de Lava
+monstro|Lava Golem|Golem de Lava
+monstro|Laxe Bigmama|Mamãezona de Laxe
+monstro|Laxe Champion|Campeão de Laxe
+monstro|Laxe Doctor|Doutor de Laxe
+monstro|Laxe Elder|Ancião de Laxe
+monstro|Laxe Scout|Batedor de Laxe
+monstro|Laxe Warlord|Senhor da Guerra de Laxe
+monstro|Lizard BattleMaid|Lagarto Criada de Batalha
+monstro|Lizard Bigmama|Lagarto Mamãezona
+monstro|Lizard Biologist|Lagarto Biólogo
+monstro|Lizard Brave|Lagarto Bravo
+monstro|Lizard Captain|Lagarto Capitão
+monstro|Lizard Champion|Lagarto Campeão
+monstro|Lizard Chemist|Lagarto Químico
+monstro|Lizard Commander|Lagarto Comandante
+monstro|Lizard Doctor|Lagarto Doutor
+monstro|Lizard Elder|Lagarto Ancião
+monstro|Lizard Guard|Lagarto Guarda
+monstro|Lizard HighElder|Lagarto Ancião Superior
+monstro|Lizard LowElder|Lagarto Ancião Inferior
+monstro|Lizard Poke|Lagarto Poke
+monstro|Lizard Princess|Lagarto Princesa
+monstro|Lizard Scout|Lagarto Batedor
+monstro|Lizard Sentinel|Lagarto Sentinela
+monstro|Lizard Warlord|Lagarto Senhor da Guerra
+monstro|Lizard Warrior|Lagarto Guerreiro
+monstro|Lucifer|Lúcifer
+monstro|MapleFairy|Fada do Bordo
+monstro|MapleTree|Árvore de Bordo
+monstro|Master Raimon|Mestre Raimon
+monstro|Master Verkan|Mestre Verkan
+monstro|Maximum Decoy|Decoy Máximo
+monstro|Metal Golem|Golem de Metal
+monstro|Mighty Goblin|Goblin Poderoso
+monstro|Mimic|Mímico
+monstro|MineGolem|Golem da Mina
+monstro|Minebat|Morcego da Mina
+monstro|Mini Dark Specter|Mini Espectro Sombrio
+monstro|Mini Hopy King|Mini Rei Hopy
+monstro|Mini Mountain|Mini Montanha
+monstro|Mini Omega|Mini Ômega
+monstro|Mini Runic Guardian|Mini Guardião Rúnico
+monstro|Mini Spidertrooper|Mini Aranha Soldado
+monstro|Mini Stone Giant|Mini Gigante de Pedra
+monstro|Mire Keeper|Guardião do Pântano
+monstro|Mountain|Montanha
+monstro|Mudy Golem|Golem de Lama
+monstro|Mummy|Múmia
+monstro|Mummy Lord|Lorde Múmia
+monstro|Mushroom Ghost|Cogumelo Fantasma
+monstro|Mutant Easter Rabie|Rabie Mutante de Páscoa
+monstro|Mutant Plant|Planta Mutante
+monstro|Mutant Rabie|Rabie Mutante
+monstro|Mutant Tree|Árvore Mutante
+monstro|Mystic Spinel|Espinela Mística
+monstro|N-Dark Knight|N-Cavaleiro Sombrio
+monstro|N-Doom Guard|N-Guarda da Perdição
+monstro|N-Fox Hound|N-Cão Raposa
+monstro|N-Head Cutter|N-Corta-Cabeças
+monstro|N-Hound|N-Cão de Caça
+monstro|N-Marionette|N-Marionete
+monstro|N-Mighty Goblin|N-Goblin Poderoso
+monstro|N-Nightmare|N-Pesadelo
+monstro|N-Shadow|N-Sombra
+monstro|N-Undead Chaser|N-Perseguidor Morto-Vivo
+monstro|N-Undead Stalker|N-Espreitador Morto-Vivo
+monstro|N-m_lord|N-Lorde Múmia
+monstro|Najan the Devourer|Najan, o Devorador
+monstro|Naz Senior|Naz Sênior
+monstro|Nightmare|Pesadelo
+monstro|NorthGoblin|Goblin do Norte
+monstro|NorthGoblin Chielf|Chefe Goblin do Norte
+monstro|Nymph|Ninfa
+monstro|Olho da Nevoa|Olho da Névoa
+monstro|Omega|Ômega
+monstro|Pike Amaldiçoado|Pikeman Amaldiçoado
+monstro|Pike Revivido|Pikeman Revivido
+monstro|Plant|Planta
+monstro|PlantLord|Lorde Planta
+monstro|Prison Warden|Carcereiro
+monstro|Pumpkin Head|Cabeça de Abóbora
+monstro|Pumpkin Titan|Abóbora Titã
+monstro|Quartz Bat|Morcego de Quartzo
+monstro|Quartz Saurus|Sauro de Quartzo
+monstro|Revived Archer|Arqueira Revivida
+monstro|Revived Atalanta|Atalanta Revivida
+monstro|Revived Fighter|Lutador Revivido
+monstro|Revived Knight|Cavaleiro Revivido
+monstro|Revived Magician|Mago Revivido
+monstro|Revived Mechanician|Mecânico Revivido
+monstro|Revived Pikeman|Pikeman Revivido
+monstro|Revived Priestess|Sacerdotisa Revivida
+monstro|Rosa Sangrenta|Bloody Rose
+monstro|Royal Mummy|Múmia Real
+monstro|Runic Guardian|Guardião Rúnico
+monstro|RustGuard|Guarda Enferrujado
+monstro|Sadness|Tristeza
+monstro|Santa Goblin|Goblin Noel
+monstro|Sathla2|Sathla
+monstro|Scorpion|Escorpião
+monstro|Seal Crasher|Quebra-Selos
+monstro|Senhor Maior de Haunting Maple|Grão-Senhor de Bordo Assombrado
+monstro|Senhor de Devilish Tree|Senhor de Árvore Diabólica
+monstro|Senhor de Haunting Maple|Senhor de Bordo Assombrado
+monstro|Senhor de Northgoblin|Senhor de Goblin do Norte
+monstro|Shade Stalker|Espreitador das Sombras
+monstro|Shadow|Sombra
+monstro|Shadow Lancer|Lanceiro das Sombras
+monstro|Shogoth2|Shogoth
+monstro|Silver Wolverine|Wolverine de Prata
+monstro|Skeleton|Esqueleto
+monstro|Skeleton Archer|Esqueleto Arqueiro
+monstro|Skeleton Knight|Esqueleto Cavaleiro
+monstro|Skeleton Ranger|Esqueleto Patrulheiro
+monstro|Skeleton Warrior|Esqueleto Guerreiro
+monstro|Slaughter|Massacre
+monstro|Slayer|Matador
+monstro|Slicer|Retalhador
+monstro|Snowman|Boneco de Neve
+monstro|Solid Snail|Caracol Sólido
+monstro|Sombra Antiga de Cyclops|Sombra Antiga de Ciclope
+monstro|Sombra Antiga de Plantlord|Sombra Antiga de Lorde Planta
+monstro|Sombra Antiga de Zombi|Sombra Antiga de Zumbi
+monstro|Sombra Maior de Cyclops|Sombra Maior de Ciclope
+monstro|Sombra Maior de Mutant Tree|Sombra Maior de Árvore Mutante
+monstro|Sombra Maior de Plantlord|Sombra Maior de Lorde Planta
+monstro|Sombra Maior de Scorpion|Sombra Maior de Escorpião
+monstro|Sombra Maior de Skeleton|Sombra Maior de Esqueleto
+monstro|Sombra Maior de Zombi|Sombra Maior de Zumbi
+monstro|Sombra de Bagon|Sombra de Bargon
+monstro|Sombra de Bee Dog|Sombra de Cão Abelha
+monstro|Sombra de Corrupt|Sombra de Corrompido
+monstro|Sombra de Cyclops|Sombra de Ciclope
+monstro|Sombra de Devilish Tree|Sombra de Árvore Diabólica
+monstro|Sombra de Ghost|Sombra de Fantasma
+monstro|Sombra de Leech|Sombra de Sanguessuga
+monstro|Sombra de Minig|Sombra de Minigue
+monstro|Sombra de Mutant Rabie|Sombra de Rabie Mutante
+monstro|Sombra de Mutant Tree|Sombra de Árvore Mutante
+monstro|Sombra de Northgoblin|Sombra de Goblin do Norte
+monstro|Sombra de Plantlord|Sombra de Lorde Planta
+monstro|Sombra de Scorpion|Sombra de Escorpião
+monstro|Sombra de Skeleton|Sombra de Esqueleto
+monstro|Sombra de Skeleton Archer|Sombra de Esqueleto Arqueiro
+monstro|Sombra de Slayer|Sombra de Matador
+monstro|Sombra de Zombi|Sombra de Zumbi
+monstro|Spider Trooper|Aranha Soldado
+monstro|Spooky|Assombrado
+monstro|Spooky Scary Skeletons|Esqueletos Assustadores
+monstro|Sticky Web|Teia Pegajosa
+monstro|Stone Giant|Gigante de Pedra
+monstro|Stone Golem|Golem de Pedra
+monstro|String Lei|Arraia
+monstro|Stygian|Estígio
+monstro|Stygian Staff|Cajado Estígio
+monstro|StygianLord|Lorde Estígio
+monstro|Succubus|Súcubo
+monstro|Temple Guard|Guarda do Templo
+monstro|Thorn Crawler|Rastejante de Espinhos
+monstro|Tita das Areias|Titã das Areias
+monstro|Titan|Titã
+monstro|Tower Golem|Golem da Torre
+monstro|Turtle Cannon|Tartaruga Canhão
+monstro|Turtle Dragon|Dragão Tartaruga
+monstro|Typhoon|Tufão
+monstro|Undead Manager|Gerente Morto-Vivo
+monstro|Undead Maple|Bordo Morto-Vivo
+monstro|Undead Miner|Mineiro Morto-Vivo
+monstro|Undead Slave|Escravo Morto-Vivo
+monstro|Unholy Knight|Cavaleiro Profano
+monstro|V-Chimera|V-Quimera
+monstro|V-Dark Guard|V-Guarda Sombrio
+monstro|V-Dark Mage|V-Mago Sombrio
+monstro|V-Fox Hound|V-Cão Raposa
+monstro|V-Gorgon|V-Górgona
+monstro|V-Hound|V-Cão de Caça
+monstro|V-Incubus|V-Íncubo
+monstro|V-Marionette|V-Marionete
+monstro|V-MineGolem|V-Golem da Mina
+monstro|V-Minebat|V-Morcego da Mina
+monstro|V-Revived Archer|V-Arqueira Revivida
+monstro|V-Revived Fighter|V-Lutador Revivido
+monstro|V-Undead Chaser|V-Perseguidor Morto-Vivo
+monstro|V-Undead Stalker|V-Espreitador Morto-Vivo
+monstro|Vampiric Bat|Morcego Vampiro
+monstro|Vampiric Bee|Abelha Vampira
+monstro|Vampiric Machine|Máquina Vampira
+monstro|Venom Colossus|Colosso de Veneno
+monstro|Vigia da Ruina|Vigia da Ruína
+monstro|Wanted Morif|Morif Procurado
+monstro|Wanted Wolf|Lobo Procurado
+monstro|Watermelon|Melancia
+monstro|Web|Teia
+monstro|Wild Goblin|Goblin Selvagem
+monstro|Witch|Bruxa
+monstro|Witch lord|Lorde Bruxo
+monstro|Witch of Oblivion|Bruxa do Esquecimento
+monstro|Zombi|Zumbi
+monstro|beetle|Besouro
+monstro|bless royal guard|Guarda Real de Bless
+monstro|castledoor|Portão do Castelo
+monstro|coldeye|Olho Frio
+monstro|devil bird|Pássaro Diabólico
+monstro|fire crystal|Cristal de Fogo
+monstro|frozen|Congelado
+monstro|ice crystal|Cristal de Gelo
+monstro|icegoblin|Goblin de Gelo
+monstro|icegolem|Golem de Gelo
+monstro|lightning crystal|Cristal de Raio
+monstro|ricarten garrison|Guarnição de Ricarten
+monstro|ricarten guard|Guarda de Ricarten
+monstro|ricarten militia|Milícia de Ricarten
+monstro|spidertrooper|Aranha Soldado
+monstro|tower crystal|Cristal da Torre
+monstro|tower of valhala|Torre de Valhalla
+monstro|web|Teia
+npc|Academia de Witchcraft, Raymon|Academia de Bruxaria, Raymon
+npc|Adventurer Jin|Aventureiro Jin
+npc|Adventurer Skadi|Aventureira Skadi
+npc|Arcane Moriph|Arcano Moriph
+npc|Arcane's pupil Newtor|Newtor, pupilo do Arcano
+npc|Blacksmith Bartz|Ferreiro Bartz
+npc|Blacksmith Dfrain|Ferreiro Dfrain
+npc|Blacksmith Goden|Ferreiro Goden
+npc|Blacksmith Gus|Ferreiro Gus
+npc|Blacksmith Ruga|Ferreiro Ruga
+npc|Blacksmith Umph|Ferreiro Umph
+npc|Bless Castle Guard|Guarda do Bless Castle
+npc|Bridge Guard|Guarda da Ponte
+npc|Bronze Wolverine|Wolverine de Bronze
+npc|Captured Midranda|Midranda Capturado
+npc|Cave Guard|Guarda da Caverna
+npc|Civilian Minuren|Civil Minuren
+npc|Clan Master|Mestre de Clã
+npc|Clever Daemon|Daemon, o Esperto
+npc|Clever Newter|Newter, o Esperto
+npc|Convicted Felon, Nadia|Nadia, a Condenada
+npc|Craftman Salon|Artesão Salon
+npc|Cuepy Costumes|Trajes Cuepy
+npc|Desert Guard|Guarda do Deserto
+npc|Donation Event Maria|Maria do Evento de Doação
+npc|Dungeon Keeper|Guardião da Masmorra
+npc|Elder Hosean|Ancião Hosean
+npc|Eremita da Ultima Lamparina|Eremita da Última Lamparina
+npc|Eura Guard|Guarda de Eura
+npc|Eura Warehouse Keeper|Guarda do Armazém de Eura
+npc|Event Girl|Garota de Eventos
+npc|Event girl, Rosemary|Rosemary, Garota de Eventos
+npc|Force Master|Mestre de Force
+npc|Fraude|Fraud
+npc|Golden Wolverine|Wolverine Dourado
+npc|Good boy, Longbo|Longbo, o Bom Menino
+npc|Guide Ran|Guia Ran
+npc|Helper Pria|Ajudante Pria
+npc|Helper Stonia|Ajudante Stonia
+npc|Helper Tairee|Ajudante Tairee
+npc|Hermit|Eremita
+npc|Hopy Costumes|Trajes Hopy
+npc|Hunter Owen|Caçador Owen
+npc|Inventor of Warpgate|Inventor do Portal
+npc|Item Distributor|Distribuidor de Itens
+npc|Jail Guard|Guarda da Prisão
+npc|King Hoppie|Rei Hoppie
+npc|Kiosk, Rune|Quiosque, Rune
+npc|Knight Commander Derik|Cavaleiro Comandante Derik
+npc|Lake Guard|Guarda do Lago
+npc|Lauren store|Loja da Lauren
+npc|MapleTree|Árvore de Bordo
+npc|Maron's Witchcraft Store|Loja de Bruxaria do Maron
+npc|Maron's store, 2nd branch|Loja do Maron, 2ª filial
+npc|Maron's store, 3rd branch|Loja do Maron, 3ª filial
+npc|Messenger Ian|Mensageiro Ian
+npc|Messenger Rucia|Mensageira Rucia
+npc|Mestre Tome, o Sumido|Mestre Tomé, o Sumido
+npc|Miscellaneous Store Icyris|Loja de Variedades Icyris
+npc|Miscellaneous Store, Allya|Loja de Variedades, Allya
+npc|Miscellaneous Store, Byant|Loja de Variedades, Byant
+npc|Miscellaneous Store, Lynn|Loja de Variedades, Lynn
+npc|Miscellaneous Store, Pillia|Loja de Variedades, Pillia
+npc|Mixing Craftsman, Morald|Artesão de Mix, Morald
+npc|Molly's Disguises|Disfarces da Molly
+npc|Molly, the granny|Molly, a vovó
+npc|Mr. Buma|Sr. Buma
+npc|Mr. HobGoblin|Sr. HobGoblin
+npc|Navisko Guard|Guarda de Navisko
+npc|Peddler Yampi|Mascate Yampi
+npc|Pillai Guard|Guarda de Pillai
+npc|Pitchman Dela|Ambulante Dela
+npc|Priest of the temple|Sacerdote do Templo
+npc|Princess Dzari|Princesa Dzari
+npc|Quest Manager|Gerente de Missões
+npc|Reporter of Bless Castle|Repórter do Bless Castle
+npc|Research Buma|Buma Pesquisador
+npc|Ricarten Guard|Guarda de Ricarten
+npc|Royalmage Ray|Mago Real Ray
+npc|Sage Celina|Sábia Celina
+npc|Sanctuary Guard|Guarda do Santuário
+npc|Santa Goblin|Goblin Noel
+npc|Secretary Karina|Secretária Karina
+npc|Sheltom Peddler|Mascate de Sheltoms
+npc|Silver Wolverine|Wolverine de Prata
+npc|Skill Master, Verkan|Mestre de Habilidades, Verkan
+npc|Smelting Master Arad|Mestre de Fundição Arad
+npc|Snake Hunter|Caçador de Cobras
+npc|Steward Anders|Mordomo Anders
+npc|Ticket Seller|Vendedor de Bilhetes
+npc|Traveler Dela|Viajante Dela
+npc|Vendor Rossa|Vendedora Rossa
+npc|Vendor Rozalin|Vendedora Rozalin
+npc|Vendor Shellbi|Vendedora Shellbi
+npc|Wanderer, Lost|Andarilho Perdido
+npc|Wandering Soul|Alma Errante
+npc|Warehouse Dunkun|Armazém Dunkun
+npc|Warehouse Keeper, Lavendar|Guarda do Armazém, Lavendar
+npc|Warehouse keeper, Arent|Guarda do Armazém, Arent

@@ -1190,6 +1190,9 @@ static int  GoHaveNext = FALSE;
 static int  GoPoint = FALSE;		// on the target map, walk on to GoPointX,GoPointZ (PtWeb_GoToPoint)
 static int  GoPointX, GoPointZ;
 #define GO_POINT_NEAR	220			// map units: close enough to see and fight
+static int  GoPointNear = GO_POINT_NEAR;	// how near is there
+static int  GoTouch = FALSE;		// this walk is of the phone's hand button (Touch_Frame): not told to the page
+static int  GoTaken = FALSE;		// it ended because the player took over
 static DWORD dwGoRoute = 0;			// next route search
 static DWORD dwGoCheck = 0;			// progress check
 static int  GoBestDist = 0;
@@ -1575,7 +1578,8 @@ static void GoStop( const char *szState )
 	if ( GoTarget<0 ) return;
 	if ( lpCurPlayer ) lpCurPlayer->MoveFlag = FALSE;
 	GpReset();
-	GoReport( szState );
+	GoTaken = !strcmp( szState, "stopped" ) || !strcmp( szState, "dead" );
+	if ( !GoTouch ) GoReport( szState );
 	GoTarget = -1;
 	GoPoint = FALSE;
 }
@@ -1617,7 +1621,7 @@ static void GoTo_Frame()
 	int onPoint = GoPoint && idx==GoTarget;		// on the map: the walk goes on, to the point
 	if ( onPoint ) {
 		int ddx = GoPointX-px, ddz = GoPointZ-pz;
-		if ( abs( ddx )<GO_POINT_NEAR && abs( ddz )<GO_POINT_NEAR ) onPoint = FALSE;
+		if ( abs( ddx )<GoPointNear && abs( ddz )<GoPointNear ) onPoint = FALSE;
 	}
 	if ( idx==GoTarget && !onPoint ) {
 		int hunt = GoHunt;
@@ -1742,7 +1746,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToField( int field, int hunt )
 	if ( r<0 ) return -1;
 	if ( r==0 ) { if ( hunt && sField[field].State!=FIELD_STATE_VILLAGE ) AutoHunt_Set( TRUE ); return 0; }
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
-	GoTarget = field; GoHunt = hunt ? TRUE : FALSE; GoPoint = FALSE;
+	GoTarget = field; GoHunt = hunt ? TRUE : FALSE; GoPoint = FALSE; GoTouch = FALSE;
 	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset(); GoJamReset();
 	GoReport( "walking" );
 	return r;
@@ -1756,10 +1760,20 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToPoint( int field, int px, int pz, 
 	if ( r<0 ) return -1;
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
 	GoTarget = field; GoHunt = hunt ? TRUE : FALSE;
-	GoPoint = TRUE; GoPointX = px; GoPointZ = pz;
+	GoPoint = TRUE; GoPointX = px; GoPointZ = pz; GoPointNear = GO_POINT_NEAR; GoTouch = FALSE;
 	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset(); GoJamReset();
 	GoReport( "walking" );
 	return r;
+}
+
+// The same to something near on this map (Touch_Frame), quietly.
+static void GoToTouch( int px, int pz )
+{
+	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
+	if ( GoTarget>=0 && !GoTouch ) GoStop( "stopped" );
+	GoTarget = CurFieldIdx(); GoHunt = FALSE; GoTouch = TRUE; GoTaken = FALSE;
+	GoPoint = TRUE; GoPointX = px; GoPointZ = pz; GoPointNear = 90;
+	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE; GpReset(); GoJamReset();
 }
 
 // A cross on the minimap: where a boss is (kind 2) or will be born (kind 1); kind 0 takes it away. The page sets
@@ -1839,6 +1853,7 @@ static int  TouchWarp = -1;					// 0.. a destination, 100 the castle, 200 close
 static int  TouchStat = 0, TouchStatLeft = 0;
 static int  TouchItem = -1; static DWORD dwTouchItemCode = 0;
 static DWORD dwTouchNpc = 0;
+static int  TouchWalk = FALSE;				// on the way to it, around the walls
 
 static int TouchReady() { return lpCurPlayer && GameMode==2 && sinChar && lpCurPlayer->MotionInfo && sinGetLife()>0; }		// Life[0] is kept scrambled
 
@@ -1874,7 +1889,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Ground( int range )
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GroundPick( int id , int code )
 {
 	if ( !TouchReady() || id<0 || id>=DISP_ITEM_MAX || !code || !scItems[id].Flag || scItems[id].ItemCode!=code ) return FALSE;
-	TouchItem = id; dwTouchItemCode = (DWORD)code; dwTouchNpc = 0;
+	TouchItem = id; dwTouchItemCode = (DWORD)code; dwTouchNpc = 0; TouchWalk = FALSE;
 	return TRUE;
 }
 
@@ -1908,7 +1923,7 @@ static smCHAR *TouchNpcOf( DWORD id )
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_NpcTalk( int id )
 {
 	if ( !TouchReady() || !TouchNpcOf( (DWORD)id ) ) return FALSE;
-	dwTouchNpc = (DWORD)id; TouchItem = -1;
+	dwTouchNpc = (DWORD)id; TouchItem = -1; TouchWalk = FALSE;
 	return TRUE;
 }
 
@@ -2019,13 +2034,31 @@ static void Touch_Frame()
 	}
 
 	if ( TouchItem<0 && !dwTouchNpc ) return;
+	if ( TouchWalk ) {
+		if ( GoTarget>=0 && GoTouch ) return;
+		if ( GoTarget>=0 || GoTaken ) { TouchWalk = FALSE; TouchItem = -1; dwTouchNpc = 0; return; }	// the player took over
+	}
 	int state = lpCurPlayer->MotionInfo->State;
 	if ( state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;		// after this blow
 	scITEM *lpGround = TouchItem>=0 && scItems[TouchItem].Flag && (DWORD)scItems[TouchItem].ItemCode==dwTouchItemCode ? &scItems[TouchItem] : 0;
 	smCHAR *lpNpc = TouchNpcOf( dwTouchNpc );
-	TouchItem = -1; dwTouchNpc = 0;
-	if ( !lpGround && !lpNpc ) return;
-	if ( lpCurPlayer->PlayStunCount || MouseItem.Flag || cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ) return;
+	if ( ( !lpGround && !lpNpc ) || lpCurPlayer->PlayStunCount || MouseItem.Flag || cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag ) {
+		TouchWalk = FALSE; TouchItem = -1; dwTouchNpc = 0;
+		return;
+	}
+	// A click walks straight and stops at the first wall: around it goes the walk of the Guide, and the click comes at its
+	// end (also when it found no way: an NPC behind a counter)
+	if ( !TouchWalk ) {
+		int x = lpNpc ? lpNpc->pX : lpGround->pX , z = lpNpc ? lpNpc->pZ : lpGround->pZ;
+		POINT3D Posi;
+		Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
+		if ( TouchDist( x , z )>90 && !GpWalks( &Posi , x>>FLOATNS , z>>FLOATNS ) ) {
+			TouchWalk = TRUE;
+			GoToTouch( x>>FLOATNS , z>>FLOATNS );
+			return;
+		}
+	}
+	TouchWalk = FALSE; TouchItem = -1; dwTouchNpc = 0;
 	GoStop( "stopped" );
 	if ( lpNpc && AutoHunt.On ) AutoHunt_Set( FALSE );
 	CancelAttack();

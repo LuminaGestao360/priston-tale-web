@@ -74,6 +74,10 @@ void PtGfx_TextureLoaded( LPDIRECTDRAWSURFACE4 lpSurface );		// ptgfx_surface.cp
 static int PtTex_Later( smTEXTUREHANDLE *lpTexHandle );		// below
 #endif
 int						new_LoadDib( char *Filename );
+void					PtLook_Loaded( BYTE *lpBits, int Width, int Height, int Pitch, int Bytes, int BottomUp );	// Aparencia.cpp
+void					PtLook_Clear();
+int						PtLook_Larger( int Width, int Height, int *lpWidth, int *lpHeight );
+void					PtLook_Scale( const BYTE *lpSrc, int Width, int Height, int Pitch, BYTE *lpDst, int Width2, int Height2, int Pitch2, int Bytes );	// AparenciaPintura.cpp
 int						new_LoadTga( char *Filename );
 int						New_DrawSurfaceFromTga( LPDIRECTDRAWSURFACE4 lpDDSurface );
 
@@ -653,6 +657,8 @@ int smTEXTURE::ReadTexture()
 int smTEXTURE::Restore()
 {
 	int cnt;
+
+	PtLook_Clear();
 	//int hresult;
 
 	for( cnt=0; cnt< SWAPTEXTURE_MAX ; cnt++ ) {
@@ -4728,6 +4734,25 @@ int new_smCreateTexture( smTEXTUREHANDLE *lpTexHandle, int MipMap )
 }
 
 
+// A head picture too small for the eyes that will be painted on it (Aparencia.h): makes the one in
+// g_DibImageDateBuff larger. Head: bytes before the points.
+static BOOL PtLook_Enlarge( DWORD dwHead, int Width, int Height, int Bytes, int Align, int Width2, int Height2 )
+{
+	int Pitch = ( Width*Bytes+Align-1 )/Align*Align, Pitch2 = ( Width2*Bytes+Align-1 )/Align*Align;
+	DWORD dwOld = dwHead+Pitch*Height;
+	BYTE *lpOld = (BYTE *)malloc( dwOld );
+	if ( !lpOld ) return FALSE;
+	memcpy( lpOld, g_DibImageDateBuff, dwOld );
+	BOOL bRoom = ReserveDibImageBuff( dwHead+Pitch2*Height2 );
+	if ( bRoom ) {
+		memcpy( g_DibImageDateBuff, lpOld, dwHead );
+		PtLook_Scale( lpOld+dwHead, Width, Height, Pitch, g_DibImageDateBuff+dwHead, Width2, Height2, Pitch2, Bytes );
+	}
+	free( lpOld );
+	return bRoom;
+}
+
+
 /////////////////////////////////////////////////////////////////////////////////////////
 //
 int new_LoadDib( char *Filename )
@@ -4779,6 +4804,17 @@ int new_LoadDib( char *Filename )
 	DWORD dwHeaderSize = GetDibInfoHeaderSize(lpDib);
 	if( dwHeaderSize < 12 || (dwHeaderSize>12 && dwHeaderSize < 16) ) 
 		return NULL;
+	int Width2, Height2;
+	if ( ((BITMAPINFOHEADER *)lpDib)->biBitCount==24 && dwHeaderSize>=sizeof(BITMAPINFOHEADER) &&
+		PtLook_Larger( GetDibWidth( lpDib ), GetDibHeight( lpDib ), &Width2, &Height2 ) &&
+		PtLook_Enlarge( (DWORD)( GetDibBitsAddr( lpDib )-lpDib ), GetDibWidth( lpDib ), GetDibHeight( lpDib ), 3, 4, Width2, Height2 ) ) {
+		lpDib = g_DibImageDateBuff;
+		((BITMAPINFOHEADER *)lpDib)->biWidth = Width2;
+		((BITMAPINFOHEADER *)lpDib)->biHeight = Height2;
+		((BITMAPINFOHEADER *)lpDib)->biSizeImage = 0;
+	}
+	if ( ((BITMAPINFOHEADER *)lpDib)->biBitCount==24 )
+		PtLook_Loaded( (BYTE *)GetDibBitsAddr( lpDib ), GetDibWidth( lpDib ), GetDibHeight( lpDib ), ( GetDibWidth( lpDib )*3+3 )&~3, 3, TRUE );
 
 	return TRUE;
 }
@@ -4843,6 +4879,13 @@ int new_LoadTga( char *Filename )
 	}
 
 	CloseHandle( hFile );
+	int Width2, Height2;
+	if ( PtLook_Larger( g_DibLastReadWidth, g_DibLastReadHeight, &Width2, &Height2 ) &&
+		PtLook_Enlarge( 0, g_DibLastReadWidth, g_DibLastReadHeight, g_TgaLastBitCnt/8, 1, Width2, Height2 ) ) {
+		g_DibLastReadWidth = Width2;
+		g_DibLastReadHeight = Height2;
+	}
+	PtLook_Loaded( g_DibImageDateBuff, g_DibLastReadWidth, g_DibLastReadHeight, g_DibLastReadWidth*( g_TgaLastBitCnt/8 ), g_TgaLastBitCnt/8, g_TgaLastSwapHeight );
 	return TRUE;
 }
 

@@ -99,7 +99,7 @@ struct	sAMBIENT_POS {
 
 #define	FIELD_START_POINT_MAX		8
 
-#define	FIELD_STAGE_OBJ_MAX			50
+#define	FIELD_STAGE_OBJ_MAX			64
 
 
 ////////////////// 시작 필드 번호 ///////////////////////

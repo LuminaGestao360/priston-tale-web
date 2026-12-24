@@ -32,6 +32,7 @@
 
 #include "BellatraFontEffect.h"
 #include "AutoHunt.h"
+#include "Aparencia.h"
 #include "TextMessage.h"
 
 //######################################################################################
@@ -106,6 +107,89 @@ static char *(*GetClassFaceTable( int jobCode ))[HEAREPOTION_MAX]
 		case JOBCODE_MARTIALARTIST:	return szModel_MartialFaceName;
 	}
 	return NULL;
+}
+
+// The heads of all the classes, for the look (Aparencia.h)
+char *PtLook_HairName( int JobCode, int Hair )
+{
+	char *(*lpTable)[HEAREPOTION_MAX] = GetClassFaceTable( JobCode );
+	if ( !lpTable || Hair<0 || Hair>=HEAREPOTION_MAX ) return NULL;
+	return lpTable[0][Hair];
+}
+
+int PtLook_HairNumber( const char *szHead )
+{
+	char szName[64];
+	lstrcpyn( szName, szHead, sizeof(szName) );
+	int len = lstrlen( szName );
+	if ( len>5 && lstrcmpi( szName+len-5, "d.inf" )==0 ) szName[len-5] = 'c';	// the fifth rank's (CheckUserModel)
+
+	for ( int Job=1; Job<=11; Job++ ) {
+		char *(*lpTable)[HEAREPOTION_MAX] = GetClassFaceTable( Job );
+		if ( !lpTable ) continue;
+		for ( int Face=0; Face<FACE_MODEL_MAX; Face++ )
+			for ( int Hair=0; Hair<HEAREPOTION_MAX; Hair++ )
+				if ( lstrcmpi( lpTable[Face][Hair], szName )==0 ) return Hair;
+	}
+	return -1;
+}
+
+const char *PtLook_ShownHead( DWORD dwLook, const char *szHead )
+{
+	if ( !( dwLook&PTLOOK_NOHELMET ) || !szHead ) return szHead;
+	char szName[64];
+	lstrcpyn( szName, szHead, sizeof(szName) );
+	int len = lstrlen( szName );
+	if ( len>5 && lstrcmpi( szName+len-5, "d.inf" )==0 ) szName[len-5] = 'c';
+	for ( int Job=1; Job<=11; Job++ ) {
+		char *(*lpTable)[HEAREPOTION_MAX] = GetClassFaceTable( Job );
+		if ( !lpTable ) continue;
+		for ( int Face=1; Face<=3; Face++ )			// the ranks; 4 to 6 are the events' heads
+			for ( int Hair=0; Hair<HEAREPOTION_MAX; Hair++ )
+				if ( lstrcmpi( lpTable[Face][Hair], szName )==0 ) return lpTable[0][Hair];
+	}
+	return szHead;
+}
+
+// The fifth rank's head for this hair; FALSE where the class has none and wears the fourth rank's (ChangeModelSkin)
+static int Rank5Head( int JobCode, int HairCode, char *szHead )
+{
+	char *(*lpFaces)[HEAREPOTION_MAX] = GetClassFaceTable( JobCode );
+	char szRank5[128], szInx[128];
+	if ( !lpFaces || HairCode<0 || HairCode>=HEAREPOTION_MAX || !lpFaces[1][HairCode] ) return FALSE;
+	lstrcpy( szRank5 , lpFaces[1][HairCode] );
+	int len = lstrlen( szRank5 );
+	if ( len<=5 || lstrcmpi( szRank5+len-5 , "a.inf" )!=0 ) return FALSE;
+	szRank5[len-5] = 'd';
+	lstrcpy( szInx , szRank5 );
+	lstrcpy( szInx+lstrlen(szInx)-4 , ".inx" );
+	if ( GetFileAttributes( szRank5 )==INVALID_FILE_ATTRIBUTES && GetFileAttributes( szInx )==INVALID_FILE_ATTRIBUTES ) return FALSE;
+	lstrcpy( szHead , szRank5 );
+	return TRUE;
+}
+
+static int ArmorIndexOfCode( DWORD dwCode );
+
+int PtLook_FutureBody( int JobCode, char *szFile )
+{
+	int idx = ArmorIndexOfCode( sinDA1|0x4F00 );		// the Eternal Armor (level 200); the robe has the same number
+	if ( JobCode<1 || JobCode>MAX_JOBNUM || idx<0 || idx>=ARMOR_FILE_MAX ) return FALSE;
+	lstrcpy( szFile, szArmorDirectory );
+	lstrcat( szFile, szArmorNumFile[ArmorJobNum[JobCode]][idx] );
+	return TRUE;
+}
+
+void PtLook_FutureHead( int JobCode, int Hair, char *szFile )
+{
+	if ( Rank5Head( JobCode, Hair, szFile ) ) return;
+	char *(*lpTable)[HEAREPOTION_MAX] = GetClassFaceTable( JobCode );
+	lstrcpy( szFile, lpTable[3][Hair] );
+}
+
+DWORD PtLook_FutureWeapon( int JobCode )
+{
+	static const DWORD dwWeapon[12] = { 0, sinWA1, sinWC1, sinWS1, sinWP1, sinWT1, sinWS2, sinWM1, sinWM1, sinWD1, sinWN1, sinWV1 };
+	return JobCode>=1 && JobCode<12 ? dwWeapon[JobCode]|0x4F00 : 0;		// the Eternal ones
 }
 
 int	PlayerArmor = 0;
@@ -346,6 +430,13 @@ DWORD Check_CodeSafe2()
 	DWORD	dwCode;
 	int cnt;
 
+
+#ifdef PT_WEB
+	// There is no code to add up here (Check_CodeSafe), but the time of the last check must go on: once it is
+	// 14 minutes old, blows and talks with NPCs are dropped without a word (dm_SendTransDamage, Damage.cpp).
+	if ( GetCurrentTime()-dwFuncChkTime>60*1024 ) Check_CodeSafe( 0 );
+	return TRUE;
+#endif
 
 	lpdwFunc = (DWORD *)(dwStartFuncPoint^(dwFuncLen<<8));
 
@@ -1313,22 +1404,7 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 	// not always "c.inf" (the Pikeman's are "tmhC-01c", so the old c->d swap gave "tmhC-01d", which
 	// does not exist, and the head failed to load, which also stopped armour showing). Every hair
 	// style that has one gets it (KPT has all 13 for most classes); otherwise the fourth rank's head.
-	if ( bRank5Head ) {
-		char *(*lpFaces)[HEAREPOTION_MAX] = GetClassFaceTable( jobNum );
-		if ( lpFaces && HairCode>=0 && HairCode<HEAREPOTION_MAX && lpFaces[1][HairCode] ) {
-			char szRank5[128], szInx[128];
-			lstrcpy( szRank5 , lpFaces[1][HairCode] );
-			len = lstrlen( szRank5 );
-			if ( len>5 && lstrcmpi( szRank5+len-5 , "a.inf" )==0 ) {
-				szRank5[len-5] = 'd';
-				lstrcpy( szInx , szRank5 );
-				lstrcpy( szInx+lstrlen(szInx)-4 , ".inx" );
-				if ( GetFileAttributes( szRank5 )!=INVALID_FILE_ATTRIBUTES || GetFileAttributes( szInx )!=INVALID_FILE_ATTRIBUTES )
-					lstrcpy( szHeadName , szRank5 );
-			}
-		}
-	}
-
+	if ( bRank5Head ) Rank5Head( jobNum , HairCode , szHeadName );
 
 	lstrcpy( szbuff1, szArmorDirectory );
 	lstrcat( szbuff1, szArmorName );
@@ -1359,10 +1435,14 @@ int ChangeHairModel( int HairCode )
 
 	int FaceCode = FindFaceValue>>8;
 
-	if ( lstrcmpi( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] ) == 0 ) 
+	// The potion's hair comes in the colours it is sold with: a colour chosen in the creation ends here
+	// (eyes and mark stay). With one, the same hair is a change too (Aparencia.h).
+	DWORD dwLook = PtLook_Of( &lpChar->smCharInfo );
+	if ( lstrcmpi( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] ) == 0 && !PTLOOK_HAIR( dwLook ) )
 		return FALSE;
 
 	lstrcpy( lpChar->smCharInfo.szModelName2 , lpSelFace[HairCode] );
+	if ( PTLOOK_HAIR( dwLook ) ) PtLook_Put( &lpChar->smCharInfo , dwLook&~15 );
 	lpChar->smCharInfo.ModelNameCode2 = GetHairSkinCode( FaceCode , HairCode);		//머리변경 코드 저장 (나중에 복구하기 위해서....)
 
 	lpChar->PatLoading = TRUE;

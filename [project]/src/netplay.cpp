@@ -31,6 +31,7 @@
 #include "srcserver\\onserver.h"
 #include "ClanInGame.h"			// in-game clans (no clan website / SQL)
 #include "PaginaChat.h"			// the page's chat, group and clan windows
+#include "Festas.h"			// the page's calendar of feasts
 
 //######################################################################################
 //작 성 자 : 오 영 석
@@ -1307,6 +1308,43 @@ int AddChatBuff( char *szMsg , DWORD dwIP )
 int AddChatBuff( char *szMsg )
 {
 	return AddChatBuff( szMsg , 0 );
+}
+
+// The NPC the player talks to (the nearest one) says it over its head, in rows of 36 letters as the balloon cuts them, and
+// it stays in the chat. After what the server had it say.
+void NpcSay( const char *szMsg )
+{
+	smCHAR *lpNpc = NULL;
+	int Best = 400;
+	for ( int cnt=0; cnt<OTHER_PLAYER_MAX; cnt++ ) {
+		smCHAR *c = &chrOtherPlayer[cnt];
+		if ( !c->Flag || c->smCharInfo.State!=smCHAR_STATE_NPC ) continue;
+		int d = ( abs( c->pX-lpCurPlayer->pX )+abs( c->pZ-lpCurPlayer->pZ ) )>>FLOATNS;
+		if ( d<Best ) { Best = d; lpNpc = c; }
+	}
+	if ( lpNpc ) {
+		char *szOut = lpNpc->szChatMessage;
+		int len = 0, col = 0;
+		for ( const char *p=szMsg; *p; ) {
+			int word = 0;
+			while ( p[word] && p[word]!=' ' ) word++;
+			if ( col && col+1+word>36 ) { while ( col<36 && len<200 ) { szOut[len++] = ' '; col++; } col = 0; }
+			else if ( col && len<200 ) { szOut[len++] = ' '; col++; }
+			for ( int i=0; i<word && len<200; i++ ) { szOut[len++] = p[i]; col++; }
+			p += word;
+			while ( *p==' ' ) p++;
+		}
+		szOut[len] = 0;
+		lpNpc->dwChatMessageTimer = dwPlayTime+1000*12;
+		if ( chrEachPlayer.Flag && chrEachMaster==lpNpc ) lstrcpy( chrEachPlayer.szChatMessage , szOut );		// the box beside its portrait
+	}
+	char szLine[256];
+	lstrcpyn( szLine , szMsg , sizeof(szLine) );
+	AddChatBuff( szLine );
+#ifdef PT_WEB
+	void PtPage_NpcSay( const char *szMsg );		// PaginaChat.cpp
+	PtPage_NpcSay( szLine );
+#endif
 }
 
 int	ChatBuffFilter( char *szMsg , DWORD dwIP )
@@ -2675,7 +2713,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_PT_EVENTS:
 			// the server's seasonal events, at login before the first map loads (field.cpp)
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
-			PtChristmas = lpTransCommand->WParam ? 1 : 0;
+			PtChristmas = lpTransCommand->WParam || PtFesta_Christmas() ? 1 : 0;	// or the page's calendar (Festas.cpp)
 			break;
 
 		case smTRANSCODE_BEGINNER_BUFF:
@@ -2844,21 +2882,13 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 			if ( lpCurPlayer->OnStageField>=0 ) {
 
-				if ( dwQuestDelayTime>dwPlayTime ) lpTransCommand->WParam = 0;
+				// the same quest step is not handed in twice; without a quest nothing is lost, and a second click kept the
+				// "change class" button away without a word
+				if ( dwQuestDelayTime>dwPlayTime && sinSkillMasterOnQuest() ) lpTransCommand->WParam = 0;
 
-				if ( StageField[ lpCurPlayer->OnStageField ]->FieldCode==3 ) {
-					//리카르텐
-					if ( JOB_IS_TEMPSKRON(lpCurPlayer->smCharInfo.JOB_CODE) ) {
-						sinSkillMaster(lpTransCommand->WParam);
-					}
-				}
-				if ( StageField[ lpCurPlayer->OnStageField ]->FieldCode==21 ) {
-					//필라이
-					if ( !JOB_IS_TEMPSKRON(lpCurPlayer->smCharInfo.JOB_CODE) )
-					{
-						sinSkillMaster(lpTransCommand->WParam);
-					}
-				}
+				// Ricarten and Pillai: both masters take every class
+				int Town = StageField[ lpCurPlayer->OnStageField ]->FieldCode;
+				if ( Town==3 || Town==21 ) sinSkillMaster(lpTransCommand->WParam);
 
 				dwQuestDelayTime = dwPlayTime+1000*5;		//5초 딜레이
 			}
@@ -7653,6 +7683,20 @@ int GetSaveResult()
 ///////////////////////////////////////////////////////
 
 smTRANS_COMMAND	smMessageCommandBuff;
+
+// The server closes a connection that says nothing for 6 minutes, and choosing a face may take longer:
+// the session key again, which it only reads (Seguranca.cpp).
+void PtNet_StayAwake()
+{
+	smTRANS_COMMAND	TransCommand;
+
+	ZeroMemory( &TransCommand , sizeof(TransCommand) );
+	TransCommand.code = smTRANSCODE_SESSION_KEY;
+	TransCommand.size = sizeof(smTRANS_COMMAND);
+	TransCommand.WParam = dwSessionKey[0];
+	TransCommand.LParam = dwSessionKey[1];
+	if ( smWsockDataServer ) smWsockDataServer->Send2( (char *)&TransCommand , TransCommand.size , TRUE );
+}
 
 //유저 정보 관련 통신 코멘드 ( 데이타 서버용 )
 int	TransUserCommand ( DWORD dwCode , char *szID , char *szName )

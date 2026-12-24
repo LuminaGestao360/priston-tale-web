@@ -860,6 +860,20 @@ int InitField()
 	sField[cnt].AddStageObject( "ricarten\\v-ani13.ASE" );
 	sField[cnt].AddStageObject( "ricarten\\v-ani14.ASE" );
 
+	// Encruzilhada dos Mundos: adornos feitos por tools/multiverso (multiverso.md)
+	sField[cnt].AddStageObject( "ricarten\\mv_astrolabio.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_portal_roxo.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_portal_gelo.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_portal_fogo.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_cristais.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_runas_o.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_runas_l.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_fonte.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_ilha_gelo.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_ilha_fogo.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_ilha_outono.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_ilha_mar.ASE" );
+
 #ifdef	WORLDCUP_FIELD
 	////////////////////////////////////////////////////////////
 	sField[cnt].AddStageObject( "ricarten\\world_ani01.ASE" );
@@ -1378,6 +1392,16 @@ int InitField()
 	sField[cnt].AddStageObject( "forever-fall\\piani-41.ase" );
 	sField[cnt].AddStageObject( "forever-fall\\piani-42.ase" );
 	sField[cnt].AddStageObject( "forever-fall\\piani-43.ase" );
+
+	// Encruzilhada dos Mundos em Pillai (multiverso.md)
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_feixe.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_runas.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_poco.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_portal.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_cristais.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_ilha_gelo.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_ilha_fogo.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_ilha_mar.ASE" );
 
 
 #ifdef	WORLDCUP_FIELD

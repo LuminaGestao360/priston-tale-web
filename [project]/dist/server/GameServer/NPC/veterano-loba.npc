@@ -1,0 +1,12 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\monster\Wolverin\Wolverin_A.ini"
+*·¹º§		170
+*È­¸éº¸Á¤	-3	70
+
+*ÀÌ¸§		"Loba das Sombras"
+*Name		"Loba das Sombras"
+
+*´ëÈ­		"(Ela some na sombra da Nyra e volta antes que você pisque)"
+
+// npc-cidades.md: veterano de enfeite. 0 = parado, sem virar.
+*ÀÌµ¿¹üÀ§	0

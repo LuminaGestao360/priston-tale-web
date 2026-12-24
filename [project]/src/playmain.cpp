@@ -18,6 +18,7 @@
 #include "effectsnd.h"
 
 #include "record.h"
+#include "PaginaHud.h"
 #include "playsub.h"
 #include "AutoHunt.h"
 #include "skillsub.h"
@@ -2219,6 +2220,7 @@ int PlayPat3D()
 	lpCurPlayer->Main();
 
 	EachPlayerMain();					//확대 캐릭터 메인
+	PtHud_Frame();
 
 	//시간이 되면 주인공 자동으로 죽게 만듬
 	AutoDeathCounter++;

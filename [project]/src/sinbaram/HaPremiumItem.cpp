@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/
 #include "sinLinkHeader.h"
 #include "..\\field.h"
+#include "..\\PaginaHud.h"
 #include "..\\AreaServer.h"
 
 #include <string>
@@ -301,11 +302,11 @@ void cHaPremiumItem::Main()
 			UpKeepItem[i].Visible = false;
 		if(UpKeepItem[i].Visible == true){
 			//위치 변경
-			if(UpKeepItem[i].PosiY > ItemUseLeftPosi[cnt-1][1])
+			if(UpKeepItem[i].PosiY > ItemUseLeftPosi[cnt-1][1]+PtHudBuffY)
 				UpKeepItem[i].PosiY-=1;
 			else{
-				UpKeepItem[i].PosiY = ItemUseLeftPosi[cnt-1][1];
-				UpKeepItem[i].PosiX = ItemUseLeftPosi[cnt-1][0];
+				UpKeepItem[i].PosiY = ItemUseLeftPosi[cnt-1][1]+PtHudBuffY;		// PaginaHud.cpp
+				UpKeepItem[i].PosiX = ItemUseLeftPosi[cnt-1][0]+PtHudBuffX;
 			}
 			//마우스 위치 체크
 			if(pCursorPos.x  > UpKeepItem[i].PosiX && pCursorPos.x < UpKeepItem[i].PosiX + 30 &&

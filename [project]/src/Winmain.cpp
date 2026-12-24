@@ -3417,6 +3417,7 @@ static void PtLerp_Restore()
 struct PtLerpGuard { ~PtLerpGuard() { PtLerp_Restore(); } };	// every return out of PlayD3D
 BOOL g_PtExtraFrame = FALSE;		// drawing without a game tick since the last frame (smooth motion)
 
+#include "PaginaHud.h"
 #include "PhotoMode.h"				// photo mode (modofoto.md)
 
 // The settings that used to need a restart, applied while the game runs (PtWeb_PollOptions).
@@ -5592,7 +5593,7 @@ char *szClanName;
 			DrawEachPlayer( 0.74f , 0.32f , 1 );					//확대 캐릭터 그리기
 		}
 		else {
-			DrawEachPlayer( 0.92f , 0.1f , 0 );					//확대 캐릭터 그리기
+			DrawEachPlayer( PtHud_TargetX() , PtHud_TargetY() , 0 );					//확대 캐릭터 그리기
 
 			dsDrawOffset_X = WinSizeX-800;
 			dsDrawOffset_Y = WinSizeY-600;
@@ -5640,7 +5641,7 @@ char *szClanName;
 	RestoreInterfaceTexture();
 
 	dsDrawOffset_X = WinSizeX-800;
-	dsDrawOffset_Y = WinSizeY-600;
+	dsDrawOffset_Y = WinSizeY-600+PtHud_Slide();		// PaginaHud.cpp: out of sight while the page draws it
 	// widescreen.md: centred bottom HUD - the matching mouse shift is in dsMenuCursorPos
 	{ extern int dsHudShift_X; int dsHudCenterX(); dsHudShift_X = dsHudCenterX(); }
 

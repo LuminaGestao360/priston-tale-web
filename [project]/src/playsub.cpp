@@ -5,6 +5,7 @@
 #include "avictrl.h"
 #include "playmain.h"
 #include "PaginaChat.h"
+#include "PaginaHud.h"
 #include "srcsound\\dxwav.h"
 #include "fileread.h"
 
@@ -2983,8 +2984,8 @@ int	DrawMapNPC( int px, int py );
 //필드미니맵의 마우스 위치 확인
 int	GetFieldMapCursor()
 {
-	int px=656+(WinSizeX-800);
-	int py=426+(WinSizeY-600);
+	int px=PtHud_MapX();
+	int py=PtHud_MapY();
 
 	if ( WinSizeX<=800 && cSkill.OpenFlag ) return FALSE;
 
@@ -3050,8 +3051,8 @@ static void DrawMapMarks( int px, int py )
 //필드 맵 그리기
 int DrawFieldMap()
 {
-	int px=656+(WinSizeX-800);
-	int py=426+(WinSizeY-600);
+	int px=PtHud_MapX();
+	int py=PtHud_MapY();
 	int sz;
 	int flCode;
 	int	dSpe;
@@ -3131,7 +3132,7 @@ int DrawFieldMap()
 		if ( StageField[lpCurPlayer->OnStageField]==sCompactMap[1].lpField ) flCode = 1;
 	}
 
-	if ( sCompactMap[flCode].hTexTitleHandle ) {
+	if ( sCompactMap[flCode].hTexTitleHandle && !( PtHudBits&PT_HUD_MAPNAME ) ) {
 		//dsDrawTexImage( sCompactMap[flCode].hTexTitleHandle  , px,py-16,128,16 ,255, 0 );
 		psDrawTexImage_Point( sCompactMap[flCode].hTexTitleHandle , (float)px,(float)py-16,128,16 , 0,0,1.0f,1.0f,255, dSpe>>2 );
 	}

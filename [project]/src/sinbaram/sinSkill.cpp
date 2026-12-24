@@ -7,6 +7,8 @@
 
 #include "sinLinkHeader.h"
 #include "..\\skillsub.h"
+#include "..\\PaginaHud.h"
+#include "..\\Brazil\\b_SkillLabels.h"
 #include "..\\field.h" // 박재원 - 부스터 아이템 사용장소를 설정하기 위해
 /*----------------------------------------------------------------------------*
 *								전역변수 			
@@ -714,9 +716,10 @@ void cSKILL::DrawUp()
 		if(TempContinueSkill[i].Flag){
 			if(TempContinueSkill[i].MatIcon){
 				if(!TempContinueSkill[i].IconFlag){
-					dsDrawTexImage(MatSkillIconBackGround , 10+TempContinueSkill[i].IconPosiX, 10, 32, 32 , TempContinueSkill[i].IconAlpha );       
-					SkillBarDraw(&TempContinueSkill[i],10+16+TempContinueSkill[i].IconPosiX,10+16,TempContinueSkill[i].IconAlpha);  
-					dsDrawTexImage(TempContinueSkill[i].MatIcon , 10+TempContinueSkill[i].IconPosiX, 10, 32, 32 , TempContinueSkill[i].IconAlpha );       
+					int bx = 10+PtHudBuffX , by = 10+PtHudBuffY;		// PaginaHud.cpp
+					dsDrawTexImage(MatSkillIconBackGround , bx+TempContinueSkill[i].IconPosiX, by, 32, 32 , TempContinueSkill[i].IconAlpha );       
+					SkillBarDraw(&TempContinueSkill[i],bx+16+TempContinueSkill[i].IconPosiX,by+16,TempContinueSkill[i].IconAlpha);  
+					dsDrawTexImage(TempContinueSkill[i].MatIcon , bx+TempContinueSkill[i].IconPosiX, by, 32, 32 , TempContinueSkill[i].IconAlpha );       
 				}
 			}
 		}
@@ -1102,10 +1105,11 @@ void cSKILL::Main()
 	for(i = 0 ; i < MAX_CONTINUE_SKILL ; i++){      
 		if(TempContinueSkill[i].Flag){
 			if(TempContinueSkill[i].MatIcon){
-				if(10+(Space*32) < pCursorPos.x && 10+(Space*32)+32 > pCursorPos.x &&
-					10 < pCursorPos.y && 10+32 > pCursorPos.y ){ 
-						TempSkillBox.BoxRect.left = 10+(Space*32); 
-						TempSkillBox.BoxRect.top = 10+32;
+				int bx = 10+PtHudBuffX+(Space*32) , by = 10+PtHudBuffY;		// PaginaHud.cpp
+				if(bx < pCursorPos.x && bx+32 > pCursorPos.x &&
+					by < pCursorPos.y && by+32 > pCursorPos.y ){ 
+						TempSkillBox.BoxRect.left = bx; 
+						TempSkillBox.BoxRect.top = by+32;
 						SkillInfoShowFlag = 2;
 						ContinueSkillMouseIndex = i+1;
 						ShowSkillInfo(&TempContinueSkill[i],&TempSkillBox,1); //스킬의 정보를 보여준다
@@ -2447,10 +2451,10 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 				for( int t=0; t<NC_TIP_MAX; t++ ) {
 					sNCTIP *tp = &nc->Tip[t];
 					if ( !tp->Label || !tp->Arr || rk<1 || rk>10 ) continue;
-					lstrcpy(szTempSkillDoc,tp->Label);
+					lstrcpy(szTempSkillDoc,PtSkillLabel(tp->Label));
 					lstrcat(szSkillInfoBuff,szTempSkillDoc);
 					if ( tp->Pair ) wsprintf(szTempSkillDoc2,"%d-%d\r",tp->Arr[(rk-1)*2],tp->Arr[(rk-1)*2+1]);
-					else wsprintf(szTempSkillDoc2,"%d%s\r",tp->Arr[rk-1],tp->Suffix ? tp->Suffix : "");
+					else wsprintf(szTempSkillDoc2,"%d%s\r",tp->Arr[rk-1],tp->Suffix ? PtSkillLabel(tp->Suffix) : "");
 					lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 					LineCount++;
 				}
@@ -4572,7 +4576,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			LineCount++;
         break;
 // one tooltip line for a tier 5 skill: the label (ending in \r), then the value
-#define T5TIP(label, ...) { lstrcpy(szTempSkillDoc,label); lstrcat(szSkillInfoBuff,szTempSkillDoc); \
+#define T5TIP(label, ...) { lstrcpy(szTempSkillDoc,PtSkillLabel(label)); lstrcat(szSkillInfoBuff,szTempSkillDoc); \
 	wsprintf(szTempSkillDoc2,__VA_ARGS__); lstrcat(szSkillInfoBuff2,szTempSkillDoc2); LineCount++; }
 #define T5P (pSkill->Point+i-1)
 		//[Mechanician] tier 5
@@ -4727,7 +4731,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,"Stun Time:\r");
+			lstrcpy(szTempSkillDoc,PtSkillLabel("Stun Time:\r"));
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 			wsprintf(szTempSkillDoc2,"%d%s\r",Power_Dash_StunTime[pSkill->Point+i-1],SecName);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);

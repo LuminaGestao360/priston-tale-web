@@ -872,7 +872,7 @@
 { "Mana Reduce Potion(1H)" , "Po\347\343o Redu\347\343o de Mana(1h)" },
 { "Mana Reduce Potion(1day)" , "Po\347\343o Redu\347\343o de Mana(1d)" },
 { "Mana Reduce Potion(7days)" , "Po\347\343o Redu\347\343o de Mana(7d)" },
-{ "Mane" , "Crina" },
+{ "Mane" , "Juba" },
 { "Maple Ring" , "Anel de Bordo" },
 { "Mardanos Robe(30Days)" , "Roup\343o Mardanos(30d)" },
 { "Mardanos Robe(7Days)" , "Roup\343o Mardanos(7d)" },

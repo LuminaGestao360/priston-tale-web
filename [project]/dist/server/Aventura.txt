@@ -14,12 +14,14 @@ topo 140 200 50
 // Ritmo normal do servidor: EXP de todo monstro, em todo nivel, sem nenhum evento (300 = o triplo). Os eventos somam por cima.
 normal 300
 // EXP a mais por monstro, por cima do "normal": "comeco NIVEL PORCENTAGEM". Entre dois pontos vai mudando aos poucos;
-// depois do ultimo nao ha extra. Metade a mais ate o 20, some no 40, e um empurrao no 90, onde os mapas rendem menos.
+// depois do ultimo nao ha extra. O triplo do "normal" ate o nivel 20, diminuindo aos poucos ate sumir no 110.
 // Para ver o tempo de cada nivel antes de mudar: python3 tools/curva/ritmo.py
-comeco 10 50
-comeco 20 50
-comeco 30 20
-comeco 40 0
-comeco 80 0
-comeco 90 25
-comeco 100 0
+comeco 10 200
+comeco 20 190
+comeco 30 150
+comeco 40 125
+comeco 60 100
+comeco 80 75
+comeco 90 65
+comeco 100 25
+comeco 110 0

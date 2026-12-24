@@ -21,7 +21,7 @@ fi
 
 grep -aqF EXP-NORMAL-1 server.exe || { echo "O server.exe desta VPS e antigo e nao conhece este ritmo. Nada mudou. Mande o print na conversa."; exit 1; }
 curl -fsSL --retry 3 -o "$T/a" "$M/%5Bproject%5D/dist/server/Aventura.txt" || { echo "FALHOU O DOWNLOAD, nada mudou. Rode de novo."; exit 1; }
-grep -q '^normal 300' "$T/a" && grep -q '^comeco 10 50\b' "$T/a" || { echo "O arquivo veio estranho, nada mudou. Rode de novo em 5 minutos."; exit 1; }
+grep -q '^normal 300' "$T/a" && grep -q '^comeco 10 200\b' "$T/a" || { echo "O arquivo veio estranho, nada mudou. Rode de novo em 5 minutos."; exit 1; }
 
 if cmp -s "$T/a" Aventura.txt; then echo "Ja estava com o ritmo novo."
 else

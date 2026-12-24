@@ -9,6 +9,7 @@
 #include "..\\PaginaChat.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\field.h"
+#include "..\\PaginaHud.h"
 /*----------------------------------------------------------------------------*
 *								전역변수 			
 *-----------------------------------------------------------------------------*/	
@@ -530,6 +531,7 @@ void cINTERFACE::Draw()
 	int growX = 800 + dsHudShift_X;
 
 	//확장 인터페이스
+	if ( !PtHud_Slide() ) {		// these do not follow the bar when it is away (PaginaHud.cpp)
 	DrawSprite(growX,WinSizeY-64,lpGrowInterLeft,0,0,66,64,777);  // 확장인터페이스 플렉
 
 	// widescreen.md: the original only filled this bar at exactly 1024/1280/1600 wide
@@ -547,6 +549,7 @@ void cINTERFACE::Draw()
 	}
 
 	DrawSprite(rightX,WinSizeY-64,lpGrowInterRight,0,0,40,64,777);
+	}
 
 
 	//DrawSprite(100,200,lpGrowInterLeft,0,0,80,80);

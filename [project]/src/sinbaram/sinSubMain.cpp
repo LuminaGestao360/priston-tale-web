@@ -179,7 +179,7 @@ void InitCursor()
 // With a finger there is no cursor to show (site mobile.js calls this; celular.md): it stayed on the screen where the
 // last touch, or the joystick, had left the mouse. What it told, the page says in words: Module.ptCursorMode( n ), n
 // SIN_CURSOR_SELL, _BUY or _REPAIR, when the shop starts waiting for an item.
-static int PtTouchCursor = 0;
+int PtTouchCursor = 0;
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_HideCursor( int on ) { PtTouchCursor = on; }
 #endif
 void DrawCursor()
@@ -657,7 +657,11 @@ int sinSetInvenItem(sITEMINFO *sItemInfo ) //아이템을 집을때 함수가 �
 
 		}
 		else{
+#ifdef PT_WEB
+			if(cInvenTory.OpenFlag && !PtTouchCursor){	// a finger cannot carry it: to the bag, as when it is closed
+#else
 			if(cInvenTory.OpenFlag){  //마우스로 직접 인벤에 셋팅
+#endif
 				if(sinTempItem.Class == ITEM_CLASS_POTION){
 					if(sinTempItem.sItemInfo.PotionCount + sinChar->Weight[0] >  sinChar->Weight[1]){
 						cMessageBox.ShowMessage(MESSAGE_OVER_WEIGHT);

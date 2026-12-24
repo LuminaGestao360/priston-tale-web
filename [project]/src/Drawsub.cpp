@@ -1,6 +1,7 @@
 ﻿#include "smlib3d\\smd3d.h"
 #include "Drawsub.h"
 #include "sinbaram\\sinlinkheader.h"
+#include "PaginaHud.h"
 
 extern int WinSizeX;
 extern int WinSizeY;
@@ -100,6 +101,7 @@ int dsMenuCursorPos( POINT *lpCursorPos , int Mode )
 			}
 			else {
 				if ( lpCursorPos->y>400) {
+					if ( PtHud_Slide() && ( Mode==1 || Mode==2 ) ) { lpCursorPos->y = 0; return TRUE; }		// the bar is not there (PaginaHud.cpp)
 					lpCursorPos->y -= y;
 					if ( lpCursorPos->y<420 )lpCursorPos->y = 0;
 					// widescreen.md: the centred HUD's X shift - the HUD logic (1) and the

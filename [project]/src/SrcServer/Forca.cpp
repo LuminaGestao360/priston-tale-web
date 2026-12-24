@@ -40,8 +40,10 @@ struct sFORCA {
 	int game;						// his game asked for the life (/forca_vida): an older one would write the line in the chat
 	int silver, gold;				// chapters: read once from the character's file, and again after a new seal
 	int part[FM_KINDS][2], place, saidLife;
+	int said[FM_KINDS][2], saidPlace;	// what the page was told last
 };
 static sFORCA Forca[CONNECTMAX];
+static char Owed[CONNECTMAX];			// the page asked before he was all here (his level decides his wing): told as soon as he is
 static sFORCA_CFG Cfg;
 static int CfgLoaded = 0;
 static DWORD dwCfg = 0;
@@ -160,6 +162,8 @@ static void SendPage( rsPLAYINFO *p , sFORCA *w )
 	wsprintf( msg , "#PTDAILY|FOR|%d;%d;%d|" , Forca_Sum( Cfg , w->part , FM_DANO ) , Forca_Sum( Cfg , w->part , FM_VIDA ) , w->place );
 	for ( int i=0; i<FM_KINDS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ";%d,%d,%d" : "%d,%d,%d" , w->part[i][FM_DANO] , w->part[i][FM_VIDA] , Cfg.max[i] );
 	SendQuickMessage2( p , msg );
+	memcpy( w->said , w->part , sizeof(w->said) ); w->saidPlace = w->place;
+	Owed[p-rsPlayInfo] = 0;
 }
 
 static int Life( sFORCA *w ) { return Forca_Sum( Cfg , w->part , FM_VIDA )*w->place/100; }
@@ -180,13 +184,12 @@ void Forca_Tick()		// WM_TIMER, OnSever.cpp
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
 		if ( !p->lpsmSock || !p->TransInfoFlag || !p->smCharInfo.szName[0] ) { Forca[i].name[0] = 0; continue; }
-		int was[FM_KINDS][2], place; sFORCA *w = Get( p );
+		sFORCA *w = Get( p );
 		if ( !w ) continue;
 		Asas_Look( p );
-		memcpy( was , w->part , sizeof(was) ); place = w->place;
 		Work( p , w );
 		if ( w->game && Life( w )!=w->saidLife ) SendLife( p , w );
-		if ( place!=w->place || memcmp( was , w->part , sizeof(was) ) ) SendPage( p , w );
+		if ( Owed[i] || w->place!=w->saidPlace || memcmp( w->said , w->part , sizeof(w->said) ) ) SendPage( p , w );
 	}
 }
 
@@ -222,6 +225,7 @@ int Forca_ChatCommand( rsPLAYINFO *p , char *s )
 	int data = lstrcmpi( s , "/diarias_dados" )==0;
 	if ( !data && lstrcmpi( s , "/forca_dados" ) ) return FALSE;
 	sFORCA *w = Get( p );
-	if ( w ) { Work( p , w ); SendPage( p , w ); }
+	if ( w && !p->TransInfoFlag ) Owed[p-rsPlayInfo] = 1;
+	else if ( w ) { Work( p , w ); SendPage( p , w ); }
 	return !data;			// /diarias_dados: the others answer it too
 }

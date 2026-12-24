@@ -35,7 +35,7 @@
 int Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
 int Pets_Walking( rsPLAYINFO *p );										// Pets.cpp
 
-#define HOUSE_NEAR	900			// this near the Master one is at the house
+#define HOUSE_NEAR	500			// this near the Master one is at the house
 #define HOUSE_CLEAR	600			// no monster is born nearer than this to anyone of a house
 #define FOLK_MAX	40
 #define SHUT_MAX	96

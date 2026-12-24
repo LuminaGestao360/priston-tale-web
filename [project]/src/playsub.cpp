@@ -431,6 +431,13 @@ DWORD Check_CodeSafe2()
 	int cnt;
 
 
+#ifdef PT_WEB
+	// There is no code to add up here (Check_CodeSafe), but the time of the last check must go on: once it is
+	// 14 minutes old, blows and talks with NPCs are dropped without a word (dm_SendTransDamage, Damage.cpp).
+	if ( GetCurrentTime()-dwFuncChkTime>60*1024 ) Check_CodeSafe( 0 );
+	return TRUE;
+#endif
+
 	lpdwFunc = (DWORD *)(dwStartFuncPoint^(dwFuncLen<<8));
 
 	if ( !dwFuncLen || dwFuncLen>200000 ) return FALSE;

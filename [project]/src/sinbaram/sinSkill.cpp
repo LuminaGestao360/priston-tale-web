@@ -7,6 +7,7 @@
 
 #include "sinLinkHeader.h"
 #include "..\\skillsub.h"
+#include "..\\PaginaHud.h"
 #include "..\\field.h" // 박재원 - 부스터 아이템 사용장소를 설정하기 위해
 /*----------------------------------------------------------------------------*
 *								전역변수 			
@@ -714,9 +715,10 @@ void cSKILL::DrawUp()
 		if(TempContinueSkill[i].Flag){
 			if(TempContinueSkill[i].MatIcon){
 				if(!TempContinueSkill[i].IconFlag){
-					dsDrawTexImage(MatSkillIconBackGround , 10+TempContinueSkill[i].IconPosiX, 10, 32, 32 , TempContinueSkill[i].IconAlpha );       
-					SkillBarDraw(&TempContinueSkill[i],10+16+TempContinueSkill[i].IconPosiX,10+16,TempContinueSkill[i].IconAlpha);  
-					dsDrawTexImage(TempContinueSkill[i].MatIcon , 10+TempContinueSkill[i].IconPosiX, 10, 32, 32 , TempContinueSkill[i].IconAlpha );       
+					int bx = 10+PtHudBuffX , by = 10+PtHudBuffY;		// PaginaHud.cpp
+					dsDrawTexImage(MatSkillIconBackGround , bx+TempContinueSkill[i].IconPosiX, by, 32, 32 , TempContinueSkill[i].IconAlpha );       
+					SkillBarDraw(&TempContinueSkill[i],bx+16+TempContinueSkill[i].IconPosiX,by+16,TempContinueSkill[i].IconAlpha);  
+					dsDrawTexImage(TempContinueSkill[i].MatIcon , bx+TempContinueSkill[i].IconPosiX, by, 32, 32 , TempContinueSkill[i].IconAlpha );       
 				}
 			}
 		}
@@ -1102,10 +1104,11 @@ void cSKILL::Main()
 	for(i = 0 ; i < MAX_CONTINUE_SKILL ; i++){      
 		if(TempContinueSkill[i].Flag){
 			if(TempContinueSkill[i].MatIcon){
-				if(10+(Space*32) < pCursorPos.x && 10+(Space*32)+32 > pCursorPos.x &&
-					10 < pCursorPos.y && 10+32 > pCursorPos.y ){ 
-						TempSkillBox.BoxRect.left = 10+(Space*32); 
-						TempSkillBox.BoxRect.top = 10+32;
+				int bx = 10+PtHudBuffX+(Space*32) , by = 10+PtHudBuffY;		// PaginaHud.cpp
+				if(bx < pCursorPos.x && bx+32 > pCursorPos.x &&
+					by < pCursorPos.y && by+32 > pCursorPos.y ){ 
+						TempSkillBox.BoxRect.left = bx; 
+						TempSkillBox.BoxRect.top = by+32;
 						SkillInfoShowFlag = 2;
 						ContinueSkillMouseIndex = i+1;
 						ShowSkillInfo(&TempContinueSkill[i],&TempSkillBox,1); //스킬의 정보를 보여준다

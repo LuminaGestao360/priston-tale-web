@@ -117,6 +117,7 @@
   <ItemGroup>
     <ClCompile Include="AutoHunt.cpp" />
     <ClCompile Include="PaginaChat.cpp" />
+    <ClCompile Include="PaginaHud.cpp" />
     <ClCompile Include="Wardrobe.cpp" />
     <ClCompile Include="Mount.cpp" />
     <ClCompile Include="Pet.cpp" />

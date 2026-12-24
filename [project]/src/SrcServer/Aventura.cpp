@@ -5,6 +5,7 @@
 //   masmorra 4            for each Desafio finished with a prize (3 a day, Masmorras.cpp)
 //   cacada 3              for the account's first Grande Cacada of the day
 //   selo 5 10 15          for the Bronze, Silver and Gold seal of a map
+//   normal 300            EXP of every kill, at every level, before the lines below and the events (100 = as in the monster files)
 //   comeco 10 200         extra EXP of the kills up to level 10 (%), then little by little to the next "comeco" line and to 0
 //   topo 140 200 50       from level 140 on every share shrinks little by little, down to 50% of itself at level 200
 // The share of a contract is its own (Contratos.txt, last field).
@@ -36,6 +37,7 @@ static DWORD dwLoaded = 0; static int Loaded = 0;
 static int StartLv[AV_START_MAX] = { 10 , 30 , 50 , 70 , 85 , 100 };
 static int StartPc[AV_START_MAX] = { 200 , 170 , 130 , 80 , 40 , 0 };
 static int StartCount = 6;
+static int Normal = 100;		// % of the kills' EXP at every level: the server's own pace, with no event
 
 static void CheckLoad()
 {
@@ -45,11 +47,13 @@ static void CheckLoad()
 	fp = fopen( "Aventura.txt" , "r" );
 	if ( !fp ) return;
 	int start = 0;
+	Normal = 100;
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		if ( sscanf( line , "dia %d" , &a )==1 ) Share[AV_DAY] = a;
 		else if ( sscanf( line , "masmorra %d" , &a )==1 ) Share[AV_DUNGEON] = a;
 		else if ( sscanf( line , "cacada %d" , &a )==1 ) Share[AV_HUNT] = a;
 		else if ( sscanf( line , "selo %d %d %d" , &a , &b , &c )==3 ) { Share[AV_BRONZE] = a; Share[AV_SILVER] = b; Share[AV_GOLD] = c; }
+		else if ( sscanf( line , "normal %d" , &a )==1 && a>=100 && a<=1000 ) Normal = a;
 		else if ( sscanf( line , "comeco %d %d" , &a , &b )==2 && start<AV_START_MAX && b>=0 && b<=1000 && ( !start || a>StartLv[start-1] ) ) {
 			StartLv[start] = a; StartPc[start] = b; StartCount = ++start;
 		}
@@ -58,7 +62,7 @@ static void CheckLoad()
 	fclose( fp );
 }
 
-// the EXP of a kill for a character of this level, with the extra of the first levels (OnSever.cpp, PartySever.cpp)
+// the EXP of a kill for a character of this level, with the server's pace and the extra of the first levels (OnSever.cpp, PartySever.cpp)
 int Aventura_StartExp( int exp , int level )
 {
 	int pc = 0;
@@ -67,7 +71,7 @@ int Aventura_StartExp( int exp , int level )
 	for ( int i=1; i<StartCount; i++ )
 		if ( level>StartLv[i-1] && level<=StartLv[i] )
 			pc = StartPc[i-1]+( StartPc[i]-StartPc[i-1] )*( level-StartLv[i-1] )/( StartLv[i]-StartLv[i-1] );
-	return pc>0 ? rsExpCap( (INT64)exp*( 100+pc )/100 ) : exp;
+	return rsExpCap( (INT64)exp*( 100+pc )/100*Normal/100 );
 }
 
 // Gives percent % of a level to p. maxLevel: the highest level the deed is meant for (0 = any); a stronger character

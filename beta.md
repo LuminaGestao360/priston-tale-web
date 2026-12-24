@@ -4,7 +4,7 @@ Fica ligado até o GM encerrar. Só o servidor muda: o programa do jogo é o mes
 
 | O quê | Quanto |
 |---|---|
-| EXP dos monstros | 300% (o triplo), sozinho ou em grupo. Poção de EXP, pets e eventos da semana continuam somando |
+| EXP dos monstros | 150% (metade a mais), sozinho ou em grupo, por cima do ritmo normal, que já é o triplo (`aventura.md`). Poção de EXP, pets e eventos da semana continuam somando |
 | Drop dos monstros | 300%: o triplo de sorteios (no máximo 20 a mais por monstro), e o triplo da chance dos itens extras, trajes e especialidades do mapa. O ouro que cai entra junto |
 | Ouro | 10.000.000, uma vez por conta, no Distribuidor de Itens. Antes do nível 20 a bolsa não comporta tudo: o saco espera lá |
 | Gemas | 30.000 por conta, direto no saldo. Quem já tinha recebido os 10.000 do começo ganha os 20.000 que faltam, uma vez, ao entrar no jogo |
@@ -13,7 +13,7 @@ Fica ligado até o GM encerrar. Só o servidor muda: o programa do jogo é o mes
 | Poções da Loja | Presa de Vampiro e Recarga de Mana valem para todos, ao acertar monstros |
 
 Não entram, porque precisam de um programa novo do jogo: Redução de Mana, Redução de Vigor e o bicho da Fênix (a EXP e o drop
-dela já estão nos 300%). Dá para comprar essas na Loja com as gemas do evento. A EXP de missão, selo e contrato não muda.
+dela já estão nos números do evento). Dá para comprar essas na Loja com as gemas do evento. A EXP de missão, selo e contrato não muda.
 
 ## Ligar e encerrar
 

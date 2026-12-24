@@ -123,8 +123,10 @@ public:
 
 	// aparencia.md: the creation screen with the page's buttons
 	void PtCreate_Ask( int Hair, int Do );
-	int PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError );
+	int PtCreate_State( int *lpJob, int *lpHair, int *lpBusy, int *lpError, int *lpFuture );
 	void PtCreate_Tick();
+	void PtCreate_AskFuture( int On );
+	void PtCreate_Dress( int Future );
 
 	int						ErrorDelayCount;
 	BOOL					StartErrorDelayFlag;

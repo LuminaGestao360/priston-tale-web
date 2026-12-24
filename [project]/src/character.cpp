@@ -1046,6 +1046,7 @@ DWORD WINAPI smLoaderThreadProc( void *pInfo )
 				lstrcpy( smLoader[cnt].lpChar->smCharInfo.szModelName , smDPat->szPatName );
 
 
+				DWORD dwLook = PtLook_Of( &smLoader[cnt].lpChar->smCharInfo );
 				smLoader[cnt].lpChar->smCharInfo.szModelName2[0] = 0;
 
 				if ( smDPat->lpModelInfo->szSubModelFile[0] ) {
@@ -1055,8 +1056,11 @@ DWORD WINAPI smLoaderThreadProc( void *pInfo )
 				else {
 					//보조 모델 로딩이 설정되 있는 경우 
 					if ( smLoader[cnt].szLoadName2[0] ) {
-						smDPat2 = smPattern.LoadCharactor( smLoader[cnt].szLoadName2 );
-						lstrcpy( smLoader[cnt].lpChar->smCharInfo.szModelName2 , smDPat2->szPatName );
+						// with the helmet hidden another head is loaded, but the name stays his own (Aparencia.h)
+						const char *szShown = PtLook_ShownHead( dwLook , smLoader[cnt].szLoadName2 );
+						smDPat2 = smPattern.LoadCharactor( (char *)szShown );
+						lstrcpy( smLoader[cnt].lpChar->smCharInfo.szModelName2 ,
+							szShown==smLoader[cnt].szLoadName2 ? smDPat2->szPatName : smLoader[cnt].szLoadName2 );
 					}
 				}
 
@@ -1249,6 +1253,7 @@ static int PtPat_Ready( PTPATWAIT *lpWait )
 	if ( !PtPat_Files( lpWait->szName , szSub ) ) return FALSE;
 	if ( lpWait->lpItem ) lpName2 = "";
 	else if ( szSub[0] ) lpName2 = szSub;
+	else lpName2 = (char *)PtLook_ShownHead( PtLook_Of( &lpWait->lpChar->smCharInfo ) , lpName2 );
 	if ( lpName2[0] && !PtPat_Files( lpName2 , 0 ) ) return FALSE;
 	if ( !lpWait->lpHold[0] ) lpWait->lpHold[0] = smPattern.LoadCharactor( lpWait->szName );
 	if ( !lpWait->lpHold[1] && lpName2[0] ) lpWait->lpHold[1] = smPattern.LoadCharactor( lpName2 );
@@ -2787,7 +2792,7 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 #ifdef _W_SERVER
 		StageVillage = 3;
 #else
-		if ( GameMode==1 ) StageVillage=1;
+		if ( GameMode==1 ) StageVillage = PtLook_Future ? 2 : 1;		// "Ver o futuro": he fights
 		else StageVillage=3; 
 #endif
 	}
@@ -8352,7 +8357,7 @@ int smCHAR::Draw()
   Veterano_Arm( this );
   if ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER || Veterano_Of( this ) ) {
 
-	if ( dwItemSetting==0 || (OnStageField>=0 && StageField[OnStageField]->State!=FIELD_STATE_VILLAGE && MotionInfo->State!=CHRMOTION_STATE_YAHOO ) ) {
+	if ( dwItemSetting==0 || PtLook_Future || (OnStageField>=0 && StageField[OnStageField]->State!=FIELD_STATE_VILLAGE && MotionInfo->State!=CHRMOTION_STATE_YAHOO ) ) {
 		if ( HvLeftHand.PatTool ) { //&& !HideWeapon ) {
 			pat = HvLeftHand.PatTool;
 

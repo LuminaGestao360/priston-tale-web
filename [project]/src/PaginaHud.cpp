@@ -39,6 +39,36 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Hud( int bits , int buffX , int buffY 
 int PtHud_MapX() { return HudMapX>=0 ? HudMapX : 656+(WinSizeX-800); }
 int PtHud_MapY() { return HudMapY>=0 ? HudMapY : 426+(WinSizeY-600); }
 
+// Where the small picture of the chosen monster or player goes (its middle, in the game's pixels; -1 = where it always
+// was, the top right corner, which on a phone is the minimap's)
+static int HudTargetX = -1, HudTargetY = -1;
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_HudTarget( int x , int y )
+{
+	HudTargetX = x; HudTargetY = y;
+	return TRUE;
+}
+float PtHud_TargetX() { return HudTargetX>=0 ? (float)HudTargetX/WinSizeX : 0.92f; }
+float PtHud_TargetY() { return HudTargetY>=0 ? (float)HudTargetY/WinSizeY : 0.1f; }
+
+// Ends the talk with an NPC (its large picture and the text under it), as walking away does. Done by the game in its
+// own step: a function called by the page cannot open files.
+static int HudEndTalk = 0;
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_EndTalk()
+{
+	HudEndTalk = 1;
+	return DispEachMode ? TRUE : FALSE;
+}
+void PtHud_Frame()
+{
+	if ( !HudEndTalk ) return;
+	HudEndTalk = 0;
+	if ( !DispEachMode ) return;
+	if ( SkillMasterFlag ) sinSkillMasterClose();
+	CancelAttack();
+	DispEachMode = 0;
+	CloseEachPlayer();
+}
+
 // the windows at the bottom, also while they slide away
 static int HudPanel()
 {
@@ -54,7 +84,7 @@ int PtHud_Slide()
 
 // Module.ptVitals, for the page's own bars. exp: thousandths of a percent of the level (0 to 100000).
 // open: 1 bag, 2 status, 4 skills, 8 a shop, 16 trade, 32 warehouse, 64 another window that takes every click,
-// 128 the minimap is on, 256 something held by the pointer.
+// 128 the minimap is on, 256 something held by the pointer, 512 talking to an NPC (its large picture).
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Vitals()
 {
 	if ( GameMode!=2 || !lpCurPlayer || !sinChar ) return FALSE;
@@ -70,6 +100,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Vitals()
 	if ( !EachTradeButton && !MouseItem.Flag && PtWeb_TouchUi( WinSizeX/2 , -1000 ) ) open |= 64;
 	if ( cInterFace.sInterFlags.MapOnFlag ) open |= 128;
 	if ( MouseItem.Flag ) open |= 256;
+	if ( DispEachMode && chrEachPlayer.Flag ) open |= 512;
 
 	int exp = 0;
 	if ( sinChar->Level>0 ) {

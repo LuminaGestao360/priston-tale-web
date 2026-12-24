@@ -5587,13 +5587,14 @@ char *szClanName;
 		}
 	}
 
+	PtHud_Frame();
 	if ( DispInterface ) {
 		if ( DispEachMode ) {
 			//DrawEachPlayer( 0.74f , 0.34f , 1 );					//확대 캐릭터 그리기
 			DrawEachPlayer( 0.74f , 0.32f , 1 );					//확대 캐릭터 그리기
 		}
 		else {
-			DrawEachPlayer( 0.92f , 0.1f , 0 );					//확대 캐릭터 그리기
+			DrawEachPlayer( PtHud_TargetX() , PtHud_TargetY() , 0 );					//확대 캐릭터 그리기
 
 			dsDrawOffset_X = WinSizeX-800;
 			dsDrawOffset_Y = WinSizeY-600;

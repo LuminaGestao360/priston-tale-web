@@ -75,7 +75,7 @@ def texturas():
         e = np.sin(3 * a + 11 * np.sqrt(r) + 2.2 * q) * .5 + .5
         v = (.1 + .5 * e ** 3 * (.35 + .65 * q) + .5 * np.exp(-(r * 5) ** 2)) * np.clip((1 - r) * 7, 0, 1)
         salva('vortice_' + nome, rampa(v, [(0, 0, 0), *c]))
-        r2, _ = polar(64); salva('brilho_' + nome, np.clip(1 - r2, 0, 1)[..., None] ** 2.2 * np.array(c[1]) * .9)
+        r2, _ = polar(64); salva('brilho_' + nome, np.clip(1 - r2, 0, 1)[..., None] ** 3 * np.array(c[1]))
     q = ruido(n, 3); f = rampa(q * q * 1.5, [(3, 2, 14), (20, 12, 56), (70, 34, 110)]); e = rnd.random((n, n))   # ceu do outro lado
     salva('espaco', f + 220 * (e > .9975)[..., None] + 90 * (e < .006)[..., None])
     im = Image.new('L', (512, 512)); d = ImageDraw.Draw(im); m = 256                   # circulo de runas do chao
@@ -185,9 +185,9 @@ def arvore(alt, copa, folha, casca, semente):
 PONTE = [(x, z) for x in (620, 850, 1080) for z in (-17590, -17370)]
 
 
-def portal(centro, r, cor, giro, gema, deitado=False):
+def portal(centro, r, cor, giro, gema):
     """Aro de pedra com runas e pedras preciosas; dentro, dois redemoinhos de luz em sentidos contrarios. giro=0 olha para z maior."""
-    a = math.radians(giro); eixo = (0, 1, 0) if deitado else (math.sin(a), 0, math.cos(a)); vira = lambda m: m if deitado else m.vira(EM_PE).move(giro=giro)
+    a = math.radians(giro); eixo = (math.sin(a), 0, math.cos(a)); vira = lambda m: m.vira(EM_PE).move(giro=giro)
     o = anel(r, r * .2, r * .26, PEDRA, 40, 10).soma(anel(r * 1.1, r * .05, r * .3, OURO, 40, 16)).soma(anel(r * .9, r * .04, r * .3, OURO, 40, 14))
     for i in range(8):
         t = math.tau * i / 8; g = 1.5 if i % 2 == 0 else 1.
@@ -215,7 +215,7 @@ def astrolabio(c):
 def cristais():
     o = []
     for i, (x, z) in enumerate(PONTE):
-        cor = CR[(i * 3 + i // 2) % 3]; p = (x, 410, z)
+        cor = CR[(i * 3 + i // 2) % 3]; p = (x, 345, z)
         o += [Objeto(cristal(15, 78, cor).soma(anel(30, 3, 5, OURO, 20, 4), (0, 36, 0)), p, ((0, 1, 0), 5 if i % 2 else -5), (9, 8, i / 6)), Objeto(halo(62, cor, 39), p, None, (9, 8, i / 6))]
     o.sort(key=lambda q: abs(q.pivo[0] - 850) + (q.malha.partes[0][2] != CRISTAL)); return o
 
@@ -242,11 +242,12 @@ def cristais_pillai():
 
 
 def fonte(x, y, z):
-    """Um cristal de cada mundo rodando em volta do cristal grande, em cima da agua."""
-    o = [Objeto(cristal(44, 210, 'roxo').soma(anel(84, 9, 18, OURO, 32, 8), (0, 96, 0)), (x, y, z), ((0, 1, 0), 2), (10, 4, 0)), Objeto(halo(190, 'roxo', 100), (x, y, z), None, (10, 4, 0))]
-    for i, cor in enumerate(('gelo', 'fogo', 'verde')):
-        t = math.tau * i / 3; o.append(Objeto(cristal(15, 74, cor).soma(halo(50, cor, 37)).move((165 * math.cos(t), 40, 165 * math.sin(t))), (x, y, z), ((0, 1, 0), 2), (10, 4, .5)))
-    o.append(Objeto(disco(235, luz('runas')), (x, y - 25, z), ((0, 1, 0), -1))); return o
+    """Quatro cristais, um de cada mundo, rodando em volta da maquina que ja gira na fonte (raio 160), e runas na agua."""
+    o = [Objeto(disco(270, luz('runas')), (x, y - 118, z), ((0, 1, 0), -1))]
+    for i, cor in enumerate(CR):
+        t = math.tau * i / 4; c = Malha().soma(cristal(20, 100, cor)).soma(anel(36, 4, 7, OURO, 20, 4), (0, 46, 0)).soma(halo(75, cor, 50))
+        o.append(Objeto(c.move((245 * math.cos(t), 0, 245 * math.sin(t))), (x, y, z), ((0, 1, 0), 2), (12, 4, i / 4)))
+    return o
 
 
 def runas_no_chao(m, x, z, r):
@@ -269,7 +270,7 @@ def ilhas():
     b = ilha(340, 440, M('heartoffire\\heartoffire_lc_02.bmp'), M('heartoffire\\heartoffire_stona.bmp'), 2)
     b.soma(f.peca(22045, 1705, -76097), (20, -14, 0), .72, 40).soma(halo(150, 'fogo', 350), (20, 0, 0))
     for x, z, e, w in ((-210, 120, .22, 0), (-190, -140, .28, 130), (190, 170, .2, 250)): b.soma(f.peca(24062, 1448, -72345), (x, -16, z), e, w)
-    c = ilha(360, 420, grama, terra, 3, 16, 5, 26)
+    c = ilha(360, 420, grama, terra, 3, 16, 8, 26)
     c.soma(n.peca(420, 818, 64940), (-90, 2, -40), 1.05, 20).soma(n.peca(-355, 622, 65741), (150, 4, 60), .85, 200)
     casca = M('ricarten\\oumston008.bmp') if False else terra
     for x, z, h, t, k in ((60, -170, 210, 'maple.tga', 4), (-220, 110, 180, 'ginkgo-02.tga', 5), (10, 200, 150, 'l-p-w.tga', 6), (250, -90, 160, 'maple04.tga', 7)):
@@ -291,11 +292,11 @@ def tudo():
         'mv_portal_fogo': portal((4075, 330, -18272), 180, 'fogo', -90, 'fogo'),
         'mv_cristais': cristais(),
         'mv_runas_o': runas(-305, 208, -17413, 150), 'mv_runas_l': runas(2532, 224, -17900, 120),
-        'mv_ilha_gelo': flutua('gelo', (5000, 420, -17050), 0), 'mv_ilha_fogo': flutua('fogo', (4950, 380, -18650), .3),
-        'mv_ilha_outono': flutua('outono', (180, 330, -15700), .6, 180), 'mv_ilha_mar': flutua('mar', (1500, 480, -21300), .8),
-        'mv_fonte': fonte(2425, 230, -16640),
-        'mv_pi_feixe': feixe((2149, 850, 75713)), 'mv_pi_runas': runas_no_chao(pi, 2149, 75713, 330),
-        'mv_pi_poco': portal((2254, 430, 74610), 235, 'roxo', 0, 'gelo', True), 'mv_pi_portal': portal((2245, 1090, 78760), 260, 'verde', 0, 'fogo'),
+        'mv_ilha_gelo': flutua('gelo', (4720, 330, -16980), 0), 'mv_ilha_fogo': flutua('fogo', (4720, 300, -18800), .3),
+        'mv_ilha_outono': flutua('outono', (180, 330, -15700), .6, 180), 'mv_ilha_mar': flutua('mar', (1420, 430, -21080), .8),
+        'mv_fonte': fonte(2468, 225, -16664),
+        'mv_pi_feixe': feixe((2149, 800, 75713)), 'mv_pi_runas': runas_no_chao(pi, 2149, 75713, 330),
+        'mv_pi_poco': portal((2254, 715, 74610), 195, 'roxo', 0, 'gelo'), 'mv_pi_portal': portal((2245, 1090, 78760), 260, 'verde', 0, 'fogo'),
         'mv_pi_cristais': cristais_pillai(),
         'mv_pi_ilha_gelo': flutua('gelo', (4850, 720, 74500), .1, 150), 'mv_pi_ilha_fogo': flutua('fogo', (4800, 760, 76900), .4, 90),
         'mv_pi_ilha_mar': flutua('mar', (3600, 800, 78300), .7, 180),

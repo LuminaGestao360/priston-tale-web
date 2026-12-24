@@ -79,4 +79,8 @@ conferências do servidor continuam valendo.
 | `_PtWeb_StatAdd(1 a 5, quantos)` | Gasta pontos, um por passo do jogo, até 50 por pedido |
 | `_PtWeb_BagDrop(id, code)` | Larga o item de `_PtWeb_BagItem`. `Module.ptBagDrop`: 1 feito, 0 não pode |
 
+Com o dedo (`PtTouchCursor`), o item pego do chão vai direto para a bolsa mesmo com ela aberta (`sinSetInvenItem`). Antes ficava
+preso no ponteiro, que no celular não aparece: nada mais era pego e a câmera não virava. Fechar a bolsa com um item na mão
+guarda o item (`TouchBag_Frame`). Com o mouse nada mudou.
+
 Pegar e falar dão a volta nas paredes: com um muro no meio, o personagem segue o caminho do Guia (`GoToTouch`) e o clique vem no fim. Um toque do jogador na tela cancela.

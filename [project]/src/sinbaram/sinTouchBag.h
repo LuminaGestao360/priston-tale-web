@@ -135,8 +135,22 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_BagDrop( int id , int code )
 	return TRUE;
 }
 
+extern int PtTouchCursor;			// sinSubMain.cpp: a finger plays
+
 void TouchBag_Frame()
 {
+	// The bag was closed with an item on the pointer: back into it. A finger does not see it there, and with it no other
+	// item is picked up and the camera does not turn.
+	if ( PtTouchCursor && MouseItem.Flag && !cInvenTory.OpenFlag && !SetDelayFlag && !SpecialItemShowFlag && !sinMessageBoxShowFlag &&
+		!cTrade.OpenFlag && !cWareHouse.OpenFlag && !cShop.OpenFlag && !cMyShop.OpenFlag && !cCharShop.OpenFlag && !MyShopSendButton &&
+		!cCraftItem.OpenFlag && !cAging.OpenFlag && !SmeltingItem.OpenFlag && !ManufactureItem.m_OpenFlag && !cMixtureReset.OpenFlag ) {
+		static DWORD dwNext = 0;
+		if ( (int)( dwPlayTime-dwNext )>=0 ) {		// a full bag: again in a while
+			dwNext = dwPlayTime+3000;
+			cInvenTory.ResetMouseItem();
+			if ( !MouseItem.Flag ) { cInvenTory.CheckWeight(); ResetInvenItemCode(); SaveGameData(); }
+		}
+	}
 	if ( !BagDropId ) return;
 	sITEM *pItem = &cInvenTory.InvenItem[BagDropId-1];
 	BagDropId = 0;

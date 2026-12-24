@@ -13,16 +13,15 @@ topo 140 200 50
 // Os contratos tem a porcentagem no fim da linha deles, em Contratos.txt
 // Ritmo normal do servidor: EXP de todo monstro, em todo nivel, sem nenhum evento (300 = o triplo). Os eventos somam por cima.
 normal 300
-// EXP a mais por monstro nos primeiros niveis: "comeco NIVEL PORCENTAGEM". Entre dois pontos vai mudando aos poucos;
-// depois do ultimo nao ha extra. Vale ate o nivel 10: 500% a mais (6 vezes).
-comeco 10 500
-comeco 20 450
-comeco 30 400
-comeco 40 400
-comeco 50 350
-comeco 60 300
-comeco 70 250
-comeco 80 200
-comeco 90 120
-comeco 100 40
+// EXP a mais por monstro, por cima do "normal": "comeco NIVEL PORCENTAGEM". Entre dois pontos vai mudando aos poucos;
+// depois do ultimo nao ha extra. O triplo do "normal" ate o nivel 20, diminuindo aos poucos ate sumir no 110.
+// Para ver o tempo de cada nivel antes de mudar: python3 tools/curva/ritmo.py
+comeco 10 200
+comeco 20 190
+comeco 30 150
+comeco 40 125
+comeco 60 100
+comeco 80 75
+comeco 90 65
+comeco 100 25
 comeco 110 0

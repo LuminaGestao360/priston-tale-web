@@ -15,7 +15,7 @@ Boss e Ultimate só contam do chefe de verdade (o que o horário do mapa, a masm
 ## Regras
 
 - **Primeiro dragão**: grátis no nível 10. Os outros três: 1900 gemas ou 6000 Lembranças.
-- **Papel**: Ataque (% de dano nos monstros), Cura (% da vida a cada 10 s), Defesa (defesa e absorção), Buff (vida, mana, precisão), Sorte (% de ouro). Todos dão EXP.
+- **Papel**: Ataque (mais dano na Força do Mundo), Cura (% da vida a cada 10 s), Defesa (defesa, absorção e mais vida na Força do Mundo), Buff (vida, mana, precisão), Sorte (% de ouro). Todos dão EXP, e dano e vida na Força do Mundo (`forca.md`).
 - **Crescer**: 1 ponto por monstro, 25 por chefe (até 30 níveis abaixo do dono). Nível 1 a 30, cada nível pede 30 x nível².
 - **Evoluir** nos níveis 10, 20 e 30 (filhote, jovem, adulto, desperto). Sem evoluir ele não passa do nível.
 - **Fortalecer**: 5 estrelas, nunca falha. Achar outro igual dá uma estrela grátis.
@@ -33,7 +33,7 @@ Tudo em `Pet.cpp`, só na tela: nada disto vai ao servidor.
 - **Tamanho**: 1,05 / 1,25 / 1,45 / 1,65 da altura da tabela (filhote, jovem, adulto, desperto), com teto por fase. O dono pediu maior: os números antigos (0,68 a 1,12) deixavam o pet do tamanho do pé.
 - **Andar**: cada pet tem velocidade própria, que cresce e morre aos poucos, e vira antes de andar. Perto anda, longe corre (`CLIP_RUN`). O passo do modelo é medido no próprio arquivo (`Measure`), para o pé não escorregar. Os que voam inclinam nas curvas. De uma animação para outra a pose passa em 0,24 s.
 - **Parado**: depois de 3,5 s com o dono parado, ele passeia em volta.
-- **Atacar**: quando o dono luta, o pet corre até o monstro, bate e volta. É só o desenho: o dano dele continua sendo a % que o golpe do dono já leva (papel Ataque), calculada no servidor. O pet é um complemento, não um segundo atacante.
+- **Atacar**: quando o dono luta, o pet corre até o monstro, bate e volta. É só o desenho: o dano dele continua sendo a % que o golpe do dono já leva (`forca.md`), calculada no servidor. O pet é um complemento, não um segundo atacante.
 - **Trocar de pet**: o modelo é lido aos pedaços, um por quadro (`modelload.h`), com o pet antigo na tela até o novo ficar pronto. Lido de uma vez, o jogo parava e o som, que sai da mesma linha de trabalho, falhava.
 
 ## Refúgio dos Companheiros

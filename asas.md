@@ -1,6 +1,6 @@
 # Asas
 
-Asas nas costas do personagem. Dão um **bônus leve** (nunca dano) e podem ser **fortalecidas** em 5 níveis de brilho. O jogador escolhe na aba **Asas** do Guarda-roupa; quem está no mesmo mapa vê.
+Asas nas costas do personagem. Dão um **bônus leve** em pontos, mais dano e vida na Força do Mundo (`forca.md`), e podem ser **fortalecidas** em 5 níveis de brilho. O jogador escolhe na aba **Asas** do Guarda-roupa; quem está no mesmo mapa vê.
 
 | Nº | Asas | Quem pode usar |
 |---|---|---|

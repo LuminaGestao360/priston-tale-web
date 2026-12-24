@@ -246,6 +246,11 @@ DWORD Check_CodeSafe( DWORD dwStartFunc )
 
 	JmpCode+=dwAsmJmpCode;
 
+#ifdef PT_WEB
+	// The checksum of game.exe's own code, at the address it has on Windows. In the browser that address is
+	// just some of the game's data, other data in every build: a pointer read there closed the game at the start.
+	PointMin = PointMax = 0;
+#else
 	dwStartFunc = 0x4c11cc;
 
 	lpFunc = (BYTE *)dwStartFunc;
@@ -256,6 +261,7 @@ DWORD Check_CodeSafe( DWORD dwStartFunc )
 	lpdwFunc = (DWORD *)(lpdwFunc[0]+dwCodeSeg);
 	PointMax = lpdwFunc[0x4B]+dwCodeSeg;
 	PointMin = dwCodeSeg+0x1000;
+#endif
 
 /*
 	dwFunc = ((DWORD *)(lpFunc+1))[0];
@@ -343,7 +349,7 @@ DWORD Check_CodeSafe2()
 
 	lpdwFunc = (DWORD *)(dwStartFuncPoint^(dwFuncLen<<8));
 
-	if ( dwFuncLen>200000 ) return FALSE;
+	if ( !dwFuncLen || dwFuncLen>200000 ) return FALSE;
 
 	for( cnt=0;cnt<32;cnt++) {
 	//for( cnt=0;cnt<7;cnt++) {

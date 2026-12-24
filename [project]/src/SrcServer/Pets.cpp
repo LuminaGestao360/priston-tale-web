@@ -308,16 +308,19 @@ int Pets_GoldPercent( rsPLAYINFO *p )
 	return w && w->active && sinPetBonus[w->active].Role==PET_SORTE ? sinPet_Gold( PetNow( w , w->active ) ) : 0;
 }
 
-// What its bite adds to its owner's blow on a monster (Aura_Damage, Aura.cpp, called by Svr_Damge.cpp after every other
-// rule). Never on a player's summoned creature, in the castle or in the SOD, whose points come from the damage.
-int Pets_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage )
+// Its part in the Forca do Mundo (Forca.cpp): the power of who walks with him (0 nobody), which side its role gives
+// more to (0 damage, 1 life, -1 both the same), and how many species he has
+int Pets_Forca( rsPLAYINFO *p , int *side , int *species )
 {
-	if ( !p || !lpChar || damage<=0 || lpChar->lpMasterPlayInfo || lpChar->PartyFlag==rsHARDCORE_EVENT_FLAG || p->Position.Area==rsCASTLE_FIELD ) return damage;
 	sPETS *w = PetGet( p );
-	if ( !w || !w->active || sinPetBonus[w->active].Role!=PET_ATAQUE ) return damage;
-	INT64 big = (INT64)damage*( 100+sinPet_Power( PetNow( w , w->active ) ) )/100;
-	if ( big>lpChar->smCharInfo.Life[0] ) big = lpChar->smCharInfo.Life[0];		// Life is a short: no more than what is left
-	return big>damage ? (int)big : damage;
+	*side = -1; *species = 0;
+	if ( !w ) return 0;
+	for ( int n=1; n<=PET_KINDS; n++ ) if ( w->pet[n].level ) ++*species;
+	if ( !w->active ) return 0;
+	int role = sinPetBonus[w->active].Role;
+	if ( role==PET_ATAQUE ) *side = 0;
+	else if ( role==PET_DEFESA ) *side = 1;
+	return sinPet_Power( PetNow( w , w->active ) );
 }
 
 // ---- answers ----

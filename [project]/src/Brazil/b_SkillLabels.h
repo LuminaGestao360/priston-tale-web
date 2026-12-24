@@ -74,9 +74,11 @@ static const char *PtSkillLabel( const char *text )
 		{"Attack Delay:\r","Intervalo de ATQ:\r"},
 		{" sec"," seg."},
 	};
+#ifndef PT_SERVER_EXE		// server.exe shows no tooltip and has no language setting (lang\pt_lang.cpp)
 	if ( text && PtLang_Get()==PT_LANG_BRAZIL ) {
 		for( int i=0; i<(int)(sizeof(table)/sizeof(table[0])); i++ )
 			if ( lstrcmp(text,table[i][0])==0 ) return table[i][1];
 	}
+#endif
 	return text;
 }

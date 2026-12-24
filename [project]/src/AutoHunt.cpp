@@ -1849,7 +1849,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Quests()
 // ---------------------------------------------------------------------------------------------------------------
 int PtGroundNames = 0;		// Winmain.cpp: the names of the items on the ground, as with the key A held
 
-static int  TouchWarp = -1;					// 0.. a destination, 100 the castle, 200 close
+static int  TouchWarp = -1;					// 0.. a destination, 100 the castle, 200 close, 300.. the Teleport Core's
 static int  TouchStat = 0, TouchStatLeft = 0;
 static int  TouchItem = -1; static DWORD dwTouchItemCode = 0;
 static DWORD dwTouchNpc = 0;
@@ -1936,21 +1936,59 @@ static int TouchWarpCost()
 	return WarpGateUseCost[i]+( WarpGateUseCost[i]*cSinSiege.GetTaxRate() )/100;
 }
 
-static void TouchWarpRow( int id , const char *szName , int level , int cost , int here )
+static void TouchWarpRow( int id , const char *szName , int level , int cost , int here , int field = -1 )
 {
 	EM_ASM( {
 		var s = ''; for ( var p = $1; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] );
-		var o = {}; o.id = $0; o.name = s.trim(); o.level = $2; o.cost = $3; o.here = $4; o.ok = $5;
+		var o = {}; o.id = $0; o.name = s.trim(); o.level = $2; o.cost = $3; o.here = $4; o.ok = $5; o.field = $6;
 		Module['ptWarps'].push( o );
-	} , id , szName , level , cost , here , sinChar->Level>=level && sinChar->Money>=cost ? 1 : 0 );
+	} , id , szName , level , cost , here , sinChar->Level>=level && sinChar->Money>=cost ? 1 : 0 , field );
 }
 
-// The Teleport Core's map while it is open: Module.ptWarps = [{ id, name, level, cost, here, ok }]. -1: it is closed.
+// The item Teleport Core opens another window, with pages of maps (sinHelp.cpp). Its rows have the ids from 300 on, no
+// name and the number of the map in "field": the page knows the names in Portuguese.
+extern int TelePort_FieldNum[][3];			// HaPremiumItem.cpp: line of the pages, map, level
+extern const int TelePort_FieldCount;
+#define TOUCH_CORE		300
+
+static sSINHELP *TouchCore()
+{
+	for ( int i=0; i<SIN_MAX_HELP_NUMBER; i++ ) if ( sSinHelp[i].KindFlag==SIN_HELP_KIND_TELEPORT_SCROLL ) return &sSinHelp[i];
+	return 0;
+}
+
+// What a click on a line of that window does (cSINHELP::LButtonDown), or its close button when i is -1
+static void TouchCorePick( int i )
+{
+	sSINHELP *lpHelp = TouchCore();
+	if ( !lpHelp || sinMessageBoxShowFlag ) return;
+	HelpBoxKindIndex = 0;
+	memset( lpHelp , 0 , sizeof(sSINHELP) );
+	chaPremiumitem.Using_ItemKind = 0;
+	chaPremiumitem.TelePortCore.FieldIndex[0] = 0;
+	if ( i<0 ) return;
+	chaPremiumitem.TelePortCore.FieldIndex[1] = TelePort_FieldNum[i][0]+1;
+	EM_ASM( {
+		var s = String( Module['ptWarpName'] || '' ); var n = 0;
+		for ( ; n<s.length && n<40; n++ ) HEAPU8[$0+n] = s.charCodeAt( n )<256 ? s.charCodeAt( n ) : 63;		// Windows-1252
+		HEAPU8[$0+n] = 0;
+	} , chaPremiumitem.TelePortCore.FieldName );
+	cMessageBox.ShowMessage3( MESSAGE_TELEPORT_CORE , chaPremiumitem.TelePortCore.FieldName );
+}
+
+// The map of the towns' gate or the Teleport Core's window, while open: Module.ptWarps = [{ id, name, level, cost, here,
+// ok, field }]. -1: both are closed.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Warps()
 {
 	EM_ASM( { Module['ptWarps'] = Array(); } );
-	if ( !TouchReady() || !sSinWarpGate.ShowFlag ) return -1;
+	if ( !TouchReady() ) return -1;
 	int n = 0;
+	if ( TouchCore() ) {
+		for ( ; n<TelePort_FieldCount; n++ )
+			TouchWarpRow( TOUCH_CORE+n , "" , TelePort_FieldNum[n][2] , 0 , TouchHere( TelePort_FieldNum[n][1] ) , TelePort_FieldNum[n][1] );
+		return n;
+	}
+	if ( !sSinWarpGate.ShowFlag ) return -1;
 	for ( int i=0; i<sSinWarpGate.GateUseIndex && i<9; i++, n++ ) {
 		int here = TouchHere( sinWarpGateCODE[i] );
 		TouchWarpRow( i , i<8 ? WarpGateName[i+1] : "Terra do Caos" , FieldLimitLevel_Table[ sinWarpGateCODE[i] ] , i<2 || here ? 0 : TouchWarpCost() , here );
@@ -1966,7 +2004,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Warps()
 // Chooses one (id of PtWeb_Warps; the game then asks yes or no, as always) or, with -1, closes the map.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_WarpPick( int id )
 {
-	if ( !TouchReady() || !sSinWarpGate.ShowFlag ) return FALSE;
+	if ( !TouchReady() || ( !sSinWarpGate.ShowFlag && !TouchCore() ) ) return FALSE;
+	if ( TouchCore() && id!=-1 ) {
+		if ( id<TOUCH_CORE || id>=TOUCH_CORE+TelePort_FieldCount ) return FALSE;
+		TouchWarp = id;
+		return TRUE;
+	}
 	if ( id==-1 ) { TouchWarp = 200; return TRUE; }
 	if ( !( id>=0 && id<9 && id<sSinWarpGate.GateUseIndex ) && !( id==100 && sHaWarpGate.GateUseIndex>0 ) ) return FALSE;
 	TouchWarp = id;
@@ -2012,7 +2055,8 @@ static void Touch_Frame()
 	if ( TouchWarp>=0 ) {
 		int id = TouchWarp;
 		TouchWarp = -1;
-		if ( sSinWarpGate.ShowFlag && !sinMessageBoxShowFlag ) {
+		if ( TouchCore() ) TouchCorePick( id==200 ? -1 : id-TOUCH_CORE );
+		else if ( sSinWarpGate.ShowFlag && !sinMessageBoxShowFlag ) {
 			sSinWarpGate.GateSelect = id<9 ? id : -1;
 			sHaWarpGate.GateSelect = id==100 ? 0 : -1;
 			sSinWarpGate.CancelFlag = id==200;

@@ -75,6 +75,7 @@ conferências do servidor continuam valendo.
 | `_PtWeb_NpcTalk(id)` | Anda até o NPC e fala com ele |
 | `_PtWeb_Warps()` | Com o mapa do Teleport Core aberto, `Module.ptWarps` = `[{id, name, level, cost, here, ok}]`; -1 fechado |
 | `_PtWeb_WarpPick(id)` | Escolhe o destino (o jogo ainda pergunta sim ou não); -1 fecha o mapa |
+| (as mesmas duas) | O item Teleport Core abre outra janela, com 7 páginas: ids a partir de 300, nome vazio e o número do mapa em `field`. A página põe o nome e o devolve em `Module.ptWarpName` para a pergunta |
 | `_PtWeb_Stats()` | `Module.ptStats` = `{free, str, spi, tal, agi, hea, level}` |
 | `_PtWeb_StatAdd(1 a 5, quantos)` | Gasta pontos, um por passo do jogo, até 50 por pedido |
 | `_PtWeb_BagDrop(id, code)` | Larga o item de `_PtWeb_BagItem`. `Module.ptBagDrop`: 1 feito, 0 não pode |

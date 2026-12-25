@@ -4582,8 +4582,8 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 				w = (int)((float)WinSizeY*.62f);
 				smRender.SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH*2;
 				smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT*135/100;
-				dist = PtLook_Near ? 2*fONE : 58*fONE;
-				he = PtLook_Near ? fONE : -20*fONE;
+				dist = PtLook_Near ? 2*fONE : 72*fONE;
+				he = PtLook_Near ? fONE : -19*fONE;
 			}
 		}
 		else {

@@ -1285,13 +1285,13 @@ static int  GoMouseUp = FALSE;		// the mouse was let go since the walk started (
 // Path inside a map: A* over a grid of GP_CELL map units laid on the ground around the player and
 // the gate. A step from a cell to its neighbour is allowed when the game's own move test
 // (smSTAGE3D::CheckNextMove, the one that stops a player at walls) lets the character go straight
-// there. The search runs a little each frame (GP_BUDGET_MS) and the character walks straight to
-// the gate meanwhile; without a path found it falls back to stepping aside at walls.
+// there. The search runs a little each frame (GP_BUDGET_MS) and the character waits for it; without a path found it falls back to stepping aside at walls.
 #define GP_CELL		32				// map units per cell
 #define GP_SIZE		256				// cells per side of the searched box
 #define GP_CELLS	(GP_SIZE*GP_SIZE)
 #define GP_HEAP		(GP_CELLS*2)
 #define GP_BUDGET_MS	5
+#define GP_BUDGET_MAX	40
 #define GP_MAX_PATH	1024
 
 static int   GpG[GP_CELLS];			// cost so far
@@ -1528,10 +1528,16 @@ static int GpStep()
 {
 	if ( !GpActive ) return FALSE;
 	double t0 = GpNowMs();
+	// a third of the frame: on a slow device, with few frames, the search would take many seconds
+	static double last = 0;
+	double budget = ( t0-last )/3;
+	if ( budget<GP_BUDGET_MS ) budget = GP_BUDGET_MS;
+	if ( budget>GP_BUDGET_MAX ) budget = GP_BUDGET_MAX;
+	last = t0;
 	int done = 0;
 	while ( 1 ) {
-		if ( ( done&15 )==15 && GpNowMs()-t0 > GP_BUDGET_MS ) return TRUE;
-		if ( done>=400 ) return TRUE;
+		if ( ( done&15 )==15 && GpNowMs()-t0 > budget ) return TRUE;
+		if ( done>=2000 ) return TRUE;
 		int c = GpPop();
 		if ( c<0 || GpExpanded>40000 ) {
 			// the gate itself is out of reach of the grid (it often sits just past the ground of
@@ -1640,6 +1646,15 @@ static int GoRoute( int from, int to, int *lpX, int *lpZ )
 	while ( prev[cur]!=from ) { cur = prev[cur]; steps++; }
 	sFGATE *lpGate = &sField[from].FieldGate[ prevGate[cur] ];
 	*lpX = lpGate->x; *lpZ = lpGate->z;
+	// Pillai and Estrada do Vento touch only by a warp: the gate between them in field.cpp is a made-up place, far
+	// from both, there only so that the neighbour is loaded. "Ir e cacar" led every new character of Pillai to the
+	// edge of the town, towards it, and left them there.
+	for ( int w=0; w<sField[from].WarpGateCount; w++ ) {
+		sWARPGATE *lpWarp = &sField[from].WarpGate[w];
+		if ( lpWarp->OutGateCount!=1 || lpWarp->OutGate[0].lpsField!=&sField[cur] ) continue;
+		*lpX = lpWarp->x>>FLOATNS; *lpZ = lpWarp->z>>FLOATNS;
+		break;
+	}
 	return steps+1;
 }
 
@@ -1727,6 +1742,13 @@ static void GoTo_Frame()
 	if ( !GoHaveNext ) return;
 
 	GpStep();
+	if ( GpActive && GpPathN==0 && dwGoSide<=dwPlayTime ) {
+		// wait for the way instead of walking straight to the gate: straight ahead there may be a cliff. A new
+		// character of Pillai fell from the town to the foot of its rock, and there is no way back from there.
+		lpCurPlayer->MoveFlag = FALSE;
+		dwGoCheck = dwPlayTime + 3000; dwGoJam = 0;
+		return;
+	}
 
 	// where to walk now: the next waypoint of the path, or straight to the gate
 	int wx = GoNextX, wz = GoNextZ;
@@ -2094,15 +2116,15 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_WarpPick( int id )
 	return TRUE;
 }
 
-// Module.ptStats = { free, str, spi, tal, agi, hea, level }; free: points still to spend.
+// Module.ptStats = { free, str, spi, tal, agi, hea, level, job }; free: points still to spend; job: the class, 1 to 11.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Stats()
 {
 	if ( !TouchReady() ) return -1;
 	EM_ASM( {
-		var o = {}; o.free = $0; o.str = $1; o.spi = $2; o.tal = $3; o.agi = $4; o.hea = $5; o.level = $6;
+		var o = {}; o.free = $0; o.str = $1; o.spi = $2; o.tal = $3; o.agi = $4; o.hea = $5; o.level = $6; o.job = $7;
 		Module['ptStats'] = o;
 	} , (int)sinChar->StatePoint , (int)sinChar->Strength , (int)sinChar->Spirit , (int)sinChar->Talent ,
-		(int)sinChar->Dexterity , (int)sinChar->Health , (int)sinChar->Level );
+		(int)sinChar->Dexterity , (int)sinChar->Health , (int)sinChar->Level , (int)sinChar->JOB_CODE );
 	return sinChar->StatePoint;
 }
 

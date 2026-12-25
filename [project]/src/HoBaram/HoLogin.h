@@ -128,6 +128,13 @@ public:
 	void PtCreate_AskFuture( int On );
 	void PtCreate_Dress( int Future );
 
+	// entrada.md: the character list and the choice of a class with the page's buttons
+	void PtClass_Ask( int Job );
+	void PtClass_Tick();
+	void PtList_Do( int What, int Index );
+	int PtList_State( int *lpSel, int *lpBusy, int *lpError );
+	int PtList_Has( int Index );
+
 	int						ErrorDelayCount;
 	BOOL					StartErrorDelayFlag;
 

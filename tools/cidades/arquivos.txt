@@ -559,3 +559,6 @@ marca GRUPO-CACA-1
 marca CONTAS-1
 # PVP, Torneio e masmorras: defeitos da revisao de 25/12 (pvp.md, masmorras.md)
 marca voce voltou para a frente da fila.
+# Premio por convidar amigos (convite.md)
+marca CONVITE-1
+[project]/dist/server/Convites.txt

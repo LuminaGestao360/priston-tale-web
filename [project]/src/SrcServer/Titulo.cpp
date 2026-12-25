@@ -38,6 +38,7 @@ int Segredos_Titles( rsPLAYINFO *p , char out[][48] , int max );	// Segredos.cpp
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );					// Torneio.cpp
 void Pvp_Title( rsPLAYINFO *p , char *out , int size );		// Pvp.cpp
 int Pvp_Wanted( rsPLAYINFO *p );
+int Convite_Titles( rsPLAYINFO *p , char out[][48] , int max );	// Convite.cpp
 
 struct sTIT_CACHE { char name[32]; char text[48]; DWORD dwTime; };
 static sTIT_CACHE Cache[TIT_CACHE];
@@ -48,6 +49,7 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	int n = 0;
 	Casamento_Title( p , list[0] , 48 );		// first, so a newer conquest still wins in "automatic"
 	if ( list[0][0] ) n = 1;
+	n += Convite_Titles( p , list+n , 6 );
 	n += Segredos_Titles( p , list+n , 12 );
 	n += Jornada_EarnedTitles( p , list+n , TIT_MAX-1-n );
 	char champ[48];

@@ -4,21 +4,27 @@
 O server.exe escreve o pedido em DataServer/contas/pede e espera a resposta em DataServer/contas/diz.
 Aqui so passa um resumo (SHA-256) da senha, nunca a senha. O arquivo "vivo" diz ao servidor que o site
 esta respondendo; sem ele, o servidor volta sozinho a aceitar como antes, e ninguem fica de fora.
+
+Tambem leva e traz os convites de amigos (convite.md, SrcServer/Convite.cpp), numa linha a parte para nunca atrasar um
+login: contas/convites.txt recebe do site quem convidou quem, e contas/nivel30/<id>.txt diz ao site quem ja vale.
 """
 import glob
 import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.request
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "/opt/priston"
 SITE = os.environ.get("CONTAS_SITE", "https://eternalpriston.lovable.app/api/public/conta-conferir")
+INVITES = SITE.replace("conta-conferir", "convites")
 PING = 60  # segundos entre um "esta ai?" e outro
 ID = re.compile(r"[a-z][a-z0-9]{3,15}")  # a regra de ID do site (game-id.ts)
 PROOF = re.compile(r"[0-9a-f]{64}")
 ANSWERS = ("site", "senha", "livre")
+PAIR = re.compile(r"[a-z][a-z0-9]{3,15} [a-z][a-z0-9]{3,15}")
 
 
 def ask(key, **more):
@@ -52,6 +58,39 @@ def clean(folder):
             pass
 
 
+def invites(home, key, owner):
+    """Uma ida ao site: entrega quem chegou ao nivel e traz os convites que ainda nao valem."""
+    done = os.path.join(home, "nivel30")
+    ready = [n[:-4] for n in sorted(os.listdir(done)) if n.endswith(".txt") and ID.fullmatch(n[:-4])][:100]
+    body = json.dumps({"token": key, "prontos": ready}).encode()
+    request = urllib.request.Request(
+        INVITES, data=body, headers={"content-type": "application/json", "user-agent": "priston-contas"}
+    )
+    with urllib.request.urlopen(request, timeout=20) as answer:
+        lines = answer.read(1000000).decode("ascii", "replace").splitlines()
+    # a primeira e a ultima linha provam que a resposta e do site e veio inteira
+    if len(lines) < 2 or lines[0] != "convites" or lines[-1] != "fim":
+        raise ValueError("resposta estranha")
+    pairs = [line for line in lines[1:-1] if PAIR.fullmatch(line)]
+    write(os.path.join(home, "convites.txt"), "".join(pair + "\n" for pair in pairs), owner)
+    for name in ready:
+        os.remove(os.path.join(done, name + ".txt"))
+    return len(pairs)
+
+
+def follow_invites(home, key, owner):
+    state = None
+    while True:
+        try:
+            said = "%d esperando" % invites(home, key, owner)
+        except (OSError, ValueError):
+            said = "o site nao respondeu, tento de novo"
+        if said != state:
+            print("convites: " + said, flush=True)
+            state = said
+        time.sleep(PING)
+
+
 def main():
     server = glob.glob(os.path.join(BASE, "[Dd]ata[Ss]erver"))
     if not server:
@@ -61,10 +100,11 @@ def main():
     owner = os.stat(server[0])
     home = os.path.join(server[0], "contas")
     asks, says = os.path.join(home, "pede"), os.path.join(home, "diz")
-    for folder in (home, asks, says):
+    for folder in (home, asks, says, os.path.join(home, "nivel30")):
         os.makedirs(folder, exist_ok=True)
         os.chown(folder, owner.st_uid, owner.st_gid)
 
+    threading.Thread(target=follow_invites, args=(home, key, owner), daemon=True).start()
     checked, state = None, None
     while True:
         for name in sorted(os.listdir(asks)):

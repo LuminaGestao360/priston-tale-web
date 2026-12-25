@@ -39,6 +39,7 @@ static struct { DWORD serial; int area; } Seen[CONNECTMAX];		// the map each pla
 extern int OpenBossTimeMin;		// OnSever.cpp: the minute of today at which bosses come
 extern int OpenBossTimeNext;	// and of tomorrow
 int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+void Conversa_Utf8( const char *in , char *out , int size );				// Conversa.cpp
 
 // the bosses with a place of their own
 static int OwnPlace( STG_AREA *a , smCHAR_INFO *m , int *x , int *z )
@@ -192,7 +193,7 @@ static int HoursOf( sBOSS_MONSTER *b , char *out )
 
 void Chefes_Send( rsPLAYINFO *p )
 {
-	char msg[200], hours[80]; SYSTEMTIME st; STG_AREA *a = NULL;
+	char msg[250], hours[80], name[70]; SYSTEMTIME st; STG_AREA *a = NULL;
 	if ( !p || !p->lpsmSock ) return;
 	for ( int i=0; i<STAGE_AREA_MAX && !a; i++ )
 		if ( StageArea[i].lpStage && StageArea[i].lpField && StageArea[i].lpField->FieldCode==p->Position.Area ) a = &StageArea[i];
@@ -208,7 +209,8 @@ void Chefes_Send( rsPLAYINFO *p )
 			if ( life<1 ) life = 1;
 		}
 		else { x = c->x; z = c->z; }
-		wsprintf( msg , "#PTDAILY|H|B|%d;%d;%d;%d;%d;%s;%s" , field , x , z , alive , life , hours , b->MasterMonster->szName );
+		Conversa_Utf8( b->MasterMonster->szName , name , sizeof(name) );		// the page reads UTF-8, the game Latin-1
+		wsprintf( msg , "#PTDAILY|H|B|%d;%d;%d;%d;%d;%s;%s" , field , x , z , alive , life , hours , name );
 		SendQuickMessage2( p , msg );
 		if ( c->fell ) {
 			int ago = (int)( ( (DWORD)time( NULL )-c->fell )/60 );

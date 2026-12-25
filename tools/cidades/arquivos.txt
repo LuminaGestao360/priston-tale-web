@@ -554,3 +554,6 @@ marca #PTDAILY|FOR|
 [project]/dist/server/Classes.txt
 # Guardar o que e do jogador (guarda.md)
 marca GUARDA-1
+# Monstro que conta para o grupo todo (grupo.md) e conta nova so pelo site (contas.md)
+marca GRUPO-CACA-1
+marca CONTAS-1

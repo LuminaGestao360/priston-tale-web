@@ -38,7 +38,8 @@ server.exe diz ao atualizador que ele tem isso, e `AVENTURA-PESO-1`, que ele con
 Um monstro ou prêmio pode valer vários níveis: `AddExp64` (`playsub.cpp`) sobe todos de uma vez, e `CheckLevel` (`sinCharStatus.cpp`)
 dá os pontos de cada um. Antes subia um nível por vez, o personagem ficava atrás da própria EXP e a barra mostrava 200%, 300%.
 
-Arquivos para a VPS: `Aventura.txt` e `Contratos.txt`. Sem o `Aventura.txt` valem os números da tabela.
+Na VPS: `tools/curva/atualizar.sh` troca o server.exe e as listas (inclui a Companhia), depois do Publish no Lovable. Sem o `Aventura.txt`
+valem os números da base, sem `peso`.
 
 ## Ritmo normal do servidor
 

@@ -63,7 +63,7 @@ A Maré do Esquecimento fez os donos esquecerem os seus animais, mas os animais 
 - `Pet.cpp`: desenho, andar, tamanho, buscar do chão, fala, cura e nomes.
 - `Segredos_Near` (Segredos.cpp): diz ao servidor de pets o lado de um segredo perto. O lugar e a palavra não saem dali.
 - A cena do encontro é contada pelo site (`encontro.js`) com a câmera do modo foto; o dragão obedece daqui (`Pet.cpp`), só na tela de quem joga, sem nada ir ao servidor:
-  - `_PtWeb_PetScene(passo)`: 1 escondido, 2 espiando, 3 perto, 4 ao lado, 5 festa (duas voltas), 6 um passo atrás, 0 acaba. O primeiro passo escolhe o lado com mais espaço e boa vista e responde com ele, em graus; -1 quando ainda não há dragão na tela. No fim, o personagem olha para ele e a câmera do jogo começa de um lado sem nada na frente.
+  - `_PtWeb_PetScene(passo)`: 1 escondido, 2 espiando, 3 perto, 4 ao lado, 5 festa (duas voltas), 6 um passo atrás, 0 acaba. O primeiro passo escolhe o lado com mais espaço e boa vista e responde com ele, em graus; -1 quando ainda não há dragão na tela. No fim, o personagem olha para um lado livre e a câmera do jogo começa atrás dele, sem nada na frente.
   - `_PtWeb_PetSceneView(giro, inclinação, distância, altura, mira)`: quanto do caminho da câmera até os dois está livre (0 a 1), pelas paredes e árvores desenhadas no mapa.
   - `_PtWeb_PetHop(vezes)`: pulinhos no lugar. `_PtWeb_PhotoAim(parte)` (`PhotoMode.h`): a câmera olha o personagem (0), o dragão (1) ou entre os dois.
 - `_PtWeb_PetSay(ms)`: o dragão diz `Module.ptPetSays` (até 90 letras) no balão, no mundo; 0 se ele não está ali. O site usa nos primeiros passos, na primeira visita a cada mapa e no primeiro Selo (`dragao-historia.js`).

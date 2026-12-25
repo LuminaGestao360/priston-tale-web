@@ -125,9 +125,9 @@ static void PtPhoto_Apply()
 
 	BOOL snap = s_Photo.bFreeze && !s_Photo.bSnap;
 	for ( int i=0; i<=OTHER_PLAYER_MAX; i++ ) {
-		smCHAR *c = PtLerp_Char( i );
+		smCHAR *c = PtLerp_Char( i );				// (his own character has no Flag: without him here, Turn was added again at every picture)
 		s_PhotoLive[i].c = NULL;
-		if ( !c || !c->Flag ) { if ( snap ) s_PhotoSnap[i].c = NULL; continue; }
+		if ( !c || ( !c->Flag && c!=lpCurPlayer ) ) { if ( snap ) s_PhotoSnap[i].c = NULL; continue; }
 		PtPhoto_Get( c, s_PhotoLive[i] );
 		if ( snap ) PtPhoto_Get( c, s_PhotoSnap[i] );
 		if ( s_Photo.bFreeze && s_PhotoSnap[i].c==c && s_PhotoSnap[i].serial==c->dwObjectSerial ) PtPhoto_Put( c, s_PhotoSnap[i] );

@@ -1159,14 +1159,15 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_PetScene( int step )
 	if ( step<=SCENE_OFF || step>SCENE_BACK || !q || !Dragon() || PetRes[q->Now.Kind].Loaded<=0 ) {
 		if ( Scene && q ) { q->dwStill = GetCurrentTime(); q->StrollX = q->StrollZ = 0; }
 		if ( Scene && lpCurPlayer ) {
-			// he looks at it, and the game's own camera begins on a side with nothing before it
-			lpCurPlayer->Angle.y = (int)( SceneTo*ANGLE_360/6.2831853f ) & ANGCLIP;
+			// the game's own camera begins on a side with nothing before it, and he looks that way: the automatic camera
+			// goes behind him
 			float x = (float)lpCurPlayer->pX/fONE, y = (float)lpCurPlayer->pY/fONE + 30, z = (float)lpCurPlayer->pZ/fONE, best = -1;
 			for ( int i=0; i<8; i++ ) {
 				float to = SceneTo + ( i&1 ? -1 : 1 )*( ( i+1 )/2 )*0.7853982f, open = 0;
 				for ( int k=0; k<3; k++ ) open += Open( x , y , z , x-sinf( to )*90*( k+1 ) , y+75*( k+1 )+( k==2 )*60 , z-cosf( to )*90*( k+1 ) );
 				if ( open>best+0.05f ) { best = open; any = (int)( to*ANGLE_360/6.2831853f ) & ANGCLIP; }
 			}
+			lpCurPlayer->Angle.y = any;
 		}
 		Scene = SCENE_OFF; Hops = 0;
 		return -1;

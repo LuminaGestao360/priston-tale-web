@@ -9,6 +9,7 @@
 #include "sinItemWant.h"
 #include "../NomesItens.hpp"
 //#define  __SIN_AGING_TEST
+#define AGING_SAFE	15		// below this level a failure never breaks the item (decided by the server, cAGING::AgingItem)
 #define AGING_MONEY_FREE // 박재원 - 에이징 가격 무료 이벤트
 /*----------------------------------------------------------------------------*
 *								전역변수 			
@@ -5650,6 +5651,9 @@ int cAGING::AgingItem(int MakeItemFlag)
 				else
 					AgingItemFaildNum = 2;		
 		}
+		// Up to +15 a failure takes levels and never the item (aging-um-clique.md). From there on only the ores save it.
+		else if( sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0]<AGING_SAFE )
+			AgingItemFaildNum = rand()%100<65 ? 1 : 2;
 	}
 	
 	if(!AgingItemFaildNum && sinDivino_Is(sAging_Recv.DesCraftItem.sItemInfo.CODE))AgingItemFaildNum = rand()%100<65 ? 1 : 2;	// sinDivino.h

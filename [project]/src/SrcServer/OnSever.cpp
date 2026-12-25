@@ -1201,6 +1201,8 @@ int Divino_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Divino.cpp
 void Ordem_OnCraft( rsPLAYINFO *p );
 void Ordem_PointsReopen();			// OrdemCasas.cpp: the birth places closed around the houses
 int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
+int Marcos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Missoes.cpp
+void Missoes_Tick();
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
@@ -9025,15 +9027,16 @@ int srGetTotalExp( int Exp , int Level )
 #endif
 
 // A blow of from on to, of this power and nothing else: the part of an ally's damage that the Cavaleiro takes (Classes.cpp)
-int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power )
+// (rating 0 = as sure to hit as from's own; rsBLOW_NOW = a blow announced on the ground, Chefes.cpp)
+int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power , int rating )
 {
 	TRANS_ATTACKDATA t;
 	if ( !from || !to || !to->lpsmSock || power<1 ) return FALSE;
 	ZeroMemory( &t , sizeof(t) );
 	t.code = smTRANSCODE_ATTACKDATA; t.size = sizeof(t);
 	t.x = to->Position.x; t.y = to->Position.y; t.z = to->Position.z;
-	t.AttackState = 1; t.AttackSize = 48*fONE; t.Power = power;
-	t.sRating[0] = from->smCharInfo.Level; t.sRating[1] = from->smCharInfo.Attack_Rating;
+	t.AttackState = rating==rsBLOW_NOW ? 0x80 : 1; t.AttackSize = 48*fONE; t.Power = power;		// 0x80: from any distance, never missed
+	t.sRating[0] = from->smCharInfo.Level; t.sRating[1] = rating ? rating : from->smCharInfo.Attack_Rating;
 	t.dwDestObjectSerial = from->dwObjectSerial;
 	t.dwChkSum = t.Power*2002 + (t.x * t.y * t.z);
 	to->Send_AttackCount++; to->Send_AttackDamage += t.Power;
@@ -20500,6 +20503,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Divino_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Divino.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
+	if ( Marcos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Missoes.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
 	if ( Beta_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Beta.cpp: before the Loja, which sends the gems
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
@@ -28468,6 +28472,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Forca_Tick();
 			Classes_Tick();
 			Novidades_Tick();
+			Missoes_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료

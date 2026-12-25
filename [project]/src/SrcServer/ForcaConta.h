@@ -18,6 +18,7 @@ struct sFORCA_CFG {
 	int petMainMax, petOtherMax, petEvenMax;
 	int album, albumEach;				// album for every albumEach species
 	int order[FM_ORDERS], bodas[FM_BODAS];
+	int marks, marksEach;				// marks for every marksEach Marcos found (Missoes.cpp)
 	int war;							// percent of it that counts between players
 };
 
@@ -30,6 +31,7 @@ inline sFORCA_CFG Forca_Default()
 		15 , 5 , 10 , 150 , 50 , 100 ,
 		10 , 7 ,
 		{ 10 , 20 , 30 , 40 , 50 , 60 , 70 , 80 , 90 , 100 } , { 20 , 20 , 40 , 80 , 100 } ,
+		5 , 8 ,
 		50 };
 	return c;
 }
@@ -53,6 +55,8 @@ inline int Forca_Pet( const sFORCA_CFG &c , int power , int side , int what )
 }
 
 inline int Forca_Album( const sFORCA_CFG &c , int species ) { return c.albumEach>0 ? species/c.albumEach*c.album : 0; }
+
+inline int Forca_Marks( const sFORCA_CFG &c , int found ) { return c.marksEach>0 ? Forca_Least( found/c.marksEach*c.marks , c.max[FM_MARCOS] ) : 0; }
 
 inline int Forca_Sum( const sFORCA_CFG &c , const int part[FM_KINDS][2] , int what )
 {

@@ -85,15 +85,21 @@ static void Tell( rsPLAYINFO *p , sTRY *t , int state )
 	SendQuickMessage2( p , msg );
 }
 
-static void Clear( sTRY *t )			// who was called for the challenge and still stands goes away
+// who was called for a challenge and still stands goes away (Missoes.cpp too)
+void Prova_Dismiss( smCHAR **mob , DWORD *serial , int count )
 {
-	for ( int i=0; i<t->mobs; i++ ) {
-		smCHAR *c = t->mob[i];
-		if ( !c || !c->Flag || c->dwObjectSerial!=t->serial[i] || c->smCharInfo.Life[0]<=0 ) continue;
+	for ( int i=0; i<count; i++ ) {
+		smCHAR *c = mob[i];
+		if ( !c || !c->Flag || c->dwObjectSerial!=serial[i] || c->smCharInfo.Life[0]<=0 ) continue;
 		c->lpExt2 = 0;
 		c->smCharInfo.Life[0] = 0;
 		c->SetMotionFromCode( CHRMOTION_STATE_DEAD );
 	}
+}
+
+static void Clear( sTRY *t )
+{
+	Prova_Dismiss( t->mob , t->serial , t->mobs );
 	t->player = 0;
 }
 
@@ -115,12 +121,13 @@ static void Win( rsPLAYINFO *p , sTRY *t )
 	Ordem_Send( p );
 }
 
-// monsters of the map itself, around the character (they give the EXP of always, but drop nothing)
-static void Call( rsPLAYINFO *p , sTRY *t , int count )
+// monsters of the map itself, around the character (they give the EXP of always, but drop nothing). Returns how many
+// there are now in mob; seconds: how long they may stay if the server forgets them.
+int Prova_Around( rsPLAYINFO *p , smCHAR **mob , DWORD *serial , int mobs , int max , int count , int seconds )
 {
 	STG_AREA *a = FindStageField( p->Position.x , p->Position.z );
-	if ( !a || !a->lpStage || a->rsMonsterList.Counter<1 ) return;
-	for ( int n=0; n<count && t->mobs<TRY_MOBS; n++ ) {
+	if ( !a || !a->lpStage || a->rsMonsterList.Counter<1 ) return mobs;
+	for ( int n=0; n<count && mobs<max; n++ ) {
 		int k = rand()%a->rsMonsterList.Counter;
 		smCHAR_INFO *info = a->rsMonsterList.rsMonster[k].lpCharInfo;
 		if ( !info || info->wPlayClass[0]==MONSTER_CLASS_BOSS ) continue;
@@ -129,11 +136,17 @@ static void Call( rsPLAYINFO *p , sTRY *t , int count )
 		int y = a->lpStage->GetHeight( x , z );
 		if ( abs( y-p->Position.y )>150*fONE ) { x = p->Position.x; z = p->Position.z; y = p->Position.y; }		// a hole or a wall there
 		smCHAR *c = OpenMonsterFromName( info->szName , x , y , z , NULL );
-		if ( !c ) return;
+		if ( !c ) return mobs;
 		c->smMonsterInfo.FallItemCount = 0;
-		c->dwUpdateCharInfoTime = dwPlayServTime+( Left( t )+60 )*1000;		// if the server forgets it
-		t->mob[t->mobs] = c; t->serial[t->mobs++] = c->dwObjectSerial;
+		c->dwUpdateCharInfoTime = dwPlayServTime+seconds*1000;
+		mob[mobs] = c; serial[mobs++] = c->dwObjectSerial;
 	}
+	return mobs;
+}
+
+static void Call( rsPLAYINFO *p , sTRY *t , int count )
+{
+	t->mobs = Prova_Around( p , t->mob , t->serial , t->mobs , TRY_MOBS , count , Left( t )+60 );
 }
 
 static int Around( rsPLAYINFO *p , int radius )			// living monsters near him

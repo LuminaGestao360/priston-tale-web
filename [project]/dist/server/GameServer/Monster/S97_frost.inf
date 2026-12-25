@@ -91,15 +91,20 @@
 
 *아이템카운터		1		
 
-*아이템		5280	돈	5500	9500
-*아이템		2125	pl104 pm104 pm104	
-*아이템		 420	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or114 oa114 gp109	
-*아이템		 250	da116 da216 wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 db114 ds114 om115 dg114 oa214 or115 oa115 os107 gp109 gp110
-*아이템		 100	da117 da217 wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 db115 ds115 om116 dg115 oa215 or116 oa116 os107 gp109 gp110
-*아이템		  30	da118 da218 wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 db116 ds116 om117 dg116 oa216 or117 oa117 os108 gp110 gp113 se101
-*아이템           20    db117 ds117 om118 dg117 oa217 or118 oa118 os109 se101 se101
+*아이템	5280000	돈	5500	9500
+*아이템	2124000	pl104 pm104 pm104	
+*아이템	420000	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or114 oa114 gp109	
+*아이템	230000	da116 da216 wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 db114 ds114 om115 dg114 oa214 or115 oa115 os107 gp109 gp110
+*아이템	92000	da117 da217 wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 db115 ds115 om116 dg115 oa215 or116 oa116 os107 gp109 gp110
+*아이템	24000	da118 da218 wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 db116 ds116 om117 dg116 oa216 or117 oa117 os108 gp110 gp113 se101
+*아이템	20000    db117 ds117 om118 dg117 oa217 or118 oa118 os109 se101 se101
 
 *추가아이템     1000    pm104
 
 *연결파일	"name\frost.zhoon"
 
+//PESOS-VEZES-MIL
+*아이템	35000	없음
+//EQUIPAMENTO-80
+*아이템	27412	wa119 wc119 wh119 wm119 wn119 wp119 ws119 wt119 wv119 wd119 da119 ds119 db119 dg119
+//FIM-EQUIPAMENTO-80

@@ -9,10 +9,16 @@
 //   #PTDAILY|H|K|minutes;name                       right after a B line: that boss fell so many minutes ago, and who hit it most.
 //                                                    No line = nobody has killed it since the server began to write it down
 //   #PTDAILY|H|P|n;x;z;life                         every 2 seconds while it moves or is hit: the boss of the n-th B line (from 0) is here now
+//   #PTDAILY|H|G|kind;ms;radius;x;z;x;z...          a blow that falls in so many ms: kind 0 = on the circles, 1 = everywhere but in the
+//                                                    circle. The game draws them on the ground (AutoHunt.cpp), the page warns
+//   #PTDAILY|H|F|phase;what the boss says            the fight begins (1) or the boss changes (2, 3)
 //   #PTDAILY|H|E|field;minute;tomorrow;now           end of the map's bosses; minute = the minute of the hour at which every
 //                                                    boss comes today, tomorrow = the same for tomorrow, now = minutes since midnight
 #include <windows.h>
 #include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <math.h>
 #include <time.h>
 #include "..\\smwsock.h"
 #include "..\\smlib3d\\smd3d.h"
@@ -22,6 +28,7 @@
 #include "..\\field.h"
 #include "..\\effectsnd.h"
 #include "onserver.h"
+#include "Ordem.h"
 
 #define CH_STAY		60		// minutes that a boss waits with nobody near
 
@@ -39,6 +46,7 @@ static struct { DWORD serial; int area; } Seen[CONNECTMAX];		// the map each pla
 extern int OpenBossTimeMin;		// OnSever.cpp: the minute of today at which bosses come
 extern int OpenBossTimeNext;	// and of tomorrow
 int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+void Conversa_Utf8( const char *in , char *out , int size );				// Conversa.cpp
 
 // the bosses with a place of their own
 static int OwnPlace( STG_AREA *a , smCHAR_INFO *m , int *x , int *z )
@@ -192,7 +200,7 @@ static int HoursOf( sBOSS_MONSTER *b , char *out )
 
 void Chefes_Send( rsPLAYINFO *p )
 {
-	char msg[200], hours[80]; SYSTEMTIME st; STG_AREA *a = NULL;
+	char msg[250], hours[80], name[70]; SYSTEMTIME st; STG_AREA *a = NULL;
 	if ( !p || !p->lpsmSock ) return;
 	for ( int i=0; i<STAGE_AREA_MAX && !a; i++ )
 		if ( StageArea[i].lpStage && StageArea[i].lpField && StageArea[i].lpField->FieldCode==p->Position.Area ) a = &StageArea[i];
@@ -208,7 +216,8 @@ void Chefes_Send( rsPLAYINFO *p )
 			if ( life<1 ) life = 1;
 		}
 		else { x = c->x; z = c->z; }
-		wsprintf( msg , "#PTDAILY|H|B|%d;%d;%d;%d;%d;%s;%s" , field , x , z , alive , life , hours , b->MasterMonster->szName );
+		Conversa_Utf8( b->MasterMonster->szName , name , sizeof(name) );		// the page reads UTF-8, the game Latin-1
+		wsprintf( msg , "#PTDAILY|H|B|%d;%d;%d;%d;%d;%s;%s" , field , x , z , alive , life , hours , name );
 		SendQuickMessage2( p , msg );
 		if ( c->fell ) {
 			int ago = (int)( ( (DWORD)time( NULL )-c->fell )/60 );
@@ -246,11 +255,190 @@ static void Follow( STG_AREA *a , int area )
 	}
 }
 
+// ---------- the blows that the boss of each chapter announces: Golpes.txt (the format is at its top) ----------
+int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power , int rating );		// OnSever.cpp
+int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster );
+
+#define GP_MAX		32
+#define GP_SPOTS	4
+#define GP_SEE		1400		// who is this near the boss is in the fight
+#define GP_LATE		300			// ms given to who left at the last moment: his place comes late
+#define GP_MOBS		12
+
+struct sGP_BOSS { char map[24]; int level; char plan[3][8]; char say[3][150]; };
+static sGP_BOSS Gp[GP_MAX]; static int GpCount = 0;
+static int GpRadius = 170, GpWait = 3, GpEvery[3] = { 14 , 11 , 8 }, GpPower = 200, GpMost = 60;
+static DWORD dwGp = 0;
+
+struct sGP_FIGHT {
+	DWORD serial;				// of the boss, 0 = none yet
+	sGP_BOSS *of; int phase, turn;
+	int kind, n, r, x[GP_SPOTS], z[GP_SPOTS]; DWORD at, next;		// the blow in the air (at 0 = none), when the next one is announced
+	smCHAR *mob[GP_MOBS]; DWORD mobSerial[GP_MOBS]; int mobs;
+};
+static sGP_FIGHT Fight[STAGE_AREA_MAX][rsBOSS_MONSTER_MAX];
+
+static char *Clean( char *s )
+{
+	while ( *s==' ' || *s=='\t' ) s++;
+	int n = lstrlen( s );
+	while ( n>0 && ( s[n-1]==' ' || s[n-1]=='\t' || s[n-1]=='\r' || s[n-1]=='\n' ) ) s[--n] = 0;
+	return s;
+}
+
+static void GpLoad()
+{
+	char line[700]; FILE *fp;
+	if ( dwGp && GetTickCount()-dwGp<300000 ) return;
+	dwGp = GetTickCount(); if ( !dwGp ) dwGp = 1;
+	fp = fopen( "Golpes.txt" , "r" );
+	if ( !fp ) return;
+	GpCount = 0;
+	while ( fgets( line , sizeof(line) , fp ) ) {
+		int v[7];
+		if ( sscanf( line , "ajuste %d | %d | %d | %d | %d | %d | %d" , &v[0] , &v[1] , &v[2] , &v[3] , &v[4] , &v[5] , &v[6] )==7 ) {
+			if ( v[0]>=60 && v[0]<=500 ) GpRadius = v[0];
+			if ( v[1]>=1 && v[1]<=15 ) GpWait = v[1];
+			for ( int i=0; i<3; i++ ) if ( v[2+i]>=3 ) GpEvery[i] = v[2+i];
+			if ( v[5]>=0 && v[5]<=1000 ) GpPower = v[5];
+			if ( v[6]>=1 && v[6]<=100 ) GpMost = v[6];
+			continue;
+		}
+		if ( strncmp( line , "chefe " , 6 ) || GpCount>=GP_MAX ) continue;
+		char *f[6]; int n = 0;
+		f[n++] = line+6;
+		for ( char *p=line+6; *p && n<6; p++ ) if ( *p=='|' ) { *p = 0; f[n++] = p+1; }
+		if ( n<6 ) continue;
+		sGP_BOSS *b = &Gp[GpCount];
+		ZeroMemory( b , sizeof(*b) );
+		lstrcpyn( b->map , Clean( f[0] ) , sizeof(b->map) );
+		b->level = atoi( f[1] );
+		if ( sscanf( f[2] , "%7s %7s %7s" , b->plan[0] , b->plan[1] , b->plan[2] )!=3 ) continue;
+		for ( int i=0; i<3; i++ ) lstrcpyn( b->say[i] , Clean( f[3+i] ) , sizeof(b->say[i]) );
+		GpCount++;
+	}
+	fclose( fp );
+	for ( int i=0; i<STAGE_AREA_MAX; i++ ) for ( int n=0; n<rsBOSS_MONSTER_MAX; n++ ) Fight[i][n].of = NULL;		// looked for again
+}
+
+static sGP_BOSS *GpOf( STG_AREA *a , smCHAR *boss )
+{
+	const char *b = a->lpField->szName; int len = 0;
+	for ( const char *p=b; *p; p++ ) if ( *p=='\\' || *p=='/' ) b = p+1;
+	while ( b[len] && b[len]!='.' ) len++;
+	for ( int i=0; i<GpCount; i++ )
+		if ( Gp[i].level==(int)boss->smCharInfo.Level && lstrlen( Gp[i].map )==len && !_strnicmp( Gp[i].map , b , len ) ) return &Gp[i];
+	return NULL;
+}
+
+static double GpFar( rsPLAYINFO *p , int x , int z )
+{
+	double dx = ( p->Position.x>>FLOATNS )-x, dz = ( p->Position.z>>FLOATNS )-z;
+	return sqrt( dx*dx+dz*dz );
+}
+
+// who is in the fight: alive and near the boss
+static int GpFighters( STG_AREA *a , smCHAR *boss , rsPLAYINFO **list , int max )
+{
+	int n = 0;
+	for ( int i=0; i<CONNECTMAX && n<max; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i];
+		if ( Ordem_Playing( p ) && p->Position.Area==a->lpField->FieldCode && p->smCharInfo.Life[0]>0 &&
+			GpFar( p , boss->pX>>FLOATNS , boss->pZ>>FLOATNS )<=GP_SEE ) list[n++] = p;
+	}
+	return n;
+}
+
+static void GpAnnounce( sGP_FIGHT *f , smCHAR *boss , rsPLAYINFO **who , int count )
+{
+	const char *plan = f->of->plan[f->phase-1];
+	char what = plan[f->turn++%lstrlen( plan )], msg[200];
+	f->kind = what=='L'; f->r = what=='A' || what=='B' ? GpRadius : what=='L' ? GpRadius*3/2 : GpRadius*2;
+	f->n = what=='B' ? ( count<GP_SPOTS ? count : GP_SPOTS ) : 1;
+	int first = rand()%count;
+	for ( int k=0; k<f->n; k++ ) {
+		rsPLAYINFO *p = who[( first+k )%count];
+		int self = what=='A' || what=='B';
+		f->x[k] = ( self ? p->Position.x : boss->pX )>>FLOATNS;
+		f->z[k] = ( self ? p->Position.z : boss->pZ )>>FLOATNS;
+	}
+	f->at = dwPlayServTime+GpWait*1000; if ( !f->at ) f->at = 1;
+	wsprintf( msg , "#PTDAILY|H|G|%d;%d;%d" , f->kind , GpWait*1000 , f->r );
+	for ( int k=0; k<f->n; k++ ) wsprintf( msg+lstrlen( msg ) , ";%d;%d" , f->x[k] , f->z[k] );
+	for ( int i=0; i<count; i++ ) SendQuickMessage2( who[i] , msg );
+}
+
+static void GpFall( sGP_FIGHT *f , smCHAR *boss , rsPLAYINFO **who , int count )
+{
+	int power = boss->smMonsterInfo.SkillDamage[1]>boss->smCharInfo.Attack_Damage[1] ? boss->smMonsterInfo.SkillDamage[1] : boss->smCharInfo.Attack_Damage[1];
+	power = (int)( (__int64)power*GpPower/100 );
+	for ( int i=0; i<count; i++ ) {
+		int in = 0;
+		for ( int k=0; k<f->n; k++ ) if ( GpFar( who[i] , f->x[k] , f->z[k] )<=f->r+( f->kind ? 25 : -25 ) ) in = 1;
+		if ( in==f->kind ) continue;
+		int most = who[i]->smCharInfo.Life[1]*GpMost/100;			// one mistake never kills who had his life full
+		rsSendPlainBlow( boss , who[i] , most>0 && power>most ? most : power , rsBLOW_NOW );
+	}
+}
+
+static void GpTick( STG_AREA *a , sCH_PLACE *p , sGP_FIGHT *f )
+{
+	rsPLAYINFO *who[64]; char msg[200];
+	smCHAR *boss = p->boss;
+	if ( f->serial!=p->serial ) { ZeroMemory( f , sizeof(*f) ); f->serial = p->serial; }
+	if ( !f->of && !( f->of = GpOf( a , boss ) ) ) return;
+	if ( boss->smCharInfo.Life[1]<=0 ) return;
+	int life = (int)( (__int64)boss->smCharInfo.Life[0]*100/boss->smCharInfo.Life[1] );
+	if ( !f->phase && life>=100 ) return;
+	int count = GpFighters( a , boss , who , 64 );
+	if ( f->at ) {
+		if ( (int)( dwPlayServTime-f->at )<GP_LATE ) return;
+		f->at = 0; f->next = dwPlayServTime+( GpEvery[f->phase-1]-GpWait )*1000;
+		if ( count ) GpFall( f , boss , who , count );
+		return;
+	}
+	if ( !count ) return;
+	int phase = life<=33 ? 3 : life<=66 ? 2 : 1;
+	if ( phase>f->phase ) {
+		f->phase = phase; f->turn = 0; f->next = dwPlayServTime+4000;
+		wsprintf( msg , "#PTDAILY|H|F|%d;%s" , phase , f->of->say[phase-1] );
+		for ( int i=0; i<count; i++ ) SendQuickMessage2( who[i] , msg );
+		if ( phase>1 ) {
+			f->mobs = Prova_Around( who[rand()%count] , f->mob , f->mobSerial , 0 , GP_MOBS , phase+1 , 90 );
+		}
+		return;
+	}
+	if ( (int)( dwPlayServTime-f->next )>=0 ) GpAnnounce( f , boss , who , count );
+}
+
+// GM: "/chefe_gm" brings the map's first boss now
+int Chefes_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
+{
+	if ( lstrcmpi( szChatCommand , "/chefe_gm" ) ) return FALSE;
+	if ( !( p->AdminMode>=2 || ( p->AdminMode>=1 && ( rsServerConfig.GmAccountCount>0 || rsServerConfig.GmCheats ) ) ) ) return FALSE;
+	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
+		STG_AREA *a = &StageArea[i];
+		if ( !a->lpStage || !a->lpField || a->lpField->FieldCode!=(int)p->Position.Area || a->rsMonsterList.BossMonsterCount<1 ) continue;
+		rsOpenBossMonster( a , &a->rsMonsterList.sBossMonsters[0] );
+		return TRUE;
+	}
+	SendQuickMessage2( p , (char *)"> Este mapa nao tem chefe." );
+	return TRUE;
+}
+
 // Once per timer tick, from OnSever.cpp beside Cacadas_Tick.
 void Chefes_Tick()
 {
-	static DWORD dwLast = 0;
+	static DWORD dwLast = 0, dwBlow = 0;
 	static int loaded = FALSE;
+	if ( (dwPlayServTime-dwBlow)>=200 ) {
+		dwBlow = dwPlayServTime;
+		GpLoad();
+		for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
+			if ( !StageArea[i].lpStage || !StageArea[i].lpField ) continue;
+			for ( int n=0; n<rsBOSS_MONSTER_MAX; n++ ) if ( !Place[i][n].gone && Alive( &Place[i][n] ) ) GpTick( &StageArea[i] , &Place[i][n] , &Fight[i][n] );
+		}
+	}
 	if ( (dwPlayServTime-dwLast)<2000 ) return;
 	dwLast = dwPlayServTime;
 	if ( !loaded ) { loaded = TRUE; FellLoad(); }

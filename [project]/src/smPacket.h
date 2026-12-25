@@ -833,6 +833,8 @@ struct TRANS_ATTACKDATA {
 	short	sRating[2];	//[0]-레벨 [1]-명중력
 	DWORD	dwDamageChkSum;
 };
+// sRating[1] of a blow that a boss announced on the ground (SrcServer/Chefes.cpp): it lands at once, from any distance
+#define rsBLOW_NOW	30000
 
 struct TRANS_ATTACKDATA2 {
 	int size,code;

@@ -101,18 +101,23 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1		
 
-*아이템		4000	돈	6500	10500
-*아이템		2715	pl104 pm104 pm104
-*아이템		100	sp261 os127 os128 os129	
-*아이템		450	wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 da116 da216 db114 ds114 om115 dg114 oa214 or114 oa114 gp109	
-*아이템		250	wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 da117 da217 db115 ds115 om116 dg115 oa215 or115 oa115 os107 gp109 gp110
-*아이템		50	wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 da118 da218 db116 ds116 om117 dg116 oa216 or116 oa116 os107 gp109 gp110
-*아이템		15	wa117 wc117 wh118 wm118 wp118 ws119 ws220 wt118 wd118 wv118 wn118 da119 da219 db117 ds117 om118 dg117 oa217 or117 oa117 os108 os127 gp110 gp142 se101
-*아이템		30	or118 oa118 os109 se101 se101
-*아이템		20	wr106 dr106 os128 os129 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104
-*아이템		70	pr501 pr504 pr507 pr510 pr513
+*아이템	4000000	돈	6500	10500
+*아이템	2715000	pl104 pm104 pm104
+*아이템	100000	sp261 os127 os128 os129	
+*아이템	441000	wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 da116 da216 db114 ds114 om115 dg114 oa214 or114 oa114 gp109	
+*아이템	230000	wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 da117 da217 db115 ds115 om116 dg115 oa215 or115 oa115 os107 gp109 gp110
+*아이템	46000	wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 da118 da218 db116 ds116 om117 dg116 oa216 or116 oa116 os107 gp109 gp110
+*아이템	0	wa117 wc117 wh118 wm118 wp118 ws119 ws220 wt118 wd118 wv118 wn118 da119 da219 db117 ds117 om118 dg117 oa217 or117 oa117 os108 os127 gp110 gp142 se101
+*아이템	30000	or118 oa118 os109 se101 se101
+*아이템	0	wr106 dr106 os128 os129 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104
+*아이템	70000	pr501 pr504 pr507 pr510 pr513
 
 *추가아이템	20	pr105
 
 *연결파일	"name\blizzardgiant.zhoon"
 
+//PESOS-VEZES-MIL
+*아이템	68000	없음
+//EQUIPAMENTO-80
+*아이템	17108	wa120 wc120 wh120 wm120 wn120 wp120 ws120 wt120 wv120 wd120 da120 ds120 db120 dg120
+//FIM-EQUIPAMENTO-80

@@ -242,7 +242,7 @@ static void Plain( const char *from , char *out , int size )		// no separator of
 
 static void MirrorSave()
 {
-	FILE *fp = fopen( "DataServer\\Ordem\\espelho.novo" , "w" );
+	FILE *fp = Guarda_Abrir( "DataServer\\Ordem\\espelho.txt" );
 	if ( !fp ) return;
 	for ( int k=1; k<=ORD_CLASSES; k++ ) if ( Mirror[k].month ) {
 		sMIRROR *m = &Mirror[k];
@@ -253,9 +253,7 @@ static void MirrorSave()
 		fprintf( fp , "\n" );
 		for ( int i=0; i<m->items; i++ ) fprintf( fp , "I\t%d\t%d\t%d\t%s\t%s\n" , k , m->item[i].place , m->item[i].aging , m->item[i].code , m->item[i].name );
 	}
-	fclose( fp );
-	DeleteFile( "DataServer\\Ordem\\espelho.txt" );
-	MoveFile( "DataServer\\Ordem\\espelho.novo" , "DataServer\\Ordem\\espelho.txt" );
+	Guarda_Fechar( fp , "DataServer\\Ordem\\espelho.txt" );
 }
 
 static void MirrorLoad()
@@ -345,10 +343,10 @@ static void MonthSave()
 
 static void ChestSave()
 {
-	FILE *fp = fopen( "DataServer\\Ordem\\bau.txt" , "w" );
+	FILE *fp = Guarda_Abrir( "DataServer\\Ordem\\bau.txt" );
 	if ( !fp ) return;
 	for ( int i=0; i<ChestCount; i++ ) fprintf( fp , "%d %s %s\n" , Chest[i].kind , Chest[i].id , Chest[i].name );
-	fclose( fp );
+	Guarda_Fechar( fp , "DataServer\\Ordem\\bau.txt" );
 }
 
 static void ChestAdd( int kind , sMONTH *m )

@@ -350,7 +350,7 @@ static void SendOne( rsPLAYINFO *p , sCTCHAR *c , sCT *ct , int npc , int active
 	wsprintf( msg , "#PTDAILY|K|C|%d|%d|%d|%d|%d|%d|%d" , ct->id , st , kills , ct->goal , ct->minLevel , left , active );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|K|X|%d|%s|%s" , ct->id , ct->title , ct->prizeText );
-	if ( ct->exp>0 ) wsprintf( msg+lstrlen( msg ) , " + %d%% do nível em EXP" , ct->exp );
+	if ( ct->exp>0 ) wsprintf( msg+lstrlen( msg ) , u8" + %d%% do nível em EXP" , ct->exp );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|K|S|%d|%s" , ct->id , ct->story );
 	SendQuickMessage2( p , msg );
@@ -395,7 +395,7 @@ static void SendNpc( rsPLAYINFO *p , int npc )
 	c = Contratos_Get( p );
 	sCTNPC *w = NpcOf( npc );
 	if ( w ) wsprintf( msg , "#PTDAILY|K|N|%d|%s|%s" , npc , w->name , Speech( c , w ) );
-	else if ( !npc ) wsprintf( msg , "#PTDAILY|K|N|0|Minhas missões|" );
+	else if ( !npc ) wsprintf( msg , u8"#PTDAILY|K|N|0|Minhas missões|" );
 	if ( w || !npc ) SendQuickMessage2( p , msg );
 	int active = ActiveCount( c );
 	for ( int i=0; i<CtCount; i++ ) {

@@ -557,3 +557,5 @@ marca GUARDA-1
 # Monstro que conta para o grupo todo (grupo.md) e conta nova so pelo site (contas.md)
 marca GRUPO-CACA-1
 marca CONTAS-1
+# PVP, Torneio e masmorras: defeitos da revisao de 25/12 (pvp.md, masmorras.md)
+marca voce voltou para a frente da fila.

@@ -52,6 +52,7 @@ extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYI
 int rsSetNoticeMessage( char *szMessage );
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
+int Pvp_IsField( int field );		// Pvp.cpp
 void Ordem_OnDungeon( rsPLAYINFO *p , int level , int right );	// Ordem.cpp
 
 #define MS_MAX 16
@@ -155,11 +156,11 @@ static void SaveDay()
 {
 	char file[80];
 	wsprintf( file , "DataServer\\Masmorras\\dia-%d.txt" , Today );
-	FILE *fp = fopen( file , "w" );
+	FILE *fp = Guarda_Abrir( file );
 	if ( !fp ) return;
 	for ( int i=0; i<EnCount; i++ )
 		fprintf( fp , "%d %d %d %d %d %d\t%s\n" , En[i].d , En[i].mode , En[i].kind , En[i].runs , En[i].best , En[i].cls , En[i].name );
-	fclose( fp );
+	Guarda_Fechar( fp , file );
 }
 
 // column 0: most runs (points when d is 0), column 1: best time; returns the rows found
@@ -244,10 +245,10 @@ static int NewRecord( int d , int mode , int ms , int cls , const char *name )
 	e->d = d; e->mode = mode; e->best = ms; e->cls = cls;
 	lstrcpyn( e->name , name , sizeof(e->name) );
 	wsprintf( RecDate[i] , "%04d-%02d-%02d" , st.wYear , st.wMonth , st.wDay );
-	FILE *fp = fopen( "DataServer\\Masmorras\\recordes.txt" , "w" );
+	FILE *fp = Guarda_Abrir( "DataServer\\Masmorras\\recordes.txt" );
 	if ( fp ) {
 		for ( i=0; i<RecCount; i++ ) fprintf( fp , "%d %d %d %d %s\t%s\n" , Rec[i].d , Rec[i].mode , Rec[i].best , Rec[i].cls , RecDate[i] , Rec[i].name );
-		fclose( fp );
+		Guarda_Fechar( fp , "DataServer\\Masmorras\\recordes.txt" );
 	}
 	return TRUE;
 }
@@ -364,6 +365,17 @@ static void PayDay( rsPLAYINFO *p , sMC *c )
 	Oferenda_AddLemb( p->szID , sum );
 	wsprintf( t , "Você foi campeão das Masmorras ontem: +%d Lembranças e +%d%% de EXP até a meia-noite." , sum , Masmorras_ExpPercent( p ) );
 	Notice( p , t );
+	wsprintf( t , "> Masmorras: voce foi campeao ontem! +%d Lembrancas." , sum );		// the window may be closed
+	SendQuickMessage2( p , t );
+}
+
+// The champion is paid as soon as he is seen, not only if he opens the window that day
+static void PayNow( rsPLAYINFO *p )
+{
+	sMC c;
+	if ( !p->lpsmSock || !p->TransInfoFlag || !p->szID[0] || ChampionPlace( p )<0 ) return;
+	CharLoad( p->smCharInfo.szName , &c );
+	PayDay( p , &c );
 }
 
 static void SendList( rsPLAYINFO *p )
@@ -438,6 +450,7 @@ static int Enter( rsPLAYINFO *p , int id )
 	}
 	if ( p->smCharInfo.Life[0]<=0 ) { Notice( p , "Levante-se antes de viajar." ); return FALSE; }
 	if ( p->EventMode ) { Notice( p , "Termine a arena antes de viajar." ); return FALSE; }
+	if ( Pvp_IsField( (int)p->Position.Area ) ) { Notice( p , "Saia primeiro do mapa de PVP em que você está." ); return FALSE; }
 	// Bless Castle and the arenas are left through their own ways only
 	STG_AREA *lpNow = FindStageField( p->Position.x , p->Position.z );
 	if ( lpNow && lpNow->lpField &&
@@ -676,6 +689,23 @@ int Masmorras_IsBoss( smCHAR *lpChar )
 	return FALSE;
 }
 
+// The boss of a Desafio feels only who is in it (rsKS_CanHit, Svr_Damge.cpp, and the pets, Cacadas.cpp). Else a friend
+// outside brings it down, the items fall, the Desafio goes on and the boss comes again with more, without end.
+int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
+{
+	static DWORD told[CONNECTMAX]; int i = p ? (int)( p-rsPlayInfo ) : -1; DWORD now = GetTickCount();
+	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
+		if ( !r->on || !r->boss || r->boss!=lpChar || r->bossSerial!=lpChar->dwObjectSerial ) continue;
+		if ( p && RunOf( p->smCharInfo.szName )==r ) return TRUE;
+		if ( i>=0 && i<CONNECTMAX && ( !told[i] || now-told[i]>10000 ) ) {
+			told[i] = now|1;
+			SendQuickMessage2( p , (char *)"> Este chefe e do desafio de outro jogador. O seu golpe nao o fere." );
+		}
+		return FALSE;
+	}
+	return TRUE;
+}
+
 // Call where the kill is credited (OnSever.cpp, beside Contratos_OnKill).
 void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 {
@@ -697,10 +727,11 @@ void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 // every server timer (OnSever.cpp, beside Mare_Tick)
 void Masmorras_Tick()
 {
-	static DWORD last = 0; DWORD now = GetTickCount();
+	static DWORD last = 0; DWORD now = GetTickCount(); int day = Today;
 	if ( now-last<3000 ) return;
 	last = now;
 	CheckLoad(); CheckDay();				// at midnight: yesterday's champions
+	if ( day>=0 && day!=Today ) for ( int i=0; i<CONNECTMAX; i++ ) PayNow( &rsPlayInfo[i] );
 	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
 		if ( !r->on ) continue;
 		rsPLAYINFO *in = NULL;
@@ -718,6 +749,7 @@ void Masmorras_Tick()
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	if ( !p || !p->lpsmSock || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
+	if ( !lstrcmpi( szChatCommand , "/diarias_dados" ) ) { CheckLoad(); CheckDay(); PayNow( p ); return FALSE; }		// the page asks as he comes in
 	if ( !strncmp( szChatCommand , "/masmorras_dados" , 16 ) ) { CheckLoad(); SendList( p ); return TRUE; }
 	if ( !strncmp( szChatCommand , "/masmorra_entrar " , 17 ) ) { CheckLoad(); Enter( p , atoi( szChatCommand+17 ) ); return TRUE; }
 	if ( !strncmp( szChatCommand , "/masmorra_desafio " , 18 ) ) { CheckLoad(); Challenge( p , atoi( szChatCommand+18 ) ); return TRUE; }

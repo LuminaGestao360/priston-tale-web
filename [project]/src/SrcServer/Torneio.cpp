@@ -29,6 +29,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 #define TOR_MIN_LEVEL		100
 #define TOR_MAX_RANK		400
@@ -67,6 +68,7 @@ extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsSetNoticeMessage( char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int Loja_AddGems( const char *szID , int amount );		// Loja.cpp
+int Pvp_IsField( int field );							// Pvp.cpp
 
 static const char *TorClass[TOR_CLASSES+1] = { "?", "Lutador", "Mecanico", "Arqueira", "Pikeman", "Atalanta",
 	"Cavaleiro", "Mago", "Sacerdotisa", "Assassina", "Xama", "Artista Marcial" };
@@ -184,18 +186,23 @@ static void TorRankSave()
 {
 	char szFile[128]; FILE *fp;
 	TorRankFile( szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return;
 	for ( int i=0; i<RankCount; i++ )
 		fprintf( fp , "%d\t%s\t%s\t%d\t%d\t%d\t%d\n" , Rank[i].cls , Rank[i].acc , Rank[i].name , Rank[i].level , Rank[i].honor , Rank[i].wins , Rank[i].losses );
-	fclose( fp );
+	Guarda_Fechar( fp , szFile );
 }
 
 static sTOR_RANK *TorRankFind( rsPLAYINFO *p , int create )
 {
 	TorRankLoad();
 	for ( int i=0; i<RankCount; i++ )
-		if ( !lstrcmpi( Rank[i].acc , p->szID ) && !lstrcmpi( Rank[i].name , p->smCharInfo.szName ) ) return &Rank[i];
+		if ( !lstrcmpi( Rank[i].acc , p->szID ) && !lstrcmpi( Rank[i].name , p->smCharInfo.szName ) ) {
+			if ( Rank[i].cls!=TorClassOf( p ) ) {		// deleted and made again with another class: what the old one won is not his
+				Rank[i].cls = TorClassOf( p ); Rank[i].honor = Rank[i].wins = Rank[i].losses = 0;
+			}
+			return &Rank[i];
+		}
 	if ( !create || RankCount>=TOR_MAX_RANK ) return NULL;
 	sTOR_RANK *r = &Rank[RankCount++];
 	ZeroMemory( r , sizeof(*r) );
@@ -240,11 +247,11 @@ static void TorChampSave()
 {
 	FILE *fp;
 	CreateDirectory( "DataServer\\Torneio" , NULL );
-	fp = fopen( "DataServer\\Torneio\\campeoes.txt" , "w" );
+	fp = Guarda_Abrir( "DataServer\\Torneio\\campeoes.txt" );
 	if ( !fp ) return;
 	for ( int i=1; i<=TOR_CLASSES; i++ )
 		if ( Champ[i].cls ) fprintf( fp , "%d\t%s\t%s\t%d\t%d\t%d\n" , Champ[i].cls , Champ[i].acc , Champ[i].name , Champ[i].level , Champ[i].until , Champ[i].boxPending );
-	fclose( fp );
+	Guarda_Fechar( fp , "DataServer\\Torneio\\campeoes.txt" );
 	dwChampLoad = GetTickCount();
 }
 
@@ -277,7 +284,12 @@ int Torneio_GoldPercent( rsPLAYINFO *p )
 int Torneio_ChampionUntil( rsPLAYINFO *p )
 {
 	sTOR_CHAMP *c = p ? TorChampOf( p ) : NULL;
-	return c ? c->until : 0;
+	if ( !c ) return 0;
+	time_t now = time( NULL );
+	struct tm t = *localtime( &now );
+	t.tm_mday += c->until-TorDay(); t.tm_hour = 12; t.tm_isdst = -1;		// until is a day number (TorDayOf)
+	mktime( &t );
+	return ( t.tm_year+1900 )*10000+( t.tm_mon+1 )*100+t.tm_mday;
 }
 
 // The champion's title for Titulo.cpp ("Campeao de Mago"), empty if p is not a champion now.
@@ -291,15 +303,16 @@ void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size )
 
 // ---- fights -----------------------------------------------------------------------------------
 struct sPAIR { char k[32], v[32]; int day, n; };
-static sPAIR Pairs[256];
+#define TOR_PAIRS	2048		// a full evening: with few, the oldest are forgotten and count again
+static sPAIR Pairs[TOR_PAIRS];
 static int PairNext = 0;
 
 static int TorPairCount( const char *k , const char *v )
 {
 	int today = TorDay();
-	for ( int i=0; i<256; i++ )
+	for ( int i=0; i<TOR_PAIRS; i++ )
 		if ( Pairs[i].day==today && !lstrcmpi( Pairs[i].k , k ) && !lstrcmpi( Pairs[i].v , v ) ) return ++Pairs[i].n;
-	sPAIR *p = &Pairs[PairNext++ & 255];
+	sPAIR *p = &Pairs[PairNext++ & ( TOR_PAIRS-1 )];
 	lstrcpyn( p->k , k , sizeof(p->k) ); lstrcpyn( p->v , v , sizeof(p->v) );
 	p->day = today; p->n = 1;
 	return 1;
@@ -441,7 +454,7 @@ static void TorEnter( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 		return;
 	}
-	why = TorCantMove( p );
+	why = Pvp_IsField( (int)p->Position.Area ) ? "> Torneio: saia primeiro do mapa de PVP em que voce esta." : TorCantMove( p );
 	if ( why ) { SendQuickMessage2( p , (char *)why ); return; }
 	int i = rand()%DUEL_SPOTS;		// (at the two corners the rocks hide the character)
 	TorWarp( p , TorArena() , Spots[i][0]+rand()%200-100 , Spots[i][1]+rand()%200-100 );
@@ -620,9 +633,11 @@ static void FinalOpen( int rehearsal , int seconds )
 	DuelCount = 0;
 }
 
+static int StopDay = 0;			// a GM stopped the Final of this day: it does not open again by itself
 static void FinalStop()
 {
 	if ( !Fin.on ) return;
+	if ( !Fin.rehearsal ) StopDay = TorDay();
 	Fin.on = 0;
 	TorSay( Fin.rehearsal ? "O ensaio do Torneio terminou." : "A Final do Torneio dos Campeoes foi interrompida." );
 }
@@ -817,7 +832,7 @@ void Torneio_Tick()
 	TorSayTick();
 	FinalMissed();
 	GetLocalTime( &st );
-	if ( !Fin.on && TorDay()==TorFinalDay( st.wYear , st.wMonth ) && st.wHour*60+st.wMinute>=c.finalMin && !FinalLoad( TorMonth() , done ) )
+	if ( !Fin.on && StopDay!=TorDay() && TorDay()==TorFinalDay( st.wYear , st.wMonth ) && st.wHour*60+st.wMinute>=c.finalMin && !FinalLoad( TorMonth() , done ) )
 		FinalOpen( FALSE , st.wHour*60+st.wMinute>c.finalMin ? 180 : 0 );		// late = the server was restarted: time to come back
 	if ( Fin.on ) FinalTick( &c );
 

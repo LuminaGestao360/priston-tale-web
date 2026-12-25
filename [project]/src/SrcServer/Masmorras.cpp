@@ -52,6 +52,7 @@ extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYI
 int rsSetNoticeMessage( char *szMessage );
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
+int Pvp_IsField( int field );		// Pvp.cpp
 void Ordem_OnDungeon( rsPLAYINFO *p , int level , int right );	// Ordem.cpp
 
 #define MS_MAX 16
@@ -155,11 +156,11 @@ static void SaveDay()
 {
 	char file[80];
 	wsprintf( file , "DataServer\\Masmorras\\dia-%d.txt" , Today );
-	FILE *fp = fopen( file , "w" );
+	FILE *fp = Guarda_Abrir( file );
 	if ( !fp ) return;
 	for ( int i=0; i<EnCount; i++ )
 		fprintf( fp , "%d %d %d %d %d %d\t%s\n" , En[i].d , En[i].mode , En[i].kind , En[i].runs , En[i].best , En[i].cls , En[i].name );
-	fclose( fp );
+	Guarda_Fechar( fp , file );
 }
 
 // column 0: most runs (points when d is 0), column 1: best time; returns the rows found
@@ -244,10 +245,10 @@ static int NewRecord( int d , int mode , int ms , int cls , const char *name )
 	e->d = d; e->mode = mode; e->best = ms; e->cls = cls;
 	lstrcpyn( e->name , name , sizeof(e->name) );
 	wsprintf( RecDate[i] , "%04d-%02d-%02d" , st.wYear , st.wMonth , st.wDay );
-	FILE *fp = fopen( "DataServer\\Masmorras\\recordes.txt" , "w" );
+	FILE *fp = Guarda_Abrir( "DataServer\\Masmorras\\recordes.txt" );
 	if ( fp ) {
 		for ( i=0; i<RecCount; i++ ) fprintf( fp , "%d %d %d %d %s\t%s\n" , Rec[i].d , Rec[i].mode , Rec[i].best , Rec[i].cls , RecDate[i] , Rec[i].name );
-		fclose( fp );
+		Guarda_Fechar( fp , "DataServer\\Masmorras\\recordes.txt" );
 	}
 	return TRUE;
 }
@@ -301,6 +302,7 @@ static void CharSave( const char *name , sMC *c )
 // Lembrancas belong to the account, so their limits do too (else a new character would earn them again)
 static void AccountName( rsPLAYINFO *p , char *out ) { out[0] = '@'; lstrcpyn( out+1 , p->szID , 32 ); }
 
+// The page reads UTF-8. A text with accents needs u8"": the server is compiled with the Korean charset (.949), which turns them into "?".
 static void Notice( rsPLAYINFO *p , const char *text )
 {
 	char msg[260];
@@ -362,8 +364,19 @@ static void PayDay( rsPLAYINFO *p , sMC *c )
 	if ( acc.paid>=Today-1 ) return;
 	acc.paid = Today-1; CharSave( id , &acc );
 	Oferenda_AddLemb( p->szID , sum );
-	wsprintf( t , "Você foi campeão das Masmorras ontem: +%d Lembranças e +%d%% de EXP até a meia-noite." , sum , Masmorras_ExpPercent( p ) );
+	wsprintf( t , u8"Você foi campeão das Masmorras ontem: +%d Lembranças e +%d%% de EXP até a meia-noite." , sum , Masmorras_ExpPercent( p ) );
 	Notice( p , t );
+	wsprintf( t , "> Masmorras: voce foi campeao ontem! +%d Lembrancas." , sum );		// the window may be closed
+	SendQuickMessage2( p , t );
+}
+
+// The champion is paid as soon as he is seen, not only if he opens the window that day
+static void PayNow( rsPLAYINFO *p )
+{
+	sMC c;
+	if ( !p->lpsmSock || !p->TransInfoFlag || !p->szID[0] || ChampionPlace( p )<0 ) return;
+	CharLoad( p->smCharInfo.szName , &c );
+	PayDay( p , &c );
 }
 
 static void SendList( rsPLAYINFO *p )
@@ -430,14 +443,15 @@ static void SendMural( rsPLAYINFO *p , int d , int mode )
 static int Enter( rsPLAYINFO *p , int id )
 {
 	sMS *m = Find( id ); STG_AREA *lpArea = NULL; char t[160];
-	if ( !m ) { Notice( p , "Esta masmorra está fechada." ); return FALSE; }
+	if ( !m ) { Notice( p , u8"Esta masmorra está fechada." ); return FALSE; }
 	if ( p->smCharInfo.Level<m->minLevel ) {
-		wsprintf( t , "%s pede nível %d." , m->name , m->minLevel );
+		wsprintf( t , u8"%s pede nível %d." , m->name , m->minLevel );
 		Notice( p , t );
 		return FALSE;
 	}
 	if ( p->smCharInfo.Life[0]<=0 ) { Notice( p , "Levante-se antes de viajar." ); return FALSE; }
 	if ( p->EventMode ) { Notice( p , "Termine a arena antes de viajar." ); return FALSE; }
+	if ( Pvp_IsField( (int)p->Position.Area ) ) { Notice( p , u8"Saia primeiro do mapa de PVP em que você está." ); return FALSE; }
 	// Bless Castle and the arenas are left through their own ways only
 	STG_AREA *lpNow = FindStageField( p->Position.x , p->Position.z );
 	if ( lpNow && lpNow->lpField &&
@@ -447,7 +461,7 @@ static int Enter( rsPLAYINFO *p , int id )
 	}
 	for ( int i=0; i<STAGE_AREA_MAX; i++ )
 		if ( StageArea[i].lpStage && StageArea[i].lpField && StageArea[i].lpField->FieldCode==m->field ) { lpArea = &StageArea[i]; break; }
-	if ( !lpArea ) { Notice( p , "Esta masmorra está fechada." ); return FALSE; }
+	if ( !lpArea ) { Notice( p , u8"Esta masmorra está fechada." ); return FALSE; }
 
 	smTRANS_COMMAND smTransCommand;
 	ZeroMemory( &smTransCommand , sizeof(smTransCommand) );
@@ -539,7 +553,7 @@ static void Overlevel( sRUN *r , sMS *m , rsPLAYINFO *p )
 	char t[200];
 	if ( r->over || !m->maxLevel || p->smCharInfo.Level<=m->maxLevel ) return;
 	r->over = 1;
-	wsprintf( t , "%s passou do nível %d: este desafio vale como treino, sem prêmios nem Mural." , p->smCharInfo.szName , m->maxLevel );
+	wsprintf( t , u8"%s passou do nível %d: este desafio vale como treino, sem prêmios nem Mural." , p->smCharInfo.szName , m->maxLevel );
 	for ( int k=0; k<r->n; k++ ) {
 		rsPLAYINFO *q = FindUserFromName( r->name[k] );
 		if ( q ) Notice( q , t );
@@ -550,7 +564,7 @@ static void Challenge( rsPLAYINFO *p , int id )
 {
 	sMS *m = Find( id ); sRUN *r; sMC c;
 	int team = PartySize( p )>1;
-	if ( !m || m->goal<1 || !m->runBoss[0] ) { Notice( p , "Esta masmorra ainda não tem desafio." ); return; }
+	if ( !m || m->goal<1 || !m->runBoss[0] ) { Notice( p , u8"Esta masmorra ainda não tem desafio." ); return; }
 	r = RunOf( p->smCharInfo.szName );
 	if ( r && r->id==id ) { if ( !Inside( p , id ) ) Enter( p , id ); RunState( r , r->phase , 0 , 0 , 0 ); return; }
 	if ( r ) { Notice( p , "Termine ou desista do desafio atual antes de abrir outro." ); return; }
@@ -562,7 +576,7 @@ static void Challenge( rsPLAYINFO *p , int id )
 			if ( q && PartySize( q )>1 && q->lpPartyMaster==p->lpPartyMaster ) same = 1;
 		}
 		if ( !same ) continue;
-		if ( Runs[i].phase!=1 ) { Notice( p , "O desafio do seu grupo já começou. Entre no próximo." ); return; }
+		if ( Runs[i].phase!=1 ) { Notice( p , u8"O desafio do seu grupo já começou. Entre no próximo." ); return; }
 		if ( Runs[i].n>=PARTY_PLAYER_MAX || !Enter( p , id ) ) return;
 		lstrcpyn( Runs[i].name[Runs[i].n++] , p->smCharInfo.szName , 32 );
 		Overlevel( &Runs[i] , m , p );
@@ -570,7 +584,7 @@ static void Challenge( rsPLAYINFO *p , int id )
 		return;
 	}
 	for ( r=Runs; r<Runs+RUN_MAX; r++ ) if ( !r->on ) break;
-	if ( r==Runs+RUN_MAX ) { Notice( p , "Há desafios demais agora. Tente em alguns minutos." ); return; }
+	if ( r==Runs+RUN_MAX ) { Notice( p , u8"Há desafios demais agora. Tente em alguns minutos." ); return; }
 	if ( !Enter( p , id ) ) return;
 	CharLoad( p->smCharInfo.szName , &c );
 	ZeroMemory( r , sizeof(sRUN) );
@@ -676,6 +690,23 @@ int Masmorras_IsBoss( smCHAR *lpChar )
 	return FALSE;
 }
 
+// The boss of a Desafio feels only who is in it (rsKS_CanHit, Svr_Damge.cpp, and the pets, Cacadas.cpp). Else a friend
+// outside brings it down, the items fall, the Desafio goes on and the boss comes again with more, without end.
+int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
+{
+	static DWORD told[CONNECTMAX]; int i = p ? (int)( p-rsPlayInfo ) : -1; DWORD now = GetTickCount();
+	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
+		if ( !r->on || !r->boss || r->boss!=lpChar || r->bossSerial!=lpChar->dwObjectSerial ) continue;
+		if ( p && RunOf( p->smCharInfo.szName )==r ) return TRUE;
+		if ( i>=0 && i<CONNECTMAX && ( !told[i] || now-told[i]>10000 ) ) {
+			told[i] = now|1;
+			SendQuickMessage2( p , (char *)"> Este chefe e do desafio de outro jogador. O seu golpe nao o fere." );
+		}
+		return FALSE;
+	}
+	return TRUE;
+}
+
 // Call where the kill is credited (OnSever.cpp, beside Contratos_OnKill).
 void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 {
@@ -683,7 +714,7 @@ void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 	if ( !p || !lpChar || !p->smCharInfo.szName[0] || lpChar->lpMasterPlayInfo ) return;
 	r = RunOf( p->smCharInfo.szName );
 	if ( !r || !Inside( p , r->id ) ) return;
-	if ( r->mode==0 && PartySize( p )>1 ) { RunOver( r , "Você entrou em um grupo, então o desafio solo terminou." ); return; }
+	if ( r->mode==0 && PartySize( p )>1 ) { RunOver( r , u8"Você entrou em um grupo, então o desafio solo terminou." ); return; }
 	if ( r->phase==3 ) {
 		if ( lpChar==r->boss && lpChar->dwObjectSerial==r->bossSerial ) Finish( r );
 		return;
@@ -697,10 +728,11 @@ void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 // every server timer (OnSever.cpp, beside Mare_Tick)
 void Masmorras_Tick()
 {
-	static DWORD last = 0; DWORD now = GetTickCount();
+	static DWORD last = 0; DWORD now = GetTickCount(); int day = Today;
 	if ( now-last<3000 ) return;
 	last = now;
 	CheckLoad(); CheckDay();				// at midnight: yesterday's champions
+	if ( day>=0 && day!=Today ) for ( int i=0; i<CONNECTMAX; i++ ) PayNow( &rsPlayInfo[i] );
 	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
 		if ( !r->on ) continue;
 		rsPLAYINFO *in = NULL;
@@ -708,7 +740,7 @@ void Masmorras_Tick()
 			rsPLAYINFO *q = FindUserFromName( r->name[k] );
 			if ( q && Inside( q , r->id ) ) { in = q; r->seen = now; }
 		}
-		if ( now-r->seen>RUN_AWAY ) { RunOver( r , "O desafio terminou: ninguém ficou na masmorra." ); continue; }
+		if ( now-r->seen>RUN_AWAY ) { RunOver( r , u8"O desafio terminou: ninguém ficou na masmorra." ); continue; }
 		if ( now-( r->start ? r->start : r->opened )>RUN_LIMIT ) { RunOver( r , "O desafio passou de uma hora e terminou." ); continue; }
 		// the boss fell to someone else (or could not come): it answers the group again
 		if ( r->phase==3 && in && ( !r->boss || !r->boss->Flag || r->boss->dwObjectSerial!=r->bossSerial ) ) CallBoss( r , in );
@@ -718,6 +750,7 @@ void Masmorras_Tick()
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	if ( !p || !p->lpsmSock || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
+	if ( !lstrcmpi( szChatCommand , "/diarias_dados" ) ) { CheckLoad(); CheckDay(); PayNow( p ); return FALSE; }		// the page asks as he comes in
 	if ( !strncmp( szChatCommand , "/masmorras_dados" , 16 ) ) { CheckLoad(); SendList( p ); return TRUE; }
 	if ( !strncmp( szChatCommand , "/masmorra_entrar " , 17 ) ) { CheckLoad(); Enter( p , atoi( szChatCommand+17 ) ); return TRUE; }
 	if ( !strncmp( szChatCommand , "/masmorra_desafio " , 18 ) ) { CheckLoad(); Challenge( p , atoi( szChatCommand+18 ) ); return TRUE; }

@@ -8,14 +8,14 @@ monstros); bônus de asas, pets, auras e trajes desligados (`sinCostumeBonus_Her
 ninguém é atacado fora da Zona de Guerra sem aceitar.
 
 - **Duelo** (nível 10): convite a qualquer jogador (45 s para responder; recusou, só depois de 1 min). Os dois vão para a
-  arena, 10 s de preparo, 3 min de luta; sem queda, vence quem tiver mais % de vida. Voltam ao lugar exato. Aposta opcional até 1 milhão.
+  arena, 10 s de preparo, 3 min de luta; sem queda, vence quem tiver mais % de vida; empate não tem vencedor e a aposta volta. Voltam ao lugar exato. Aposta opcional até 1 milhão.
 - **Arena** (nível 40): fila por faixa (40-59, 60-79, 80-99, 100-119, 120-139, 140+), 1x1 ou 3x3 (10 quedas ou 5 min; grupo
-  fica do mesmo lado). +20 / -10 pontos; a mesma conta só pontua 3 vezes por dia. Bronze, Prata 200, Ouro 500, Campeão = 1º da
+  fica do mesmo lado). Quem não pode ir na hora fica na fila sem ser chamado; se a partida é cancelada por causa de um, os outros voltam para a frente da fila. +20 / -10 pontos; a mesma conta só pontua 3 vezes por dia. Bronze, Prata 200, Ouro 500, Campeão = 1º da
   faixa com Ouro. Temporada = mês; no fim, Lembranças (5 partidas no mínimo) e título por um mês.
 - **Zona de Guerra** (18h e 23h, 40 min): níveis 40-99 em Ricarten Esquecida, 100+ no Castelo Esquecido. +40% EXP, +50% drops,
   +30% gold. Queda = 10 pontos (2 se a vítima for 15 níveis abaixo). Chefe 10 min depois de abrir. Um minuto depois de fechar todos vão à cidade.
 - **Procurado**: 5 quedas seguidas sem cair. Aviso geral, título, lugar no mapa de todos da zona, recompensa 50 a 150
-  Lembranças. Não sai da zona até cair ou fechar.
+  Lembranças. Não sai pela janela até cair ou fechar; se fugir com pergaminho ou caindo a conexão, perde o título em 10 segundos.
 
 ## Mapas
 94 = Rival Ground deslocado (`tools/pvp/arena.py`), para não misturar com o Torneio (83). 70 e 67 são cópias antigas sem portão;

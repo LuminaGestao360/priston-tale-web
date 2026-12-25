@@ -17,11 +17,11 @@ bastante para valer uma venda na lojinha, e quanto maior o nível, mais rara.
 | Azuron 170 | 8.000 | 4% |
 | Violeth 180 | 11.000 | 3% |
 | Nocturne 190 | 16.000 | 2% |
-| Eternal 200 | 80.000 | 0,4% |
+| Eternal 200 | 26.000 | 1,2% |
 
 - "1 peça" é qualquer uma das cerca de 18 do conjunto, não uma escolhida.
 - Conjunto acima do nível do monstro: um terço. Conjunto mais de 12 níveis abaixo: metade.
-- Masmorras 145 a 200: comum 1,6 vez, chefe 4 vezes. O Eternal cai de Eragon em 3%.
+- Masmorras 145 a 200: comum 1,6 vez, chefe 4 vezes. O Eternal cai de Eragon em 9%. (Em 24/12/2026 a chance dele triplicou, como pede a Bíblia do jogo.)
 - Os chefes do Novo Jogo+ voltam a cada 6 minutos. Por isso a chance deles é baixa.
 - Medida: um personagem mata uns 40 mil monstros por nível (EXP do nível dividida pela EXP do monstro).
 - Monstro comum do nível 101 para cima: o equipamento abaixo do nível 100 soma no máximo 4% (era 6% a 21%). O NPC paga um

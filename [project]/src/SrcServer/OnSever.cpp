@@ -1198,6 +1198,8 @@ int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Ordem.cpp
 void Ordem_OnCraft( rsPLAYINFO *p );
 void Ordem_PointsReopen();			// OrdemCasas.cpp: the birth places closed around the houses
 int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
+int Marcos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Missoes.cpp
+void Missoes_Tick();
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
@@ -20493,6 +20495,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Segredos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Segredos.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
+	if ( Marcos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Missoes.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
 	if ( Beta_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Beta.cpp: before the Loja, which sends the gems
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
@@ -28460,6 +28463,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Forca_Tick();
 			Classes_Tick();
 			Novidades_Tick();
+			Missoes_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료

@@ -3,6 +3,8 @@
 
 #define NV_MAX		48
 #define NV_GAP		600			// seconds of play between one and the next...
+#define NV_GAP_NEW	300			// ...and up to level NV_NEW, who climbs fast: at ten minutes the letter of level 21 came at 40
+#define NV_NEW		60
 #define NV_CALM		3			// ...and never in the middle of a fight: this long since his last blow...
 #define NV_PATIENCE	300			// ...unless he never stops (the auto hunt): then after this much more
 
@@ -22,10 +24,13 @@ inline int Novidades_Next( const sNVITEM *it , int count , const int *got , int 
 	return next;
 }
 
+inline int Novidades_Gap( int level ) { return level<NV_NEW ? NV_GAP_NEW : NV_GAP; }
+
 // secs: how long he has played. last: when the one before came (-1: none yet). calm: seconds since his last blow
-inline int Novidades_Time( int secs , int last , int calm )
+inline int Novidades_Time( int secs , int last , int calm , int level )
 {
+	int gap = Novidades_Gap( level );
 	if ( last<0 ) return calm>=NV_CALM;
-	if ( secs-last<NV_GAP ) return 0;
-	return calm>=NV_CALM || secs-last>=NV_GAP+NV_PATIENCE;
+	if ( secs-last<gap ) return 0;
+	return calm>=NV_CALM || secs-last>=gap+NV_PATIENCE;
 }

@@ -16,23 +16,23 @@ int main( int argc , char **argv )
 	}
 	fclose( fp );
 	// one level a minute and a half to 40, fighting 25 of every 30 seconds
-	int last = -1, before = -1, order80 = 0;
+	int last = -1, before = -1, order80 = 0, level80 = 0;
 	for ( int t=0; t<6*3600; t+=2 ) {
 		int level = 1+t/90, in = t%30, calm = in<25 ? 0 : in-25;
 		if ( level>40 ) level = 40;
 		int k = Novidades_Next( it , count , got , n , level );
-		if ( k<0 || !Novidades_Time( t , last , calm ) ) continue;
-		if ( before>=0 && t-before<NV_GAP ) { bad++; printf( "ERRO: duas em %d s\n" , t-before ); }
-		if ( calm<NV_CALM && last>=0 && t-last<NV_GAP+NV_PATIENCE ) { bad++; puts( "ERRO: no meio da luta" ); }
+		if ( k<0 || !Novidades_Time( t , last , calm , level ) ) continue;
+		if ( before>=0 && t-before<Novidades_Gap( level ) ) { bad++; printf( "ERRO: duas em %d s\n" , t-before ); }
+		if ( calm<NV_CALM && last>=0 && t-last<Novidades_Gap( level )+NV_PATIENCE ) { bad++; puts( "ERRO: no meio da luta" ); }
 		got[n++] = it[k].id; last = before = t;
-		if ( it[k].id==80 ) order80 = n;
+		if ( it[k].id==80 ) { order80 = n; level80 = level; }
 		printf( "%3d min  nivel %2d  carta %d (do nivel %d)\n" , t/60 , level , it[k].id , it[k].level );
 	}
 	int due = 0; for ( int i=0; i<count; i++ ) if ( it[i].level<=40 ) due++;
 	if ( n!=due ) { bad++; printf( "ERRO: vieram %d de %d\n" , n , due ); }
-	if ( order80<2 || got[order80-1]!=80 || order80>5 ) { bad++; puts( "ERRO: o teste de classe esperou demais" ); }
+	if ( order80<2 || got[order80-1]!=80 || level80>24 ) { bad++; puts( "ERRO: o teste de classe esperou demais" ); }
 	// somebody who never stops fighting still gets them
-	if ( Novidades_Time( 1000 , 0 , 0 )!=1 || Novidades_Time( 700 , 0 , 0 )!=0 ) { bad++; puts( "ERRO: a caca automatica" ); }
+	if ( Novidades_Time( 1000 , 0 , 0 , 80 )!=1 || Novidades_Time( 700 , 0 , 0 , 80 )!=0 || Novidades_Time( 700 , 0 , 0 , 30 )!=1 ) { bad++; puts( "ERRO: a caca automatica" ); }
 	puts( bad ? "com erros" : "tudo certo" );
 	return bad!=0;
 }

@@ -38,10 +38,11 @@ Contas feitas com as fórmulas do jogo e o melhor conjunto de cada nível (arque
 
 ## Do 117 ao 138
 
-- 52 monstros comuns e 8 chefes de mapa, mais o Elder Tulla do Desafio 120, usam a mesma conta. EXP dos comuns: 2,5 vezes a antiga.
+- 53 monstros comuns (o Sylers, do 139, tinha ficado de fora e aguentava 57 vezes mais que os vizinhos) e 8 chefes de mapa, mais o Elder Tulla do Desafio 120, usam a mesma conta. EXP dos comuns: 2,5 vezes a antiga.
   Chefes ficam com a maior entre a EXP antiga e a da conta.
 - Na Slab, três monstros (`117_IBomber`, `118_LGuardian`, `120_IElite`) tinham 3 de vida e defesa 17 a 20: morriam num golpe e
   davam 1,3 a 3,6 milhões de EXP. Agora são monstros normais.
+- O Gorgon Titan e o Sprin Titan tinham na ficha o nome de monstros comuns, e as Torres Sem Fim 2, 3 e 4 punham os Titãs no lugar deles. Agora têm nome próprio. O ouro das quatro Torres caiu 30%.
 - Fora da conta: Kelvezu, Mokova, Gorgon Titan, Ouroboros e as versões de castelo, evento e SOD.
 - Os números antigos estão em `tools/curva/antes.txt`. Para devolver uma faixa: `python3 tools/curva/curva.py --voltar 117 138`,
   depois refaça as somas de `arquivos.txt`. Rodar `curva.py` sem opção põe a curva de novo.

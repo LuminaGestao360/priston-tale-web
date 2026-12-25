@@ -101,7 +101,9 @@ static void PtPhoto_Apply()
 	if ( !s_Photo.bOn ) { PtPhoto_LensBack(); return; }
 	if ( GameMode!=2 || !lpCurPlayer || DisconnectFlag || quit ) { PtPhoto_End( 2 ); PtPhoto_LensBack(); return; }
 	int life = sinGetLife(), full = sinChar->Life[1];		// the character's own Life[0] is not the real one (kept scrambled)
-	if ( ( lpCurPlayer->MotionInfo && lpCurPlayer->MotionInfo->State==CHRMOTION_STATE_DEAD ) || ( full>0 && life<full/3 ) ) {
+	// (in a town nothing attacks, and a new character begins with little life)
+	BOOL town = lpCurPlayer->OnStageField>=0 && StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_VILLAGE;
+	if ( ( lpCurPlayer->MotionInfo && lpCurPlayer->MotionInfo->State==CHRMOTION_STATE_DEAD ) || ( !town && full>0 && life<full/3 ) ) {
 		PtPhoto_End( 1 );
 		PtPhoto_LensBack();
 		return;

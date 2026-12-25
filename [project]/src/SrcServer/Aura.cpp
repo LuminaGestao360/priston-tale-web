@@ -10,8 +10,9 @@
 //   6 Fulgor das Masmorras   yesterday's top three of the dungeons (Masmorras.cpp, until midnight)
 //   7 Mestre do Jogo         only the accounts named by *GM_ACCOUNT in server.ini: damage, EXP, gold and drop
 //                            (Auras.txt, "gm"), outside the players' cap. "/aura_gm off" plays as a common player.
+//   8 Filho dos Deuses       whoever completed the divine set (Divino.cpp): for good, and only a look, no bonus at all
 // The GM accounts never enter a ranking, with the aura on or off: Estrela (here), Masmorras, Torneio, SOD.
-// One aura is shown (the lowest number, or the one the player picks in the Guarda-roupa; he may also hide it, Asas.cpp),
+// One aura is shown (8 before the others, then the lowest number, or the one the player picks in the Guarda-roupa; he may also hide it, Asas.cpp),
 // but the bonuses of every one earned add up, shown or not, capped (Auras.txt, "teto").
 // Torneio and Masmorras already pay their own EXP/gold: the aura only counts them for the cap.
 //
@@ -60,11 +61,13 @@ int  Asa_AuraShow( rsPLAYINFO *p );							// Asas.cpp: 0 the lowest number, -1 n
 int  Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
 int  Casamento_Glow( rsPLAYINFO *p , const char **mate );		// Casamento.cpp: a couple together
 int  Casamento_ExpPercent( rsPLAYINFO *p );
+int  Divino_SetDone( rsPLAYINFO *p );							// Divino.cpp
 
 #define AU_CLASSES	11
-#define AU_MAX		8
+#define AU_MAX		9
+#define AU_SON		8			// Filho dos Deuses
 static const char *AuName[AU_MAX] = { "", "Gloria Eterna", "Estrela da Classe", "Brasao do Castelo",
-	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras", "Mestre do Jogo" };
+	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras", "Mestre do Jogo", "Filho dos Deuses" };
 
 struct sAU_CFG { int on, cap, glow, minLevel, gmExp, gmGold, gmDrop, gmDamage; int exp[AU_MAX], gold[AU_MAX]; };
 struct sAU_BEST { char name[32]; int level; INT64 exp; };
@@ -73,7 +76,7 @@ static sAU_BEST Cand[AU_CLASSES+1];		// the best seen in each class (kept on dis
 static sAU_BEST Star[AU_CLASSES+1];		// the day's stars
 static int CandLoaded = 0, StarDay = 0;
 static int Have[CONNECTMAX];				// the aura each connected player wears now (0 none), set by Aura_Tick
-static BYTE Mask[CONNECTMAX];				// bit n: aura n is earned (for the bonus)
+static WORD Mask[CONNECTMAX];				// bit n: aura n is earned (for the bonus)
 static char Said[CONNECTMAX][32];			// the name Have[] was worked out for
 static char Notice[16][200]; static int NoticeIn = 0, NoticeOut = 0;
 
@@ -280,7 +283,7 @@ static int AuIsStar( rsPLAYINFO *p )
 }
 
 // ---- who wears what ---------------------------------------------------------------------------
-// bit n of the result: aura n earned (n 1 to 6). *sodPlace: the best place (1 to 3) in a SOD arena, 0 none
+// bit n of the result: aura n earned. *sodPlace: the best place (1 to 3) in a SOD arena, 0 none
 static int AuEarned( rsPLAYINFO *p , int *sodPlace , int *sodArena )
 {
 	int mask = 0, best = 0;
@@ -302,12 +305,14 @@ static int AuEarned( rsPLAYINFO *p , int *sodPlace , int *sodArena )
 	else if ( best>=2 ) mask |= 1<<5;
 	*sodPlace = best;
 	if ( Masmorras_Place( p )>=0 ) mask |= 1<<6;
+	if ( Divino_SetDone( p ) ) mask |= 1<<AU_SON;
 	return mask;
 }
 
 static int AuTop( int mask )
 {
 	if ( mask & (1<<7) ) return 7;		// the GM's aura wins over every other
+	if ( mask & (1<<AU_SON) ) return AU_SON;
 	for ( int i=1; i<AU_MAX; i++ ) if ( mask & (1<<i) ) return i;
 	return 0;
 }
@@ -332,7 +337,7 @@ static void AuBonus( int slot , const sAU_CFG *c , int *exp , int *gold )
 		int pl = Place[slot]; int idx = pl==1 ? 4 : pl==2 ? 5 : 0;
 		e += c->exp[idx]; g += c->gold[idx];
 	}
-	if ( m ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv*c->glow; }		// a strengthened aura (Asas.cpp)
+	if ( m & ~(1<<AU_SON) ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv*c->glow; }		// a strengthened aura (Asas.cpp)
 	*exp = e; *gold = g;
 }
 
@@ -426,7 +431,7 @@ int Aura_Shown( rsPLAYINFO *p )
 	return pick && ( Aura_Mask( p ) & (1<<pick) ) ? pick : a;
 }
 
-// Minutes until aura n of p comes up for renewal; -1: no date (the castle, the GM)
+// Minutes until aura n of p comes up for renewal; -1: no date (the castle, the GM, the divine set)
 int Aura_MinutesLeft( rsPLAYINFO *p , int n )
 {
 	int slot = AuSlot( p ); time_t now = time( NULL ), end = 0;
@@ -444,6 +449,7 @@ int Aura_MinutesLeft( rsPLAYINFO *p , int n )
 	return (int)( ( end-now )/60 );
 }
 
+void Aura_SendMap( rsPLAYINFO *p );
 static void AuRefresh( const sAU_CFG *c )
 {
 	for ( int i=0; i<CONNECTMAX; i++ ) {
@@ -454,7 +460,7 @@ static void AuRefresh( const sAU_CFG *c )
 		if ( !c->on ) place = 0;
 		top = AuTop( mask );
 		old = lstrcmpi( Said[i] , p->smCharInfo.szName )==0 ? Have[i] : -1;		// -1: just arrived
-		Mask[i] = (BYTE)mask;
+		Mask[i] = (WORD)mask;
 		Place[i] = place; Arena[i] = arena;
 		Have[i] = top;
 		lstrcpyn( Said[i] , p->smCharInfo.szName , sizeof(Said[i]) );
@@ -463,6 +469,7 @@ static void AuRefresh( const sAU_CFG *c )
 			if ( top ) wsprintf( msg , "Voce recebeu a aura %s!" , AuName[top] );
 			else wsprintf( msg , "Sua aura %s chegou ao fim." , AuName[old] );
 			AuTell( p , msg );
+			Aura_SendMap( p );		// at once on his own screen; the others see it at their next question
 		}
 	}
 }
@@ -498,7 +505,7 @@ int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 				AuName[7] , c.gmDamage , c.gmExp , c.gmGold , c.gmDrop );
 		}
 		else if ( a ) wsprintf( msg , "Sua aura: %s. EXP extra das auras: +%d%%, ouro extra: +%d%%." , AuName[a] , pct , Aura_GoldPercent( p ) );
-		else lstrcpy( msg , "Voce nao tem aura agora. Ganhe uma no Torneio, no Castelo, no SOD, nas Masmorras ou sendo a estrela da sua classe." );
+		else lstrcpy( msg , "Voce nao tem aura agora. Ganhe uma no Torneio, no Castelo, no SOD, nas Masmorras, no Caminho dos Deuses ou sendo a estrela da sua classe." );
 		AuTell( p , msg );
 		return TRUE;
 	}

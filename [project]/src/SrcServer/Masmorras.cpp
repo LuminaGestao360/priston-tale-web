@@ -55,6 +55,7 @@ void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
 int Pvp_IsField( int field );		// Pvp.cpp
 void Ordem_OnDungeon( rsPLAYINFO *p , int level , int right );	// Ordem.cpp
+void Divino_OnDungeon( rsPLAYINFO *p , int low , int right );	// Divino.cpp
 
 #define MS_MAX 16
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
@@ -660,6 +661,7 @@ static void Finish( sRUN *r )
 		if ( !r->over ) Cartas_On( p , "masmorra" , m->id );
 		Chama_OnDungeon( p , low , there , !r->over );
 		Ordem_OnDungeon( p , low , !r->over );			// a training counts when it helps someone of a lower level
+		Divino_OnDungeon( p , low , !r->over );
 	}
 	if ( r->mode==1 && !r->over ) {
 		cls = 0;

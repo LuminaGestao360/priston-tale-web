@@ -133,13 +133,15 @@ void Titulo_Forget( const char *szName );
 void Novidades_Forget( const char *szName );
 void Elos_Forget( const char *szName );
 void Chama_Forget( const char *szName );
+void Divino_Forget( const char *szName );
 
 void Personagem_Apagado( const char *szID , const char *szName )
 {
 	static const struct { const char *dir , *ext; } Of[] = {
 		{ "Asas" , "txt" } , { "Asas" , "evo" } , { "Pets" , "txt" } , { "Jornada" , "txt" } , { "Ordem" , "txt" } ,
 		{ "Contratos" , "txt" } , { "Cartas" , "txt" } , { "Titulo" , "txt" } , { "Novidades" , "txt" } ,
-		{ "Masmorras" , "txt" } , { "Boas" , "txt" } , { "Elos" , "txt" } , { "Chama" , "txt" } };
+		{ "Masmorras" , "txt" } , { "Boas" , "txt" } , { "Divino" , "txt" } ,
+		{ "Elos" , "txt" } , { "Chama" , "txt" } };
 	unsigned h = 0; char name[40], dir[128], from[160], to[200]; int n = 0; SYSTEMTIME st; FILE *fp;
 	if ( !szName || !szName[0] ) return;
 
@@ -147,6 +149,7 @@ void Personagem_Apagado( const char *szID , const char *szName )
 	Asas_Forget( szName ); Pets_Forget( szName ); Ordem_Forget( szName ); Mes_Forget( szName );
 	Contratos_Forget( szName ); Cartas_Forget( szName ); Titulo_Forget( szName ); Novidades_Forget( szName );
 	Elos_Forget( szName ); Chama_Forget( szName );
+	Divino_Forget( szName );
 
 	for ( const char *q=szName; *q && n<32; q++ ) {		// as each of them makes its file's name
 		unsigned char c = (unsigned char)*q;

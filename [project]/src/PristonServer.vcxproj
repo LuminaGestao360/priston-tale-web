@@ -268,6 +268,7 @@
     <ClCompile Include="SrcServer\Segredos.cpp" />
     <ClCompile Include="SrcServer\Casamento.cpp" />
     <ClCompile Include="SrcServer\Ordem.cpp" />
+    <ClCompile Include="SrcServer\Divino.cpp" />
     <ClCompile Include="SrcServer\OrdemCasas.cpp" />
     <ClCompile Include="SrcServer\OrdemProva.cpp" />
     <ClCompile Include="SrcServer\Contratos.cpp" />

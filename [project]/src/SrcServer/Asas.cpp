@@ -189,7 +189,7 @@ static sASA *AsaGet( rsPLAYINFO *p )
 				w->owned = n;
 				int i;
 				for ( i=0; i<=ASA_KINDS && fscanf( fp , "%d" , &n )==1; i++ ) w->level[i] = (BYTE)( n<0 ? 0 : n>ASA_LEVELS ? ASA_LEVELS : n );
-				if ( i>ASA_KINDS && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<=7 ) w->show = n;
+				if ( i>ASA_KINDS && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<=8 ) w->show = n;
 			}
 			fclose( fp );
 		}
@@ -379,7 +379,7 @@ static void AsaSend( rsPLAYINFO *p )
 	SendQuickMessage2( p , msg );
 	int auras = Aura_Mask( p );
 	wsprintf( msg , "#PTDAILY|SA|%d|%d|" , auras , Aura_Shown( p ) );
-	for ( i=1; i<=7; i++ ) if ( auras & (1<<i) ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , Aura_MinutesLeft( p , i ) );
+	for ( i=1; i<=8; i++ ) if ( auras & (1<<i) ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , Aura_MinutesLeft( p , i ) );
 	int paid = Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) + Casamento_ExpPercent( p );
 	wsprintf( msg+lstrlen( msg ) , "|%d" , paid + Aura_ExpExtra( p , paid ) );
 	SendQuickMessage2( p , msg );
@@ -424,7 +424,7 @@ static void AsaUse( rsPLAYINFO *p , sASA *w , int n )
 
 static void AsaShowAura( rsPLAYINFO *p , sASA *w , int n )
 {
-	if ( n<-1 || n>7 || ( n>0 && !( Aura_Mask( p ) & (1<<n) ) ) ) return;
+	if ( n<-1 || n>8 || ( n>0 && !( Aura_Mask( p ) & (1<<n) ) ) ) return;
 	w->show = n==0 ? -1 : n<0 ? 0 : n;
 	AsaSave( p , w );
 	Aura_SendMap( p );

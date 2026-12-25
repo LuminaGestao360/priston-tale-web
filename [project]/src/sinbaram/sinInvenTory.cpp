@@ -5325,7 +5325,12 @@ static const char *SetFamilyCodes[] = {
 	// 10: Eternal (level 200)
 	"WA179 WC179 WD179 WH179 WM179 WN179 WP179 WS179 WS279 WT179 WV179 DA316 DA416 "
 	"DG179 DB179 OA279 OA179 OR179",
+	// 11: the divine items (divinos.md): each one counts as the Eternal piece too, so no exchange ever loses an effect
+	"WA180 WC180 WD180 WH180 WM180 WN180 WP180 WS180 WS280 WT180 WV180 DA317 DA417 "
+	"DG180 DB180 OA280 OR180",
 };
+#define SET_ETERNAL		10
+#define SET_DIVINE		11
 #define SET_FAMILY_COUNT	(sizeof(SetFamilyCodes)/sizeof(SetFamilyCodes[0]))
 
 sSETPART sinSetParts[] = {
@@ -5358,6 +5363,8 @@ sSETPART sinSetParts[] = {
 	{10, "[Eternal Might]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 1250, 0,0,0, 8},
 	{10, "[Eternal Guard]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 8,8,3, 0},
 	{10, "[Eternal Jewels]",		SETPIECE_AMULET|SETPIECE_RING,						2, 0,   0, 0,0,0, 5},
+	// on top of the Eternal effects
+	{11, "[Os Quatro Deuses]",		SETPIECE_WEAPON|SETPIECE_ARMOR|SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET|SETPIECE_RING,	1, 0, 100, 1,1,0, 1},
 };
 int sinSetPartCount = sizeof(sinSetParts)/sizeof(sinSetParts[0]);
 int sinSetPartActive[sizeof(sinSetParts)/sizeof(sinSetParts[0])];
@@ -5460,6 +5467,11 @@ static int SetEffect_Family( DWORD dwCode )
 	return -1;
 }
 
+static int SetEffect_Counts( int Family , int For )		// whether a piece of that family counts for the sets of For
+{
+	return Family==For || ( Family==SET_DIVINE && For==SET_ETERNAL );
+}
+
 static int SetEffect_Piece( DWORD dwCode )
 {
 	if ( (dwCode&sinITEM_MASK1)==(sinWA1&sinITEM_MASK1) ) return SETPIECE_WEAPON;
@@ -5480,7 +5492,7 @@ int sinSetEffect_PartsOfItem( DWORD dwCode, int *pParts, int MaxParts )
 	if ( f < 0 ) return 0;
 	int piece = SetEffect_Piece(dwCode), n = 0;
 	for ( int i = 0; i < sinSetPartCount && n < MaxParts; i++ ) {
-		if ( sinSetParts[i].Family!=f ) continue;
+		if ( !SetEffect_Counts( f , sinSetParts[i].Family ) ) continue;
 		if ( sinSetParts[i].AnyCount || (sinSetParts[i].Pieces & piece) ) pParts[n++] = i;
 	}
 	return n;
@@ -5494,7 +5506,7 @@ static void SetEffect_Update( DWORD *pWorn, int nWorn )
 		int have = 0, rings = 0, kinds = 0;
 		DWORD seen[16];
 		for ( int w = 0; w < nWorn; w++ ) {
-			if ( SetEffect_Family(pWorn[w])!=s.Family ) continue;
+			if ( !SetEffect_Counts( SetEffect_Family(pWorn[w]) , s.Family ) ) continue;
 			int piece = SetEffect_Piece(pWorn[w]);
 			have |= piece;
 			if ( piece==SETPIECE_RING ) rings++;

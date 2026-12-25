@@ -13,4 +13,4 @@ void PtAura_Line( const char *szLine );		// "#PTAURA|name|aura|wings|wings level
 void PtAura_Frame();						// once a frame in the game: asks the server now and then
 void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 );		// after the world
 void PtAura_Body( smCHAR *c, smPAT3D *skel );	// smCHAR::Draw, the body just drawn: where its back is, for the wings
-void PtAura_DrawTest( smSTAGE3D *ground );	// login screen, only with ?auratest: all seven in a row
+void PtAura_DrawTest( smSTAGE3D *ground );	// login screen, only with ?auratest: all of them in a row

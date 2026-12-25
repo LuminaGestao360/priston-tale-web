@@ -32,6 +32,7 @@
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromName( char *szName );
 int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max );		// Jornada.cpp
+int Divino_Titles( rsPLAYINFO *p , char out[][48] , int max );						// Divino.cpp
 void Ordem_Title( rsPLAYINFO *p , char *out , int size );		// Ordem.cpp
 void Masmorras_Title( rsPLAYINFO *p , char *out , int size );		// Masmorras.cpp
 void Casamento_Title( rsPLAYINFO *p , char *out , int size );		// Casamento.cpp
@@ -63,6 +64,7 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	char pvp[48];
 	Pvp_Title( p , pvp , sizeof(pvp) );
 	if ( pvp[0] && n<TIT_MAX ) lstrcpy( list[n++] , pvp );
+	n += Divino_Titles( p , list+n , TIT_MAX-1-n );
 	if ( champ[0] && n<TIT_MAX ) lstrcpy( list[n++] , champ );		// the champion's title goes last: it is the newest
 	return n;
 }

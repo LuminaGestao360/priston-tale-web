@@ -898,7 +898,7 @@ int CheckOftenMeshTextureSwap()
 *	The body model of the armour and robes past Highlander/Archangel (the gear
 *	of levels 103-145): by their item key, as their codes do not follow the old
 *	"byte, or byte-17" rule. DA126..DA129 / DA226..DA229 -> model 025..028,
-*	DA311..DA316 / DA411..DA416 (levels 150-200) -> 041..044, 039, 040.
+*	DA311..DA316 / DA411..DA416 (levels 150-200) -> 041..044, 039, 040. DA317 / DA417 (divine) -> 045.
 *	DA301..DA310 / DA401..DA410 -> 029..038 (KPT's numbering: a025 is Magic Armor,
 *	a026 Cronus). Index into szArmorNumFile (playmodel.h), or -1 for the old rule.
 *-----------------------------------------------------------------------------*/
@@ -913,6 +913,7 @@ static int NewArmorModel( DWORD dwCode )
 		else if ( (k[2]=='3' || k[2]=='4') && num>=1 && num<=10 ) model = 28+num;
 		else if ( (k[2]=='3' || k[2]=='4') && num>=11 && num<=14 ) model = 30+num;
 		else if ( (k[2]=='3' || k[2]=='4') && num>=15 && num<=16 ) model = 24+num;
+		else if ( (k[2]=='3' || k[2]=='4') && num==17 ) model = 45;		// the divine set
 		if ( !model ) return -1;
 		return 54 + (model-25);			// "X025.ini" is entry 54
 	}
@@ -943,7 +944,12 @@ static int ArmorIndexOfCode( DWORD dwCode )
 	n = NewArmorModel( dwCode );
 	if ( n>=0 ) return n;
 	//작성자 하 대 용 : 아이템 코드 수정(sin25 이후엔 -16을 해준다.)
-	if ( ((dwCode&sinITEM_MASK3)>>8) > 25 ) return ((dwCode&sinITEM_MASK3)>>8)-17;
+	// The old rule ends at entry 53: from 54 on the table is the new gear (the women's swimsuit, sin55,
+	// used to come out as Magic Armor)
+	if ( ((dwCode&sinITEM_MASK3)>>8) > 25 ) {
+		int old = (int)((dwCode&sinITEM_MASK3)>>8)-17;
+		return old>53 ? 53 : old;
+	}
 	return (dwCode&sinITEM_MASK3)>>8;
 }
 

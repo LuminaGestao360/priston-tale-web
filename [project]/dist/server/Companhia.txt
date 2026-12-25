@@ -1,0 +1,18 @@
+// Companhia (Companhia.cpp, companhia.md): Bento e Serena cacam com quem esta comecando.
+// O servidor le de novo a cada 5 minutos: nao precisa reiniciar.
+// ligada 0 manda os dois embora
+ligada 1
+// ate = ultimo nivel com companhia; depois eles se despedem
+ate 40
+// vida = por cento da vida do dono, no Bento (a Serena tem a mesma vida do dono)
+vida 150
+// dano A B = por cento do golpe do dono: Bento, Serena
+dano 25 10
+// segura = quantos monstros o Bento chama para si de cada vez (chefe nunca)
+segura 3
+// cura A B C = com menos de A% da vida, cura B% da vida, no maximo uma vez a cada C segundos
+cura 75 6 6
+// volta = segundos que quem caiu leva para voltar
+volta 60
+// parado = minutos com o dono parado ate eles descansarem
+parado 10

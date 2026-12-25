@@ -331,6 +331,8 @@
 { "Diamond Wing" , "Asa de Diamante" },
 { "Dion's Bow" , "Arco de Dion" },
 { "Disciple Robe" , "Roup\343o de Disc\355pulo" },
+{ "Divine Armor" , "Armadura Divina" },
+{ "Divine Robe" , "Roup\343o Divino" },
 { "Doom Armor" , "Armadura da Perdi\347\343o" },
 { "Doom Talon" , "Garra da Perdi\347\343o" },
 { "Double CrossBow" , "Besta Dupla" },

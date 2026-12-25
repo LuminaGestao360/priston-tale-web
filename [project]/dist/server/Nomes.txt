@@ -332,6 +332,8 @@ item|Diamond Gauntlets|Manoplas de Diamante
 item|Diamond Wing|Asa de Diamante
 item|Dion's Bow|Arco de Dion
 item|Disciple Robe|Roupão de Discípulo
+item|Divine Armor|Armadura Divina
+item|Divine Robe|Roupão Divino
 item|Doom Armor|Armadura da Perdição
 item|Doom Talon|Garra da Perdição
 item|Double CrossBow|Besta Dupla

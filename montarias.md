@@ -46,6 +46,12 @@ Cada arquivo `.smb` traz a animação de parado e a de corrida juntas. A tabela 
 - `Stride`: chão que o pé cobre em um quadro da corrida, em décimos. A velocidade da animação sai daí, para o pé não escorregar.
 - `SeatFront`, `SeatUp`, `szSeatBone`: dragão, porco e coelho não têm cavaleiro próprio e usam o do cavalo, preso a um osso das costas.
 
+## O cavaleiro em cada classe
+
+A animação de montado é uma só para todas as classes: os arquivos em `data/char/mount/rider/` mexem os ossos do corpo de quem monta (`SwapSkeleton`). Só os ossos que se mexem têm movimento gravado; os outros ficam na posição de descanso do corpo.
+
+O esqueleto da Artista Marcial (`m8.smb`) guarda essa posição de outro jeito: medida a partir do chão, e não do osso de cima, e com a coxa esquerda presa à bacia em vez da coluna. A pé não aparece; montada, o corpo dela se rasgava em pedaços pela tela. `FindRests` e `SwapRests` acertam isso só enquanto ela está montada. As outras classes não passam por esse acerto.
+
 ## Quests do Cavalo, do Hopy e do Festival
 
 Seis contratos em ordem (`201` a `206` em `Contratos.txt`), do nível 20 ao 30: Skadi, Jin, Caçador de Cobras, Owen, Celina e Skadi de novo. O último entrega `SP180`. Cada capítulo só aparece depois do anterior e só conta nos mapas indicados. Treze dos dezoito não são mais de matar: têm pegadas para seguir, pistas para juntar, lugares para defender e o nome do cavalo para escolher (`contratos.md` explica cada tipo). Os dois campos novos do arquivo estão explicados no topo dele.

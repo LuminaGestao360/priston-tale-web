@@ -370,6 +370,7 @@ int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 }
 
 int Pvp_IsBoss( smCHAR *lpChar );		// Pvp.cpp
+int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *lpChar );		// Masmorras.cpp
 
 // The damage a hit really does (Aura_Damage, Aura.cpp, and Svr_Damge.cpp). Life is a short, so a boss for a crowd can not
 // simply have more of it: each hunter after the first makes the hits weaker, and no single hit takes much, so that the
@@ -392,6 +393,7 @@ int Cacadas_Damage( smCHAR *lpChar , int damage )
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage )
 {
 	int b; rsPLAYINFO *p = lpPet->lpMasterPlayInfo;
+	if ( !Masmorras_CanHit( p , lpChar ) ) return 0;
 	if ( damage<=0 || !RunOf( lpChar , &b ) ) return Segredos_Damage( lpChar , damage );
 	if ( !p || !p->lpsmSock || !Cacadas_CanHit( p , lpChar ) ) return 0;
 	damage = Cacadas_Damage( lpChar , damage );

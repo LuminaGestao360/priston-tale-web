@@ -51,7 +51,7 @@ rm -rf $T
 echo "Trajes 3/4: nomes em portugues..."
 P=$DIR/traducao-nomes
 mkdir -p "$P"
-if curl -fsS -o "$P/traduzir.py" $SITE/traduzir-nomes.py && curl -fsS -o "$P/nomes-pt.json" $SITE/nomes-pt.json; then
+if curl -fsSL -o "$P/traduzir.py" $SITE/traduzir-nomes.py && curl -fsSL -o "$P/nomes-pt.json" $SITE/nomes-pt.json; then
   # nomes dos trajes estilo anime: valem mesmo antes do Publish
   curl -fsS -o "$P/anime.json" "$RAW/tools/trajes/nomes-anime.json" && python3 - "$P" <<'PY'
 import json, sys

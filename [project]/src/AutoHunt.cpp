@@ -2230,9 +2230,106 @@ static DWORD dwTouchTrace = 0;		// since when the hand's click is going for its 
 static void *lpTouchTrace = 0;
 static int TouchTraceX = 0 , TouchTraceZ = 0;
 
+// ---- the Atlas (atlas.md; the window is the site's atlas.js) ----
+// Uses the Teleport Core without its old window: the page shows every map and asks for the trip. To a town it is free,
+// with or without the item, from any map of the Atlas and out of a fight.
+#define ATLAS_CALM		5000		// ms without losing life before a free trip
+static int AtlasOn = 0;				// the page has its window: the item opens that one
+static int AtlasGo = -1;			// row of TelePort_FieldNum to travel to in the next Touch_Frame
+static DWORD dwAtlasHurt = 0;
+static int AtlasLife = 0;
+
+int PtAtlas_Town( int field );		// HaPremiumItem.cpp
+static int AtlasTown( int i ) { return PtAtlas_Town( TelePort_FieldNum[i][1] ); }
+
+static int AtlasCore( sITEM *lpItems )
+{
+	for ( int i=0; i<INVENTORY_MAXITEM; i++ )
+		if ( lpItems[i].Flag && lpItems[i].sItemInfo.CODE==( sinBI1|sin08 ) ) return i;
+	return -1;
+}
+
+// 0: may go. 1 level, 2 no Teleport Core, 3 it is in the other half of the bag, 4 a window or an item in the hand is in the
+// way, 5 in a fight, 6 not from this place, 7 already there
+static int AtlasWhyNot( int i )
+{
+	if ( TouchHere( TelePort_FieldNum[i][1] ) ) return 7;
+	if ( TelePort_FieldNum[i][2]>sinChar->Level ) return 1;
+	if ( lpCurPlayer->OnStageField<0 || StageField[ lpCurPlayer->OnStageField ]->State==FIELD_STATE_ROOM ) return 6;
+	if ( AtlasTown( i ) ) {
+		int n = 0;
+		while ( n<TelePort_FieldCount && !TouchHere( TelePort_FieldNum[n][1] ) ) n++;
+		if ( n>=TelePort_FieldCount ) return 6;		// the castle, Bellatra, the arenas and the Masmorras have their own way out
+		if ( dwAtlasHurt && dwPlayTime-dwAtlasHurt<ATLAS_CALM ) return 5;
+	}
+	else if ( AtlasCore( cInvenTory.InvenItem )<0 ) return AtlasCore( cInvenTory.InvenItemTemp )>=0 ? 3 : 2;
+	if ( MouseItem.Flag || sinMessageBoxShowFlag || cShop.OpenFlag || cMyShop.OpenFlag || cCharShop.OpenFlag || MyShopSendButton ||
+		!chaPremiumitem.CheckWindowOpen() ) return 4;
+	return 0;
+}
+
+// HaPremiumItem.cpp: the item was used. TRUE when the page opened its window.
+int PtAtlas_Open()
+{
+	if ( !AtlasOn ) return FALSE;
+	EM_ASM( { if ( Module['ptAtlasOpen'] ) setTimeout( Module['ptAtlasOpen'] , 0 ); } );
+	return TRUE;
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AtlasOn( int on ) { AtlasOn = on ? 1 : 0; }
+
+// Module.ptAtlas = { level, cores (in the open half of the bag), rows: [{ field, level, town, why }] }
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Atlas()
+{
+	if ( !TouchReady() ) return -1;
+	int cores = 0;
+	for ( int i=0; i<INVENTORY_MAXITEM; i++ ) {
+		if ( cInvenTory.InvenItem[i].Flag && cInvenTory.InvenItem[i].sItemInfo.CODE==( sinBI1|sin08 ) ) cores++;
+		if ( cInvenTory.InvenItemTemp[i].Flag && cInvenTory.InvenItemTemp[i].sItemInfo.CODE==( sinBI1|sin08 ) ) cores++;
+	}
+	EM_ASM( { var o = {}; o.level = $0; o.cores = $1; o.rows = Array(); Module['ptAtlas'] = o; } , (int)sinChar->Level , cores );
+	for ( int i=0; i<TelePort_FieldCount; i++ )
+		EM_ASM( {
+			var o = {}; o.field = $0; o.level = $1; o.town = $2; o.why = $3;
+			Module['ptAtlas'].rows.push( o );
+		} , TelePort_FieldNum[i][1] , TelePort_FieldNum[i][2] , AtlasTown( i ) , AtlasWhyNot( i ) );
+	return TelePort_FieldCount;
+}
+
+// Travels to that map in the next step of the game. 0, or why not (AtlasWhyNot).
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AtlasGo( int field )
+{
+	if ( !TouchReady() ) return 6;
+	for ( int i=0; i<TelePort_FieldCount; i++ ) {
+		if ( TelePort_FieldNum[i][1]!=field ) continue;
+		int why = AtlasWhyNot( i );
+		if ( !why ) AtlasGo = i;
+		return why;
+	}
+	return 6;
+}
+
+static void Atlas_Frame()
+{
+	int life = sinGetLife();
+	if ( life<AtlasLife ) dwAtlasHurt = dwPlayTime|1;
+	AtlasLife = life;
+	if ( AtlasGo<0 ) return;
+	int i = AtlasGo;
+	AtlasGo = -1;
+	if ( AtlasWhyNot( i ) ) return;
+	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
+	if ( GoTarget>=0 ) GoStop( "stopped" );
+	if ( !AtlasTown( i ) ) chaPremiumitem.TelePortCore.ItemIndex = AtlasCore( cInvenTory.InvenItem );
+	chaPremiumitem.TelePortCore.FieldIndex[1] = TelePort_FieldNum[i][0]+1;
+	chaPremiumitem.UseTeleportScrollItem( chaPremiumitem.TelePortCore.ItemIndex );
+	chaPremiumitem.TelePortCore.FieldIndex[1] = 0;
+}
+
 static void Touch_Frame()
 {
-	if ( !TouchReady() ) { TouchWarp = TouchItem = -1; TouchStatLeft = 0; dwTouchNpc = 0; return; }
+	if ( !TouchReady() ) { TouchWarp = TouchItem = AtlasGo = -1; TouchStatLeft = 0; dwTouchNpc = 0; return; }
+	Atlas_Frame();
 	TouchBag_Frame();
 
 	if ( TouchWarp>=0 ) {

@@ -220,6 +220,8 @@
     <ClCompile Include="SrcServer\Torneio.cpp" />
     <ClCompile Include="SrcServer\Forca.cpp" />
     <ClCompile Include="SrcServer\Classes.cpp" />
+    <ClCompile Include="SrcServer\Elos.cpp" />
+    <ClCompile Include="SrcServer\Chama.cpp" />
     <ClCompile Include="SrcServer\Novidades.cpp" />
     <ClCompile Include="SrcServer\Guarda.cpp" />
     <ClCompile Include="SrcServer\Contas.cpp" />

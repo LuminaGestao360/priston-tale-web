@@ -1173,6 +1173,8 @@ void Classes_Summon( rsPLAYINFO *p , smCHAR *c , int play , int point );
 int Classes_GrandHeal( rsPLAYINFO *o , int rank , int old );
 int Classes_CanVanish( rsPLAYINFO *p );
 int Classes_Guard( rsPLAYINFO *p , smCHAR *c , rsPLAYINFO *a , int power );
+void Grupo_OnKill( rsPLAYINFO *p , smCHAR *lpChar );				// Grupo.cpp
+int rsUserInfoExists( char *szID );									// record.cpp
 void Personagem_Apagado( const char *szID , const char *szName );	// Guarda.cpp
 int Novidades_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Novidades.cpp
 void Novidades_Tick();
@@ -2035,6 +2037,7 @@ static int FindMonsterFromName( const char *szName )
 
 
 #include "Seguranca.h"
+#include "Contas.h"
 
 // what the shops sell: marked when each NPC is opened (srLinkNpcItem)
 static BYTE rsShopItem[DEF_ITEM_MAX];
@@ -10065,6 +10068,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Segredos_OnKill( lprsPlayInfo , lpChar );	// rare creature (Segredos.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					Cartas_OnKill( lprsPlayInfo , lpChar );		// letters of the little dragon (Cartas.cpp)
+					Grupo_OnKill( lprsPlayInfo , lpChar );		// missions, contracts, Jornada and Lembrancas of the group (Grupo.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
 					if ( rsPushKillMonster( lpChar , lprsPlayInfo , ((STG_AREA *)lpChar->lpExt1) )==FALSE ) {
@@ -29057,19 +29061,25 @@ static void OfflinePasswordHash( const char *szID , const char *szPassword , cha
 	wsprintf( szOut , "%08X%08X" , (DWORD)(h>>32) , (DWORD)h );
 }
 
-static BOOL OfflinePasswordOk( rsPLAYINFO *lpPlayInfo , const char *szID , const char *szPassword )
+// The answer of the login: TRUE, -1 "no such ID", -2 "wrong password", -17 "wait a moment"
+static int OfflinePasswordCheck( rsPLAYINFO *lpPlayInfo , const char *szID , const char *szPassword )
 {
 	char szFile[128], szHash[32], szStored[32];
-	if ( !szID[0] || strpbrk( szID , "\\/:*?\"<>|." ) ) return FALSE;
+	if ( !szID[0] || strpbrk( szID , "\\/:*?\"<>|." ) ) return -2;
 	CreateDirectory( "DataServer" , NULL );
 	CreateDirectory( "DataServer\\password" , NULL );
 	wsprintf( szFile , "DataServer\\password\\%s.pw" , szID );
 	OfflinePasswordHash( szID , szPassword , szHash );
 	FILE *fp = fopen( szFile , "rb" );
 	if ( !fp ) {									// new ID: this password is its password
-		if ( !Seg_LoginNew( lpPlayInfo , szID ) ) return FALSE;
+		if ( !Seg_LoginNew( lpPlayInfo , szID ) ) return -2;
+		switch ( Contas_Ask( szID , szPassword ) ) {			// the site says whose it is (Contas.cpp)
+		case CONTAS_PASSWORD:	return -2;
+		case CONTAS_WAITING:	return -17;
+		case CONTAS_FREE:		if ( !rsUserInfoExists( (char *)szID ) ) return -1;		// who plays from before the site goes on
+		}
 		fp = fopen( szFile , "wb" );
-		if ( !fp ) return FALSE;
+		if ( !fp ) return -2;
 		fwrite( szHash , lstrlen( szHash ) , 1 , fp );
 		fclose( fp );
 		return TRUE;
@@ -29077,7 +29087,7 @@ static BOOL OfflinePasswordOk( rsPLAYINFO *lpPlayInfo , const char *szID , const
 	ZeroMemory( szStored , sizeof(szStored) );
 	fread( szStored , 1 , sizeof(szStored)-1 , fp );
 	fclose( fp );
-	return lstrcmp( szStored , szHash )==0;
+	return lstrcmp( szStored , szHash )==0 ? TRUE : -2;
 }
 
 DWORD WINAPI LogAccountThreadProc( void *pInfo )
@@ -29226,8 +29236,8 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 			val = TRUE;
 			if ( !Seg_LoginAllowed( LogAccount->lpPlayInfo , LogAccount->szID ) )
 				val = -17;								// "wait a moment"
-			else if ( rsServerConfig.OfflinePasswords && !OfflinePasswordOk( LogAccount->lpPlayInfo , LogAccount->szID , LogAccount->szPassword ) )
-				val = -2;								// "Please re-enter your password"
+			else if ( rsServerConfig.OfflinePasswords )
+				val = OfflinePasswordCheck( LogAccount->lpPlayInfo , LogAccount->szID , LogAccount->szPassword );
 			goto skip1;
 		}
 

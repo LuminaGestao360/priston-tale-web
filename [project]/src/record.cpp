@@ -303,6 +303,14 @@ int SetServerID( char *szID , char *szServerID )
 }
 
 
+// the account has been in the game before
+int rsUserInfoExists( char *szID )
+{
+	char szFile[256];
+	GetUserInfoFile( szID , szFile );
+	return GetFileAttributes( szFile )!=0xFFFFFFFF;
+}
+
 static int GetUserInfoFile2( char *szID , char *szFileName , char *szServerID )
 {
 	//wsprintf( szFileName , "%s\\%s.dat" , szRecordUserInfoDir , szID );

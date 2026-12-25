@@ -53,6 +53,7 @@ struct sCIA_ME {
 	char name[32]; DWORD serial; int want;
 	sCIA_ONE one[CIA_COUNT];
 	DWORD tHeal, tTaunt, tMoved, tSent, tRest;
+	int said;				// whom he already met since he came in (bits): the greeting is not for every gate
 	int x, z;
 	char sent[80];
 };
@@ -185,13 +186,36 @@ static void Strength( rsPLAYINFO *p , smCHAR *c , int k )		// again as the owner
 	a->Absorption = k==CIA_DEFENDER ? 20 : 5;
 }
 
-static int Come( rsPLAYINFO *p , sCIA_ONE *o , int k )
+static int Dist2( int x , int z , int x2 , int z2 )
 {
+	int a = ( x-x2 )>>FLOATNS, b = ( z-z2 )>>FLOATNS;
+	if ( abs( a )>10000 || abs( b )>10000 ) return 200000000;
+	return a*a+b*b;
+}
+
+static void Beside( rsPLAYINFO *p , smCHAR *c , int k )		// each at a side of the owner, not inside him: made or brought by the game at his feet
+{
+	STG_AREA *a = (STG_AREA *)c->lpExt1;
+	if ( !a || !a->lpStage ) return;
+	for ( int i=0; i<4; i++ ) {			// the first side with the owner's floor
+		static const int way[4][2] = { { 1 , 0 } , { 0 , 1 } , { -1 , 0 } , { 0 , -1 } };
+		int s = ( i+k*2 )&3, x = p->Position.x+way[s][0]*( 45<<FLOATNS ), z = p->Position.z+way[s][1]*( 45<<FLOATNS );
+		int y = a->lpStage->GetFloorHeight( x , p->Position.y , z , 32*fONE );
+		if ( y<=CLIP_OUT || abs( y-p->Position.y )>24*fONE ) continue;
+		c->pX = x; c->pY = y; c->pZ = z;
+		return;
+	}
+}
+
+static int Come( rsPLAYINFO *p , sCIA_ME *w , int k )
+{
+	sCIA_ONE *o = &w->one[k];
 	smCHAR *c = OpenMonsterFromName( Who[k].sheet , p->Position.x , p->Position.y , p->Position.z , p );
 	if ( !c ) return FALSE;				// the map is full, or the sheet is not in MonsterLoad.txt: tries again
 	lstrcpyn( c->smCharInfo.szName , Who[k].name , sizeof(c->smCharInfo.szName) );
 	c->smCharInfo.ClassClan = 0;
 	c->smCharInfo.wPlayClass[0] = 0;
+	c->smCharInfo.wPlayClass[1] = k==CIA_DEFENDER ? 296 : 280;		// as tall as a player (256ths; the sheets are half of that)
 	c->Clan_CastleMasterFlag = TRUE;	// and the crystals of other players leave them alone
 	c->smMonsterInfo.SkillDamage[0] = c->smMonsterInfo.SkillDamage[1] = 0;
 	c->smMonsterInfo.SkillRating = 0;
@@ -204,16 +228,11 @@ static int Come( rsPLAYINFO *p , sCIA_ONE *o , int k )
 	c->smCharInfo.Life[0] = c->smCharInfo.Life[1] = 100;
 	Strength( p , c , k );
 	c->smCharInfo.Life[0] = c->smCharInfo.Life[1];
+	Beside( p , c , k );
 	o->c = c; o->serial = c->dwObjectSerial; o->tBye = 0;
-	Say( p , c , Who[k].hello );
+	if ( !( w->said&( 1<<k ) ) ) Say( p , c , Who[k].hello );
+	w->said |= 1<<k;
 	return TRUE;
-}
-
-static int Dist2( int x , int z , int x2 , int z2 )
-{
-	int a = ( x-x2 )>>FLOATNS, b = ( z-z2 )>>FLOATNS;
-	if ( abs( a )>10000 || abs( b )>10000 ) return 200000000;
-	return a*a+b*b;
 }
 
 // ---- whom they fight (srAutoCharMain, OnSever.cpp) ----
@@ -242,14 +261,14 @@ smCHAR *Companhia_Target( smCHAR *c )
 	return best;
 }
 
-static void Hold( rsPLAYINFO *p , smCHAR *c )		// Bento calls to himself who attacks the owner
+static void Hold( rsPLAYINFO *p , smCHAR *c , smCHAR *healer )		// Bento calls to himself who attacks the owner or Serena
 {
 	STG_AREA *a = (STG_AREA *)c->lpExt1; int n = 0;
 	if ( !a ) return;
 	for ( int i=0; i<a->MonsterLastPoint; i++ ) if ( a->lpCharMonster[i] && Alive( a->lpCharMonster[i] ) && a->lpCharMonster[i]->lpTargetChar==c ) n++;
 	for ( int i=0; i<a->MonsterLastPoint && n<Cfg.taunt; i++ ) {
 		smCHAR *t = a->lpCharMonster[i];
-		if ( !t || t->lpTargetPlayInfo!=p || t->lpTargetChar || !Fair( p , t ) || Classes_IsBoss( t ) || t->smMonsterInfo.SkillCurse || t->dwCompulsionTime ) continue;
+		if ( !t || !( t->lpTargetChar ? healer && t->lpTargetChar==healer : t->lpTargetPlayInfo==p ) || !Fair( p , t ) || Classes_IsBoss( t ) || t->smMonsterInfo.SkillCurse || t->dwCompulsionTime ) continue;
 		if ( Dist2( t->pX , t->pZ , c->pX , c->pZ )>220*220 ) continue;
 		t->lpTargetPlayInfo = 0;
 		t->lpTargetChar = c;
@@ -267,6 +286,10 @@ static void Cure( rsPLAYINFO *p , sCIA_ME *w , smCHAR *c , DWORD now )
 		b->c->smCharInfo.Life[0] += (short)n;
 		to = b->serial; x = b->c->pX; z = b->c->pZ;
 	}
+	if ( !n && ( n = Cia_Heal( c->smCharInfo.Life[0] , c->smCharInfo.Life[1] , Cfg.below , Cfg.heal ) )>0 ) {		// herself last
+		c->smCharInfo.Life[0] += (short)n;
+		to = c->dwObjectSerial;
+	}
 	if ( !n ) return;
 	w->tHeal = now;
 	ZeroMemory( &t , sizeof(t) );
@@ -280,7 +303,7 @@ static void Cure( rsPLAYINFO *p , sCIA_ME *w , smCHAR *c , DWORD now )
 	t.WParam = SKILL_PLAY_HEALING; t.LParam = to; t.SParam = 0; t.EParam = 0;
 	p->lpsmSock->Send2( (char *)&t , t.size , TRUE );
 	if ( c->MotionInfo->State<0x100 ) {
-		c->Angle.y = GetRadian2D( c->pX , c->pZ , x , z );
+		if ( to!=c->dwObjectSerial ) c->Angle.y = GetRadian2D( c->pX , c->pZ , x , z );
 		c->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 	}
 }
@@ -289,8 +312,9 @@ static void Cure( rsPLAYINFO *p , sCIA_ME *w , smCHAR *c , DWORD now )
 static int Why( rsPLAYINFO *p , sCIA_ME *w , int k , DWORD now )
 {
 	int area = (int)p->Position.Area;
-	if ( !Cfg.on || !( w->want&( 1<<k ) ) ) return CIA_OFF;
+	if ( !Cfg.on ) return CIA_OFF;
 	if ( p->smCharInfo.Level>Cfg.last ) return CIA_GROWN;
+	if ( !( w->want&( 1<<k ) ) ) return CIA_OFF;
 	if ( p->EventMode || area==rsCASTLE_FIELD || area==QUEST_ARENA_FIELD || Pvp_IsField( area ) || Pvp_InDuel( p ) || Masmorras_Running( p ) ) return CIA_AWAY;
 	STG_AREA *a = FindStageField( p->Position.x , p->Position.z );
 	if ( !a || !a->lpField || a->lpField->State==FIELD_STATE_VILLAGE ) return CIA_TOWN;
@@ -358,7 +382,7 @@ static void Play( rsPLAYINFO *p , sCIA_ME *w , DWORD now )
 		int why = Why( p , w , k , now );
 		if ( why==CIA_HERE ) {
 			o->tBack = 0;
-			if ( !o->serial ) { if ( p->smCharInfo.Life[0]>0 ) Come( p , o , k ); }
+			if ( !o->serial ) { if ( p->smCharInfo.Life[0]>0 ) Come( p , w , k ); }
 			else Strength( p , o->c , k );
 		}
 		else if ( why==CIA_GROWN ) {
@@ -372,6 +396,7 @@ static void Play( rsPLAYINFO *p , sCIA_ME *w , DWORD now )
 		if ( !o->serial ) continue;
 		smCHAR *c = o->c;
 		int far2 = Dist2( c->pX , c->pZ , p->Position.x , p->Position.z );
+		if ( far2<12*12 && !c->lpTargetChar ) Beside( p , c , k );
 		c->dwUpdateCharInfoTime = ( now+10*60*1000 )|1;		// no term, unlike a crystal's
 		c->NearPlayCount = 256;
 		c->sMoveStepCount[0] = 1;							// their walk is slower than any player's run
@@ -380,7 +405,7 @@ static void Play( rsPLAYINFO *p , sCIA_ME *w , DWORD now )
 			int n = c->smCharInfo.Life[0]+c->smCharInfo.Life[1]/50+1;
 			c->smCharInfo.Life[0] = (short)( n>c->smCharInfo.Life[1] ? c->smCharInfo.Life[1] : n );
 		}
-		if ( k==CIA_DEFENDER && Cfg.taunt>0 && now-w->tTaunt>1500 ) { w->tTaunt = now; Hold( p , c ); }
+		if ( k==CIA_DEFENDER && Cfg.taunt>0 && now-w->tTaunt>1500 ) { w->tTaunt = now; Hold( p , c , Mine( &w->one[CIA_HEALER] ) ? w->one[CIA_HEALER].c : NULL ); }
 		if ( k==CIA_HEALER ) Cure( p , w , c , now );
 	}
 	if ( w->want ) Send( p , w , now , FALSE );

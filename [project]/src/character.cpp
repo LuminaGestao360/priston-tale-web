@@ -11275,7 +11275,8 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 		if ( ((TRANS_ATTACKDATA *)pData->Buff)->AttackState==0x80 ) {
 			memcpy( &AttackTrans , (TRANS_ATTACKDATA *)pData->Buff , sizeof(TRANS_ATTACKDATA) );
 			XorAttackTrans();
-			if ( PkMode_CharState || ( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==rsCASTLE_FIELD ) )
+			if ( PkMode_CharState || ((TRANS_ATTACKDATA *)pData->Buff)->sRating[1]==rsBLOW_NOW ||
+				( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==rsCASTLE_FIELD ) )
 				PlayAttack(TRUE);								//밀린 공격 적용
 			else
 				PlayAttack();									//밀린 공격 적용

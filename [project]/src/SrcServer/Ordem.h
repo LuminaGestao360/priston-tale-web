@@ -51,6 +51,8 @@ void Prova_Start( rsPLAYINFO *p );
 void Prova_Stop( rsPLAYINFO *p );
 void Prova_OnKill( rsPLAYINFO *p , smCHAR *m );
 void Prova_Tick();
+int Prova_Around( rsPLAYINFO *p , smCHAR **mob , DWORD *serial , int mobs , int max , int count , int seconds );
+void Prova_Dismiss( smCHAR **mob , DWORD *serial , int count );
 
 // OrdemCasas.cpp
 void Casas_ConfigStart();

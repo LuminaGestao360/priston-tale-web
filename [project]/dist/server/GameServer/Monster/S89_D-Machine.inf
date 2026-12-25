@@ -91,14 +91,19 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		4100	돈	4300	5000
-*아이템		3800	pl104 ps104 pm104 pl104 pm104
-*아이템		700	da112 da212 wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 db110 ds110 om111 dg110 oa210 or113 oa113 ec105
-*아이템		400	da113 da213 wa111 wc111 wh112 wm112 wp112 ws213 ws113 wt112 wd112 wv112 wn112 db111 ds111 om112 dg111 oa211 or114 oa114 os107 gp110
-*아이템		200	da114 da214 wa112 wc112 wh113 wm113 wp113 ws214 ws114 wt113 wd113 wv113 wn113 db112 ds112 om113 dg112 oa212 or114 oa114 os108 gp110
-*아이템		50	da115 da215 wa113 wc113 wh114 wm114 wp114 ws215 ws115 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or114 oa114 os108 gp113
+*아이템	4100000	돈	4300	5000
+*아이템	3800000	pl104 ps104 pm104 pl104 pm104
+*아이템	693000	da112 da212 wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 db110 ds110 om111 dg110 oa210 or113 oa113 ec105
+*아이템	396000	da113 da213 wa111 wc111 wh112 wm112 wp112 ws213 ws113 wt112 wd112 wv112 wn112 db111 ds111 om112 dg111 oa211 or114 oa114 os107 gp110
+*아이템	198000	da114 da214 wa112 wc112 wh113 wm113 wp113 ws214 ws114 wt113 wd113 wv113 wn113 db112 ds112 om113 dg112 oa212 or114 oa114 os108 gp110
+*아이템	44000	da115 da215 wa113 wc113 wh114 wm114 wp114 ws215 ws115 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or114 oa114 os108 gp113
 
 *추가아이템     1700    pm104
 
 *연결파일	"name\DMachine.zhoon"
 
+//PESOS-VEZES-MIL
+*아이템	19000	없음
+//EQUIPAMENTO-80
+*아이템	46256	wa118 wc118 wh118 wm118 wn118 wp118 ws118 wt118 wv118 wd118 da118 ds118 db118 dg118
+//FIM-EQUIPAMENTO-80

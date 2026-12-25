@@ -34,7 +34,7 @@ extern rsPLAYINFO *rsPlayInfo;
 int GetCritical( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Critical_Hit );		// Svr_Damge.cpp
 int rsSendAttackUser( rsPLAYINFO *a , rsPLAYINFO *b , int Power , int AttackState , short sParam1 , short sParam2 );
 int rsKS_CanHit( rsPLAYINFO *p , smCHAR *lpChar );
-int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power );					// OnSever.cpp
+int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power , int rating=0 );					// OnSever.cpp
 int Cacadas_IsBoss( smCHAR *lpChar );												// Cacadas.cpp
 int Pvp_IsBoss( smCHAR *lpChar );													// Pvp.cpp
 int Jornada_IsBoss( smCHAR *lpChar );												// Jornada.cpp: by class, or in the boss list of the map

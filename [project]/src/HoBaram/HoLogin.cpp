@@ -482,6 +482,12 @@ static DWORD dwFutureStrike = 0;		// when he strikes again
 static int PtCreateDo = 0;			// 1 create, 2 back
 static int PtCreateError = 0;		// ERROR_* of HoLogin.h, until the next try
 
+// The character list and the choice of a class with the page's buttons (entrada.md; PtWeb_List* and
+// PtWeb_ClassPick of HoOpening.cpp).
+int PtList_Page = 0;				// 1: the page draws the list; the game leaves its own buttons and boxes out
+static int PtClassAsk = 0;			// the class asked for (JobCode), -1 back to the list
+static int PtListError = 0;			// ERROR_* of HoLogin.h, until the next try
+
 HoNewCharInfo	NewCharInfo;
 //마우스가 캐릭터가 위에 있는지 확인 
 static int GetSelRectChar( smCHAR *lpChar);
@@ -1689,6 +1695,7 @@ int HoLogin::Main()
 	}
  	
 	MainEffect();
+	PtClass_Tick();
 
 	CameraUpDown(); //Camera 아래 위 흔들기
 	
@@ -1806,6 +1813,7 @@ int HoLogin::Main()
 		}
 		//Stage에 올라 오는 Job 캐릭터들...
 		for(index = 0; index < JobCharacterCount; index++)
+			if(JobCharacter[index].DisplayFlag)
 			JobCharacter[index].Main();
 	}
 	
@@ -2130,8 +2138,103 @@ void HoLogin::PtCreate_Tick()
 	}
 }
 
+void HoLogin::PtClass_Ask( int Job ) { PtClassAsk = Job; }
+
+// The class asked for stands at once where the creation screen has him, large and alone. The race and
+// class screens are skipped: the race comes with the class, and only this class's files are read.
+void HoLogin::PtClass_Tick()
+{
+	int Ask = PtClassAsk, tribe, job = 0;
+
+	if ( PtList_Page && ErrorSelect!=ERROR_NONE && SelectCurrentState==CHARACTER_SELECT_STATE ) {	// the page says it
+		PtListError = ErrorSelect;
+		ErrorSelect = ERROR_NONE;
+		StartErrorDelayFlag = FALSE;
+	}
+	if ( !Ask || PtCreateDressing ) return;
+	if ( SelectCurrentState!=SelectNextState || FadeCurrentState!=FadeNextState ) return;		// still moving: asked again next turn
+	PtClassAsk = 0;
+	if ( SelectCurrentState>FACE_SELECT_STATE || SelectSubState!=SUB_SELECT_NONE ) return;
+	if ( Ask>0 ) {
+		for ( tribe=TRIBE_Tempscron; tribe<=TRIBE_Moryon; tribe++ ) {
+			for ( job=0; job<LoginJobCount( tribe ); job++ )
+				if ( LoginNewCharInit( tribe, job )[0]==Ask ) break;
+			if ( job<LoginJobCount( tribe ) ) break;
+		}
+		if ( tribe>TRIBE_Moryon || UserCharacterCount>=CHARACTER_USER_MAX ) return;
+	}
+
+	CloseEachPlayer();
+	for ( int cnt=0; cnt<CHARACTER_JOB_MAX; cnt++ ) JobCharacter[cnt].Close();
+	JobCharacterCount = 0;
+	JobBodySelectNum = JobFaceSelectNum = -1;
+	MouseDownCharacterNum = MouseMoveCharacterNum = -1;
+	PtLook_New = 0;
+	PtLook_Turn = 0;
+	PtLook_Near = 0;
+	PtCreateHair = -1;
+	PtCreateFuture = PtCreateShown = PtLook_Future = 0;
+	PtCreateDo = PtCreateError = 0;
+	CharacterReturnFlag = FALSE;
+	RaceMarkBlendCount = 0;
+	if ( Ask<0 ) {
+		memset( UserCharacterNewName, 0, sizeof(UserCharacterNewName) );
+		SetWindowText( hTextWnd, 0 );
+		hFocusWnd = NULL;
+		SelectCurrentState = SelectNextState = CHARACTER_SELECT_STATE;
+		TarDist = CameraZPos[SelectCurrentState];
+		return;
+	}
+
+	PtCreateDressing = 1;				// reading the files lets the page run: nothing else meanwhile
+	tribeNum = tribe;
+	JobCharacterCount = LoginJobCount( tribe );
+	SetJobCharacterLayout( JobCharacterCount );
+	AddJobCharacter( LoginBodyName( tribe, job ), LoginFaceName( tribe, job, 1 ), job );
+	JobCharacter[job].SetPosi( 0, 10, -429*fONE, 0, ANGLE_180, 0 );
+	JobCharacter[job].Flag = 1;
+	JobBodySelectNum = job;
+	JobFaceSelectNum = 1;
+	OpenEachPlayer( &JobCharacter[job] );
+	PtCreateDressing = 0;
+	FaceSelectFirstFlag = TRUE;			// he is dressed already (Draw)
+	CharacterStopFlag = TRUE;
+	hFocusWnd = hTextWnd;
+	FocusWndFlag = TRUE;
+	SelectCurrentState = SelectNextState = FACE_SELECT_STATE;
+	TarDist = CameraZPos[SelectCurrentState];
+}
+
+int HoLogin::PtList_Has( int Index )
+{
+	return Index>=0 && Index<CHARACTER_USER_MAX && Index<DownUserCharacterCount && UserCharacter[Index].DisplayFlag;
+}
+
+// 1 choose, 2 enter the world with him, 3 delete him (the page has asked already), 4 back to the login
+void HoLogin::PtList_Do( int What, int Index )
+{
+	if ( SelectCurrentState!=CHARACTER_SELECT_STATE || SelectNextState!=CHARACTER_SELECT_STATE ||
+		SelectSubState!=SUB_SELECT_NONE || FadeCurrentState!=FadeNextState ) return;
+	PtListError = 0;
+	if ( What==4 ) { PlayWav(4-1); SelectSubState = SUB_SELECT_BACK; return; }
+	if ( !PtList_Has( Index ) ) return;
+	if ( What==1 ) PlayWav(8-1);
+	MouseDownCharacterNum = Index;
+	if ( What==2 ) SelectSubState = SUB_SELECT_CHARACTER_USER;
+	if ( What==3 ) SelectSubState = SUB_SELECT_CHARACTER_MANAGE;
+}
+
+int HoLogin::PtList_State( int *lpSel, int *lpBusy, int *lpError )
+{
+	*lpSel = MouseDownCharacterNum;
+	*lpBusy = SelectSubState!=SUB_SELECT_NONE || FadeCurrentState!=FadeNextState || PtClassAsk;
+	*lpError = PtListError;
+	return SelectCurrentState==CHARACTER_SELECT_STATE && SelectNextState==CHARACTER_SELECT_STATE;
+}
+
 int HoLogin::MainDefaultButton()
 {
+	if ( PtList_Page && SelectCurrentState==CHARACTER_SELECT_STATE ) return FALSE;
 	if ( PtLook_Page && SelectCurrentState==FACE_SELECT_STATE ) return FALSE;
 	if(SelectSubState != SUB_SELECT_NONE || ErrorSelect != ERROR_NONE)
 	   return FALSE;
@@ -2382,7 +2485,7 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 					MouseDownCharacterNum = index;
 				}
 				
-				if(mouseDownFlag == FALSE && MouseButton[0] && 
+				if(mouseDownFlag == FALSE && MouseButton[0] && !PtList_Page &&
 					pCursorPos.x > 0 && pCursorPos.x < smScreenWidth &&
 					pCursorPos.y > 60 && pCursorPos.y < (smScreenHeight-60)) //마우스를 눌렀는데, 누른 위치에 캐릭터가 없으면 값을 초기화 한다.
 				{
@@ -2420,7 +2523,7 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 	{
 		if(MouseDownCharacterNum != -1 && MouseDblClick && pCursorPos.y < smScreenHeight-50)
 		{
-			MessageBox.Flag = TRUE;
+			MessageBox.Flag = !PtList_Page;
 			SelectSubState = SUB_SELECT_CHARACTER_USER;
 		}
 	}
@@ -2686,7 +2789,7 @@ int HoLogin::DrawSelectSubState()
 	{
 		case SUB_SELECT_CHARACTER_MANAGE:
 		{
-			flag = MessageBox.Main(pCursorPos.x, pCursorPos.y, MouseButton[0]); //TRUE
+			flag = PtList_Page ? 1 : MessageBox.Main(pCursorPos.x, pCursorPos.y, MouseButton[0]); //TRUE
 			if(flag == 1) //Ok(삭제 할 경우)
 			{
 				PlayWav2(4-1);
@@ -2736,7 +2839,7 @@ int HoLogin::DrawSelectSubState()
 		
 		case SUB_SELECT_CHARACTER_USER:
 		{
-			flag = MessageBox.Main(pCursorPos.x, pCursorPos.y, MouseButton[0]); //TRUE
+			flag = PtList_Page ? 1 : MessageBox.Main(pCursorPos.x, pCursorPos.y, MouseButton[0]); //TRUE
 			if(flag == 1 || VRKeyBuff[VK_RETURN]) //OK
 			{
 				PlayWav2(12-1);
@@ -3328,7 +3431,7 @@ int HoLogin::Draw()
 	
 	//Character를 찍는다.
 	DrawUserCharacter(x, y, z, anx, any, 0);
-	DrawJobCharacter(x, y, z, anx, any, 0);
+	if ( !PtList_Page ) DrawJobCharacter(x, y, z, anx, any, 0);
 	
 	
 	DrawEffect(x, y, z, anx, any, 0);
@@ -3350,8 +3453,10 @@ int HoLogin::Draw()
 	lpD3DDevice->BeginScene();
 	
 	//Game 틀을 찍는다..
+	if ( !PtList_Page || SelectCurrentState>FACE_SELECT_STATE ) {
 	DrawGameFrame();
 	DrawTitle(SelectCurrentState);
+	}
 	
 	int twoButtonStartPos   = m_ScreenHalf-120;
 	int threeButtonStartPos = m_ScreenHalf-150;
@@ -3363,7 +3468,8 @@ int HoLogin::Draw()
 		MainDefaultButton();
 
 		//버튼 출력...
-		if(SelectCurrentState == CHARACTER_SELECT_STATE) //Character Select State
+		if(SelectCurrentState == CHARACTER_SELECT_STATE && PtList_Page) {}		// entrada.md
+		else if(SelectCurrentState == CHARACTER_SELECT_STATE) //Character Select State
 		{
           	int userCount = 0;
 			for(int index = 0; index < DownUserCharacterCount; index++)
@@ -3601,7 +3707,7 @@ int HoLogin::Draw()
 	if(SelectCurrentState == SelectNextState && FadeCurrentState == FadeNextState)
 	{
 		//캐릭터 선택일 경우..
-		if(SelectCurrentState == CHARACTER_SELECT_STATE)
+		if(SelectCurrentState == CHARACTER_SELECT_STATE && !PtList_Page)
 		{
 			//User의 캐릭터 정보 출력..
 			if(MouseMoveCharacterNum != -1)

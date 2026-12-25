@@ -288,6 +288,37 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateGo( int What )
 	if ( WorkMode==LOGIN_MODE && lpLogin && lpLogin->PtWeb_NewName() ) lpLogin->PtCreate_Ask( -1, What );
 }
 
+// entrada.md: the character list and the choice of a class with the page's own buttons.
+extern int PtList_Page;
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_ListUi( int on ) { PtList_Page = on ? 1 : 0; }
+
+// 1 choose, 2 enter the world, 3 delete (the page asks first), 4 back to the login
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_ListDo( int What, int Index )
+{
+	if ( WorkMode==LOGIN_MODE && lpLogin ) lpLogin->PtList_Do( What, Index );
+}
+
+// The class (JobCode, 1 to 11) stands large on the creation screen; -1: back to the list
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_ClassPick( int Job )
+{
+	if ( WorkMode==LOGIN_MODE && lpLogin ) lpLogin->PtClass_Ask( Job );
+}
+
+// To Module.ptList, at once. on: 1 = the list is on the screen; error: ERROR_* of HoLogin.h
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_ListState()
+{
+	int Sel = -1, Busy = 0, Error = 0, On = 0;
+	if ( WorkMode==LOGIN_MODE && lpLogin ) On = lpLogin->PtList_State( &Sel, &Busy, &Error );
+	EM_ASM( { var o = {}; o.on = $0; o.sel = $1; o.busy = $2; o.error = $3; o.max = $4; o.chars = []; Module['ptList'] = o; }, On, Sel, Busy, Error, CHARACTER_USER_MAX );
+	if ( !On ) return;
+	for ( int cnt=0; cnt<CHARACTER_USER_MAX; cnt++ ) {
+		if ( !lpLogin->PtList_Has( cnt ) ) continue;
+		HoUserCharacterInfo *lp = &DownUserCharacterInfo[cnt];
+		EM_ASM( { var o = {}; o.i = $0; o.name = UTF8ToString( $1 ); o.level = $2; o.job = $3; o.clan = UTF8ToString( $4 ); Module['ptList'].chars.push( o ); },
+			cnt, lp->Name, lp->Level, lp->Job&0xFFFF, lp->ClanFlag ? lp->ClanName : "" );
+	}
+}
+
 // To Module.ptCreate, at once. job: 0 = not on that screen; error: ERROR_* of HoLogin.h; hairs, eyes, marks:
 // how many of each this program has (an older one says nothing: 6, 7 and 6); future: 1 = level 200 is on the screen
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_CreateState()

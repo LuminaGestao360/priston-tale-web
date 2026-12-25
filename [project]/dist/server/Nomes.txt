@@ -333,7 +333,24 @@ item|Diamond Wing|Asa de Diamante
 item|Dion's Bow|Arco de Dion
 item|Disciple Robe|Roupão de Discípulo
 item|Divine Armor|Armadura Divina
+item|Divine Axe|Machado da Coalizão
+item|Divine Boots|Botas de Muspell
+item|Divine Bow|Arco da Coalizão
+item|Divine Bracelet|Bracelete de Midranda
+item|Divine Dagger|Adaga da Coalizão
+item|Divine Gauntlets|Manoplas de Migal
+item|Divine Hammer|Martelo da Coalizão
+item|Divine Javelin|Dardo da Coalizão
+item|Divine Orb|Orbe da Coalizão
+item|Divine Phantom|Phantom da Coalizão
+item|Divine Ring|Anel de Ramiel
 item|Divine Robe|Roupão Divino
+item|Divine Scythe|Foice da Coalizão
+item|Divine Shield|Escudo da Coalizão
+item|Divine Staff|Cajado da Coalizão
+item|Divine Sword|Espada da Coalizão
+item|Divine Talon|Garra da Coalizão
+item|Divine Vambrace|Braçadeira da Coalizão
 item|Doom Armor|Armadura da Perdição
 item|Doom Talon|Garra da Perdição
 item|Double CrossBow|Besta Dupla

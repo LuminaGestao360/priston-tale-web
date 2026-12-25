@@ -1076,6 +1076,71 @@ void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime)
 	m_fAttackTime = attackTime;
 }
 
+#define DEUS_FADE	1.5f			// seconds to come and to go
+void HoEffectType_Deus::Init(smCHAR *pChar, int god, float seconds, int four)
+{
+	static char *Mesh[5] = { "", "Migal.ASE", "Midranda.ASE", "muspel.ASE", "Ramiel.ASE" };
+	m_pMesh = god>=1 && god<=4 && pChar ? (smPAT3D *)AssaSearchRes(Mesh[god], SMMAT_BLEND_ALPHA) : NULL;
+	if(m_pMesh == NULL)
+	{
+		m_bLiveFlag = false;
+		return;
+	}
+	m_pAttachChar = pChar;
+	m_dwSerial = pChar->dwObjectSerial;
+	m_fEndTime = seconds;
+	m_Side = four ? god : 0;
+	m_fCurrentFrame = 80.f*160.f;
+
+	// he stands where the character was: behind, or the four round it, all looking at it
+	int turn = m_Side ? pChar->Angle.y + ANGLE_45 + (m_Side-1)*ANGLE_90 : pChar->Angle.y + ANGLE_180;
+	int far_ = m_Side ? 110*fONE : 60*fONE;
+	GetMoveLocation(0, 0, far_, 0, turn&ANGCLIP, 0);
+	m_Pos.x = float(pChar->pX + GeoResult_X)/256.f;
+	m_Pos.y = float(pChar->pY)/256.f + (m_Side ? 45.f : 60.f);
+	m_Pos.z = float(pChar->pZ + GeoResult_Z)/256.f;
+	m_Angle = m_Side ? turn + ANGLE_180 : pChar->Angle.y;
+	POINT3D pos;
+	pos.x = int(m_Pos.x*256.f);
+	pos.y = int(m_Pos.y*256.f);
+	pos.z = int(m_Pos.z*256.f);
+	g_NewParticleMgr.Start("MusPellStart", pos);
+}
+
+void HoEffectType_Deus::Main(float elapsedTime)
+{
+	if(m_bLiveFlag == false)
+		return;
+	m_fElapsedTime += elapsedTime;
+	m_fCurrentFrame += (160.f*30.f)*elapsedTime;
+	if(m_fCurrentFrame >= 160.f*160.f)
+		m_fCurrentFrame = 80.f*160.f;
+	float left = m_fEndTime - m_fElapsedTime;
+	float a = m_fElapsedTime < left ? m_fElapsedTime : left;
+	m_Alpha = a >= DEUS_FADE ? 210.f : a <= 0.f ? 0.f : 210.f*a/DEUS_FADE;
+	if(left <= 0.f || !m_pAttachChar || (m_pAttachChar != lpCurPlayer && (m_pAttachChar->Flag == 0 || m_pAttachChar->dwObjectSerial != m_dwSerial)))
+		m_bLiveFlag = false;
+}
+
+void HoEffectType_Deus::UpdateView(int x, int y, int z, int ax, int ay, int az)
+{
+	SMeshRenderInfo renderInfo;
+	point3 angle;
+	color4 color;
+	angle.x = 0;
+	angle.y = (float)((-m_Angle+ANGLE_180)&ANGCLIP);
+	angle.z = 0;
+	color.r = color.g = color.b = 255.f;
+	color.a = m_Alpha;
+	renderInfo.m_Pos           = m_Pos;
+	renderInfo.m_Angle         = angle;
+	renderInfo.m_Pat           = m_pMesh;
+	renderInfo.m_Color         = color;
+	renderInfo.m_iBlendType    = SMMAT_BLEND_ALPHA;
+	renderInfo.m_iCurrentFrame = (int)m_fCurrentFrame;
+	HoEffectView::UpdateMesh(&renderInfo, x, y, z, ax, ay, az);
+}
+
 void HoEffectType_RegenerationField::Init(smCHAR *pChar)
 {
 	m_pMesh = (smPAT3D *)AssaSearchRes("PT_4-2-40.ASE", SMMAT_BLEND_LAMP);

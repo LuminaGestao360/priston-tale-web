@@ -3187,7 +3187,7 @@ int cWAREHOUSE::SetWareHouseItemAreaCheck(sITEM *pItem)
 				int kk =0;
 				//등록된 아이템은 창고에 넣을수없다
 				for(kk = 0 ; kk < NotSet_Item_CODECnt ; kk++){
-					if(NotSet_Item_CODE[kk] == pItem->sItemInfo.CODE){
+					if(NotSet_Item_CODE[kk] == pItem->sItemInfo.CODE && !sinDivino_Is(pItem->sItemInfo.CODE)){
 						TradeColorIndex = NOT_SETTING_COLOR;
 						return FALSE;
 					}
@@ -5652,6 +5652,7 @@ int cAGING::AgingItem(int MakeItemFlag)
 		}
 	}
 	
+	if(!AgingItemFaildNum && sinDivino_Is(sAging_Recv.DesCraftItem.sItemInfo.CODE))AgingItemFaildNum = rand()%100<65 ? 1 : 2;	// sinDivino.h
 	if(!AgingItemFaildNum){
 		sAging_Recv.Result = FALSE;
 		return FALSE;

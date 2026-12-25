@@ -49,15 +49,15 @@ int NotSet_Item_MASKCnt = 0;
 int NotSet_Item_KINDCnt = 0;
 
 
-DWORD NotSell_Item_CODE[] = {(sinQT1|sin07),(sinQT1|sin08),0 };
+DWORD NotSell_Item_CODE[] = {(sinQT1|sin07),(sinQT1|sin08),DIVINO_CODES,0 };
 DWORD NotSell_Item_MASK[] = {0 };
 DWORD NotSell_Item_KIND[] = {ITEM_KIND_QUEST_WEAPON,0 };
 
-DWORD NotDrow_Item_CODE[] = {(sinQT1|sin07),(sinQT1|sin08),0 };
+DWORD NotDrow_Item_CODE[] = {(sinQT1|sin07),(sinQT1|sin08),DIVINO_CODES,0 };
 DWORD NotDrow_Item_MASK[] = {0};
 DWORD NotDrow_Item_KIND[] = {ITEM_KIND_QUEST_WEAPON,0 };
 
-DWORD NotSet_Item_CODE[] = {(sinQT1|sin07),(sinQT1|sin08),0 };
+DWORD NotSet_Item_CODE[] = {(sinQT1|sin07),(sinQT1|sin08),DIVINO_CODES,0 };
 DWORD NotSet_Item_MASK[] = {0 };
 DWORD NotSet_Item_KIND[] = {ITEM_KIND_QUEST_WEAPON,0 };
 
@@ -1584,6 +1584,7 @@ void cITEM::Init()
 
 	int CheckCount = 0;
 	while(1){
+		CheckCount = 0;		// the lists have different lengths: all nine must be at their end
 		//////////////////////팔수없는 아이템 목록
 		if(NotSell_Item_CODE[NotSell_Item_CODECnt]) 
 			NotSell_Item_CODECnt++;

@@ -374,7 +374,7 @@ static void GpFall( sGP_FIGHT *f , smCHAR *boss , rsPLAYINFO **who , int count )
 	for ( int i=0; i<count; i++ ) {
 		int in = 0;
 		for ( int k=0; k<f->n; k++ ) if ( GpFar( who[i] , f->x[k] , f->z[k] )<=f->r+( f->kind ? 25 : -25 ) ) in = 1;
-		if ( in!=f->kind ) rsSendPlainBlow( boss , who[i] , power , 30000 );
+		if ( in!=f->kind ) rsSendPlainBlow( boss , who[i] , power , rsBLOW_NOW );
 	}
 }
 

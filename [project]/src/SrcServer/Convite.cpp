@@ -5,11 +5,11 @@
 //   DataServer\contas\nivel30\<id>.txt	this friend counts now: the site marks it and takes the line out of the list
 //
 // A friend is done at the level and with the days of Convites.txt. Everything is by ACCOUNT, so other characters give
-// nothing more. If most of the friend's days came from an address where the inviter also plays, only the friend wins.
+// nothing more. While half or more of the friend's days come from an address where the inviter also plays, nobody wins.
 //
 //   DataServer\Convites\<nn>\<account>.txt	(only accounts that take part)
 //       dia 20261225 9f3c...		a day with CONV_MINUTES of play, and a hash of the address (one line per address)
-//       feito 1					as a friend: 1 counted for the inviter, 2 the same address
+//       feito 1					as a friend: counted, and got his prize
 //       amigo fulano				as an inviter: a friend that counted
 //       cada 3						friends already paid with the "cada" prizes
 //       pago 5						the last level of invites already paid
@@ -40,11 +40,12 @@
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int Loja_AddGems( const char *szID , int amount );		// Loja.cpp
 void Titulo_Refresh( rsPLAYINFO *p );					// Titulo.cpp
+int Pets_Gift( rsPLAYINFO *p , int n );					// Pets.cpp
 
 // ---- Convites.txt ------------------------------------------------------------------------------
 #define FOR_FRIEND	-1				// "amigo": the friend's own prize
 #define FOR_EACH	0				// "cada": the inviter's, for each friend; 1 and up: when he has that many friends
-struct sCONV_PRIZE { int who; int gems; char code[16]; char title[40]; };
+struct sCONV_PRIZE { int who; int gems; int pet; char code[16]; char title[40]; };
 static sCONV_PRIZE Prize[CONV_PRIZES];
 static int PrizeCount = 0, NeedLevel = 30, NeedDays = 5;
 
@@ -69,6 +70,7 @@ static void LoadPrizes()
 		else if ( !lstrcmpi( who , "cada" ) ) z->who = FOR_EACH;
 		else if ( ( z->who = atoi( who ) )<1 ) continue;
 		if ( !lstrcmpi( what , "gemas" ) ) { z->gems = atoi( rest ); if ( z->gems<1 || z->gems>10000 ) continue; }
+		else if ( !lstrcmpi( what , "pet" ) ) { if ( ( z->pet = atoi( rest ) )<1 ) continue; }
 		else if ( !lstrcmpi( what , "titulo" ) ) { if ( z->who<1 || !rest[0] ) continue; lstrcpy( z->title , rest ); }
 		else if ( lstrlen( what )<(int)sizeof(z->code) ) lstrcpy( z->code , what );
 		else continue;
@@ -226,7 +228,12 @@ static void Give( rsPLAYINFO *p , int who )
 			wsprintf( msg , "> Convite: voce ganhou o titulo %s! Escolha em Meus titulos." , z->title );
 			SendQuickMessage2( p , msg );
 		}
-		wsprintf( msg , "%s recebeu (%d) %s%s %d" , p->szID , who , z->code , z->title , z->gems );
+		if ( z->pet && !Pets_Gift( p , z->pet ) ) {
+			wsprintf( msg , "%s NAO recebeu o pet %d (ja com 5 estrelas, ou nao gravou)" , p->szID , z->pet );
+			Log( msg );
+			continue;
+		}
+		wsprintf( msg , "%s (%s) recebeu (%d) %s%s gemas %d pet %d" , p->szID , p->smCharInfo.szName , who , z->code , z->title , z->gems , z->pet );
 		Log( msg );
 	}
 	if ( items ) SendQuickMessage2( p , (char *)"> Convite: o premio esta no Distribuidor de Itens." );
@@ -251,17 +258,15 @@ static int FriendDone( rsPLAYINFO *p , sCONV_REC *r , const char *szBy )
 	static sCONV_REC by;
 	char msg[120]; int i;
 	if ( !RecLoad( szBy , &by ) ) return FALSE;
-	int same = CountDays( r , &by )*2>=CountDays( r , NULL );
-	if ( !same ) {
-		for ( i=0; i<by.friends; i++ ) if ( !lstrcmpi( by.mate[i] , p->szID ) ) break;
-		if ( i==by.friends && i<CONV_FRIENDS ) {
-			lstrcpyn( by.mate[by.friends++] , p->szID , CONV_ID );
-			if ( !RecSave( szBy , &by ) ) return FALSE;
-		}
+	if ( CountDays( r , &by )*2>=CountDays( r , NULL ) ) return TRUE;		// the same address: not yet
+	for ( i=0; i<by.friends; i++ ) if ( !lstrcmpi( by.mate[i] , p->szID ) ) break;
+	if ( i==by.friends && i<CONV_FRIENDS ) {
+		lstrcpyn( by.mate[by.friends++] , p->szID , CONV_ID );
+		if ( !RecSave( szBy , &by ) ) return FALSE;
 	}
-	r->done = same ? 2 : 1;
+	r->done = 1;
 	if ( !RecSave( p->szID , r ) ) { r->done = 0; return FALSE; }
-	wsprintf( msg , "%s chegou, convite de %s%s" , p->szID , szBy , same ? " (mesma internet, nao conta para quem convidou)" : "" );
+	wsprintf( msg , "%s chegou, convite de %s" , p->szID , szBy );
 	Log( msg );
 	Give( p , FOR_FRIEND );
 	return TRUE;
@@ -291,7 +296,7 @@ static void Minute( rsPLAYINFO *p , sCONV_SLOT *s , int date )
 		if ( AddDay( &r , date , ip ) && !RecSave( p->szID , &r ) ) return;
 	}
 	if ( szBy && !r.done && (int)p->smCharInfo.Level>=NeedLevel && CountDays( &r , NULL )>=NeedDays && !FriendDone( p , &r , szBy ) ) return;
-	if ( szBy && r.done==1 ) TellSite( p->szID );
+	if ( szBy && r.done ) TellSite( p->szID );
 
 	// as an inviter: marked as paid before the prize, so a server that falls in between never pays twice
 	while ( r.each<r.friends ) {

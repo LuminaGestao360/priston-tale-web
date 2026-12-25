@@ -7,8 +7,8 @@ Cada jogador tem um link em `/convidar`, no site. Quem cria a conta por ele fica
 | O amigo, ao valer | 100 gemas, EXP +100% (1 h) e Fênix (3 h) |
 | Quem convidou, a cada amigo que valer | o mesmo |
 | 1 amigo | título Mensageiro |
-| 5 amigos | título Embaixador e a montaria Lobo |
-| 10 amigos | título Arauto do Multiverso e a montaria Dragão |
+| 5 amigos | título Embaixador e o pet Cuepy |
+| 10 amigos | título Arauto do Multiverso e a montaria Galinha |
 
 Para mudar: `Convites.txt`, ao lado do server.exe (relido a cada 5 minutos). A página `/convidar` repete estes prêmios em
 `src/lib/invites.ts` do site: mude os dois.
@@ -16,8 +16,10 @@ Para mudar: `Convites.txt`, ao lado do server.exe (relido a cada 5 minutos). A p
 ## Quando um amigo vale
 
 - Chegou ao **nível 30** e jogou em **5 dias diferentes**, com 10 minutos seguidos em cada um.
-- Se pelo menos metade dos dias dele veio de um endereço de internet onde quem convidou também joga, **só o amigo ganha**.
-  É o caso da segunda conta da mesma pessoa. Irmãos na mesma casa também caem aqui.
+- **Mesma internet não vale, para nenhum dos dois** (regra do dono, 25/12/2026). Enquanto pelo menos metade dos dias dele vier
+  de um endereço onde quem convidou também joga, o amigo não vale. É o caso da segunda conta da mesma pessoa; irmãos na
+  mesma casa também caem aqui. Se ele passar a jogar mais de outra internet, começa a valer.
+- O pet fica com o personagem que estiver no jogo na hora; o resto é da conta. Quem já tem o pet ganha uma estrela nele.
 - Vale por conta: outro personagem não dá nada de novo.
 - Não barra quem usa outra internet para a conta extra. `DataServer\Convites\registro.txt` mostra cada amigo e cada prêmio,
   com hora: é o lugar para olhar numa suspeita.

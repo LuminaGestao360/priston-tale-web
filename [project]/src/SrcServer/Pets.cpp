@@ -609,6 +609,27 @@ static int KindOf( smCHAR *lpChar )
 }
 
 // One more of the species fell: does its young come? By luck, or because he has hunted enough of them without it
+// A present (Convite.cpp), for the character in the game now. He has one already: a star
+int Pets_Gift( rsPLAYINFO *p , int n )
+{
+	char msg[160]; sPETS *w = PetGet( p );
+	if ( !w || n<=PET_STARTERS || n>PET_KINDS ) return FALSE;
+	sPET *q = &w->pet[n];
+	if ( !q->level ) {
+		if ( !PetGive( p , w , n ) ) return FALSE;
+		wsprintf( msg , "> Um filhote de %s agora e seu! Veja em Pets, no Menu." , Kind[n].name );
+	}
+	else {
+		if ( q->star>=PET_STARS ) return FALSE;
+		q->star++;
+		if ( !PetSave( PetSlot( p ) ) ) { q->star--; return FALSE; }
+		wsprintf( msg , "> Outro %s! O seu ficou mais forte: agora com %d de 5 estrelas." , Kind[n].name , q->star );
+		Pets_SendMap( p );
+	}
+	SendQuickMessage2( p , msg );
+	return TRUE;
+}
+
 static void PetRoll( rsPLAYINFO *p , sPETS *w , int n )
 {
 	char msg[200]; sPET *q = &w->pet[n]; int one = PetOdds( n ), sure = PetSure( n );

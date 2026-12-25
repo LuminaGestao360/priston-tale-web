@@ -4,7 +4,7 @@ nivel 30
 dias 5
 //
 // QUEM PREMIO     quem: amigo = o convidado; cada = quem convidou, por amigo; 1, 5, 10 = quem convidou, ao juntar tantos amigos
-//                 premio: gemas N | CODIGO do item | titulo TEXTO (sem acento)
+//                 premio: gemas N | CODIGO do item | titulo TEXTO (sem acento) | pet N (numero de pets.md)
 // O amigo: 100 gemas, EXP +100% por 1 hora e Fenix por 3 horas
 amigo gemas 100
 amigo BI180
@@ -15,9 +15,9 @@ cada BI180
 cada BI134
 // 1 amigo
 1 titulo Mensageiro
-// 5 amigos: montaria Lobo
+// 5 amigos: o pet Cuepy (vai para o personagem que estiver no jogo)
 5 titulo Embaixador
-5 SP184
-// 10 amigos: montaria Dragao, a mais cara da Loja
+5 pet 6
+// 10 amigos: montaria Galinha
 10 titulo Arauto do Multiverso
-10 SP192
+10 SP187

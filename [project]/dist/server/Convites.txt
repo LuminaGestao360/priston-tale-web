@@ -1,0 +1,23 @@
+// Premio por convidar amigos (convite.md). Relido a cada 5 minutos. Sem este arquivo ninguem ganha nada.
+// O amigo vale quando chega ao nivel e joga em tantos dias diferentes (10 minutos seguidos em cada um).
+nivel 30
+dias 5
+//
+// QUEM PREMIO     quem: amigo = o convidado; cada = quem convidou, por amigo; 1, 5, 10 = quem convidou, ao juntar tantos amigos
+//                 premio: gemas N | CODIGO do item | titulo TEXTO (sem acento)
+// O amigo: 100 gemas, EXP +100% por 1 hora e Fenix por 3 horas
+amigo gemas 100
+amigo BI180
+amigo BI134
+// Quem convidou, a cada amigo: o mesmo
+cada gemas 100
+cada BI180
+cada BI134
+// 1 amigo
+1 titulo Mensageiro
+// 5 amigos: montaria Lobo
+5 titulo Embaixador
+5 SP184
+// 10 amigos: montaria Dragao, a mais cara da Loja
+10 titulo Arauto do Multiverso
+10 SP192

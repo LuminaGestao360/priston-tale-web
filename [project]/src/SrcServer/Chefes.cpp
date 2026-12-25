@@ -267,7 +267,7 @@ int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster );
 
 struct sGP_BOSS { char map[24]; int level; char plan[3][8]; char say[3][150]; };
 static sGP_BOSS Gp[GP_MAX]; static int GpCount = 0;
-static int GpRadius = 170, GpWait = 3, GpEvery[3] = { 14 , 11 , 8 }, GpPower = 200;
+static int GpRadius = 170, GpWait = 3, GpEvery[3] = { 14 , 11 , 8 }, GpPower = 200, GpMost = 60;
 static DWORD dwGp = 0;
 
 struct sGP_FIGHT {
@@ -295,12 +295,13 @@ static void GpLoad()
 	if ( !fp ) return;
 	GpCount = 0;
 	while ( fgets( line , sizeof(line) , fp ) ) {
-		int v[6];
-		if ( sscanf( line , "ajuste %d | %d | %d | %d | %d | %d" , &v[0] , &v[1] , &v[2] , &v[3] , &v[4] , &v[5] )==6 ) {
+		int v[7];
+		if ( sscanf( line , "ajuste %d | %d | %d | %d | %d | %d | %d" , &v[0] , &v[1] , &v[2] , &v[3] , &v[4] , &v[5] , &v[6] )==7 ) {
 			if ( v[0]>=60 && v[0]<=500 ) GpRadius = v[0];
 			if ( v[1]>=1 && v[1]<=15 ) GpWait = v[1];
 			for ( int i=0; i<3; i++ ) if ( v[2+i]>=3 ) GpEvery[i] = v[2+i];
 			if ( v[5]>=0 && v[5]<=1000 ) GpPower = v[5];
+			if ( v[6]>=1 && v[6]<=100 ) GpMost = v[6];
 			continue;
 		}
 		if ( strncmp( line , "chefe " , 6 ) || GpCount>=GP_MAX ) continue;
@@ -374,7 +375,9 @@ static void GpFall( sGP_FIGHT *f , smCHAR *boss , rsPLAYINFO **who , int count )
 	for ( int i=0; i<count; i++ ) {
 		int in = 0;
 		for ( int k=0; k<f->n; k++ ) if ( GpFar( who[i] , f->x[k] , f->z[k] )<=f->r+( f->kind ? 25 : -25 ) ) in = 1;
-		if ( in!=f->kind ) rsSendPlainBlow( boss , who[i] , power , rsBLOW_NOW );
+		if ( in==f->kind ) continue;
+		int most = who[i]->smCharInfo.Life[1]*GpMost/100;			// one mistake never kills who had his life full
+		rsSendPlainBlow( boss , who[i] , most>0 && power>most ? most : power , rsBLOW_NOW );
 	}
 }
 

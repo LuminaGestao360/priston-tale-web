@@ -35,6 +35,7 @@ Os chefes dos 12 capítulos avisam o golpe no chão antes de bater, e quem sai a
 - **Aviso**: um anel no chão (`PtWeb_BlowDraw`, `AutoHunt.cpp`) e uma faixa na página com o tempo que falta (`cacadas.js`; no celular, também vibra). Vermelho: saia de dentro. Verde: corra para dentro.
 - **Golpes**: `A` cai embaixo de um jogador, `B` embaixo de até quatro, `C` em volta do chefe e `L` no mapa em volta, menos ao lado do chefe.
 - **Fases**: aos 66% e aos 33% da vida o chefe fala, chama ajudantes e passa para a lista de golpes seguinte.
+- **Força**: duas vezes o golpe mais forte do chefe, até 60% da vida de quem leva. Um erro só nunca mata quem estava com a vida cheia. O golpe acerta de qualquer distância (`rsBLOW_NOW`, `smPacket.h`).
 - **Números**: a linha `ajuste` diz a força, o tempo de aviso, o intervalo entre golpes de cada fase e o tamanho dos círculos. O alto do arquivo explica cada campo.
 - **Página**: `#PTDAILY|H|G|tipo;ms;raio;x;z...` é o aviso e `#PTDAILY|H|F|fase;fala` é a mudança de fase.
 

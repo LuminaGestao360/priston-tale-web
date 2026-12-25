@@ -1,10 +1,10 @@
 // Golpes que os chefes avisam (Chefes.cpp, cacadas.md). UTF-8, lido de novo a cada 5 minutos (nao precisa reiniciar).
-// ajuste RAIO | ESPERA em segundos | INTERVALO na fase 1, 2 e 3 em segundos | FORCA em % do golpe mais forte do chefe
+// ajuste RAIO | ESPERA em segundos | INTERVALO na fase 1, 2 e 3 em segundos | FORCA em % do golpe mais forte do chefe | MAXIMO em % da vida de quem leva
 // chefe MAPA | NIVEL DO CHEFE | GOLPES DA FASE 1, 2 e 3 | FALA AO COMECAR | FALA DA FASE 2 (66% da vida) | FALA DA FASE 3 (33%)
 //   Cada letra e um golpe, na ordem, e volta ao comeco:
 //   A = circulo no chao embaixo de um dos que lutam     B = um circulo embaixo de cada um (ate 4)
 //   C = tudo em volta do chefe: afaste-se               L = so ao lado do chefe e seguro: corra para perto
-ajuste 170 | 3 | 14 | 11 | 8 | 200
+ajuste 170 | 3 | 14 | 11 | 8 | 200 | 60
 chefe ruin-1 | 43 | A AC ACA | Eu pedi perdão a todo mundo. Falta você. | Não abra o portão! Não abra! | Eu fechei por dentro. Eu lembro. Eu lembro!
 chefe De-4 | 73 | A AC CAC | Ninguém sai destas terras. É a ordem. | Quem arrancou o meu nome das pedras? | Então ninguém entra, ninguém sai, e ninguém lembra!
 chefe Dun-6a | 118 | A AA AAC | Oito vieram. Oito queimaram. | Mais lenha. Mais nomes. | Queime comigo, e ninguém terá de lembrar.

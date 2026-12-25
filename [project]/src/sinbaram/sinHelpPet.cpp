@@ -9,6 +9,7 @@
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\tjboy\\clanmenu\\Help.h"
 #include "..\\field.h"
+#include "..\\PaginaHud.h"
 
 cHELPPET cHelpPet;
 int MatPetImage[4] = {0,};
@@ -372,8 +373,20 @@ int cHELPPET::DrawPetMessage()
 
 }
 
+// The page is teaching the first steps itself (passos.js), over the place of the box and its OK
+static int PtPageLessons = 0;
+#ifdef PT_WEB
+#include <emscripten.h>
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Lessons( int page )
+{
+	PtPageLessons = page;
+}
+#endif
+
 int cHELPPET::PetMessageHelp(char *Id) //상단 도움말 메세지
 {
+	if( PtPageLessons )return FALSE;
+	if( PtHudBits & PT_HUD_BAR )return FALSE;	// phone: the page has its own bars there, and the box waited under them for an OK nobody could reach
 	//메세지를 담아둔다
 	if(HelpMsgFlag)
 		Message_Keep.push_back(Id);
@@ -409,9 +422,8 @@ int cHELPPET::CheckPetData()
 		
 		wsprintf(szTempBuff,PetMsg_Map["*Welcom_ALL"][1]->c_str(),PetMsg_Map["*PetName"][PetKind-1]->c_str());
 		PetMsg_Map["*Welcom_ALL"][1]->assign(szTempBuff);
-#ifndef PT_WEB		// in the browser his dragon introduces itself (Pet.cpp, dragao.js) and does not leave at level 10
+#ifndef PT_WEB		// in the browser his dragon introduces itself (Pet.cpp, dragao.js) and the page guides the first steps (passos.js)
 		PetMessageHelp("*Welcom_ALL");
-#endif
 
 		//종족별 메세지를 보여준다
 		if(JOB_IS_TEMPSKRON(sinChar->JOB_CODE) ){ //템스크론 
@@ -422,6 +434,7 @@ int cHELPPET::CheckPetData()
 			PetMessageHelp("*Welcom_Mora");
 
 		}
+#endif
 	}
 
 	//요기서 랜덤 메시지 리스트를 맹근다

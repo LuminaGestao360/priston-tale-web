@@ -234,7 +234,7 @@ static void SendNpc( rsPLAYINFO *p , int npc )
 		wsprintf( msg , "#PTDAILY|K|C|%d|%d|%d|%d|%d|%d|%d" , Cts[i].id , st , kills , Cts[i].goal , Cts[i].minLevel , left , active );
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|K|X|%d|%s|%s" , Cts[i].id , Cts[i].title , Cts[i].prizeText );
-		if ( Cts[i].exp>0 ) wsprintf( msg+lstrlen( msg ) , " + %d%% do nível em EXP" , Cts[i].exp );
+		if ( Cts[i].exp>0 ) wsprintf( msg+lstrlen( msg ) , u8" + %d%% do nível em EXP" , Cts[i].exp );
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|K|S|%d|%s" , Cts[i].id , Cts[i].story );
 		SendQuickMessage2( p , msg );

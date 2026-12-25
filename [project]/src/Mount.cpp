@@ -354,6 +354,56 @@ static smPAT3D *PairBody = 0, *PairRider = 0;
 static smOBJ3D *PairA[128], *PairB[128];
 static int		PairCnt = 0;
 
+// The Martial Artist's skeleton (m8.smb) keeps each bone's resting place in the world, not from its parent as the
+// others do, and its left thigh hangs from the pelvis, not from the spine. On foot nobody sees it, as every bone has
+// keys; the rider's animation has keys only for the bones that move, so the body was torn apart. While riding, its
+// bones rest and hang like the rider's (montarias.md).
+#define REST_WRONG	(10*fONE)		// the other classes differ by less than 5, and only in the places of the sheathed weapons
+struct REST { smOBJ3D *Bone, *Parent; smMATRIX Rotate; int x, y, z; };
+static REST		PairRest[128];
+static int		RestCnt = 0;
+
+static int SortPlace( smPAT3D *pat, smOBJ3D *bone )
+{
+	for ( int i=0; i<pat->nObj3d; i++ ) if ( pat->obj3d[pat->TmSort[i]]==bone ) return i;
+	return -1;
+}
+
+static void FindRests( smPAT3D *body )
+{
+	int wrong = FALSE;
+	RestCnt = 0;
+	for ( int i=0; i<PairCnt; i++ ) {
+		smOBJ3D *a = PairA[i];
+		REST *t = &PairRest[i];
+		t->Bone = a;
+		t->Parent = a->pParent;
+		if ( !a->pParent ) { t->Rotate = a->TmRotate; t->x = a->px; t->y = a->py; t->z = a->pz; continue; }
+		smOBJ3D *up = PairB[i]->pParent ? body->GetObjectFromName( PairB[i]->pParent->NodeName ) : 0;
+		if ( up && SortPlace( body, up )<SortPlace( body, a ) ) t->Parent = up;		// moved before its child
+		smMatrixMult( t->Rotate, a->Tm, t->Parent->TmInvert );
+		t->x = t->Rotate._41; t->y = t->Rotate._42; t->z = t->Rotate._43;
+		t->Rotate._41 = t->Rotate._42 = t->Rotate._43 = 0;
+		if ( abs( t->x-a->px )>REST_WRONG || abs( t->y-a->py )>REST_WRONG || abs( t->z-a->pz )>REST_WRONG ) wrong = TRUE;
+	}
+	if ( wrong ) RestCnt = PairCnt;
+}
+
+// Called twice, like SwapKeys: the second time puts back what was there
+static void SwapRests()
+{
+	for ( int i=0; i<RestCnt; i++ ) {
+		REST *t = &PairRest[i];
+		smOBJ3D *a = t->Bone;
+		smOBJ3D *p = a->pParent; a->pParent = t->Parent; t->Parent = p;
+		smMATRIX m = a->TmRotate; a->TmRotate = t->Rotate; t->Rotate = m;
+		int v;
+		v = a->px; a->px = t->x; t->x = v;
+		v = a->py; a->py = t->y; t->y = v;
+		v = a->pz; a->pz = t->z; t->z = v;
+	}
+}
+
 static void SwapSkeleton( smPAT3D *body, smPAT3D *rider )
 {
 	if ( PairBody!=body || PairRider!=rider ) {
@@ -362,8 +412,10 @@ static void SwapSkeleton( smPAT3D *body, smPAT3D *rider )
 			smOBJ3D *b = rider->GetObjectFromName( body->obj3d[i]->NodeName );
 			if ( b && PairCnt<128 ) { PairA[PairCnt] = body->obj3d[i]; PairB[PairCnt] = b; PairCnt++; }
 		}
+		FindRests( body );
 	}
 	for ( int i=0; i<PairCnt; i++ ) SwapKeys( PairA[i], PairB[i] );
+	SwapRests();
 
 	int t = body->MaxFrame; body->MaxFrame = rider->MaxFrame; rider->MaxFrame = t;
 	t = body->TmFrameCnt; body->TmFrameCnt = rider->TmFrameCnt; rider->TmFrameCnt = t;

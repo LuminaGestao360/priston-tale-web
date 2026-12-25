@@ -87,9 +87,14 @@ quadros (`Module.ptFpsCap`: 30, 60 padrão, 0 = monitor) vale no `PtWeb_WaitFram
   esse botão: nada muda, então a página pode chamar de novo enquanto o botão está apertado).
   Usa a mesma escolha de alvo da auto caça (primeiro quem está batendo no personagem), sem
   ligar a auto caça e sem mensagens no chat.
+  **No PVP** ele também mira em jogadores, mas só em quem o servidor deixa atacar naquele momento
+  (`PkMode_CharState`): o adversário do Duelo e da Arena depois do preparo; na Zona de Guerra, no Torneio e no
+  Castelo, todos menos o grupo e o clã. A ordem é: o rival dos últimos golpes (dele ou seus, por 5 segundos),
+  mesmo no meio de um monstro; depois um rival ao lado; senão o mais perto, rival ou monstro (entre os monstros, primeiro quem está
+  batendo). Quem usou Vanish não é achado. Fora do PVP nada muda, e a auto caça nunca ataca jogador.
 - `Module._PtWeb_Belt()`: escreve em `Module.ptBelt` o que há nos 3 espaços de poção do cinto,
   `[tipo, quantidade] x3` (tipo 1 vida, 2 mana, 3 estamina, 0 vazio), para os botões de poção.
 
 ## The mouse still for 3 minutes
 
-The game drops every blow when the mouse has not moved for 3 minutes (`dm_SendTransDamage`, `Damage.cpp`, an old guard against bots). The auto hunt therefore counts as the player being there: `AutoHunt_Frame` renews `dwLastMouseMoveTime`. Before 2026-12-22 a hunt left alone went on swinging without taking any life. The same guard also counted 3 minutes without walking; that part is gone, because a long fight with a boss lost all its damage.
+The game drops every blow when the mouse has not moved for 3 minutes (`dm_SendTransDamage`, `Damage.cpp`, an old guard against bots). The auto hunt therefore counts as the player being there: `AutoHunt_Frame` renews `dwLastMouseMoveTime`. Before 2026-12-22 a hunt left alone went on swinging without taking any life. The same guard also counted 3 minutes without walking; that part is gone, because a long fight with a boss lost all its damage. `PtWeb_Attack` renews it too: a phone player who only used the buttons for 3 minutes was hitting for nothing.

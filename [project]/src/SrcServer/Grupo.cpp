@@ -484,3 +484,31 @@ void Grupo_Tick()
 		if ( s->page && s->seen!=Signature( p ) ) SendGroup( p );
 	}
 }
+
+// ---- a kill counts for the whole group --------------------------------------------------------
+void Daily_OnKill( rsPLAYINFO *p , smCHAR *lpChar );			// Daily.cpp
+void Oferenda_OnKill( rsPLAYINFO *p , smCHAR *lpChar );			// Oferenda.cpp
+void Contratos_OnKill( rsPLAYINFO *p , smCHAR *lpChar );		// Contratos.cpp
+void Jornada_OnGroupKill( rsPLAYINFO *p , smCHAR *lpChar );		// Jornada.cpp
+
+// p was credited with the kill (OnSever.cpp). Everyone of his group near him, by the same measure as the group's EXP
+// (rsPLAYINFO::GetPartyExp), has it in the daily missions, the contracts, the Jornada and the Lembrancas too.
+void Grupo_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
+{
+	static const char *volatile szMark = "GRUPO-CACA-1";		// lets the update script check that this server.exe has it
+	(void)szMark;
+	if ( !p || !lpChar || lpChar->lpMasterPlayInfo || !p->dwPartyInfo || !p->lpPartyMaster ) return;
+	rsPLAYINFO *seat[PARTY_PLAYER_MAX];
+	memcpy( seat , p->lpPartyMaster->lpPartyPlayers , sizeof(seat) );
+	for ( int i=0; i<PARTY_PLAYER_MAX; i++ ) {
+		rsPLAYINFO *m = seat[i];
+		if ( !m || m==p || !m->lpsmSock || !m->dwObjectSerial || m->lpPartyMaster!=p->lpPartyMaster ) continue;
+		if ( m->Position.Area!=p->Position.Area ) continue;
+		INT64 x = ( p->Position.x-m->Position.x )>>FLOATNS , z = ( p->Position.z-m->Position.z )>>FLOATNS;
+		if ( x*x+z*z>=PARTY_GETTING_DIST ) continue;
+		Daily_OnKill( m , lpChar );
+		Oferenda_OnKill( m , lpChar );
+		Contratos_OnKill( m , lpChar );
+		Jornada_OnGroupKill( m , lpChar );
+	}
+}

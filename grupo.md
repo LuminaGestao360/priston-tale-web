@@ -12,3 +12,12 @@ novas jogam no mesmo grupo.
 
 Convites e pedidos valem 60 segundos. A diferença de nível é a mesma do jogo: menos de 15.
 Os comandos e as linhas `#PTDAILY|GP|` e `#PTDAILY|AM|` estão no começo de `Grupo.cpp`.
+
+## O monstro conta para o grupo todo
+
+Quando alguém do grupo derruba um monstro, ele conta também para os outros membros que estão **no mesmo mapa e perto**, com a mesma distância da EXP do grupo (`Grupo_OnKill`, chamado depois dos créditos de quem matou em `OnSever.cpp`):
+
+- missões do dia, contratos (monstro comum e chefe) e Lembranças;
+- Jornada: só o monstro comum. O chefe já tinha a regra dele (`jornada.md`).
+
+Continua só de quem matou: drops, asas, pets, clã e Ordem.

@@ -27,3 +27,15 @@ Os chefes que nascem nas horas do `.spm` de cada mapa (os dos selos da Jornada) 
 - **Relógio**: a placa em cima do minimapa (no celular, embaixo dos botões do alto) diz quando o chefe caiu, quem mais bateu nele e quando nasce o próximo. O servidor guarda em `DataServer/Chefes.txt` (mapa, chefe, código, hora, nome), então reiniciar não apaga.
 - **Posição**: enquanto o chefe anda ou apanha, o servidor manda o lugar dele a cada 2 segundos (`#PTDAILY|H|P|`) e o X acompanha. Longe do alcance do minimapa, no lugar do X aparece uma seta na borda apontando para ele, e a placa diz a distância (`PtWeb_MapMarkDist`).
 - **Marca**: X dourado, vai nascer ali; X vermelho, está lá. No minimapa e no mapa grande (`DrawMapMark` em playsub.cpp, `DrawFullZoomMapMarks` em FullZoomMap.cpp). A página põe as marcas com `PtWeb_MapMark`. As Grandes Caçadas usam as mesmas.
+
+## O jeito de lutar dos chefes
+
+Os chefes dos 12 capítulos avisam o golpe no chão antes de bater, e quem sai a tempo não leva nada. A lista está em `Golpes.txt` e a regra em `Chefes.cpp`.
+
+- **Aviso**: um anel no chão (`PtWeb_BlowDraw`, `AutoHunt.cpp`) e uma faixa na página com o tempo que falta (`cacadas.js`; no celular, também vibra). Vermelho: saia de dentro. Verde: corra para dentro.
+- **Golpes**: `A` cai embaixo de um jogador, `B` embaixo de até quatro, `C` em volta do chefe e `L` no mapa em volta, menos ao lado do chefe.
+- **Fases**: aos 66% e aos 33% da vida o chefe fala, chama ajudantes e passa para a lista de golpes seguinte.
+- **Números**: a linha `ajuste` diz a força, o tempo de aviso, o intervalo entre golpes de cada fase e o tamanho dos círculos. O alto do arquivo explica cada campo.
+- **Página**: `#PTDAILY|H|G|tipo;ms;raio;x;z...` é o aviso e `#PTDAILY|H|F|fase;fala` é a mudança de fase.
+
+Ensaio, para o GM: `/chefe_gm` traz o chefe do mapa em que ele está.

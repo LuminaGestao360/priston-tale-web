@@ -9022,7 +9022,8 @@ int srGetTotalExp( int Exp , int Level )
 #endif
 
 // A blow of from on to, of this power and nothing else: the part of an ally's damage that the Cavaleiro takes (Classes.cpp)
-int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power )
+// (rating: how sure it is to hit, 0 = as sure as from's own: Chefes.cpp)
+int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power , int rating )
 {
 	TRANS_ATTACKDATA t;
 	if ( !from || !to || !to->lpsmSock || power<1 ) return FALSE;
@@ -9030,7 +9031,7 @@ int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power )
 	t.code = smTRANSCODE_ATTACKDATA; t.size = sizeof(t);
 	t.x = to->Position.x; t.y = to->Position.y; t.z = to->Position.z;
 	t.AttackState = 1; t.AttackSize = 48*fONE; t.Power = power;
-	t.sRating[0] = from->smCharInfo.Level; t.sRating[1] = from->smCharInfo.Attack_Rating;
+	t.sRating[0] = from->smCharInfo.Level; t.sRating[1] = rating ? rating : from->smCharInfo.Attack_Rating;
 	t.dwDestObjectSerial = from->dwObjectSerial;
 	t.dwChkSum = t.Power*2002 + (t.x * t.y * t.z);
 	to->Send_AttackCount++; to->Send_AttackDamage += t.Power;

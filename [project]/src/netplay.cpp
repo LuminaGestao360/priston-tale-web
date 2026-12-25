@@ -2271,7 +2271,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			// the missions window's data (Daily.cpp /diarias_dados): to the page, not the chat
 			if ( !memcmp( lpTransChatMessage->szMessage , "#PTDAILY|" , 9 ) ) {
 				extern void PtWeb_DailyToPage( const char *szData );		// AutoHunt.cpp
+				extern void PtWeb_BlowLine( const char *szLine );			// AutoHunt.cpp
 				lpTransChatMessage->szMessage[255] = 0;
+				PtWeb_BlowLine( lpTransChatMessage->szMessage );
 				PtWeb_DailyToPage( lpTransChatMessage->szMessage );
 				break;
 			}

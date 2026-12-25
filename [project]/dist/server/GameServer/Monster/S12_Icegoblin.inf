@@ -85,16 +85,21 @@
 
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
-*아이템		1735	없음
-*아이템		5615	돈	400 600
-*아이템		1800	pl104 pm104 pm104
-*아이템		600	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or114 oa114 gp109
-*아이템		120	da116 da216 wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 db114 ds114 om115 dg114 oa214 or115 oa115 os107 gp109 gp110 ec107 os127
-*아이템		40	da117 da217 wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 db115 ds115 om116 dg115 oa215 or116 oa116 os107 gp109 gp110 os128
-*아이템		30	da118 da218 wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 db116 ds116 om117 dg116 oa216 or117 oa117 os108 gp110 gp113 os129
-*아이템		40	wr105 dr105 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104
-*아이템		20	pr105
+*아이템	1735000	없음
+*아이템	5615000	돈	400 600
+*아이템	1800000	pl104 pm104 pm104
+*아이템	588000	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or114 oa114 gp109
+*아이템	100000	da116 da216 wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 db114 ds114 om115 dg114 oa214 or115 oa115 os107 gp109 gp110 ec107 os127
+*아이템	24000	da117 da217 wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 db115 ds115 om116 dg115 oa215 or116 oa116 os107 gp109 gp110 os128
+*아이템	24000	da118 da218 wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 db116 ds116 om117 dg116 oa216 or117 oa117 os108 gp110 gp113 os129
+*아이템	40000	wr105 dr105 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104
+*아이템	20000	pr105
 
 *추가아이템	1000	pm104
 
 *연결파일	"name\icegoblin.zhoon"
+//PESOS-VEZES-MIL
+*아이템	54000	없음
+//EQUIPAMENTO-80
+*아이템	33334	wa119 wc119 wh119 wm119 wn119 wp119 ws119 wt119 wv119 wd119 da119 ds119 db119 dg119
+//FIM-EQUIPAMENTO-80

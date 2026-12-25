@@ -90,15 +90,20 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터  1
 
-*아이템		3190	돈	2000	4500
-*아이템  3000 	pl104 ps104 pm104 pm104 pl104
-*아이템  1000 	wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 da113 da213 om112 db111 ds111 dg111 oa211
-*아이템  500 	wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 da114 da214 om113 db112 ds112 dg112 oa212 or113 oa113 os107 os107 ec105
-*아이템  200 	wa113 wc113 wh114 wm114 wp114 ws115 ws215 wt114 wd114 wv114 wn114 da115 da215 om114 db113 ds113 dg113 oa213 or114 oa114 os107 os107 gp110 os125 ec106
-*아이템  50 	wa114 wc114 wh115 wm115 wp115 ws116 ws216 wt115 wd115 wv115 wn115 da116 da216 om115 db114 ds114 dg114 oa214 or114 oa114 os107 os108 gp110 os126
-*아이템  20 	wr103 dr103 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 os126
-*아이템  20 	pr105
-*아이템	 70	pr501 pr504 pr507 pr510 pr513
+*아이템	3190000	돈	2000	4500
+*아이템	3000000 	pl104 ps104 pm104 pm104 pl104
+*아이템	990000 	wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 da113 da213 om112 db111 ds111 dg111 oa211
+*아이템	483000 	wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 da114 da214 om113 db112 ds112 dg112 oa212 or113 oa113 os107 os107 ec105
+*아이템	200000 	wa113 wc113 wh114 wm114 wp114 ws115 ws215 wt114 wd114 wv114 wn114 da115 da215 om114 db113 ds113 dg113 oa213 or114 oa114 os107 os107 gp110 os125 ec106
+*아이템	48000 	wa114 wc114 wh115 wm115 wp115 ws116 ws216 wt115 wd115 wv115 wn115 da116 da216 om115 db114 ds114 dg114 oa214 or114 oa114 os107 os108 gp110 os126
+*아이템	0 	wr103 dr103 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 os126
+*아이템	20000 	pr105
+*아이템	70000	pr501 pr504 pr507 pr510 pr513
 
 *연결파일	"name\king Bat.zhoon"
 
+//PESOS-VEZES-MIL
+*아이템	49000	없음
+//EQUIPAMENTO-80
+*아이템	53662	wa116 wc116 wh116 wm116 wn116 wp116 ws116 wt116 wv116 wd116 da116 ds116 db116 dg116
+//FIM-EQUIPAMENTO-80

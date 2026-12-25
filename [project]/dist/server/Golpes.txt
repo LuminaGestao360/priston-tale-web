@@ -1,0 +1,19 @@
+// Golpes que os chefes avisam (Chefes.cpp, cacadas.md). UTF-8, lido de novo a cada 5 minutos (nao precisa reiniciar).
+// ajuste RAIO | ESPERA em segundos | INTERVALO na fase 1, 2 e 3 em segundos | FORCA em % do golpe mais forte do chefe
+// chefe MAPA | NIVEL DO CHEFE | GOLPES DA FASE 1, 2 e 3 | FALA AO COMECAR | FALA DA FASE 2 (66% da vida) | FALA DA FASE 3 (33%)
+//   Cada letra e um golpe, na ordem, e volta ao comeco:
+//   A = circulo no chao embaixo de um dos que lutam     B = um circulo embaixo de cada um (ate 4)
+//   C = tudo em volta do chefe: afaste-se               L = so ao lado do chefe e seguro: corra para perto
+ajuste 170 | 3 | 14 | 11 | 8 | 200
+chefe ruin-1 | 43 | A AC ACA | Eu pedi perdão a todo mundo. Falta você. | Não abra o portão! Não abra! | Eu fechei por dentro. Eu lembro. Eu lembro!
+chefe De-4 | 73 | A AC CAC | Ninguém sai destas terras. É a ordem. | Quem arrancou o meu nome das pedras? | Então ninguém entra, ninguém sai, e ninguém lembra!
+chefe Dun-6a | 118 | A AA AAC | Oito vieram. Oito queimaram. | Mais lenha. Mais nomes. | Queime comigo, e ninguém terá de lembrar.
+chefe iron-2 | 104 | C CA CLA | ORDEM RECEBIDA: APAGAR. | ORDEM REPETIDA: APAGAR TUDO. | ERRO. QUEM DEU A ORDEM? ERRO.
+chefe Boss | 130 | A CA CAL | O gelo guarda rostos. O seu vai ficar bonito nele. | Sente o frio? Fuja dele, ou venha para perto de mim. | Nenhum portão segura o inverno!
+chefe lost_temple | 120 | B BC BLC | Uma lembrança sua por mais um dia meu. É um preço justo. | Dê-me o dia em que você nasceu! | Eu não vou sumir com a ilha!
+chefe Stemple | 130 | L LA LAC | Chegue perto. Quero cantar no seu ouvido. | Minha irmã canta comigo. Está ouvindo? | Samsara! Eles vieram apagar você outra vez!
+chefe Oblivion | 145 | A BL BLC | Eu só pedi para esquecer. Você me obriga a lembrar. | Cada onda leva um nome. Qual é o seu? | Diga o meu nome! Diga, ou me deixe esquecer!
+chefe o_forever-fall-02 | 159 | A AC ACB | As folhas caíram há cem anos. Eu ainda estou de pé. | A minha raiz passa embaixo dos seus pés. | O vale inteiro sou eu!
+chefe o_forever-fall-04 | 169 | C CB CBL | O mar me devolveu. Ninguém veio me buscar. | Quem me chamava pelo nome? Era você? | Fique perto de mim. Fique, ou morra longe!
+chefe LLDungeon1 | 184 | B BL BLC | Eu escrevia nomes. Agora eu risco. | Qual é o meu? Alguém sabe qual é o meu? | Lira... alguém disse Lira?
+chefe LLDungeon2 | 200 | AC BLC BCLA | Esta é a última memória do mundo. Você não vai levá-la. | A névoa acabou? Mentira. Eu ainda a ouço. | Se for verdade, prove. Fique de pé!

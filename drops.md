@@ -40,6 +40,27 @@ Rode sempre por último, depois dos geradores que escolhem o que cai de cada mon
 
 O corte do equipamento abaixo do nível 100 só é feito na primeira vez (a marca `//TAXAS-DE-DROP` diz que já foi feito).
 
+## Equipamento 80 nos mapas do 80 ao 104
+
+Os cinco conjuntos que se vestem no nível 80 (códigos 116 a 120) quase não caíam entre o 80 e o 104: eram horas sem trocar de
+peça. `tools/drops/faixa80.py` põe um conjunto em cada mapa, do mais fraco ao mais forte:
+
+| Mapa | Conjunto | 1 peça a cada |
+| --- | --- | --- |
+| Dun-6a | 116 | 150 monstros |
+| iron-1 | 117 | 150 |
+| iron-2 | 118 | 200 |
+| ice1 | 119 | 300 |
+| ice_2 | 120 | 450 |
+
+Um monstro que vive em dois desses mapas fica com o conjunto do primeiro. O `SB_104_devilbird` fica de fora: já tem os 200 itens
+que o jogo lê. As fichas do 100 para baixo somavam 10 mil, e o programa multiplica tudo por mil (marca `//PESOS-VEZES-MIL`) para
+caber "1 em 450". A chance do que já caía muda menos de 1%.
+
+    python3 tools/drops/faixa80.py '[project]/dist/server/GameServer'
+
+As fichas mudadas entram em `tools/aventura/arquivos.txt` e em `tools/conjuntos/arquivos.txt`.
+
 ## O erro antigo
 
 O jogo divide o peso da linha pelo número de itens com conta inteira. Numa linha de peso 15 com 20 itens, cada item ficava

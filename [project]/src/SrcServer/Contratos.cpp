@@ -242,6 +242,8 @@ sCTCHAR *Contratos_Get( rsPLAYINFO *p )
 			if ( v[0]==CT_MARKS_ID ) { c->marks[0] = (unsigned)v[2]; c->marks[1] = (unsigned)v[3]; continue; }
 			if ( c->n>=CT_MAX ) continue;
 			c->id[c->n] = v[0]; c->state[c->n] = v[1]; c->kills[c->n] = v[2]; c->next[c->n] = v[3]; c->n++;
+			sCT *ct = v[1]==1 ? Contratos_Find( v[0] ) : NULL;			// accepted when it still was a hunt
+			if ( ct && ct->kind==CT_CARRY ) c->kills[c->n-1] = ct->goal;
 		}
 		fclose( fp );
 	}

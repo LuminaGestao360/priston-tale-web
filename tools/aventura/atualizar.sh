@@ -1,7 +1,8 @@
 #!/bin/bash
 # A Cronica do Esquecimento: missoes que se vivem no mapa, os 64 Marcos do Mundo (contratos.md), aging que nao quebra ate o +15,
 # Selos de Ouro mais perto, Eternal 200 tres vezes mais comum e os monstros fora da curva (curva.md, drops.md).
-# Troca o server.exe, as listas e 45 fichas de monstro (arquivos.txt). Nao toca em contas nem em personagens.
+# Os chefes dos 12 capitulos avisam o golpe e mudam de fase (Golpes.txt), e os mapas do 80 ao 104 soltam equipamento 80.
+# Troca o server.exe, as listas e 81 fichas de monstro (arquivos.txt). Nao toca em contas nem em personagens.
 # Rodar ANTES do Publish no Lovable.
 #
 # Na VPS, como root:
@@ -16,7 +17,7 @@ cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
 U=https://github.com/LuminaGestao360/priston-tale-web/releases/download/server64-latest
 M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
 R=$M/%5Bproject%5D/dist/server
-LISTAS="Contratos.txt Marcos.txt Forca.txt Jornada.txt"
+LISTAS="Contratos.txt Marcos.txt Forca.txt Jornada.txt Golpes.txt"
 BK=$DIR/backup-aventura-$(date +%Y%m%d-%H%M%S)
 T=$(mktemp -d /tmp/aventura.XXXXXX)
 trap 'rm -rf "$T"' EXIT
@@ -56,7 +57,7 @@ ver_jogadores "$1"
 
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
-certo() { grep -aqF '#PTDAILY|K|WZ|' "$T/server.exe" && grep -aqF 'Eles vem vindo!' "$T/server.exe" && grep -aqF 'EXP-NORMAL-1' "$T/server.exe"; }
+certo() { grep -aqF '#PTDAILY|K|WZ|' "$T/server.exe" && grep -aqF 'Eles vem vindo!' "$T/server.exe" && grep -aqF '#PTDAILY|H|G|' "$T/server.exe" && grep -aqF 'EXP-NORMAL-1' "$T/server.exe"; }
 baixar 2>/dev/null
 # o programa e gerado uns 6 minutos depois de cada mudanca
 for i in $(seq 1 30); do
@@ -66,7 +67,7 @@ for i in $(seq 1 30); do
 done
 certo || { echo "O programa novo nao ficou pronto, nada mudou. Avise na conversa."; exit 1; }
 for f in $LISTAS; do curl -fsSL --retry 3 -o "$T/$f" "$R/$f" || { echo "FALHOU O DOWNLOAD ($f), nada mudou"; exit 1; }; done
-grep -q '^contrato 717 ' "$T/Contratos.txt" && grep -q '^marco 64 ' "$T/Marcos.txt" \
+grep -q '^contrato 717 ' "$T/Contratos.txt" && grep -q '| duelo Mutant Rabie = ' "$T/Contratos.txt" && grep -q '^chefe LLDungeon2 ' "$T/Golpes.txt" && grep -q '^marco 64 ' "$T/Marcos.txt" \
   && grep -q '^marcos ' "$T/Forca.txt" && grep -q '^capitulo 12 ' "$T/Jornada.txt" || { echo "As listas vieram estranhas, nada mudou"; exit 1; }
 # as fichas dos monstros, conferidas pela soma, com o nome que cada uma ja tem na VPS
 MON=$(ls -d [Gg]ame[Ss]erver/[Mm]onster 2>/dev/null | head -1)

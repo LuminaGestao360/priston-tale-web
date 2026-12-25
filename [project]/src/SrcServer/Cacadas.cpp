@@ -538,9 +538,11 @@ static void SendData( rsPLAYINFO *p )
 	SendQuickMessage2( p , "#PTDAILY|H|Z" );
 }
 
+int Chefes_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Chefes.cpp
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	if ( !p || !p->szID[0] ) return FALSE;
+	if ( Chefes_ChatCommand( p , szChatCommand ) ) return TRUE;
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) { SendData( p ); return FALSE; }
 	if ( lstrcmpi( szChatCommand , "/cacadas_dados" )==0 ) { SendData( p ); return TRUE; }
 	// a rehearsal, for the GM (the same rule as the Torneio's commands)

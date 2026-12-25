@@ -1,3 +1,5 @@
+8eb46126c97fb3bf  GameServer/Monster/100_Hest.inf
+126e3680c9fabea1  GameServer/Monster/100_chaoscara.inf
 a9cc7c874ab82ac4  GameServer/Monster/107_d_ar.inf
 2e5711613e457acf  GameServer/Monster/107_d_atal.inf
 3bc7a3035054acc0  GameServer/Monster/107_d_fi.inf
@@ -16,7 +18,28 @@ b826a27b6f69f8a0  GameServer/Monster/112_Sprin.inf
 bf76f0d68ff2c78e  GameServer/Monster/115_Undead Maple.inf
 4cafb9b9227ce786  GameServer/Monster/117_Xetan.inf
 4d45b932207a2817  GameServer/Monster/139_Sylers.inf
+8a41514c2e01e0ae  GameServer/Monster/72_Sliver.inf
 6a673349f729b5b2  GameServer/Monster/80_Deadhopy.inf
+394fd278ef61f5de  GameServer/Monster/82_Avelin.inf
+1c820da28d91dd24  GameServer/Monster/82_Niken.inf
+4d9870dc0d582116  GameServer/Monster/83_Chaingolem.inf
+64ff4ff38169f3e7  GameServer/Monster/83_Mimic.inf
+72eb0330e8734490  GameServer/Monster/84_HyperMachine.inf
+009ec045a350b448  GameServer/Monster/84_Rampage.inf
+08beb75529a77cd4  GameServer/Monster/85_DeadZone.inf
+50d2829ae2399455  GameServer/Monster/85_King Bat.inf
+ef7ecbb6c926cb73  GameServer/Monster/85_VampiricMachine.inf
+feb0a25fc61ae813  GameServer/Monster/87_GoblinShaman.inf
+576e9793361c9c99  GameServer/Monster/87_Incubus.inf
+476d37f34eaeb3cb  GameServer/Monster/87_Morgon.inf
+2458f36af542c196  GameServer/Monster/87_RunicGuardian.inf
+2b30ccaecbf06c77  GameServer/Monster/88_Sadness.inf
+ba5bee7e50ba8710  GameServer/Monster/92_Mystic.inf
+a7e5d49a01d7a6f1  GameServer/Monster/95_Metron.inf
+d8c0090877c5ff36  GameServer/Monster/95_frozen.inf
+4711c3ee5754fd49  GameServer/Monster/96_Incubussummer.inf
+685fe16be4921412  GameServer/Monster/97_cyclopswarrior.inf
+c26940e084df9d80  GameServer/Monster/99_blizzardgiant.inf
 918c9fd6e571abd4  GameServer/Monster/GorgonTitan.inf
 7c045676803d9be8  GameServer/Monster/LL_185_JadeGuardian.inf
 27ae59f0bbe2828b  GameServer/Monster/LL_187_ShadowLancer.inf
@@ -42,4 +65,17 @@ d9e5b54a62ac41b1  GameServer/Monster/NJ_195_FuriadeHellsing.inf
 3e5a504fb951945e  GameServer/Monster/NJ_198_FuriadeFigon.inf
 c7666ba46de01170  GameServer/Monster/NJ_199_FuriadeStoneGiant.inf
 49974a4ca7cc43ea  GameServer/Monster/NJ_200_FuriadeVermunActarun.inf
+5f16716873a80679  GameServer/Monster/S100_Ratoo.inf
+bcc8c69e31843958  GameServer/Monster/S10_DarkSpecter.inf
+fa142dc624017fe9  GameServer/Monster/S11_IronGuard.inf
+b54d1dfa5912c094  GameServer/Monster/S12_Icegoblin.inf
+0e6506f8ec2c5b8f  GameServer/Monster/S86_Grotesque.inf
+0f61cc886a49a2be  GameServer/Monster/S88_Ironfist.inf
+f6708a0a98a23368  GameServer/Monster/S89_D-Machine.inf
+80bddda2c9532c1f  GameServer/Monster/S89_Mountain.inf
+e32a50b877fbe396  GameServer/Monster/S92_Omega.inf
+d1bad64c33d673a6  GameServer/Monster/S97_frost.inf
+6889945b4086a935  GameServer/Monster/S_94_coldeye.inf
+dd509931844e23cd  GameServer/Monster/S_96_icegolem.inf
+e267aaaa4f0c2c67  GameServer/Monster/S_98_turtlecannon.inf
 04dc479cba29c86a  GameServer/Monster/SprinTitan.inf

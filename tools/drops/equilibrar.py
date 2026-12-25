@@ -24,10 +24,11 @@ SETS = 'abyss vertex lunatic amentia degney titoum ibuki anima'.split()
 # nivel do conjunto -> (1 peca a cada N monstros comuns, chance do conjunto por morte de chefe)
 TAXA = [(100, 150, .50), (110, 400, .30), (117, 1000, .15), (125, 1500, .12), (135, 2000, .10), (140, 2500, .08),
         (144, 3500, .07), (150, 4500, .06), (160, 6000, .05), (170, 8000, .04), (180, 11000, .03), (190, 16000, .02),
-        (200, 80000, .004)]
-MASMORRA_COMUM, MASMORRA_CHEFE, ERAGON_200 = 1.6, 4, .03
+        (200, 26000, .012)]
+MASMORRA_COMUM, MASMORRA_CHEFE, ERAGON_200 = 1.6, 4, .09
 ACIMA, VELHO = 1 / 3, 1 / 2      # conjunto acima do nivel do monstro; conjunto mais de 12 niveis abaixo dele
 TETO_VELHO = .04
+PARADOS = ('GorgonTitan', 'SprinTitan')      # nao nascem em mapa nenhum: ficam como estao
 
 
 def niveis(gs):
@@ -88,6 +89,7 @@ def main():
     N = niveis(gs); comuns = soltos(gs); feitos = 0
     for path in sorted(glob.glob(glob.escape(gs) + '/Monster/*.[iI][nN][fF]')):
         nome = os.path.basename(path)[:-4]
+        if nome in PARADOS: continue
         t = open(path, 'rb').read().decode(ENC, 'surrogateescape')
         lista = ler(t)
         alto = {c for c, _, _ in lista if EQUIP.match(c) and N.get(c, 0) >= 100}

@@ -1173,6 +1173,9 @@ void Classes_Summon( rsPLAYINFO *p , smCHAR *c , int play , int point );
 int Classes_GrandHeal( rsPLAYINFO *o , int rank , int old );
 int Classes_CanVanish( rsPLAYINFO *p );
 int Classes_Guard( rsPLAYINFO *p , smCHAR *c , rsPLAYINFO *a , int power );
+void Grupo_OnKill( rsPLAYINFO *p , smCHAR *lpChar );				// Grupo.cpp
+int rsUserInfoExists( char *szID );									// record.cpp
+void Personagem_Apagado( const char *szID , const char *szName );	// Guarda.cpp
 int Novidades_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Novidades.cpp
 void Novidades_Tick();
 int Torneio_GoldPercent( rsPLAYINFO *p );
@@ -1197,6 +1200,8 @@ int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Ordem.cpp
 void Ordem_OnCraft( rsPLAYINFO *p );
 void Ordem_PointsReopen();			// OrdemCasas.cpp: the birth places closed around the houses
 int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
+int Marcos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Missoes.cpp
+void Missoes_Tick();
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
@@ -2032,6 +2037,7 @@ static int FindMonsterFromName( const char *szName )
 
 
 #include "Seguranca.h"
+#include "Contas.h"
 
 // what the shops sell: marked when each NPC is opened (srLinkNpcItem)
 static BYTE rsShopItem[DEF_ITEM_MAX];
@@ -7124,6 +7130,11 @@ int STG_AREA::OpenNpc( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 				lpChar->smMonsterInfo.szName[0] = 0;
 			}
 			Nomes_Apply( NOMES_NPC , lpChar->smCharInfo.szName );
+			// what it says, in Portuguese (Falas.txt); the lines keep their order, the arena NPCs answer by number
+			const char *szFala = Falas_Get( lpChar->szChatMessage );
+			if ( szFala ) lstrcpy( lpChar->szChatMessage , szFala );
+			for ( int f=0; f<lpChar->smMonsterInfo.NpcMsgCount; f++ )
+				if ( ( szFala = Falas_Get( lpChar->smMonsterInfo.lpNpcMessage[f] ) )!=NULL ) lpChar->smMonsterInfo.lpNpcMessage[f] = (char *)szFala;
 			srLinkNpcItem( lpChar );
 			//이동범위 설정
 			dist = lpChar->smMonsterInfo.MoveRange>>FLOATNS;
@@ -9014,15 +9025,16 @@ int srGetTotalExp( int Exp , int Level )
 #endif
 
 // A blow of from on to, of this power and nothing else: the part of an ally's damage that the Cavaleiro takes (Classes.cpp)
-int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power )
+// (rating 0 = as sure to hit as from's own; rsBLOW_NOW = a blow announced on the ground, Chefes.cpp)
+int rsSendPlainBlow( smCHAR *from , rsPLAYINFO *to , int power , int rating )
 {
 	TRANS_ATTACKDATA t;
 	if ( !from || !to || !to->lpsmSock || power<1 ) return FALSE;
 	ZeroMemory( &t , sizeof(t) );
 	t.code = smTRANSCODE_ATTACKDATA; t.size = sizeof(t);
 	t.x = to->Position.x; t.y = to->Position.y; t.z = to->Position.z;
-	t.AttackState = 1; t.AttackSize = 48*fONE; t.Power = power;
-	t.sRating[0] = from->smCharInfo.Level; t.sRating[1] = from->smCharInfo.Attack_Rating;
+	t.AttackState = rating==rsBLOW_NOW ? 0x80 : 1; t.AttackSize = 48*fONE; t.Power = power;		// 0x80: from any distance, never missed
+	t.sRating[0] = from->smCharInfo.Level; t.sRating[1] = rating ? rating : from->smCharInfo.Attack_Rating;
 	t.dwDestObjectSerial = from->dwObjectSerial;
 	t.dwChkSum = t.Power*2002 + (t.x * t.y * t.z);
 	to->Send_AttackCount++; to->Send_AttackDamage += t.Power;
@@ -10056,6 +10068,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Segredos_OnKill( lprsPlayInfo , lpChar );	// rare creature (Segredos.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					Cartas_OnKill( lprsPlayInfo , lpChar );		// letters of the little dragon (Cartas.cpp)
+					Grupo_OnKill( lprsPlayInfo , lpChar );		// missions, contracts, Jornada and Lembrancas of the group (Grupo.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
 					if ( rsPushKillMonster( lpChar , lprsPlayInfo , ((STG_AREA *)lpChar->lpExt1) )==FALSE ) {
@@ -20487,6 +20500,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Segredos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Segredos.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
+	if ( Marcos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Missoes.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
 	if ( Beta_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Beta.cpp: before the Loja, which sends the gems
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
@@ -24612,8 +24626,12 @@ pRetry:
 
 		lpRecordBase = new rsRECORD_DBASE;
 
-		lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName );
+		if ( !lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpTransCharCommand2->szName ) ) {	// not of this account
+			delete lpRecordBase;
+			break;
+		}
 		Lojinha_Delete( lpTransCharCommand2->szName );
+		Personagem_Apagado( lpPlayInfo->szID , lpTransCharCommand2->szName );		// wings, companions, seals: Guarda.cpp
 		Casamento_OnDelete( lpPlayInfo->szID , lpTransCharCommand2->szName );		// the marriage ends with the character
 		//lpRecordBase->DeleteCharData( lpTransCharCommand2->szId , lpTransCharCommand2->szName );
 
@@ -28450,6 +28468,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Forca_Tick();
 			Classes_Tick();
 			Novidades_Tick();
+			Missoes_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료
@@ -29042,19 +29061,25 @@ static void OfflinePasswordHash( const char *szID , const char *szPassword , cha
 	wsprintf( szOut , "%08X%08X" , (DWORD)(h>>32) , (DWORD)h );
 }
 
-static BOOL OfflinePasswordOk( rsPLAYINFO *lpPlayInfo , const char *szID , const char *szPassword )
+// The answer of the login: TRUE, -1 "no such ID", -2 "wrong password", -17 "wait a moment"
+static int OfflinePasswordCheck( rsPLAYINFO *lpPlayInfo , const char *szID , const char *szPassword )
 {
 	char szFile[128], szHash[32], szStored[32];
-	if ( !szID[0] || strpbrk( szID , "\\/:*?\"<>|." ) ) return FALSE;
+	if ( !szID[0] || strpbrk( szID , "\\/:*?\"<>|." ) ) return -2;
 	CreateDirectory( "DataServer" , NULL );
 	CreateDirectory( "DataServer\\password" , NULL );
 	wsprintf( szFile , "DataServer\\password\\%s.pw" , szID );
 	OfflinePasswordHash( szID , szPassword , szHash );
 	FILE *fp = fopen( szFile , "rb" );
 	if ( !fp ) {									// new ID: this password is its password
-		if ( !Seg_LoginNew( lpPlayInfo , szID ) ) return FALSE;
+		if ( !Seg_LoginNew( lpPlayInfo , szID ) ) return -2;
+		switch ( Contas_Ask( szID , szPassword ) ) {			// the site says whose it is (Contas.cpp)
+		case CONTAS_PASSWORD:	return -2;
+		case CONTAS_WAITING:	return -17;
+		case CONTAS_FREE:		if ( !rsUserInfoExists( (char *)szID ) ) return -1;		// who plays from before the site goes on
+		}
 		fp = fopen( szFile , "wb" );
-		if ( !fp ) return FALSE;
+		if ( !fp ) return -2;
 		fwrite( szHash , lstrlen( szHash ) , 1 , fp );
 		fclose( fp );
 		return TRUE;
@@ -29062,7 +29087,7 @@ static BOOL OfflinePasswordOk( rsPLAYINFO *lpPlayInfo , const char *szID , const
 	ZeroMemory( szStored , sizeof(szStored) );
 	fread( szStored , 1 , sizeof(szStored)-1 , fp );
 	fclose( fp );
-	return lstrcmp( szStored , szHash )==0;
+	return lstrcmp( szStored , szHash )==0 ? TRUE : -2;
 }
 
 DWORD WINAPI LogAccountThreadProc( void *pInfo )
@@ -29211,8 +29236,8 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 			val = TRUE;
 			if ( !Seg_LoginAllowed( LogAccount->lpPlayInfo , LogAccount->szID ) )
 				val = -17;								// "wait a moment"
-			else if ( rsServerConfig.OfflinePasswords && !OfflinePasswordOk( LogAccount->lpPlayInfo , LogAccount->szID , LogAccount->szPassword ) )
-				val = -2;								// "Please re-enter your password"
+			else if ( rsServerConfig.OfflinePasswords )
+				val = OfflinePasswordCheck( LogAccount->lpPlayInfo , LogAccount->szID , LogAccount->szPassword );
 			goto skip1;
 		}
 

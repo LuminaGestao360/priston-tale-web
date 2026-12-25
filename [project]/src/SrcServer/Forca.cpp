@@ -32,6 +32,7 @@ void Jornada_Chapters( const char *szName , int *silver , int *gold );	// Jornad
 int Pets_Forca( rsPLAYINFO *p , int *side , int *species );				// Pets.cpp
 int Ordem_Rank( rsPLAYINFO *p );										// Ordem.cpp
 int Casamento_Bodas( rsPLAYINFO *p );									// Casamento.cpp
+int Marcos_Count( rsPLAYINFO *p );										// Missoes.cpp
 int Pvp_InDuel( rsPLAYINFO *p );										// Pvp.cpp
 void Novidades_OnHit( rsPLAYINFO *p );									// Novidades.cpp
 
@@ -81,6 +82,7 @@ static void Config()
 			else if ( !lstrcmpi( line , "album" ) ) { n[0] = c.album; n[1] = c.albumEach; Numbers( v , n , 2 ); c.album = n[0]; c.albumEach = n[1]; }
 			else if ( !lstrcmpi( line , "ordem" ) ) Numbers( v , c.order , FM_ORDERS );
 			else if ( !lstrcmpi( line , "bodas" ) ) Numbers( v , c.bodas , FM_BODAS );
+			else if ( !lstrcmpi( line , "marcos" ) ) { n[0] = c.marks; n[1] = c.marksEach; Numbers( v , n , 2 ); c.marks = n[0]; c.marksEach = n[1]; }
 			else if ( !lstrcmpi( line , "guerra" ) ) { Numbers( v , &c.war , 1 ); if ( c.war>100 ) c.war = 100; }
 		}
 		fclose( fp );
@@ -117,6 +119,7 @@ static void Work( rsPLAYINFO *p , sFORCA *w )
 	w->part[FM_ALBUM][0] = w->part[FM_ALBUM][1] = Forca_Album( Cfg , species );
 	n = Ordem_Rank( p );
 	if ( n>=0 && n<FM_ORDERS ) w->part[FM_ORDEM][0] = w->part[FM_ORDEM][1] = Cfg.order[n];
+	w->part[FM_MARCOS][0] = w->part[FM_MARCOS][1] = Forca_Marks( Cfg , Marcos_Count( p ) );
 	n = Casamento_Bodas( p );
 	if ( n>=1 && n<=FM_BODAS ) w->part[FM_CASAMENTO][0] = w->part[FM_CASAMENTO][1] = Cfg.bodas[n-1];
 }

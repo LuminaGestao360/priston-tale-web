@@ -27,6 +27,8 @@ static void Latin( char *s )
 	*w = 0;
 }
 
+void Nomes_Latin( char *s ) { Latin( s ); }
+
 static void Load()
 {
 	static int Loaded = 0; FILE *fp; char line[200];
@@ -85,6 +87,54 @@ int Nomes_Same( char kind , const char *name , const char *want )
 	strcpy( pt , want );
 	Nomes_Apply( kind , pt );
 	return !strcmp( name , pt );
+}
+
+// Falas.txt (server dir, UTF-8, read once): what the NPCs say, one per line:  English without its spaces|Portuguese
+// The files pad their lines with spaces for the 36-letter rows of the speech box, so spaces do not count in the search.
+#define FL_MAX	800
+#define FL_TO	241				// TRANS_CHATMESSAGE.szMessage and smCHAR.szChatMessage have 256
+struct sFL { char *from; char to[FL_TO]; };
+static sFL *Fl = NULL;
+static int FlCount = 0;
+
+static void NoSpaces( char *s )
+{
+	char *w = s;
+	for ( ; *s; s++ ) if ( *s!=' ' && *s!='\t' ) *w++ = *s;
+	*w = 0;
+}
+
+static void LoadFalas()
+{
+	static int Loaded = 0; FILE *fp; char line[1200];
+	if ( Loaded ) return;
+	Loaded = 1;
+	fp = fopen( "Falas.txt" , "r" );
+	if ( !fp ) return;
+	Fl = (sFL *)calloc( FL_MAX , sizeof(sFL) );
+	while ( Fl && FlCount<FL_MAX && fgets( line , sizeof(line) , fp ) ) {
+		char *to;
+		line[strcspn( line , "\r\n" )] = 0;
+		if ( line[0]=='/' || ( to = strchr( line , '|' ) )==NULL ) continue;
+		*to++ = 0;
+		Latin( line ); Latin( to );
+		NoSpaces( line );
+		if ( !line[0] || !to[0] || strlen( to )>=FL_TO || ( Fl[FlCount].from = _strdup( line ) )==NULL ) continue;
+		strcpy( Fl[FlCount].to , to );
+		FlCount++;
+	}
+	fclose( fp );
+}
+
+const char *Falas_Get( const char *msg )
+{
+	char key[512];
+	LoadFalas();
+	if ( !msg || !msg[0] || strlen( msg )>=sizeof(key) ) return NULL;
+	strcpy( key , msg );
+	NoSpaces( key );
+	for ( int i=0; i<FlCount; i++ ) if ( !strcmp( Fl[i].from , key ) ) return Fl[i].to;
+	return NULL;
 }
 
 // A sheet whose name file is missing would show its Korean name: take the *Name of the sheet itself.

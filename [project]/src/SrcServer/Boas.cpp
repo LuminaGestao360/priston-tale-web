@@ -13,6 +13,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
@@ -222,6 +223,7 @@ static void SendDistribuidor( rsPLAYINFO *p )
 	static sG g[80];
 	int ng = 0, i, k;
 	if ( !p->szName[0] ) return;
+	Premio_Entregar( p );		// what did not fit before (Guarda.cpp)
 	GiveLevelKits( p );			// the page asks once a minute: a kit arrives soon after the level
 	if ( rsLoadPostBox( p )==FALSE || !p->lpPostBoxItem ) { SendQuickMessage2( p , "#PTDAILY|X|E|" ); return; }
 	for ( i=0; i<p->lpPostBoxItem->ItemCounter; i++ ) {
@@ -259,6 +261,9 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	fp = fopen( szFile , "r" );
 	if ( !fp ) Load();
 	if ( fp || !Count ) { if ( fp ) fclose( fp ); GiveLevelKits( p ); return FALSE; }
+	int need = 0;
+	for ( int i=0; i<Count; i++ ) need += Items[i].qty;
+	if ( rsPostBoxFree( p )<need ) return FALSE;		// a full mailbox: it comes when there is room
 	fp = fopen( szFile , "w" );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "1\n" );

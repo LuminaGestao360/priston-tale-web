@@ -108,7 +108,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_MixState()
 		s += "{\"c\":"; JsonText( s , pItem->LastCategory );
 		s += ",\"t\":"; JsonText( s , MixKindName( pItem->sItemInfo.CODE ) );
 		s += ",\"g\":"; JsonNumber( s , sinGear200Tier( pItem->sItemInfo.CODE )!=0 );
-		s += ",\"name\":"; JsonText( s , pItem->sItemInfo.ItemName );
+		s += ",\"name\":"; JsonText( s , NomeItemPt( pItem->sItemInfo.ItemName ) );
 		s += "}";
 	}
 	else s += "null";

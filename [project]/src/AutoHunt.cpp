@@ -1114,6 +1114,82 @@ void PtWeb_DailyToPage( const char *szData )
 
 
 // ---------------------------------------------------------------------------------------------
+// The blows that a boss announces (server Chefes.cpp): "#PTDAILY|H|G|kind;ms;radius;x;z;x;z...". Drawn on the ground until
+// they fall: a ring, and a stain that grows until it fills it. kind 0 red: get out. kind 1 green: only in there is safe.
+#ifdef PT_WEB
+#define PT_BLOW_SPOTS	4
+static struct { int kind, wait, radius, n, field, x[PT_BLOW_SPOTS], z[PT_BLOW_SPOTS]; DWORD start; } PtBlow;
+
+void PtWeb_BlowLine( const char *szLine )			// from netplay.cpp, every #PTDAILY line
+{
+	int v[3+PT_BLOW_SPOTS*2], n = 0; const char *p = szLine+13;
+	if ( strncmp( szLine , "#PTDAILY|H|G|" , 13 ) || !lpCurPlayer ) return;
+	while ( n<3+PT_BLOW_SPOTS*2 && *p ) {
+		v[n++] = atoi( p );
+		while ( *p && *p!=';' ) p++;
+		if ( *p ) p++;
+	}
+	if ( n<5 ) return;
+	PtBlow.kind = v[0]; PtBlow.wait = v[1]>0 ? v[1] : 1; PtBlow.radius = v[2]; PtBlow.n = ( n-3 )/2;
+	for ( int i=0; i<PtBlow.n; i++ ) { PtBlow.x[i] = v[3+i*2]; PtBlow.z[i] = v[4+i*2]; }
+	PtBlow.field = lpCurPlayer->OnStageField; PtBlow.start = dwPlayTime;
+}
+
+// the band between two circles on the ground, over everything: it must be seen through the boss and the crowd
+static void Blow_Band( smSTAGE3D *lpStage , int x , int z , double inner , double outer , DWORD color )
+{
+	const int parts = 48;
+	RECT rect; POINT was[2], pos[2]; int seen = 0;
+	D3DTLVERTEX v[4];
+	ZeroMemory( v , sizeof(v) );
+	for ( int k=0; k<4; k++ ) { v[k].rhw = 1; v[k].color = color; }
+	for ( int i=0; i<=parts; i++ ) {
+		double a = i*6.2831853/parts;
+		int ok = 1;
+		for ( int k=0; k<2; k++ ) {
+			double r = k ? outer : inner;
+			int px = ( x+(int)( r*cos( a ) ) )<<FLOATNS, pz = ( z+(int)( r*sin( a ) ) )<<FLOATNS;
+			int py = lpStage->GetHeight( px , pz );
+			if ( py==CLIP_OUT || abs( py-lpCurPlayer->pY )>120*fONE ) py = lpCurPlayer->pY;		// a hole or a wall there
+			if ( smRender.GetRect2D( px , py+4*fONE , pz , 8*fONE , 8*fONE , &rect , &pos[k] )<40*fONE ) ok = 0;	// behind the camera
+		}
+		if ( ok && seen ) {
+			v[0].sx = (float)was[0].x; v[0].sy = (float)was[0].y; v[1].sx = (float)was[1].x; v[1].sy = (float)was[1].y;
+			v[2].sx = (float)pos[0].x; v[2].sy = (float)pos[0].y; v[3].sx = (float)pos[1].x; v[3].sy = (float)pos[1].y;
+			lpD3DDevice->DrawPrimitive( D3DPT_TRIANGLESTRIP , D3DFVF_TLVERTEX , v , 4 , NULL );
+		}
+		was[0] = pos[0]; was[1] = pos[1]; seen = ok;
+	}
+}
+
+void PtWeb_BlowDraw( int x , int y , int z , int ax , int ay , int az )		// Winmain.cpp, after the 3D of the frame
+{
+	if ( !PtBlow.n || !lpCurPlayer || lpCurPlayer->OnStageField<0 || lpCurPlayer->OnStageField!=PtBlow.field ) return;
+	smSTAGE3D *lpStage = smGameStage[ PtBlow.field ];
+	if ( !lpStage ) return;
+	int gone = (int)( dwPlayTime-PtBlow.start );
+	if ( gone>PtBlow.wait+350 ) { PtBlow.n = 0; return; }
+	int fell = gone>=PtBlow.wait;
+	DWORD rgb = PtBlow.kind ? 0x5AFF78 : 0xFF3C28;
+	smRender.SetCameraPosi( x , y , z , ax , ay , az );
+	lpD3DDevice->BeginScene();
+	lpD3DDevice->SetTexture( 0 , 0 );
+	lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE , FALSE );
+	lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
+	lpD3DDevice->SetRenderState( D3DRENDERSTATE_ALPHABLENDENABLE , TRUE );
+	lpD3DDevice->SetRenderState( D3DRENDERSTATE_SRCBLEND , D3DBLEND_SRCALPHA );
+	lpD3DDevice->SetRenderState( D3DRENDERSTATE_DESTBLEND , D3DBLEND_INVSRCALPHA );
+	for ( int i=0; i<PtBlow.n; i++ ) {
+		double r = PtBlow.radius, now = fell ? r : r*gone/PtBlow.wait;
+		Blow_Band( lpStage , PtBlow.x[i] , PtBlow.z[i] , 0 , now , ( fell ? 0x90000000 : 0x48000000 ) | rgb );
+		Blow_Band( lpStage , PtBlow.x[i] , PtBlow.z[i] , r-7 , r , 0xE0000000 | ( fell ? 0xFFFFFF : rgb ) );
+	}
+	lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE , TRUE );
+	lpD3DDevice->EndScene();
+}
+#endif
+
+// ---------------------------------------------------------------------------------------------
 // Titles under the names of the players on the map (server Titulo.cpp). The game asks the server for
 // the titles of this map's players every 20 seconds and when the map changes; the answer, lines
 // "#PTTITLE|-|" (start) and "#PTTITLE|name|title" (netplay.cpp hands them to PtWeb_TitleLine), is kept here

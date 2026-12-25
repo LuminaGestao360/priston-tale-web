@@ -27,6 +27,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 #include "AsaConta.h"
 
 #define JOR_CAP_MAX		16
@@ -245,14 +246,14 @@ static int PlayerSave( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl )
 {
 	char szFile[128]; FILE *fp;
 	PlayerFile( lpPlayInfo->smCharInfo.szName , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "F %d\n" , pl->firstSeal );
 	for ( int i=0; i<pl->recCount; i++ )
 		fprintf( fp , "M %s %d %d %d\n" , pl->rec[i].key , pl->rec[i].kills , pl->rec[i].bosses , pl->rec[i].seal );
 	for ( int i=0; i<pl->capCount; i++ )
 		fprintf( fp , "C %d %d %d\n" , pl->capDone[i][0] , pl->capDone[i][1] , pl->capDone[i][2] );
-	return fclose( fp )==0;
+	return Guarda_Fechar( fp , szFile );
 }
 
 static sJORREC *FindRec( sJORPLAYER *pl , const char *key , int add )
@@ -426,7 +427,7 @@ static void CheckChapter( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl , int cap )
 			if ( Prizes[i].cap!=cap || Prizes[i].gold!=gold ) continue;
 			if ( lstrcmpi( Prizes[i].code , "TITULO" )==0 ) continue;		// titles are shown from the chapter flags
 			if ( lstrcmpi( Prizes[i].code , "LEMBRANCAS" )==0 ) { Oferenda_AddLemb( lpPlayInfo->szID , Prizes[i].qty ); continue; }
-			for ( int q=0; q<Prizes[i].qty && q<JOR_QTY_MAX; q++ ) rsAddPostBoxItem( lpPlayInfo , Prizes[i].code , doc );
+			for ( int q=0; q<Prizes[i].qty && q<JOR_QTY_MAX; q++ ) Premio_Dar( lpPlayInfo , Prizes[i].code , doc );
 		}
 		if ( gold ) Vip_AddFreeDays( lpPlayInfo , JOR_PASSE_DAYS , "capitulo dominado" );		// free days of the Passe, once per chapter (capped, Vip.cpp)
 		Notice( lpPlayInfo , gold ? "dominado" : "capitulo" , text );
@@ -590,18 +591,33 @@ static void CreditOthers( rsPLAYINFO *lpKiller , smCHAR *lpChar , sJORMAP *m )
 	if ( f ) f->boss = NULL;
 }
 
+// the map of the Jornada where lpChar fell (NULL: none)
+static sJORMAP *MapOfKill( smCHAR *lpChar )
+{
+	char key[48];
+	if ( lpChar->lpMasterPlayInfo || !lpChar->lpExt1 ) return NULL;		// summons, monsters without a map
+	CheckLoad();
+	if ( !MapCount ) return NULL;
+	StageKey( lpChar , key , sizeof(key) );
+	if ( !key[0] ) return NULL;
+	for ( int i=0; i<MapCount; i++ )
+		for ( int k=0; k<JOR_KEYS && Maps[i].key[k][0]; k++ )
+			if ( lstrcmpi( Maps[i].key[k] , key )==0 ) return &Maps[i];
+	return NULL;
+}
+
+// A monster that someone of the group killed (Grupo.cpp). The bosses have their own way: CreditOthers.
+void Jornada_OnGroupKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
+{
+	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->smCharInfo.szName[0] ) return;
+	sJORMAP *m = MapOfKill( lpChar );
+	if ( m && !Jornada_IsBoss( lpChar ) ) Credit( lpPlayInfo , m , 1 , 0 );
+}
+
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
-	char key[48]; sJORMAP *m = NULL;
 	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->smCharInfo.szName[0] ) return;
-	if ( lpChar->lpMasterPlayInfo || !lpChar->lpExt1 ) return;		// summons, monsters without a map
-	CheckLoad();
-	if ( !MapCount ) return;
-	StageKey( lpChar , key , sizeof(key) );
-	if ( !key[0] ) return;
-	for ( int i=0; i<MapCount && !m; i++ )
-		for ( int k=0; k<JOR_KEYS && Maps[i].key[k][0]; k++ )
-			if ( lstrcmpi( Maps[i].key[k] , key )==0 ) { m = &Maps[i]; break; }
+	sJORMAP *m = MapOfKill( lpChar );
 	if ( !m ) return;
 	int boss = Jornada_IsBoss( lpChar );
 	Credit( lpPlayInfo , m , 1 , boss );

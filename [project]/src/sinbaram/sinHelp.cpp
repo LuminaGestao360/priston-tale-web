@@ -1536,6 +1536,9 @@ InitGuideHelp();
 *-----------------------------------------------------------------------------*/	
 void cSINHELP::LButtonUp(int x , int y)
 {
+	// the click that opened a rank-up dialog ends here; left on, it swallowed the player's first OK
+	ChangeJobButonCheck2 = 0;
+
 	for(int i = 0 ; i < SIN_MAX_HELP_NUMBER; i++){   
 		if(sSinHelp[i].KindFlag){
 			if(sSinHelp[i].ScrollMouseDownFlag){

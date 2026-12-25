@@ -26,6 +26,10 @@ int main()
 	for ( int n=1; n<=11; n++ ) if ( Forca_Pet( c , n , 0 , FM_DANO )<n*10 ) is( "Ataque nunca pior que antes" , n , 0 );
 	is( "album 6" , Forca_Album( c , 6 ) , 0 );
 	is( "album 56" , Forca_Album( c , 56 ) , 80 );
+	is( "marcos 7" , Forca_Marks( c , 7 ) , 0 );
+	is( "marcos 8" , Forca_Marks( c , 8 ) , 5 );
+	is( "marcos 64" , Forca_Marks( c , 64 ) , 40 );
+	is( "marcos demais" , Forca_Marks( c , 80 ) , 40 );
 	int p[FM_KINDS][2] = { {170,170} , {120,120} , {100,100} , {100,100} , {100,100} , {80,80} , {50,50} , {40,40} , {40,40} };
 	is( "tudo feito" , Forca_Sum( c , p , FM_DANO ) , 800 );
 	p[FM_PET][FM_DANO] = 150;

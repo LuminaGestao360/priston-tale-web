@@ -32,7 +32,7 @@ Campeão por 30 dias: +15% EXP, +5% ouro, Gemas e a Caixa dos Campeões (`Tornei
 - Jogador (a janela manda): `/torneio_entrar`, `/torneio_sair`, `/torneio_chaves`.
 - GM: `/torneio_ensaio` abre a porta e, 1 minuto depois, faz uma Final de mentira com até 4 personagens que estiverem na
   Arena, de qualquer classe e nível, sem prêmio. `/torneio_final` começa a Final de verdade em 1 minuto.
-  `/torneio_parar` interrompe. `/coroar <classe 1-11> <conta> <personagem>` e `/coroar auto` continuam.
+  `/torneio_parar` interrompe (a Final não reabre sozinha nesse dia; `/torneio_final` retoma e, sem isso, no dia seguinte o ranking decide). `/coroar <classe 1-11> <conta> <personagem>` e `/coroar auto` continuam.
 
 ## Arquivos e protocolo
 

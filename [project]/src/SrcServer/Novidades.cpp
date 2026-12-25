@@ -23,6 +23,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 #include "NovidadesFila.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -71,8 +72,13 @@ static void Save( sNOV *w )
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
 	if ( !ok ) { DeleteFile( szTemp ); return; }
-	DeleteFile( szFile );
-	if ( MoveFile( szTemp , szFile ) ) w->dirty = 0;
+	if ( Guarda_Trocar( szTemp , szFile ) ) w->dirty = 0;
+}
+
+// Guarda.cpp: the character was deleted
+void Novidades_Forget( const char *szName )
+{
+	for ( int i=0; i<CONNECTMAX; i++ ) if ( !lstrcmpi( Nov[i].name , szName ) ) ZeroMemory( &Nov[i] , sizeof(Nov[i]) );
 }
 
 static void Log( sNOV *w , const char *event , const char *detail )
@@ -229,7 +235,7 @@ void Novidades_Tick()		// WM_TIMER, OnSever.cpp
 		if ( w->lastDay!=Today() ) { w->lastDay = Today(); w->days++; w->dirty = 1; Log( w , "entrou" , "" ); }
 		if ( now-w->dwMoved<NV_IDLE_MS || now-w->dwHit<NV_IDLE_MS ) { w->secs += secs; w->dirty = 1; }
 		int k = Novidades_Next( it , count , w->got , w->n , w->level );
-		if ( k>=0 && Novidades_Time( w->secs , w->last , (int)( ( now-w->dwHit )/1000 ) ) ) Come( p , w , it[k].id , doors[k] );
+		if ( k>=0 && Novidades_Time( w->secs , w->last , (int)( ( now-w->dwHit )/1000 ) , p->smCharInfo.Level ) ) Come( p , w , it[k].id , doors[k] );
 		if ( w->dirty && now-w->dwSaved>NV_SAVE_MS ) Save( w );
 	}
 }

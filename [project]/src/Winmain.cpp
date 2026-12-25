@@ -6373,6 +6373,9 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	DrawEffect(x, y, z, ax,ay,az);					//호이펙트 그리기
 	cSin3D.Draw( x,y,z,ax,ay,az );
 	DrawPat2D( x, y, z, ax, ay, az );
+#ifdef PT_WEB
+	{ extern void PtWeb_BlowDraw( int x , int y , int z , int ax , int ay , int az ); PtWeb_BlowDraw( x , y , z , ax , ay , az ); }		// AutoHunt.cpp: the blows a boss announces
+#endif
 
 
 	//######################################################################################
@@ -7020,6 +7023,8 @@ int	StartQuest_Code( DWORD wCode )
 {
 	SetQuestBoard();
 
+	// on a phone or tablet the board opened under the fight's buttons and stayed there: the page's menu opens it
+	if ( PtHudBits&PT_HUD_BAR ) return TRUE;
 
 	if (InterfaceParty.PartyPosState==PARTY_NONE) {
 		//퀘스트 창을 보여준다 

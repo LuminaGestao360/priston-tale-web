@@ -99,11 +99,16 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		4050	돈	3500	5500
-*아이템		2000	da112 da212 wa110 wc110 wh111 wm111 wp111 ws112 ws213 wt111 wd111 wv111 wn111 db110 ds110 om111 dg110 oa210 or112 oa112
-*아이템		640	da113 da213 wa111 wc111 wh112 wm112 wp112 ws113 ws214 wt112 wd112 wv112 wn112 db111 ds111 om112 dg111 oa211 or113 oa113 os107 os107
-*아이템		250	da114 da214 wa112 wc112 wh113 wm113 wp113 ws114 ws215 wt113 wd113 wv113 wn113 db112 ds112 om113 dg112 oa212 or114 oa114 os107 os108 gp112
-*아이템		60	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or115 oa115 os108 os108 gp112 gp110
+*아이템	4050000	돈	3500	5500
+*아이템	2000000	da112 da212 wa110 wc110 wh111 wm111 wp111 ws112 ws213 wt111 wd111 wv111 wn111 db110 ds110 om111 dg110 oa210 or112 oa112
+*아이템	638000	da113 da213 wa111 wc111 wh112 wm112 wp112 ws113 ws214 wt112 wd112 wv112 wn112 db111 ds111 om112 dg111 oa211 or113 oa113 os107 os107
+*아이템	230000	da114 da214 wa112 wc112 wh113 wm113 wp113 ws114 ws215 wt113 wd113 wv113 wn113 db112 ds112 om113 dg112 oa212 or114 oa114 os107 os108 gp112
+*아이템	48000	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or115 oa115 os108 os108 gp112 gp110
 
 *연결파일	"name\MonRatoo.zhoon"
 
+//PESOS-VEZES-MIL
+*아이템	34000	없음
+//EQUIPAMENTO-80
+*아이템	46662	wa116 wc116 wh116 wm116 wn116 wp116 ws116 wt116 wv116 wd116 da116 ds116 db116 dg116
+//FIM-EQUIPAMENTO-80

@@ -28,6 +28,7 @@
 #include "Aparencia.h"
 #include "skillsub.h"
 #include "language.h"
+#include "NomesItens.hpp"
 
 #include "tjboy\\clanmenu\\tjclanDEF.h"
 #include "tjboy\\clanmenu\\tjclan.h"
@@ -11274,7 +11275,8 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 		if ( ((TRANS_ATTACKDATA *)pData->Buff)->AttackState==0x80 ) {
 			memcpy( &AttackTrans , (TRANS_ATTACKDATA *)pData->Buff , sizeof(TRANS_ATTACKDATA) );
 			XorAttackTrans();
-			if ( PkMode_CharState || ( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==rsCASTLE_FIELD ) )
+			if ( PkMode_CharState || ((TRANS_ATTACKDATA *)pData->Buff)->sRating[1]==rsBLOW_NOW ||
+				( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==rsCASTLE_FIELD ) )
 				PlayAttack(TRUE);								//밀린 공격 적용
 			else
 				PlayAttack();									//밀린 공격 적용
@@ -17387,7 +17389,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 
 	Flag = TRUE;
 
-	lstrcpy( szName , lpTransItem->szName );
+	lstrcpy( szName , NomeItemPt( lpTransItem->szName ) );
 	//lstrcpy( szModelName , lpTransItem->szModelName );
 	SetPosi( lpTransItem->x, lpTransItem->y , lpTransItem->z );
 	lpStgArea = lpTransItem->lpStgArea;

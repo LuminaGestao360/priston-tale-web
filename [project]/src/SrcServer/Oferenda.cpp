@@ -26,6 +26,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 #define OFER_BOXES		7
 #define OFER_NEED_MIN	10
@@ -91,15 +92,15 @@ static void OferLoad( const char *szID , sOFER *o )
 	if ( o->day!=today ) { o->day = today; o->active = 0; }
 }
 
-static void OferSave( const char *szID , sOFER *o )
+static int OferSave( const char *szID , sOFER *o )
 {
 	char szFile[128]; FILE *fp;
-	if ( !OferSafeID( szID ) ) return;
+	if ( !OferSafeID( szID ) ) return FALSE;
 	OferFile( szID , szFile );
-	fp = fopen( szFile , "w" );
-	if ( !fp ) return;
+	fp = Guarda_Abrir( szFile );
+	if ( !fp ) return FALSE;
 	fprintf( fp , "%d %d %d %d %d %d\n" , o->cur , o->lastClaim , o->day , o->active , o->lastMin , o->lemb );
-	fclose( fp );
+	return Guarda_Fechar( fp , szFile );
 }
 
 // the box that today's claim opens (1..7)
@@ -135,8 +136,7 @@ int Oferenda_SpendLemb( const char *szID , int price )
 	OferLoad( szID , &o );
 	if ( price<=0 || o.lemb<price ) return FALSE;
 	o.lemb -= price;
-	OferSave( szID , &o );
-	return TRUE;
+	return OferSave( szID , &o );
 }
 
 // Call where the kill is credited (OnSever.cpp, beside Daily_OnKill).
@@ -197,6 +197,8 @@ static void OferClaim( rsPLAYINFO *lpPlayInfo )
 	if ( o.lastClaim==OferDay() ) { OferError( lpPlayInfo , "voce ja recebeu a Oferenda de hoje." ); return; }
 	if ( o.active<OFER_NEED_MIN ) { OferError( lpPlayInfo , "cace por mais alguns minutos para liberar." ); return; }
 	box = OferNext( &o );
+	o.cur = box; o.lastClaim = OferDay();
+	if ( !OferSave( lpPlayInfo->szID , &o ) ) { OferError( lpPlayInfo , "nao consegui gravar. Tente de novo." ); return; }		// before the prizes: never twice
 	FILE *fp = fopen( "Oferenda.txt" , "r" );
 	if ( fp ) {
 		while ( fgets( line , sizeof(line) , fp ) ) {
@@ -204,13 +206,12 @@ static void OferClaim( rsPLAYINFO *lpPlayInfo )
 			qty = 1;
 			if ( sscanf( line , "%d %63s %d" , &b , code , &qty )<2 || b!=box ) continue;
 			if ( lstrcmpi( code , "lembrancas" )==0 ) { if ( qty>0 && qty<=100000 ) bonus += qty; continue; }
-			if ( rsAddPostBoxItem( lpPlayInfo , code , "Oferenda do Santuario" ) ) given++;
+			if ( Premio_Dar( lpPlayInfo , code , "Oferenda do Santuario" ) ) given++;
 		}
 		fclose( fp );
 	}
-	o.cur = box; o.lastClaim = OferDay();
 	o.lemb += bonus; if ( o.lemb>LEMB_MAX ) o.lemb = LEMB_MAX;
-	OferSave( lpPlayInfo->szID , &o );
+	if ( bonus ) OferSave( lpPlayInfo->szID , &o );
 	wsprintf( msg , "#PTDAILY|O|OK|%d|%d" , box , o.lemb );
 	SendQuickMessage2( lpPlayInfo , msg );
 	wsprintf( msg , "> Oferenda do Santuario: dia %d recebido! %s" , box , given ? "Retire os itens no Distribuidor de Itens." : "" );

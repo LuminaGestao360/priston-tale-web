@@ -103,7 +103,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_BagItem( int x , int y , int Near )
 		o.id = $0; o.code = $1>>>0; o.name = s; o.count = $3; o.x = $4; o.y = $5; o.w = $6; o.h = $7;
 		o.use = $8; o.worn = $9&1; o.slot = $10 ? Array( $10 , $11 ) : 0; o.busy = $12; o.view = $13; o.home = $14 ? Array( $14 , $15 ) : 0; o.potion = ( $9>>1 )&1; o.sell = $9>>2;
 		Module['ptBagItem'] = o;
-	} , Best , pItem->CODE , pItem->sItemInfo.ItemName , Potion ? pItem->sItemInfo.PotionCount : 1 ,
+	} , Best , pItem->CODE , NomeItemPt( pItem->sItemInfo.ItemName ) , Potion ? pItem->sItemInfo.PotionCount : 1 ,
 		pItem->x+pItem->w/2 , pItem->y+pItem->h/2 , pItem->w , pItem->h ,
 		TouchBagUsable( pItem ) , ( pItem->ItemPosition ? 1 : 0 )+( Potion ? 2 : 0 )+( ShopBuys( pItem )==1 ? 4 : 0 ) , sx , sy ,
 		Slot>=0 && sInven[Slot].ItemIndex ? 1 : 0 , Slot>=0 && InvenSlotHidden( Slot ) ? 1 : 0 , hx , hy );

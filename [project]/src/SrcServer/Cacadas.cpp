@@ -33,6 +33,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 #define CA_BANDS	3
 #define CA_HUNTS	24
@@ -369,6 +370,7 @@ int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 }
 
 int Pvp_IsBoss( smCHAR *lpChar );		// Pvp.cpp
+int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *lpChar );		// Masmorras.cpp
 
 // The damage a hit really does (Aura_Damage, Aura.cpp, and Svr_Damge.cpp). Life is a short, so a boss for a crowd can not
 // simply have more of it: each hunter after the first makes the hits weaker, and no single hit takes much, so that the
@@ -391,6 +393,7 @@ int Cacadas_Damage( smCHAR *lpChar , int damage )
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage )
 {
 	int b; rsPLAYINFO *p = lpPet->lpMasterPlayInfo;
+	if ( !Masmorras_CanHit( p , lpChar ) ) return 0;
 	if ( damage<=0 || !RunOf( lpChar , &b ) ) return Segredos_Damage( lpChar , damage );
 	if ( !p || !p->lpsmSock || !Cacadas_CanHit( p , lpChar ) ) return 0;
 	damage = Cacadas_Damage( lpChar , damage );
@@ -427,7 +430,7 @@ static int GiveItems( rsPLAYINFO *p , int band )
 {
 	int given = 0;
 	for ( int i=0; i<Cfg.itemCount; i++ ) if ( Cfg.item[i].band==band )
-		for ( int q=0; q<Cfg.item[i].qty; q++ ) if ( rsAddPostBoxItem( p , Cfg.item[i].code , "Grande Cacada" ) ) given++;
+		for ( int q=0; q<Cfg.item[i].qty; q++ ) if ( Premio_Dar( p , Cfg.item[i].code , "Grande Cacada" ) ) given++;
 	return given;
 }
 
@@ -537,9 +540,11 @@ static void SendData( rsPLAYINFO *p )
 	SendQuickMessage2( p , "#PTDAILY|H|Z" );
 }
 
+int Chefes_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Chefes.cpp
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	if ( !p || !p->szID[0] ) return FALSE;
+	if ( Chefes_ChatCommand( p , szChatCommand ) ) return TRUE;
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) { SendData( p ); return FALSE; }
 	if ( lstrcmpi( szChatCommand , "/cacadas_dados" )==0 ) { SendData( p ); return TRUE; }
 	// a rehearsal, for the GM (the same rule as the Torneio's commands)

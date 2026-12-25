@@ -48,7 +48,7 @@ Cada arquivo `.smb` traz a animação de parado e a de corrida juntas. A tabela 
 
 ## Quests do Cavalo, do Hopy e do Festival
 
-Seis contratos em ordem (`201` a `206` em `Contratos.txt`), do nível 20 ao 30: Skadi, Jin, Caçador de Cobras, Owen, Celina e Skadi de novo. O último entrega `SP180`. Cada capítulo só aparece depois do anterior, e os abates só contam nos mapas indicados. Os dois campos novos do arquivo estão explicados no topo dele.
+Seis contratos em ordem (`201` a `206` em `Contratos.txt`), do nível 20 ao 30: Skadi, Jin, Caçador de Cobras, Owen, Celina e Skadi de novo. O último entrega `SP180`. Cada capítulo só aparece depois do anterior e só conta nos mapas indicados. Treze dos dezoito não são mais de matar: têm pegadas para seguir, pistas para juntar, lugares para defender e o nome do cavalo para escolher (`contratos.md` explica cada tipo). Os dois campos novos do arquivo estão explicados no topo dele.
 
 O Hopy e o Festival seguem o mesmo modelo, a pedido do dono:
 

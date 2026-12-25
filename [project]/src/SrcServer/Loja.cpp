@@ -28,6 +28,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 #define LOJA_MAX_ITEMS		400
 #define LOJA_MAX_GEMS		10000000		// a typo in /dargemas must not create a fortune
@@ -52,6 +53,7 @@ int Aura_IsGmId( const char *szID );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int Oferenda_GetLemb( const char *szID );		// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
+void Oferenda_AddLemb( const char *szID , int add );
 int Vip_ProductDays( const char *szCode , int *which );		// Vip.cpp
 int Vip_Buy( rsPLAYINFO *lpTo , const char *szCode );
 void Vip_SendData( rsPLAYINFO *p );
@@ -98,11 +100,10 @@ static int LojaSetGems( const char *szID , int gems )
 	if ( gems<0 ) gems = 0;
 	if ( gems>LOJA_MAX_GEMS ) gems = LOJA_MAX_GEMS;
 	LojaFile( szID , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "%d\n" , gems );
-	fclose( fp );
-	return TRUE;
+	return Guarda_Fechar( fp , szFile );
 }
 
 // Gems from the game itself (the Torneio champion's bonus). Returns the new balance.
@@ -247,11 +248,11 @@ static void LojaDayAdd( const char *szID , const char *szCode )
 	}
 	for ( int i=0; i<n; i++ ) if ( !lstrcmpi( codes[i] , szCode ) ) { counts[i]++; found = 1; }
 	if ( !found && n<40 ) { lstrcpyn( codes[n] , szCode , 16 ); counts[n] = 1; n++; }
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return;
 	fprintf( fp , "%d\n" , LojaDayDate() );
 	for ( int i=0; i<n; i++ ) fprintf( fp , "%s %d\n" , codes[i] , counts[i] );
-	fclose( fp );
+	Guarda_Fechar( fp , szFile );
 }
 
 static void LojaSendData( rsPLAYINFO *lpPlayInfo )
@@ -295,6 +296,15 @@ static void LojaError( rsPLAYINFO *lpPlayInfo , const char *szReason )
 
 extern rsPLAYINFO *FindUserFromName( char *szName );
 
+static int LojaCharge( rsPLAYINFO *p , int lemb , int price )
+{
+	return lemb ? Oferenda_SpendLemb( p->szID , price ) : LojaSetGems( p->szID , LojaGetGems( p->szID )-price );
+}
+static void LojaRefund( rsPLAYINFO *p , int lemb , int price )
+{
+	if ( lemb ) Oferenda_AddLemb( p->szID , price ); else Loja_AddGems( p->szID , price );
+}
+
 // szGift: the character that receives it (online), or NULL to buy for oneself
 static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char *szGift = NULL )
 {
@@ -314,22 +324,28 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 		if ( !lpTo || !lpTo->szID[0] ) { LojaError( lpPlayInfo , "esse personagem nao esta online agora." ); return; }
 		if ( lpTo==lpPlayInfo ) { LojaError( lpPlayInfo , "para voce, use Comprar." ); return; }
 	}
-	// the item first: if the mailbox is full the gems stay where they are
+	// paid first: a balance that cannot be written gives nothing. What is not delivered is paid back
 	wsprintf( doc , szGift && szGift[0] ? "Presente da Loja de %s" : "Compra na Loja (%s)" , szGift && szGift[0] ? lpPlayInfo->smCharInfo.szName : it->szCode );		// plain letters: the game's font shows no UTF-8
 	int vipProduct = Vip_ProductDays( it->szCode , NULL );
 	if ( vipProduct ) {		// the Passe: no item, the server keeps the expiry date (Vip.cpp)
 		if ( lemb ) { LojaError( lpPlayInfo , "o Passe so se compra com gemas." ); return; }
-		if ( !Vip_Buy( lpTo , it->szCode ) ) { LojaError( lpPlayInfo , "nao consegui ativar o Passe." ); return; }
+		if ( !LojaCharge( lpPlayInfo , lemb , it->Price ) ) { LojaError( lpPlayInfo , "nao consegui cobrar. Nada mudou." ); return; }
+		if ( !Vip_Buy( lpTo , it->szCode ) ) { LojaRefund( lpPlayInfo , lemb , it->Price ); LojaError( lpPlayInfo , "nao consegui ativar o Passe." ); return; }
 	} else if ( it->KitN ) {
 		int total = 0;
 		for ( int k=0; k<it->KitN; k++ ) total += it->KitQty[k];
 		if ( rsPostBoxFree( lpTo )<total ) { LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." ); return; }		// all of it or nothing: what fitted used to be free
+		if ( !LojaCharge( lpPlayInfo , lemb , it->Price ) ) { LojaError( lpPlayInfo , "nao consegui cobrar. Nada mudou." ); return; }
 		for ( int k=0; k<it->KitN; k++ )
 			for ( int q=0; q<it->KitQty[k]; q++ )
-				if ( !rsAddPostBoxItem( lpTo , it->Kit[k] , doc ) ) { LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." ); return; }
-	} else if ( !rsAddPostBoxItem( lpTo , it->szCode , doc ) ) {
-		LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." );
-		return;
+				rsAddPostBoxItem( lpTo , it->Kit[k] , doc );		// there is room, and LojaLoad knows every item of it
+	} else {
+		if ( !LojaCharge( lpPlayInfo , lemb , it->Price ) ) { LojaError( lpPlayInfo , "nao consegui cobrar. Nada mudou." ); return; }
+		if ( !rsAddPostBoxItem( lpTo , it->szCode , doc ) ) {
+			LojaRefund( lpPlayInfo , lemb , it->Price );
+			LojaError( lpPlayInfo , "o Distribuidor de Itens esta cheio. Retire seus itens e tente de novo." );
+			return;
+		}
 	}
 	if ( it->DayLimit ) LojaDayAdd( lpPlayInfo->szID , it->szCode );
 	if ( lpTo!=lpPlayInfo ) {
@@ -338,7 +354,6 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 		SendQuickMessage2( lpTo , gm );
 	}
 	gems -= it->Price;
-	if ( lemb ) Oferenda_SpendLemb( lpPlayInfo->szID , it->Price ); else LojaSetGems( lpPlayInfo->szID , gems );
 	wsprintf( msg , "COMPRA conta=%s personagem=%s item=%s preco=%d saldo=%d" , lpPlayInfo->szID , lpPlayInfo->smCharInfo.szName , it->szCode , it->Price , gems );
 	LojaLog( msg );
 	wsprintf( msg , "#PTDAILY|L|OK|%d|%d" , id , gems );

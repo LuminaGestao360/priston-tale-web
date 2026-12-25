@@ -42,6 +42,7 @@
 #include "..\\record.h"
 #include "..\\pvpfield.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 extern STG_AREA *FindStageField( int x, int z );		// OnSever.cpp
 extern rsPLAYINFO *FindUserFromName( char *szName );
@@ -268,21 +269,17 @@ static void RecLoad( int season )
 
 static void RecSave()
 {
-	char file[128], tmp[136]; FILE *fp; int bad;
+	char file[128]; FILE *fp;
 	if ( !RecDirty || !Season ) return;
 	SeasonFile( Season , file );
-	wsprintf( tmp , "%s.tmp" , file );
-	fp = fopen( tmp , "w" );
+	fp = Guarda_Abrir( file );
 	if ( !fp ) return;
 	for ( int i=0; i<RecCount; i++ ) {
 		sPVP_REC *r = &Rec[i];
 		fprintf( fp , "%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n" , r->acc , r->name , r->cls , r->level , r->points , r->wins , r->losses ,
 			r->duelW , r->duelL , r->war , r->kills , r->deaths , r->bounties );
 	}
-	bad = ferror( fp );
-	if ( fclose( fp ) || bad ) return;
-	remove( file );
-	if ( !rename( tmp , file ) ) RecDirty = 0;
+	if ( Guarda_Fechar( fp , file ) ) RecDirty = 0;
 }
 
 static sPVP_REC *RecOf( const char *acc , const char *name )
@@ -373,11 +370,11 @@ static void SeasonClose()
 	// written before the prizes: a crash in the middle must not pay twice
 	CreateDirectory( Dir , NULL );
 	wsprintf( file , "%s\\campeoes.txt" , Dir );
-	fp = fopen( file , "w" );
+	fp = Guarda_Abrir( file );
 	if ( fp ) {
 		for ( int i=0; i<ChampCount; i++ )
 			fprintf( fp , "%d\t%d\t%d\t%d\t%s\t%s\t%s\n" , Champ[i].kind , Champ[i].band , Champ[i].cls , Champ[i].points , Champ[i].acc , Champ[i].name , Champ[i].title );
-		fclose( fp );
+		Guarda_Fechar( fp , file );
 	}
 	wsprintf( file , "%s\\paga-%d.txt" , Dir , Season );
 	fp = fopen( file , "r" );
@@ -440,10 +437,10 @@ static void PaidSave()
 	char file[128]; FILE *fp;
 	CreateDirectory( Dir , NULL );
 	wsprintf( file , "%s\\apostas.txt" , Dir );
-	fp = fopen( file , "w" );
+	fp = Guarda_Abrir( file );
 	if ( !fp ) return;
 	for ( int i=0; i<PAID_MAX; i++ ) if ( Paid[i].gold>0 ) fprintf( fp , "%s\t%s\t%d\n" , Paid[i].acc , Paid[i].name , Paid[i].gold );
-	fclose( fp );
+	Guarda_Fechar( fp , file );
 }
 static void PaidLoad()
 {
@@ -658,6 +655,20 @@ static int LifePercent( sPVP_MATCH *m , int side )
 	return sum;
 }
 
+static void QueueBack( rsPLAYINFO *p , int kind );		// below
+
+// The match was called and somebody can't come. The others did nothing wrong: in the Arena they are the first of the queue again.
+static void MatchCallOff( sPVP_MATCH *m )
+{
+	MatchEnd( m , -1 );
+	if ( !m->kind ) return;
+	for ( int s=0; s<2; s++ ) for ( int k=0; k<m->n; k++ ) m->seat[s][k].home = 1;		// free, or the queue drops them
+	for ( int s=0; s<2; s++ ) for ( int k=0; k<m->n; k++ ) {
+		rsPLAYINFO *p = SeatPlayer( &m->seat[s][k] );
+		if ( p && !CantMove( p ) ) QueueBack( p , m->kind );
+	}
+}
+
 static void MatchTick( sPVP_MATCH *m )
 {
 	DWORD now = GetTickCount(), t = now-m->since;
@@ -685,7 +696,7 @@ static void MatchTick( sPVP_MATCH *m )
 				if ( p ) Notice( p , why );
 				wsprintf( msg , "%s nao pode ir a arena agora. Partida cancelada." , q->name );
 				for ( int a=0; a<2; a++ ) for ( int b=0; b<m->n; b++ ) Notice( SeatPlayer( &m->seat[a][b] ) , msg );
-				MatchEnd( m , -1 );
+				MatchCallOff( m );
 				return;
 			}
 		}
@@ -714,7 +725,10 @@ static void MatchTick( sPVP_MATCH *m )
 			left++;
 		}
 		if ( !left || t>90000 ) {
-			for ( s=0; s<2; s++ ) for ( k=0; k<m->n; k++ ) Say( SeatPlayer( &m->seat[s][k] ) , "#PTDAILY|PVP|L|0;0;0;0;0;0;0;;;0;0" );
+			for ( s=0; s<2; s++ ) for ( k=0; k<m->n; k++ ) {
+				sPVP_MATCH *now_ = MatchOf( m->seat[s][k].acc , m->seat[s][k].name , NULL , NULL );
+				if ( !now_ || now_==m ) Say( SeatPlayer( &m->seat[s][k] ) , "#PTDAILY|PVP|L|0;0;0;0;0;0;0;;;0;0" );		// (else he was called to another one)
+			}
 			m->state = 0;
 		}
 		return;
@@ -746,7 +760,12 @@ static void MatchTick( sPVP_MATCH *m )
 	}
 	if ( t>=(DWORD)( m->kind==3 ? TEAM_SECONDS : DUEL_SECONDS )*1000 ) {
 		if ( m->score[0]!=m->score[1] ) MatchEnd( m , m->score[1]>m->score[0] ? 1 : 0 );
-		else MatchEnd( m , LifePercent( m , 1 )>LifePercent( m , 0 ) ? 1 : 0 );
+		else {
+			int a = LifePercent( m , 0 ), b = LifePercent( m , 1 );
+			if ( a==b ) for ( s=0; s<2; s++ ) for ( k=0; k<m->n; k++ )		// else who asked for the duel would win the bet by running until the end
+				Notice( SeatPlayer( &m->seat[s][k] ) , m->bet>0 ? "empate! Ninguem venceu, e cada um recebe a sua aposta de volta." : "empate! Ninguem venceu." );
+			MatchEnd( m , a==b ? -1 : b>a ? 1 : 0 );
+		}
 	}
 }
 
@@ -913,7 +932,7 @@ static void SendNear( rsPLAYINFO *p )
 }
 
 // ---- the Arena's queue -------------------------------------------------------------------------
-struct sPVP_QUEUE { char acc[32], name[32]; int kind, band, level; DWORD since; };
+struct sPVP_QUEUE { char acc[32], name[32]; int kind, band, level, busy; DWORD since; };		// busy: can't be taken to the arena now
 #define QUEUE_MAX 200
 static sPVP_QUEUE Queue[QUEUE_MAX];
 static int QueueCount = 0;
@@ -946,7 +965,20 @@ static void QueueEnter( rsPLAYINFO *p , int kind )
 	if ( QueueCount>=QUEUE_MAX ) { Notice( p , "a fila esta cheia." ); return; }
 	sPVP_QUEUE *q = &Queue[QueueCount++];
 	lstrcpyn( q->acc , p->szID , 32 ); lstrcpyn( q->name , p->smCharInfo.szName , 32 );
-	q->kind = kind; q->band = band; q->level = p->smCharInfo.Level; q->since = GetTickCount();
+	q->kind = kind; q->band = band; q->level = p->smCharInfo.Level; q->busy = 0; q->since = GetTickCount();
+	SendQueue( p );
+}
+
+static void QueueBack( rsPLAYINFO *p , int kind )		// to the front
+{
+	int band = BandOf( p->smCharInfo.Level );
+	QueueLeave( p );
+	if ( band<0 || QueueCount>=QUEUE_MAX ) return;
+	for ( int i=QueueCount++; i>0; i-- ) Queue[i] = Queue[i-1];
+	sPVP_QUEUE *q = &Queue[0];
+	lstrcpyn( q->acc , p->szID , 32 ); lstrcpyn( q->name , p->smCharInfo.szName , 32 );
+	q->kind = kind; q->band = band; q->level = p->smCharInfo.Level; q->busy = 0; q->since = GetTickCount();
+	Notice( p , "voce voltou para a frente da fila." );
 	SendQueue( p );
 }
 
@@ -968,15 +1000,15 @@ static void QueueTick()
 	for ( int i=QueueCount-1; i>=0; i-- ) {
 		rsPLAYINFO *p = Online( Queue[i].name , Queue[i].acc );
 		if ( !p || MatchOf( p , NULL , NULL ) ) QueueDrop( i );
-		else { Queue[i].level = p->smCharInfo.Level; Queue[i].band = BandOf( p->smCharInfo.Level ); }
+		else { Queue[i].level = p->smCharInfo.Level; Queue[i].band = BandOf( p->smCharInfo.Level ); Queue[i].busy = CantMove( p )!=NULL; }
 	}
 	// 1 against 1: who waits longest takes the nearest level
 	for ( int i=0; i<QueueCount; i++ ) {
-		if ( Queue[i].kind!=1 ) continue;
+		if ( Queue[i].kind!=1 || Queue[i].busy ) continue;
 		int best = -1, gap = 0;
 		for ( int k=i+1; k<QueueCount; k++ ) {
 			int d = abs( Queue[k].level-Queue[i].level );
-			if ( Queue[k].kind==1 && Queue[k].band==Queue[i].band && lstrcmpi( Queue[k].acc , Queue[i].acc ) && ( best<0 || d<gap ) ) { best = k; gap = d; }
+			if ( Queue[k].kind==1 && !Queue[k].busy && Queue[k].band==Queue[i].band && lstrcmpi( Queue[k].acc , Queue[i].acc ) && ( best<0 || d<gap ) ) { best = k; gap = d; }
 		}
 		if ( best<0 ) continue;
 		rsPLAYINFO *a = Online( Queue[i].name , Queue[i].acc ), *b = Online( Queue[best].name , Queue[best].acc );
@@ -987,7 +1019,7 @@ static void QueueTick()
 	for ( int band=0; band<Cfg.bands; band++ ) {
 		rsPLAYINFO *six[PVP_TEAM*2], *side[2][PVP_TEAM]; int n = 0, count[2] = { 0 , 0 }, used[PVP_TEAM*2] = { 0 };
 		for ( int i=0; i<QueueCount && n<PVP_TEAM*2; i++ ) {
-			if ( Queue[i].kind!=3 || Queue[i].band!=band ) continue;
+			if ( Queue[i].kind!=3 || Queue[i].busy || Queue[i].band!=band ) continue;
 			rsPLAYINFO *p = Online( Queue[i].name , Queue[i].acc ); int same = 0;
 			for ( int k=0; k<n; k++ ) if ( p && !lstrcmpi( six[k]->szID , p->szID ) ) same = 1;
 			if ( p && !same ) six[n++] = p;
@@ -1015,7 +1047,7 @@ static void QueueTick()
 }
 
 // ---- the Zona de Guerra ------------------------------------------------------------------------
-struct sPVP_WAR { int streak, wanted; char acc[32], name[32]; };		// kills in a row
+struct sPVP_WAR { int streak, wanted; char acc[32], name[32]; DWORD gone; };		// kills in a row; gone: since when he is out of the zone
 #define WAR_MAX 256
 static sPVP_WAR War[WAR_MAX];
 static int WarCount = 0;
@@ -1249,18 +1281,36 @@ static void WarClose()
 	}
 }
 
+// A Procurado can't go home by the window, but a scroll or a fall of the connection takes him out: then the title is lost.
+static void WantedTick()
+{
+	char msg[200]; DWORD now = GetTickCount();
+	for ( int i=0; i<WarCount; i++ ) {
+		sPVP_WAR *w = &War[i];
+		rsPLAYINFO *p = w->wanted ? Online( w->name , w->acc ) : NULL;
+		if ( !p || ZoneOf( FieldOf( p ) )>=0 ) { w->gone = 0; continue; }
+		if ( !w->gone ) { w->gone = now ? now : 1; continue; }
+		if ( now-w->gone<10000 ) continue;			// (just came in, or the place he sent is still the old one)
+		w->wanted = 0; w->streak = 0; w->gone = 0;
+		wsprintf( msg , "%s fugiu da Zona de Guerra e deixou de ser Procurado." , w->name );
+		News( msg );
+		Titulo_Refresh( p );
+	}
+}
+
 static void WarTick()
 {
 	static int last = 0; static DWORD marks = 0;
 	int minutes, next, state = WarState( &minutes , &next ); char msg[200];
 	if ( state!=last ) {
+		if ( last==2 ) { WarClose(); News( "A Zona de Guerra fechou. Os pontos de guerra ja estao no ranking." ); }		// also when the next one is near
 		if ( state==1 ) { wsprintf( msg , "Zona de Guerra em %d min! PVP liberado, chefe e mais drops. Entra quem quer: menu PVP." , minutes ); News( msg ); }
 		else if ( state==2 ) { ZeroMemory( Boss , sizeof(Boss) ); WarCount = 0; News( "A Zona de Guerra abriu! La todos podem atacar todos. Cair nao custa EXP nem gold." ); }
-		else if ( last==2 ) { WarClose(); News( "A Zona de Guerra fechou. Os pontos de guerra ja estao no ranking." ); }
 		last = state;
 		for ( int i=0; i<CONNECTMAX; i++ ) if ( Ready( &rsPlayInfo[i] ) ) SendWar( &rsPlayInfo[i] );
 	}
 	if ( state!=2 ) return;
+	WantedTick();
 	for ( int z=0; z<2; z++ ) if ( minutes<=( WarTest>=0 ? 14 : Cfg.warLength-10 ) ) BossCall( z );		// ten minutes after it opens
 	if ( GetTickCount()-marks<4000 ) return;
 	marks = GetTickCount();

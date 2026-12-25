@@ -14,7 +14,7 @@ Exemplo pronto em `[project]/dist/server/Jornada.txt` (capítulos 1 a 12, nívei
 
 ```
 capitulo 1 | O Despertar | Níveis 1 a 40 | história curta (até uns 200 caracteres)
-mapa fore-1 | Jardim da Liberdade | 20 150 500 | 0 1 2
+mapa fore-1 | Jardim da Liberdade | 20 150 300 | 0 1 2
 premio concluir TITULO | Título: Desperto da Maré
 premio concluir BI179*2 | 2 Poções de EXP (1 hora cada)
 premio concluir LEMBRANCAS*100 | 100 Lembranças
@@ -23,7 +23,7 @@ premio ouro BI180 | Poção de EXP 100% (1 hora)
 
 - `mapa`: nomes do arquivo do mapa (sem pasta e sem extensão; vários separados por vírgula, como `dun-1,o_dun-1`), nome na janela, monstros para Bronze/Prata/Ouro, chefes para Bronze/Prata/Ouro. O primeiro nome é a chave do progresso: não troque depois de no ar.
 - `premio concluir|ouro CODIGO[*QUANTOS] | TEXTO`: CODIGO = item de `GameServer\OpenItem` (até 20 por linha), `TITULO` (sem item) ou `LEMBRANCAS` (vão direto para a conta). Texto `-` = não aparece na janela. Os 7 dias do Passe de quem domina um capítulo estão no código e aparecem sozinhos na janela.
-- Regras dos limites (capítulos 1 a 8, níveis 1 a 145): 1º mapa 20 / 150 + chefe / 500 + 2 chefes; resto do cap. 1 50 / 250 + chefe / 800 + 2 chefes; cap. 2 150 / 600 + chefe / 1800 + 3 chefes; mapas sem chefe ~30% mais monstros.
+- Regras dos limites (capítulos 1 a 8, níveis 1 a 145): 1º mapa 20 / 150 + chefe / 300 + 2 chefes; resto do cap. 1 50 / 250 + chefe / 450 + 2 chefes; cap. 2 150 / 600 + chefe / 1200 + 3 chefes (o Ouro dos dois primeiros caiu: quem sobe passava do mapa antes); mapas sem chefe ~30% mais monstros.
 - Capítulos 3 a 8: 300 / 1000 + chefe / 3000 + 3 chefes; o último mapa de cada um pede 1 / 3 / 6 chefes. Os prêmios crescem um pouco a cada capítulo.
 
 - Capítulos 9 a 12 (145 a 200): os mapas difíceis `o_...` (Novo Jogo+) e as 4 masmorras de Laxe, com os limites dos capítulos 3 a 8. Os mapas `o_...` deixaram de contar para os mapas normais dos capítulos 1 e 2; só `o_dun-1..3` ainda contam.

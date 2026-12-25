@@ -303,6 +303,14 @@ int SetServerID( char *szID , char *szServerID )
 }
 
 
+// the account has been in the game before
+int rsUserInfoExists( char *szID )
+{
+	char szFile[256];
+	GetUserInfoFile( szID , szFile );
+	return GetFileAttributes( szFile )!=0xFFFFFFFF;
+}
+
 static int GetUserInfoFile2( char *szID , char *szFileName , char *szServerID )
 {
 	//wsprintf( szFileName , "%s\\%s.dat" , szRecordUserInfoDir , szID );
@@ -536,11 +544,12 @@ int CreateDataServerDirectory()
 	}
 
 	//우편함 디렉토리 만들기
-	if ( CreateDirectory( szPostBoxDir , NULL ) ) {			//디렉토리 생성
-		for( cnt=0;cnt<256;cnt++ ) {
-			wsprintf( szBuff , "%s\\%d" , szPostBoxDir , cnt );
-			CreateDirectory( szBuff , NULL );				//디렉토리 생성
-		}
+	// always all of them: the folder comes with the server files with only some of the 256 inside, and without his
+	// subfolder an account lost what was waiting as soon as it left the game
+	CreateDirectory( szPostBoxDir , NULL );
+	for( cnt=0;cnt<256;cnt++ ) {
+		wsprintf( szBuff , "%s\\%d" , szPostBoxDir , cnt );
+		CreateDirectory( szBuff , NULL );
 	}
 
 	return TRUE;
@@ -3836,10 +3845,8 @@ int rsRECORD_DBASE::DeleteCharData( char *szID , char *szName )
 			
 			sPlayUserData.szCharName[cnt][0] = 0;
 
-			fp = fopen( szFile , "wb" );
-			if ( fp ) {
-				fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );
-				fclose(fp);
+			if ( !Armazem_WriteFile( szFile , &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 0 , 0 ) ) return FALSE;	// nothing changed
+			else {
 				if ( TransRecordData.smCharInfo.Level>=1 ) {	// every deleted character is kept (was: level 10 and up)
 					//레벨 10이상의 캐릭터는 백업 받음
 					GetDeleteDataFile( szName , szDelBackupFile );
@@ -3855,7 +3862,7 @@ int rsRECORD_DBASE::DeleteCharData( char *szID , char *szName )
 		}
 	}
 
-	return TRUE;
+	return FALSE;		// the name is not of this account: nothing was deleted
 }
 
 #include	"checkname.h"		//지병훈 제작
@@ -5043,6 +5050,21 @@ int	rsLoadPostBox( rsPLAYINFO	*lpPlayInfo )
 			}
 
 			pb=p;p=record_GetWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//특화 코드 ( 직업 코드 )
+			if ( strBuff[0] && ( strBuff[0]<'0' || strBuff[0]>'9' ) ) {
+				// not a number: a line written without the class (before rsSavePostBox put a 0 there). The description took
+				// its place and ended up as a password, and the item could not be taken any more. All of it is the description
+				char *d = lpPostItem->szDoc;
+				for( p=pb; *p && *p!='\r' && *p!='\n' && d<lpPostItem->szDoc+126; p++ ) {
+					if ( *p==34 ) continue;
+					if ( *p!=9 && *p!=32 ) *d++ = *p;
+					else if ( d>lpPostItem->szDoc && d[-1]!=32 ) *d++ = 32;
+				}
+				if ( d>lpPostItem->szDoc && d[-1]==32 ) d--;
+				*d = 0;
+				lpPostItem->Flag ++;
+				lpPostBox->ItemCounter++;
+				continue;
+			}
 			if ( strBuff[0] ) {
 				strBuff[31] = 0;
 				lstrcpy( lpPostItem->szSpeJob , strBuff );
@@ -5173,6 +5195,8 @@ int rsAddPostBoxMoney( rsPLAYINFO *lpPlayInfo , int Money , char *szDoc )
 int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 {
 	char	szFileName[64];
+	char	szTemp[80];
+	int		ok = TRUE;
 	char	strBuff[512];
 	int		cnt;
 
@@ -5184,8 +5208,9 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 	if ( !lpPlayInfo->lpPostBoxItem ) return FALSE;
 
 	GetPostBoxFile( lpPlayInfo->szID , szFileName );
+	wsprintf( szTemp , "%s.new" , szFileName );		// a server that falls in the middle leaves the old list (Guarda.cpp)
 
-	hFile = CreateFile( szFileName , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, CREATE_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
+	hFile = CreateFile( szTemp , GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, CREATE_ALWAYS , FILE_ATTRIBUTE_NORMAL , NULL );
 	if ( hFile==INVALID_HANDLE_VALUE ) {
 		return FALSE;
 	}
@@ -5199,18 +5224,19 @@ int	rsSavePostBox( rsPLAYINFO	*lpPlayInfo )
 				"\"%s\"		%s		%s		\"%s\"	%s	%s\r\n" : "%s		%s		%s		\"%s\"	%s	%s\r\n", 
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szCharName,
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szItemCode, 
-				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob,
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob[0] ? lpPlayInfo->lpPostBoxItem->PostItem[cnt].szSpeJob : "0",	// never empty: the columns are told apart by the spaces
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc ,
-				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode,
+				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode[0] ? lpPlayInfo->lpPostBoxItem->PostItem[cnt].szFormCode : "0",
 				lpPlayInfo->lpPostBoxItem->PostItem[cnt].szPassCode );
 
-			WriteFile( hFile , strBuff , lstrlen(strBuff) , &dwAcess , NULL );
+			if ( !WriteFile( hFile , strBuff , lstrlen(strBuff) , &dwAcess , NULL ) || (int)dwAcess!=lstrlen(strBuff) ) ok = FALSE;
 		}
 	}
 
 	CloseHandle( hFile );
+	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
 
-	return TRUE;
+	return Guarda_Trocar( szTemp , szFileName );
 }
 
 //아이템선물 우편 저장

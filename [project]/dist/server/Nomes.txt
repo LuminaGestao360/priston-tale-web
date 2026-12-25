@@ -873,7 +873,7 @@ item|Mana Recharging Potion(3H)|Poção Recarga de Mana(3h)
 item|Mana Reduce Potion(1H)|Poção Redução de Mana(1h)
 item|Mana Reduce Potion(1day)|Poção Redução de Mana(1d)
 item|Mana Reduce Potion(7days)|Poção Redução de Mana(7d)
-item|Mane|Crina
+item|Mane|Juba
 item|Maple Ring|Anel de Bordo
 item|Mardanos Robe(30Days)|Roupão Mardanos(30d)
 item|Mardanos Robe(7Days)|Roupão Mardanos(7d)
@@ -2140,6 +2140,17 @@ npc|Donation Event Maria|Maria do Evento de Doação
 npc|Dungeon Keeper|Guardião da Masmorra
 npc|Elder Hosean|Ancião Hosean
 npc|Eremita da Ultima Lamparina|Eremita da Última Lamparina
+npc|Estatua de Aldric|Estátua de Aldric
+npc|Estatua de Dravenn|Estátua de Dravenn
+npc|Estatua de Elysande|Estátua de Elysande
+npc|Estatua de Gorvath|Estátua de Gorvath
+npc|Estatua de Halbrecht|Estátua de Halbrecht
+npc|Estatua de Kyrenne|Estátua de Kyrenne
+npc|Estatua de Nyssara|Estátua de Nyssara
+npc|Estatua de Orivald|Estátua de Orivald
+npc|Estatua de Seraphine|Estátua de Seraphine
+npc|Estatua de Tukar|Estátua de Tukar
+npc|Estatua de Yulan|Estátua de Yulan
 npc|Eura Guard|Guarda de Eura
 npc|Eura Warehouse Keeper|Guarda do Armazém de Eura
 npc|Event Girl|Garota de Eventos

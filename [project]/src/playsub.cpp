@@ -2204,8 +2204,11 @@ int AddExp64( INT64 Exp )
 		ChkSum = CheckLevelTable();				//(첵크섬 오류 , 레벨테이블 이상)
 		if (LevelTableSum!=ChkSum) return TRUE;
 
-		lpCurPlayer->smCharInfo.Level++;
-		lpCurPlayer->smCharInfo.Next_Exp = (int)ExpLevelTable[Level+1];
+		// One kill or prize may be worth several levels: climb all of them now. One level at a time left the
+		// character behind its own EXP, and the bar showed 200%, 300%.
+		while ( Level<CHAR_LEVEL_MAX && exp64>=ExpLevelTable[Level] ) Level++;
+		lpCurPlayer->smCharInfo.Level = Level;
+		lpCurPlayer->smCharInfo.Next_Exp = (int)ExpLevelTable[Level];
 		StartEffect( lpCurPlayer->pX,lpCurPlayer->pY+32*fONE,lpCurPlayer->pZ , EFFECT_LEVELUP1 );
 		esPlaySound( 7, 400 );
 		//캐릭터 정보 인증 받기

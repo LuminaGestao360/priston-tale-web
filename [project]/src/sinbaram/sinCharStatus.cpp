@@ -1112,26 +1112,17 @@ void cCHARSTATUS::CheckLevel()
 		cInvenTory.SetItemToChar(); //레벨이 올라감에 따른 능력치 반응 
 		UpLevelPoint = sinChar->Level - OldLevel;
 		CheckCharForm(); //인증 
-		if((sinChar->Level%2) == 0 && sinChar->Level >= 10){	//레벨이 올라간 만큼스킬포인트를 올려준다 	
-				sinSkill.SkillPoint++;   //스킬 포인트를 올려준다 
+		// each level climbed gives its own points: one kill may be worth several levels (AddExp64)
+		for ( int lv=OldLevel+1; lv<=sinChar->Level; lv++ ){
+			if((lv%2) == 0 && lv >= 10) sinSkill.SkillPoint++;
+			if((lv%2) == 0 && lv >= 60) sinSkill.SkillPoint4++;
+			if((sinQuest_levelLog & QUESTBIT_LEVEL_80_2) == QUESTBIT_LEVEL_80_2){	// after these quests: 7 a level from 80, 10 from 90
+				if((sinQuest_levelLog & QUESTBIT_LEVEL_90_2) == QUESTBIT_LEVEL_90_2 && lv >= 90) sinChar->StatePoint += 3;
+				if(lv >= 80) sinChar->StatePoint += 2;
+			}
 		}
-		if((sinChar->Level%2) == 0 && sinChar->Level >= 60){	//레벨이 올라간 만큼스킬포인트를 올려준다 	
-				sinSkill.SkillPoint4++;   //스킬 포인트를 올려준다 
-		}
-		
 
 		sinLevelPoint = sinChar->Level - OldLevel;
-		
-		if((sinQuest_levelLog & QUESTBIT_LEVEL_80_2) == QUESTBIT_LEVEL_80_2){
-			if((sinQuest_levelLog & QUESTBIT_LEVEL_90_2) == QUESTBIT_LEVEL_90_2){
-				if(sinChar->Level >=90){ //퀘스트를 수행하고난후에는 포인트가 10씩올라간다
-					sinChar->StatePoint +=3;
-				}
-			}
-			if(sinChar->Level >=80){ //퀘스트를 수행하고난후에는 포인트가 7씩올라간다
-				sinChar->StatePoint += 2;
-			}
-		}
 		sinChar->StatePoint += sinLevelPoint*5; 
 		OldLevel = sinChar->Level;
 		OldLevelTemp = OldLevel+176;

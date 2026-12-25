@@ -3476,6 +3476,8 @@ void cINTERFACE::ShowExpPercent()
 		ExpPercentSpot = (int)(ExpPercent%1000);
 		ExpPercent = ExpPercent/1000;
 
+		if(ExpPercent >=100){ ExpPercent = 99; ExpPercentSpot = 999; }		// never above the level, like the branch above
+
 		//펫을 위해 경험치를 낼름 저장한다
 		cHelpPet.PetExp = ExpPercent;
 

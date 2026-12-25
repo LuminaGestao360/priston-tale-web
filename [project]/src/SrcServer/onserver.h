@@ -272,6 +272,7 @@ enum { AV_DAY , AV_DUNGEON , AV_HUNT , AV_BRONZE , AV_SILVER , AV_GOLD , AV_KIND
 int Aventura_StartExp( int exp , int level );		// the extra EXP of the first levels
 int Aventura_Prize( rsPLAYINFO *p , int kind , int maxLevel , const char *what );
 int Aventura_Give( rsPLAYINFO *p , int percent , int maxLevel , const char *what );
+int Aventura_Worth( rsPLAYINFO *p , int percent , int maxLevel );		// what it would give now, in hundredths of a percent of the character's level
 // Cartas do Dragao (Cartas.cpp): the character did something a letter may ask for
 void Cartas_On( rsPLAYINFO *p , const char *what , int n );
 int rsBeginnerBuff_DropUp( rsPLAYINFO *lpPlayInfo );

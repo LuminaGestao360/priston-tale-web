@@ -218,17 +218,22 @@ static int DrinkPotion( DWORD dwKind )
 	return FALSE;
 }
 
-static int IsTarget( smCHAR *lpChar )
+// Alive, here and an enemy: a monster, or a player the PVP rules let us strike now.
+static int IsFoe( smCHAR *lpChar )
 {
 	if ( !lpChar->Flag || !lpChar->dwObjectSerial || !lpChar->MotionInfo ) return FALSE;
 	if ( lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) return FALSE;
-	if ( lpChar->PkMode_CharState ) return FALSE;							// a player in a PK area: fights are fought by hand
 	if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_USER ) return FALSE;		// summoned by a player
 	if ( lpChar->smCharInfo.Life[0]<=0 ) return FALSE;
 	if ( lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD ) return FALSE;
-	if ( (lpChar->dwLastTransTime+DISPLAY_TRANS_TIME_OVER)<dwPlayTime ) return FALSE;
-	if ( IsIgnored( lpChar, lpChar->dwObjectSerial ) ) return FALSE;
-	return TRUE;
+	return (lpChar->dwLastTransTime+DISPLAY_TRANS_TIME_OVER)>=dwPlayTime;
+}
+
+static int IsTarget( smCHAR *lpChar )
+{
+	if ( !IsFoe( lpChar ) ) return FALSE;
+	if ( lpChar->PkMode_CharState ) return FALSE;							// a player: the hunt never fights one
+	return !IsIgnored( lpChar, lpChar->dwObjectSerial );
 }
 
 // A monster next to the character that is swinging: most likely hitting us, so it goes first.
@@ -364,6 +369,74 @@ static smCHAR *NearestMonster( int onlyHittingMe )
 	}
 	return lpBest;
 }
+
+#ifdef PT_WEB
+// The phone's attack buttons in PVP (PtWeb_Attack). PkMode_CharState is set only while the server lets us strike
+// that player: the opponent of a duel or of the arena once the fight begins, everybody but party and clan in the
+// War Zone (smCHAR::Main, character.cpp).
+#define RIVAL_KEEP		5000		// ms the rival of the last blows stays the first choice
+static smCHAR *lpRival = 0;
+static DWORD dwRivalSerial = 0;
+static DWORD dwRivalUntil = 0;
+
+static int IsRival( smCHAR *lpChar )
+{
+	return lpChar->PkMode_CharState==smCHAR_STATE_USER && IsFoe( lpChar ) && lpChar->PlayVanish<=0;	// hidden by Vanish: not found for the player
+}
+
+// Swinging or shooting at us, from any distance
+static int IsStrikingMe( smCHAR *lpChar )
+{
+	return lpChar->chrAttackTarget==lpCurPlayer && IsSwinging( lpChar );
+}
+
+static void SetRival( smCHAR *lpChar )
+{
+	lpRival = lpChar;
+	dwRivalSerial = lpChar->dwObjectSerial;
+	dwRivalUntil = dwPlayTime + RIVAL_KEEP;
+}
+
+static int DistTo( smCHAR *lpChar )		// squared, map units
+{
+	int dx = ( lpChar->pX - lpCurPlayer->pX )>>FLOATNS;
+	int dz = ( lpChar->pZ - lpCurPlayer->pZ )>>FLOATNS;
+	if ( abs(dx)>4096 || abs(dz)>4096 ) return 0x7FFFFFFF;
+	return dx*dx+dz*dz;
+}
+
+// The rival of the last blows, theirs or ours, while within range; 0 when there is none
+static smCHAR *LastRival( int range )
+{
+	if ( !lpRival || dwRivalUntil<=dwPlayTime || lpRival->dwObjectSerial!=dwRivalSerial ) return 0;
+	return IsRival( lpRival ) && DistTo( lpRival )<=range*range ? lpRival : 0;
+}
+
+static smCHAR *NearestRival( int range )
+{
+	smCHAR *lpBest = 0;
+	int bestDist = range*range;
+	for ( int cnt=0; cnt<OTHER_PLAYER_MAX; cnt++ ) {
+		smCHAR *lpChar = &chrOtherPlayer[cnt];
+		if ( !IsRival( lpChar ) ) continue;
+		int dist = DistTo( lpChar );
+		if ( dist>bestDist ) continue;
+		lpBest = lpChar;
+		bestDist = dist;
+	}
+	return lpBest;
+}
+
+// Each frame: remember the rival of the last blows. The one we are fighting stays, whoever else strikes.
+static void Rival_Frame()
+{
+	if ( !lpCurPlayer || GameMode!=2 ) { lpRival = 0; return; }
+	if ( MsTraceMode && lpCharMsTrace && IsRival( lpCharMsTrace ) ) { SetRival( lpCharMsTrace ); return; }
+	if ( LastRival( 2048 ) && !IsStrikingMe( lpRival ) ) return;
+	for ( int cnt=0; cnt<OTHER_PLAYER_MAX; cnt++ )
+		if ( IsRival( &chrOtherPlayer[cnt] ) && IsStrikingMe( &chrOtherPlayer[cnt] ) ) { SetRival( &chrOtherPlayer[cnt] ); return; }
+}
+#endif
 
 //////////////////////////////////////////////////////////////////////////////
 // The skills the player chose (celular.md, autohunt.md)
@@ -569,6 +642,7 @@ void AutoHunt_Frame()
 	GoTo_Frame();
 #ifdef PT_WEB
 	SkillButton_Frame();
+	Rival_Frame();
 	Touch_Frame();
 #endif
 	Titles_Frame();
@@ -976,19 +1050,28 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntSkill( int code, int on )
 // if it had been clicked, with the normal attack (1) or the right-button skill (2), and keep at
 // it until it falls (as with Shift held). Returns 0 when nothing is in reach, 1 when a target
 // was picked, 2 when already fighting a live monster with that button (nothing changed, so the
-// page can call it again while the button is held). Works in town too; never on another player.
+// page can call it again while the button is held). Works in town too. Another player is a target only
+// where PVP is on (IsRival): the one of the last blows first, then one next to us, else whoever is nearest, rival or monster.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
 {
 	if ( !lpCurPlayer || GameMode!=2 ) return 0;
 	if ( !sinChar || sinGetLife()<=0 || lpCurPlayer->PlayStunCount ) return 0;		// Life[0] is kept scrambled
+	dwLastMouseMoveTime = dwPlayTime;		// the player is there: no blow does damage after 3 minutes without the mouse (Damage.cpp)
 	int sel = ( button==2 && sinSkill.pRightSkill ) ? 2 : 1;
-	if ( MsTraceMode && lpCharMsTrace && SelMouseButton==sel && IsTarget( lpCharMsTrace ) ) return 2;
+	range = range<128 ? 128 : range>2048 ? 2048 : range;
+	smCHAR *lpTarget = LastRival( range );
+	if ( MsTraceMode && lpCharMsTrace && SelMouseButton==sel &&
+		 ( IsRival( lpCharMsTrace ) || ( IsTarget( lpCharMsTrace ) && !lpTarget ) ) ) return 2;	// a monster is left for the rival who strikes
 
-	int saved = AutoHunt.Range;
-	AutoHunt.Range = range<128 ? 128 : range>2048 ? 2048 : range;
-	smCHAR *lpTarget = NearestMonster( TRUE );
-	if ( !lpTarget ) lpTarget = NearestMonster( FALSE );
-	AutoHunt.Range = saved;
+	if ( !lpTarget ) {
+		int saved = AutoHunt.Range;
+		AutoHunt.Range = range;
+		lpTarget = NearestMonster( TRUE );
+		if ( !lpTarget ) lpTarget = NearestMonster( FALSE );
+		AutoHunt.Range = saved;
+		smCHAR *lpNear = NearestRival( range );
+		if ( lpNear && ( !lpTarget || IsNearMe( lpNear ) || DistTo( lpNear )<=DistTo( lpTarget ) ) ) lpTarget = lpNear;
+	}
 	if ( !lpTarget ) return 0;
 
 	SelMouseButton = sel;
@@ -1285,13 +1368,13 @@ static int  GoMouseUp = FALSE;		// the mouse was let go since the walk started (
 // Path inside a map: A* over a grid of GP_CELL map units laid on the ground around the player and
 // the gate. A step from a cell to its neighbour is allowed when the game's own move test
 // (smSTAGE3D::CheckNextMove, the one that stops a player at walls) lets the character go straight
-// there. The search runs a little each frame (GP_BUDGET_MS) and the character walks straight to
-// the gate meanwhile; without a path found it falls back to stepping aside at walls.
+// there. The search runs a little each frame (GP_BUDGET_MS) and the character waits for it; without a path found it falls back to stepping aside at walls.
 #define GP_CELL		32				// map units per cell
 #define GP_SIZE		256				// cells per side of the searched box
 #define GP_CELLS	(GP_SIZE*GP_SIZE)
 #define GP_HEAP		(GP_CELLS*2)
 #define GP_BUDGET_MS	5
+#define GP_BUDGET_MAX	40
 #define GP_MAX_PATH	1024
 
 static int   GpG[GP_CELLS];			// cost so far
@@ -1528,10 +1611,16 @@ static int GpStep()
 {
 	if ( !GpActive ) return FALSE;
 	double t0 = GpNowMs();
+	// a third of the frame: on a slow device, with few frames, the search would take many seconds
+	static double last = 0;
+	double budget = ( t0-last )/3;
+	if ( budget<GP_BUDGET_MS ) budget = GP_BUDGET_MS;
+	if ( budget>GP_BUDGET_MAX ) budget = GP_BUDGET_MAX;
+	last = t0;
 	int done = 0;
 	while ( 1 ) {
-		if ( ( done&15 )==15 && GpNowMs()-t0 > GP_BUDGET_MS ) return TRUE;
-		if ( done>=400 ) return TRUE;
+		if ( ( done&15 )==15 && GpNowMs()-t0 > budget ) return TRUE;
+		if ( done>=2000 ) return TRUE;
 		int c = GpPop();
 		if ( c<0 || GpExpanded>40000 ) {
 			// the gate itself is out of reach of the grid (it often sits just past the ground of
@@ -1640,6 +1729,15 @@ static int GoRoute( int from, int to, int *lpX, int *lpZ )
 	while ( prev[cur]!=from ) { cur = prev[cur]; steps++; }
 	sFGATE *lpGate = &sField[from].FieldGate[ prevGate[cur] ];
 	*lpX = lpGate->x; *lpZ = lpGate->z;
+	// Pillai and Estrada do Vento touch only by a warp: the gate between them in field.cpp is a made-up place, far
+	// from both, there only so that the neighbour is loaded. "Ir e cacar" led every new character of Pillai to the
+	// edge of the town, towards it, and left them there.
+	for ( int w=0; w<sField[from].WarpGateCount; w++ ) {
+		sWARPGATE *lpWarp = &sField[from].WarpGate[w];
+		if ( lpWarp->OutGateCount!=1 || lpWarp->OutGate[0].lpsField!=&sField[cur] ) continue;
+		*lpX = lpWarp->x>>FLOATNS; *lpZ = lpWarp->z>>FLOATNS;
+		break;
+	}
 	return steps+1;
 }
 
@@ -1727,6 +1825,13 @@ static void GoTo_Frame()
 	if ( !GoHaveNext ) return;
 
 	GpStep();
+	if ( GpActive && GpPathN==0 && dwGoSide<=dwPlayTime ) {
+		// wait for the way instead of walking straight to the gate: straight ahead there may be a cliff. A new
+		// character of Pillai fell from the town to the foot of its rock, and there is no way back from there.
+		lpCurPlayer->MoveFlag = FALSE;
+		dwGoCheck = dwPlayTime + 3000; dwGoJam = 0;
+		return;
+	}
 
 	// where to walk now: the next waypoint of the path, or straight to the gate
 	int wx = GoNextX, wz = GoNextZ;
@@ -2094,15 +2199,15 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_WarpPick( int id )
 	return TRUE;
 }
 
-// Module.ptStats = { free, str, spi, tal, agi, hea, level }; free: points still to spend.
+// Module.ptStats = { free, str, spi, tal, agi, hea, level, job }; free: points still to spend; job: the class, 1 to 11.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Stats()
 {
 	if ( !TouchReady() ) return -1;
 	EM_ASM( {
-		var o = {}; o.free = $0; o.str = $1; o.spi = $2; o.tal = $3; o.agi = $4; o.hea = $5; o.level = $6;
+		var o = {}; o.free = $0; o.str = $1; o.spi = $2; o.tal = $3; o.agi = $4; o.hea = $5; o.level = $6; o.job = $7;
 		Module['ptStats'] = o;
 	} , (int)sinChar->StatePoint , (int)sinChar->Strength , (int)sinChar->Spirit , (int)sinChar->Talent ,
-		(int)sinChar->Dexterity , (int)sinChar->Health , (int)sinChar->Level );
+		(int)sinChar->Dexterity , (int)sinChar->Health , (int)sinChar->Level , (int)sinChar->JOB_CODE );
 	return sinChar->StatePoint;
 }
 

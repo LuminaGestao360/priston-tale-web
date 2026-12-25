@@ -1197,6 +1197,7 @@ int Mural_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Mural.cpp
 int Casamento_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Casamento.cpp
 void Casamento_OnDelete( const char *szID , const char *szName );
 int Ordem_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Ordem.cpp
+int Divino_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Divino.cpp
 void Ordem_OnCraft( rsPLAYINFO *p );
 void Ordem_PointsReopen();			// OrdemCasas.cpp: the birth places closed around the houses
 int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Contratos.cpp
@@ -1212,6 +1213,7 @@ int Beta_DropRolls( int rolls );
 void Beta_Buff( rsPLAYINFO *p , smTRANS_COMMAND *t );
 void Beta_Tick();
 void Ordem_Tick();
+void Divino_Tick();
 void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
 int Mare_Percent( smCHAR *lpChar , int kind );
 void Mare_Tick();
@@ -20499,6 +20501,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Casamento_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Casamento.cpp
 	if ( Segredos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Segredos.cpp
 	if ( Ordem_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Ordem.cpp
+	if ( Divino_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Divino.cpp
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
 	if ( Marcos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Missoes.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
@@ -28454,6 +28457,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Mare_Tick();
 			Cacadas_Tick();
 			Ordem_Tick();
+			Divino_Tick();
 			Segredos_Tick();
 			Chefes_Tick();
 			Torneio_Tick();

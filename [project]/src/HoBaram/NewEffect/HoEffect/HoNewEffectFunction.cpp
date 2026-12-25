@@ -660,6 +660,21 @@ void SkillCelestialMusPel(smCHAR* pChar, float time, float attackTime)
 	HoEffectManager::GetInstance()->AddPostEffect(effectType);
 }
 
+// "#PTDEUS|god|character|seconds|1 when the four come together" (SrcServer/Divino.cpp)
+smCHAR *FindAutoPlayer( DWORD dwObjectSerial );		// netplay.cpp
+void Deus_Line(const char *szLine)
+{
+	int god = 0, serial = 0, seconds = 0, four = 0;
+	if(sscanf(szLine, "#PTDEUS|%d|%d|%d|%d", &god, &serial, &seconds, &four) < 3 || !lpCurPlayer || seconds < 1 || seconds > 60)
+		return;
+	smCHAR *pChar = (DWORD)serial == lpCurPlayer->dwObjectSerial ? lpCurPlayer : FindAutoPlayer((DWORD)serial);
+	if(!pChar)
+		return;
+	HoEffectType_Deus *effectType = new HoEffectType_Deus();
+	effectType->Init(pChar, god, (float)seconds, four);
+	HoEffectManager::GetInstance()->AddPostEffect(effectType);
+}
+
 void CelestialChainLighting(smCHAR **pChar, int count)
 {
 	if(count < 2)

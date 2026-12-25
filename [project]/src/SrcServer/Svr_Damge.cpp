@@ -132,6 +132,7 @@ int Cacadas_Damage( smCHAR *lpChar , int damage );
 int rsKS_CanHit( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
 	if ( !Cacadas_CanHit( lpPlayInfo , lpChar ) ) return FALSE;
+	{ extern int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *c ); if ( lpPlayInfo && lpChar && !Masmorras_CanHit( lpPlayInfo , lpChar ) ) return FALSE; }		// the boss of a Desafio (Masmorras.cpp)
 	if ( rsServerConfig.KsProtectSec<=0 || !lpPlayInfo || !lpChar ) return TRUE;
 	if ( lpChar->smCharInfo.State!=smCHAR_STATE_ENEMY ) return TRUE;
 	if ( lpChar->lpMasterPlayInfo ) return TRUE;

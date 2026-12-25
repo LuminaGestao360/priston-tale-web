@@ -17,13 +17,13 @@ PRAIA = {'139_Bydream': 7668986, '139_Perma': 7668986, '140_Gem': 8129125, '140_
          '142_Materum': 9133885, '143_Moros': 9681918, '144_Domina': 10262833}
 PRAIA_CHEFE = {'140_Deius': 40000000, '145_Samsara': 32000000}      # a EXP deles ja e a final
 
-# monstros comuns que nascem nos mapas do 117 ao 138: a EXP antiga vezes 2,5
+# monstros comuns que nascem nos mapas do 117 ao 139: a EXP antiga vezes 2,5
 CAMINHO = '''117_IBomber 117_MineGolem 117_TElite 117_Xetan 118_LGuardian 118_Nihil 118_Tarantulika 119_Acero 119_Dey 119_Dey2
 119_Gurkob 119_Gurkob2 120_IElite 120_IceSerpent 120_Koon 120_Koon2 121_Chalybs 121_Faugn 121_Faugn2 122_InjuredDey 122_InjuredKoon
 122_Shogoth 122_Shogoth2 123_Arhdyra 123_Arhdyra2 123_InsaneCrios 124_BrokenArhdyra 124_Sathla 124_Sathla2 125_InjuredSathla
 126_Igniculus 126_InsaneFaugn 126_LavaArmor 127_InsaneWitchLord 127_LavaArcher 128_Insec 129_Amesyst 129_LavaGolem 129_QuartzBat
 130_Korpion 130_LavaGiant 130_QuartzSaurus 131_Flamo 132_Amonk 133_UndeadSlave 134_CrystalWraith 134_Tees 134_Toos 135_Raeda
-136_Grangium 137_Roblanko 138_Oblanko'''.split()
+136_Grangium 137_Roblanko 138_Oblanko 139_Sylers'''.split()
 CAMINHO_CHEFE = '120_Devil Shy,130_Draxos,130_Greedy,130_Midranda,130_Tulla,130_Yagditha,132_FlameMaiden,135_Aragonian'.split(',')
 # do 92 ao 116, os que tambem vivem em mapas de nivel menor. Os outros 41 sao de faixa80.py. Ficam como estavam: Hest e Ratoo
 # (nivel 100 no meio de mapas do 80), castelo e eventos

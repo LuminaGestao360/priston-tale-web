@@ -14,3 +14,8 @@ Cuidados para nenhum item sumir nem duplicar:
 - Com item no cursor, aging em andamento, troca, loja, loja pessoal ou armazém aberto, os pedidos são recusados.
 
 Código: `src/sinbaram/sinAgingFill.h`, incluído no fim de `sinTrade.cpp` depois de `sinMixBook.h`, de onde usa a contagem de sheltoms.
+
+# Falhar no aging
+
+Até o +15 a peça nunca quebra. A falha tira 1 nível (65%) ou 2 (35%) nos casos em que antes destruía. Do +15 em diante ela ainda pode
+quebrar, e só as pedras de proteção evitam. Quem decide é o servidor (`cAGING::AgingItem` em `sinbaram/sinTrade.cpp`, `AGING_SAFE`).

@@ -235,7 +235,7 @@ void Novidades_Tick()		// WM_TIMER, OnSever.cpp
 		if ( w->lastDay!=Today() ) { w->lastDay = Today(); w->days++; w->dirty = 1; Log( w , "entrou" , "" ); }
 		if ( now-w->dwMoved<NV_IDLE_MS || now-w->dwHit<NV_IDLE_MS ) { w->secs += secs; w->dirty = 1; }
 		int k = Novidades_Next( it , count , w->got , w->n , w->level );
-		if ( k>=0 && Novidades_Time( w->secs , w->last , (int)( ( now-w->dwHit )/1000 ) ) ) Come( p , w , it[k].id , doors[k] );
+		if ( k>=0 && Novidades_Time( w->secs , w->last , (int)( ( now-w->dwHit )/1000 ) , p->smCharInfo.Level ) ) Come( p , w , it[k].id , doors[k] );
 		if ( w->dirty && now-w->dwSaved>NV_SAVE_MS ) Save( w );
 	}
 }

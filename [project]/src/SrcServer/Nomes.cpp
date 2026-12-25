@@ -27,6 +27,8 @@ static void Latin( char *s )
 	*w = 0;
 }
 
+void Nomes_Latin( char *s ) { Latin( s ); }
+
 static void Load()
 {
 	static int Loaded = 0; FILE *fp; char line[200];

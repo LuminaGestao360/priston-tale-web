@@ -3,7 +3,7 @@
 ## A fila
 Uma novidade por vez. Cada Carta do Dragão (`cartas.md`) apresenta uma parte do jogo; a fila (`SrcServer/Novidades.cpp`) diz **quando** ela chega:
 - o nível da carta já foi alcançado;
-- passaram 10 minutos de jogo desde a anterior (ficar parado 5 minutos não conta);
+- passaram 5 minutos de jogo desde a anterior até o nível 60, e 10 depois dele (ficar parado 5 minutos não conta). Eram 10 para todos: quem subia rápido recebia no nível 40 a carta do 21;
 - não está lutando (3 segundos sem bater). Quem nunca para, como na auto-caça, espera no máximo mais 5 minutos.
 
 Quem sobe rápido não perde nada: recebe tudo na ordem. O teste de classe (`frente` no `Cartas.txt`) passa na frente, porque sem ele o personagem trava.

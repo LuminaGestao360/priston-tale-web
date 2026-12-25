@@ -62,7 +62,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.solo && 'solo-teste' || 'client-teste' }}
+          TAG: ${{ inputs.solo && 'solo-teste' || 'client-teste-dragao' }}
         run: |
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" pub/game.js pub/game.wasm pub/version.txt --prerelease --title "Jogo do navegador, de teste" --notes "Compilado do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"

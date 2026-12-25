@@ -1077,6 +1077,7 @@ void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime)
 }
 
 #define DEUS_FADE	1.5f			// seconds to come and to go
+#define DEUS_SIZE	(m_Side ? 2.0f : 2.4f)		// of the model, which is as tall as a player
 void HoEffectType_Deus::Init(smCHAR *pChar, int god, float seconds, int four)
 {
 	static char *Mesh[5] = { "", "Migal.ASE", "Midranda.ASE", "muspel.ASE", "Ramiel.ASE" };
@@ -1094,10 +1095,10 @@ void HoEffectType_Deus::Init(smCHAR *pChar, int god, float seconds, int four)
 
 	// he stands where the character was: behind, or the four round it, all looking at it
 	int turn = m_Side ? pChar->Angle.y + ANGLE_45 + (m_Side-1)*ANGLE_90 : pChar->Angle.y + ANGLE_180;
-	int far_ = m_Side ? 110*fONE : 60*fONE;
+	int far_ = m_Side ? 150*fONE : 85*fONE;
 	GetMoveLocation(0, 0, far_, 0, turn&ANGCLIP, 0);
 	m_Pos.x = float(pChar->pX + GeoResult_X)/256.f;
-	m_Pos.y = float(pChar->pY)/256.f + (m_Side ? 45.f : 60.f);
+	m_Pos.y = float(pChar->pY)/256.f + 42.f*DEUS_SIZE;
 	m_Pos.z = float(pChar->pZ + GeoResult_Z)/256.f;
 	m_Angle = m_Side ? turn + ANGLE_180 : pChar->Angle.y;
 	POINT3D pos;
@@ -1138,7 +1139,10 @@ void HoEffectType_Deus::UpdateView(int x, int y, int z, int ax, int ay, int az)
 	renderInfo.m_Color         = color;
 	renderInfo.m_iBlendType    = SMMAT_BLEND_ALPHA;
 	renderInfo.m_iCurrentFrame = (int)m_fCurrentFrame;
+	int oldScale = smRender.ObjectVertexScale;
+	smRender.ObjectVertexScale = (int)(DEUS_SIZE*fONE);
 	HoEffectView::UpdateMesh(&renderInfo, x, y, z, ax, ay, az);
+	smRender.ObjectVertexScale = oldScale;
 }
 
 void HoEffectType_RegenerationField::Init(smCHAR *pChar)

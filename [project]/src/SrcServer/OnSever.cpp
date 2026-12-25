@@ -1167,6 +1167,11 @@ int Forca_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Forca.cpp
 void Forca_Tick();
 int Classes_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Classes.cpp
 void Classes_Tick();
+int Elos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );			// Elos.cpp
+void Elos_Tick();
+int Chama_ChatCommand( rsPLAYINFO *p , char *szChatCommand );			// Chama.cpp
+void Chama_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
+void Chama_Tick();
 #include "..\\sinbaram\\ClassesConta.h"
 int Classes_BuffOf( int top , int point , int half , int old );
 void Classes_Summon( rsPLAYINFO *p , smCHAR *c , int play , int point );
@@ -10068,6 +10073,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Segredos_OnKill( lprsPlayInfo , lpChar );	// rare creature (Segredos.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
 					Cartas_OnKill( lprsPlayInfo , lpChar );		// letters of the little dragon (Cartas.cpp)
+					Chama_OnKill( lprsPlayInfo , lpChar );		// the week and the book of the clan (Chama.cpp)
 					Grupo_OnKill( lprsPlayInfo , lpChar );		// missions, contracts, Jornada and Lembrancas of the group (Grupo.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
@@ -20493,6 +20499,8 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
 	if ( Forca_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Forca.cpp
 	if ( Classes_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Classes.cpp
+	if ( Elos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Elos.cpp
+	if ( Chama_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Chama.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
@@ -28467,6 +28475,8 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Pets_Tick();
 			Forca_Tick();
 			Classes_Tick();
+			Elos_Tick();
+			Chama_Tick();
 			Novidades_Tick();
 			Missoes_Tick();
 

@@ -43,6 +43,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Chama.h"
 #include "Guarda.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -630,10 +631,12 @@ static void Finish( sRUN *r )
 		if ( best!=k ) { char x[32]; lstrcpy( x , r->name[k] ); lstrcpy( r->name[k] , r->name[best] ); lstrcpy( r->name[best] , x ); }
 		if ( lstrlen( team )+lstrlen( r->name[k] )+3<(int)sizeof(team) ) { if ( team[0] ) lstrcat( team , ", " ); lstrcat( team , r->name[k] ); }
 	}
-	int low = 10000;							// the lowest level of who is there at the end
+	int low = 10000, there = 0;					// the lowest level of who is there at the end, and how many
 	for ( int k=0; k<r->n; k++ ) {
 		rsPLAYINFO *p = FindUserFromName( r->name[k] );
-		if ( p && Inside( p , r->id ) && p->smCharInfo.Level<low ) low = p->smCharInfo.Level;
+		if ( !p || !Inside( p , r->id ) ) continue;
+		there++;
+		if ( p->smCharInfo.Level<low ) low = p->smCharInfo.Level;
 	}
 	for ( int k=0; k<r->n; k++ ) {
 		rsPLAYINFO *p = FindUserFromName( r->name[k] ); sMC c, acc; char id[40];
@@ -655,6 +658,7 @@ static void Finish( sRUN *r )
 		}
 		CharSave( r->name[k] , &c );
 		if ( !r->over ) Cartas_On( p , "masmorra" , m->id );
+		Chama_OnDungeon( p , low , there , !r->over );
 		Ordem_OnDungeon( p , low , !r->over );			// a training counts when it helps someone of a lower level
 	}
 	if ( r->mode==1 && !r->over ) {

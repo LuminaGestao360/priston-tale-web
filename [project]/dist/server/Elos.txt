@@ -1,0 +1,15 @@
+// Elos (Elos.cpp, elos.md). O servidor le de novo a cada 5 minutos: nao precisa reiniciar.
+// ligada 0 desliga tudo (os livros ficam guardados)
+ligada 1
+// janela = segundos entre a skill de um e a do outro no mesmo chefe
+janela 3
+// espera A B = segundos entre dois Elos quaisquer no mesmo chefe, e para o mesmo Elo voltar
+espera 5 20
+// dura = segundos do efeito
+dura 8
+// forca = por cento dos numeros de tools/elos/gerar.py (100 = como estao la)
+forca 100
+// barra = pontos que todo Elo enche na Quebra (a barra comeca em 100, uma skill enche 8 ou 4)
+barra 4
+// lembrancas = por Elo descoberto, uma vez por conta
+lembrancas 5

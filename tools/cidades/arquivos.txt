@@ -559,3 +559,8 @@ marca GRUPO-CACA-1
 marca CONTAS-1
 # PVP, Torneio e masmorras: defeitos da revisao de 25/12 (pvp.md, masmorras.md)
 marca voce voltou para a frente da fila.
+# Elos, Chama do Cla e Livro do Cla (elos.md, chama.md). O Forca.txt novo ja esta na lista
+marca ELOS-1
+marca CHAMA-1
+[project]/dist/server/Elos.txt
+[project]/dist/server/Chama.txt

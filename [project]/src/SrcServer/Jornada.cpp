@@ -591,18 +591,33 @@ static void CreditOthers( rsPLAYINFO *lpKiller , smCHAR *lpChar , sJORMAP *m )
 	if ( f ) f->boss = NULL;
 }
 
+// the map of the Jornada where lpChar fell (NULL: none)
+static sJORMAP *MapOfKill( smCHAR *lpChar )
+{
+	char key[48];
+	if ( lpChar->lpMasterPlayInfo || !lpChar->lpExt1 ) return NULL;		// summons, monsters without a map
+	CheckLoad();
+	if ( !MapCount ) return NULL;
+	StageKey( lpChar , key , sizeof(key) );
+	if ( !key[0] ) return NULL;
+	for ( int i=0; i<MapCount; i++ )
+		for ( int k=0; k<JOR_KEYS && Maps[i].key[k][0]; k++ )
+			if ( lstrcmpi( Maps[i].key[k] , key )==0 ) return &Maps[i];
+	return NULL;
+}
+
+// A monster that someone of the group killed (Grupo.cpp). The bosses have their own way: CreditOthers.
+void Jornada_OnGroupKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
+{
+	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->smCharInfo.szName[0] ) return;
+	sJORMAP *m = MapOfKill( lpChar );
+	if ( m && !Jornada_IsBoss( lpChar ) ) Credit( lpPlayInfo , m , 1 , 0 );
+}
+
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
-	char key[48]; sJORMAP *m = NULL;
 	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->smCharInfo.szName[0] ) return;
-	if ( lpChar->lpMasterPlayInfo || !lpChar->lpExt1 ) return;		// summons, monsters without a map
-	CheckLoad();
-	if ( !MapCount ) return;
-	StageKey( lpChar , key , sizeof(key) );
-	if ( !key[0] ) return;
-	for ( int i=0; i<MapCount && !m; i++ )
-		for ( int k=0; k<JOR_KEYS && Maps[i].key[k][0]; k++ )
-			if ( lstrcmpi( Maps[i].key[k] , key )==0 ) { m = &Maps[i]; break; }
+	sJORMAP *m = MapOfKill( lpChar );
 	if ( !m ) return;
 	int boss = Jornada_IsBoss( lpChar );
 	Credit( lpPlayInfo , m , 1 , boss );

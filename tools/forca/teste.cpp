@@ -30,6 +30,15 @@ int main()
 	is( "marcos 8" , Forca_Marks( c , 8 ) , 5 );
 	is( "marcos 64" , Forca_Marks( c , 64 ) , 40 );
 	is( "marcos demais" , Forca_Marks( c , 80 ) , 40 );
+	int next = -1;
+	is( "cla sem semana" , Forca_Clan( c , 0 , &next ) , 0 );
+	is( "a primeira pede 2" , next , 2 );
+	is( "2 semanas" , Forca_Clan( c , 2 , &next ) , 10 );
+	is( "e a seguinte 6" , next , 6 );
+	is( "23 semanas" , Forca_Clan( c , 23 , &next ) , 30 );
+	is( "24 semanas" , Forca_Clan( c , 24 , &next ) , 40 );
+	is( "nao ha mais" , next , 0 );
+	is( "nunca passa de 4%" , Forca_Clan( c , 500 , NULL ) , 40 );
 	int p[FM_KINDS][2] = { {170,170} , {120,120} , {100,100} , {100,100} , {100,100} , {80,80} , {50,50} , {40,40} , {40,40} };
 	is( "tudo feito" , Forca_Sum( c , p , FM_DANO ) , 800 );
 	p[FM_PET][FM_DANO] = 150;

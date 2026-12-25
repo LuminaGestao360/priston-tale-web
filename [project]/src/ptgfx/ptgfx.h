@@ -152,7 +152,7 @@ void PtGfx_WeatherMap( BOOL bOn );
 #define PTAURA_GRID		5			// points a side of the ground under one
 #define PTAURA_GROUND	34.0f		// half its size, world units
 struct PtAura {
-	int		Kind;					// 1..7, as SrcServer\Aura.cpp; 0: only wings
+	int		Kind;					// 1..8, as SrcServer\Aura.cpp; 0: only wings
 	int		Class;					// 1..11 (JOB_CODE), for the star's colour
 	double	Pos[3];					// the feet, world units
 	float	Heights[PTAURA_GRID*PTAURA_GRID];	// the ground round them, relative to Pos[1]

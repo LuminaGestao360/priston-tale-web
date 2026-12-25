@@ -22,6 +22,7 @@ Cada classe veste a cor do deus que a protege, sobre o mesmo ouro. As armas são
 - O servidor inteiro é avisado quando alguém abre o caminho, cumpre a prova de um deus e recebe um presente. O deus aparece
   atrás do personagem por 12 segundos, para todos no mapa. Quando é a Coalizão, aparecem os quatro em volta.
 - Títulos: "Protegido de (deus)" com a armadura e "Escolhido dos Deuses" com os doze juramentos.
+- Aura "Filho dos Deuses" (`auras.md`, número 8) para quem recebeu as cinco peças do set, as quatro dos deuses e a armadura. É para sempre, todos no mapa veem e não dá força nenhuma. Acende sozinha; no Guarda-roupa dá para esconder ou escolher outra. `Divino_SetDone` em `Divino.cpp`, `SonOfGods` em `ptgfx_aura.cpp`.
 
 Os números ficam em `Divino.txt`, ao lado do `server.exe`, relido a cada 5 minutos.
 

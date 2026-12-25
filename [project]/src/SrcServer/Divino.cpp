@@ -9,6 +9,7 @@
 //   the three oaths of a god               his piece: gauntlets, bracelet, boots or ring
 //   those of the god who guards the class, and the first oath of the other three      the armor (or robe)
 //   the twelve oaths                       one weapon of the Coalizao, chosen by the player, and the shield or orb of the class
+//   the four pieces and the armor received   the aura Filho dos Deuses, for good and only a look (Aura.cpp)
 // Each prize once for each character, and only he can take it from the Item Distributor.
 //
 // Numbers: Divino.txt beside server.exe, read again every 5 minutes. DataServer\Divino\<hash>\<character>.txt keeps the counts.
@@ -19,6 +20,7 @@
 //   #PTDAILY|DIV|A|weapons the class can use|what comes with it, or 0|the one he took, or 0
 //   #PTDAILY|DIV|J|god;oath                             an oath was fulfilled now
 //   #PTDAILY|DIV|O                                      the path opened now
+//   #PTDAILY|DIV|F                                      the set is complete now: the aura Filho dos Deuses
 //   #PTDAILY|DIV|OK|prize|code        #PTDAILY|DIV|ERR|text
 // /divino_dados answers S, P and A. /divino_receber N [weapon]: 1 to 4 the piece of a god, 5 the armor, 6 the weapon.
 // To every game near: #PTDEUS|god|character|seconds, the god appears behind him (HoNewEffectFunction.cpp).
@@ -53,6 +55,7 @@ int Jornada_Concluded( const char *szName , int chapter , int *gold );		// Jorna
 #define DV_ARMOR	5
 #define DV_WEAPON	6
 #define DV_ALL		0xFFF
+#define DV_SET		0x3E					// prizes 1 to 5: the four pieces and the armor
 #define DV_SECONDS	12						// how long a god stays
 
 enum { DV_BOSS , DV_GOLD , DV_VIGIL , DV_HELP };
@@ -326,6 +329,12 @@ void Divino_Forget( const char *szName )		// a character that was deleted (Guard
 	for ( int i=0; i<CONNECTMAX; i++ ) if ( !lstrcmpi( Slot[i].name , szName ) ) ZeroMemory( &Slot[i] , sizeof(Slot[i]) );
 }
 
+int Divino_SetDone( rsPLAYINFO *p )			// Aura.cpp: he received the whole divine set
+{
+	sDIV *d = Of( p );
+	return d && ( d->prizes&DV_SET )==DV_SET;
+}
+
 int Divino_Titles( rsPLAYINFO *p , char out[][48] , int max )		// Titulo.cpp, the greatest last
 {
 	sDIV *d = Of( p ); int n = 0;
@@ -388,6 +397,11 @@ static void Receive( rsPLAYINFO *p , sDIV *d , int prize , const char *szWeapon 
 	Tell( p , t );
 	Appear( p , prize<=DV_GODS ? prize : prize==DV_ARMOR ? Class[j].god : 0 );
 	if ( prize==DV_ARMOR ) Titulo_Refresh( p );
+	if ( prize!=DV_WEAPON && ( d->prizes&DV_SET )==DV_SET ) {		// the last of the five
+		Say( p , "F" );
+		Tell( p , "completou o Set Divino e agora brilha com a aura Filho dos Deuses!" );
+		Appear( p , 0 );
+	}
 	SendState( p , d );
 }
 

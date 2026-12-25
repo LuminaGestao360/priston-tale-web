@@ -1051,7 +1051,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntSkill( int code, int on )
 // it until it falls (as with Shift held). Returns 0 when nothing is in reach, 1 when a target
 // was picked, 2 when already fighting a live monster with that button (nothing changed, so the
 // page can call it again while the button is held). Works in town too. Another player is a target only
-// where PVP is on (IsRival): the one of the last blows first, else whoever is nearest, rival or monster.
+// where PVP is on (IsRival): the one of the last blows first, then one next to us, else whoever is nearest, rival or monster.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
 {
 	if ( !lpCurPlayer || GameMode!=2 ) return 0;
@@ -1070,7 +1070,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
 		if ( !lpTarget ) lpTarget = NearestMonster( FALSE );
 		AutoHunt.Range = saved;
 		smCHAR *lpNear = NearestRival( range );
-		if ( lpNear && ( !lpTarget || DistTo( lpNear )<=DistTo( lpTarget ) ) ) lpTarget = lpNear;
+		if ( lpNear && ( !lpTarget || IsNearMe( lpNear ) || DistTo( lpNear )<=DistTo( lpTarget ) ) ) lpTarget = lpNear;
 	}
 	if ( !lpTarget ) return 0;
 

@@ -44,6 +44,7 @@
 //   /pets_mapa             answers  #PTPET|-|  ,  #PTPET|=|fetch;first dragon  ,  #PTPET|*|0  (when he has no dragon)  and
 //                          #PTPET|player|kind|level;stage;star;hearts;hungry|name  for each on the map
 //                          #PTPET|!|degrees  by itself: a secret near, and to which side
+//                          #PTPET|+|part;kind;x;z  a lost animal on this map (Captura.cpp)
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -73,6 +74,8 @@ int Cacadas_WasBoss( smCHAR *lpChar );					// Cacadas.cpp
 int Masmorras_IsBoss( smCHAR *lpChar );					// Masmorras.cpp
 int rsSetNoticeMessage( char *szMessage );
 int Segredos_Near( rsPLAYINFO *p , int *degrees );		// Segredos.cpp
+void Captura_SendMap( rsPLAYINFO *p );					// Captura.cpp
+void Captura_OnRefuge( rsPLAYINFO *p );
 
 #define PET_FADA		19			// from the bosses of the maps...
 #define PET_LOBO		20			// ...of the dungeons...
@@ -406,6 +409,7 @@ void Pets_SendMap( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 		sent++;
 	}
+	Captura_SendMap( p );		// and the lost animals that are here
 }
 
 static int TreatsLeft( sPETS *w )
@@ -638,6 +642,37 @@ static void PetRoll( rsPLAYINFO *p , sPETS *w , int n )
 		wsprintf( msg , "%s conquistou um filhote de %s!" , p->smCharInfo.szName , Kind[n].name );
 		rsSetNoticeMessage( msg );
 	}
+}
+
+// The lost animals (Captura.cpp): may he win one of the species, and he has won it: 1 a new one, 2 a star for his, 0 not written
+const char *Pets_KindName( int n )	{ return n>=1 && n<=PET_KINDS ? Kind[n].name : ""; }
+
+int Pets_CanWin( rsPLAYINFO *p , int n )
+{
+	sPETS *w = PetGet( p );
+	return w && n>PET_STARTERS && n<=PET_KINDS && w->pet[n].star<PET_STARS;
+}
+
+int Pets_Win( rsPLAYINFO *p , int n )
+{
+	char msg[200]; sPETS *w = PetGet( p );
+	if ( !Pets_CanWin( p , n ) ) return 0;
+	sPET *q = &w->pet[n];
+	if ( q->level ) {
+		q->star++;
+		if ( !PetSave( PetSlot( p ) ) ) { q->star--; return 0; }
+		wsprintf( msg , "> Outro %s! A forca dele passou para %s: agora com %d de 5 estrelas." , Kind[n].name , NameOf( w , n ) , q->star );
+		SendQuickMessage2( p , msg );
+		return 2;
+	}
+	if ( !PetGive( p , w , n ) ) return 0;
+	wsprintf( msg , "> %s confia em voc\352 e agora \351 seu! Veja em Pets, no Menu." , Kind[n].name );
+	SendQuickMessage2( p , msg );
+	if ( sinPetBonus[n].Rarity>=PET_PRIME && !Aura_IsGm( p ) ) {
+		wsprintf( msg , "%s ganhou a confian\347a de um animal perdido: %s!" , p->smCharInfo.szName , Kind[n].name );
+		rsSetNoticeMessage( msg );
+	}
+	return 1;
 }
 
 void Pets_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
@@ -911,6 +946,7 @@ void Pets_OnRefuge( rsPLAYINFO *p )
 	sPETS *w = PetGet( p );
 	if ( !w ) return;
 	w->refuge = (int)( GetTickCount()|1 ); w->refugeX = p->Position.x; w->refugeZ = p->Position.z;
+	Captura_OnRefuge( p );
 	PetSend( p , w );
 	SendQuickMessage2( p , "#PTDAILY|PET|G|" );
 }

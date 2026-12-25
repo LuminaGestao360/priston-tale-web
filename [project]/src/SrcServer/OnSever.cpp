@@ -1163,6 +1163,9 @@ void Pets_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 int Pets_ExpPercent( rsPLAYINFO *p );
 int Pets_GoldPercent( rsPLAYINFO *p );
 void Pets_Tick();
+int Captura_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Captura.cpp
+void Captura_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
+void Captura_Tick();
 int Forca_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Forca.cpp
 void Forca_Tick();
 int Classes_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Classes.cpp
@@ -10071,6 +10074,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
 					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
 					Pets_OnKill( lprsPlayInfo , lpChar );		// companions: the young ones and their growth (Pets.cpp)
+					Captura_OnKill( lprsPlayInfo , lpChar );	// the little bells that call the lost animals (Captura.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)
 					Segredos_OnKill( lprsPlayInfo , lpChar );	// rare creature (Segredos.cpp)
 					Jornada_OnKill( lprsPlayInfo , lpChar );	// map seals of the Jornada (Jornada.cpp)
@@ -20499,6 +20503,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
 	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
+	if ( Captura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Captura.cpp
 	if ( Forca_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Forca.cpp
 	if ( Classes_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Classes.cpp
 	if ( Elos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Elos.cpp
@@ -28477,6 +28482,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Casamento_Tick();
 			Grupo_Tick();
 			Pets_Tick();
+			Captura_Tick();
 			Forca_Tick();
 			Classes_Tick();
 			Elos_Tick();

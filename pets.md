@@ -57,6 +57,7 @@ A Maré do Esquecimento fez os donos esquecerem os seus animais, mas os animais 
 
 ## Onde está
 
+- Animais perdidos: raros e Prime também podem ser ganhos nos mapas (`captura.md`, `SrcServer/Captura.cpp`).
 - `SrcServer/Pets.cpp`: servidor inteiro; o cabeçalho lista os comandos e as linhas `#PTDAILY|PET|`. Grava em `DataServer\Pets\NN\<personagem>.txt`.
 - `dist/server/Pets.txt`: chances e preços, relido sem reiniciar.
 - `sinbaram/sinPetBonus.h`: classe, papel e fórmulas, usados pelo servidor e pelo jogo.

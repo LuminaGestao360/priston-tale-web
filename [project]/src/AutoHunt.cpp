@@ -1056,6 +1056,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
 {
 	if ( !lpCurPlayer || GameMode!=2 ) return 0;
 	if ( !sinChar || sinGetLife()<=0 || lpCurPlayer->PlayStunCount ) return 0;		// Life[0] is kept scrambled
+	dwLastMouseMoveTime = dwPlayTime;		// the player is there: no blow does damage after 3 minutes without the mouse (Damage.cpp)
 	int sel = ( button==2 && sinSkill.pRightSkill ) ? 2 : 1;
 	range = range<128 ? 128 : range>2048 ? 2048 : range;
 	smCHAR *lpTarget = LastRival( range );

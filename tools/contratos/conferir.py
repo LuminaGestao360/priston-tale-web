@@ -30,10 +30,17 @@ def main():
     mapas = {re.split(r'\.', f)[0].lower() for f in os.listdir(os.path.join(gs, 'Field'))}
     itens = {f[:-4].lower() for f in os.listdir(os.path.join(gs, 'OpenItem'))}
     monstros = set()
+    pasta = os.path.join(gs, 'Monster', 'name')
+    ligados = {f.lower(): os.path.join(pasta, f) for f in os.listdir(pasta)}
     for f in os.listdir(os.path.join(gs, 'Monster')):
         if f.lower().endswith('.inf'):
             t = open(os.path.join(gs, 'Monster', f), 'rb').read().decode('cp949', 'replace')
-            monstros |= set(re.findall(r'^\*(?:이름|Name)[ \t]+"([^"]*)"', t, re.M))
+            chave, nome = (re.findall(r'^\*%s[ \t]+"([^"]*)"' % c, t, re.M) for c in ('이름', 'Name'))
+            # o nome de verdade vem do arquivo ligado a ficha (o Bargon esta como "Bagon" na ficha)
+            liga = re.search(r'^\*연결파일[ \t]+"?name\\([^"\r\n]+)', t, re.M)
+            z = ligados.get(liga.group(1).strip().lower()) if liga else None
+            if z: nome = re.findall(r'^\*E_NAME[ \t]+"([^"]*)"', open(z, 'rb').read().decode('cp949', 'replace'), re.M) or nome
+            monstros |= set(chave) | set(nome)
     npcs, feitos = set(), {}
     for l in ler('Contratos.txt'):
         if l.startswith('npc '):

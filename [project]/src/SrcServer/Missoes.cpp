@@ -11,7 +11,7 @@
 //
 // Page lines:
 //   #PTDAILY|K|G|id;kind;have;need;field;x;z;radius;left;heat|...       what he carries, sent when it changes; empty = nothing.
-//        x and z only on a map that is loaded and when it is no secret; left: seconds, -1 = not running;
+//        x and z only on a map that is loaded and when it is no secret; left: seconds, -1 = not running (a duel: 0 = he is here);
 //        heat 1 (cold) to 5 (here): how near a secret place is, 0 = not on its map
 //   #PTDAILY|K|O|n|heat                        the Marco of this map: 0 nothing near, 1 far to 4 here ("/marco_olhar" finds it)
 //   #PTDAILY|K|F|n|found|name|what it tells    one was just found
@@ -313,6 +313,7 @@ static void Follow( rsPLAYINFO *p , sMSLIVE *w , int send )			// once a second
 			if ( ct->kind==CT_CLUE ) heat = Heat( d );			// a secret: only how near
 			else if ( c->kills[i]<ct->goal ) { sx = x; sz = z; radius = ct->kind==CT_HOLD ? MS_CIRCLE : MS_REACH; }
 			if ( w->run==ct->id && ct->kind==CT_HOLD ) { left = ct->goal-(int)( ( dwPlayServTime-w->start )/1000 ); if ( left<0 ) left = 0; }
+			if ( w->run==ct->id && ct->kind==CT_DUEL ) left = 0;			// he is here
 		}
 		int field = here ? (int)p->Position.Area : Missoes_Field( ct );
 		if ( len<170 ) {

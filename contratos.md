@@ -19,7 +19,7 @@ O campo TIPO (o 15º) diz o que se faz. Sem ele, é caçar, como sempre.
 | `pista P` | P% dos monstros largam uma pista (ninguém espera mais de 3 vezes o normal); com todas, procura um lugar sem cruz, só com frio, morno e quente | uma por pista, mais a do lugar |
 | `levar N` | entrega em mãos ao NPC N | uma |
 | `defender` | fica num círculo por tantos segundos enquanto os monstros do mapa vêm. Sair 6 segundos ou cair perde o lugar | uma |
-| `duelo Monstro = Nome` | luta com quem espera no lugar. Um monstro comum vira um campeão que vale 8 dele, e não solta item | uma |
+| `duelo Monstro = Nome` | luta com quem espera no lugar. Monstro é o nome que o jogo usa (`conferir.py` confere). Um monstro comum vira um campeão que vale 8 dele, e não solta item | uma |
 
 - **Lugares:** ninguém escreve coordenadas. O servidor escolhe entre os pontos onde nascem monstros, pelo número do contrato: o mesmo para todos, então amigos vão juntos. O que repete todo dia muda de lugar com o dia.
 - **Grupo:** defesa e duelo valem para todos os que estão perto com a mesma missão.

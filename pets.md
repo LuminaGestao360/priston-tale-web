@@ -62,7 +62,12 @@ A Maré do Esquecimento fez os donos esquecerem os seus animais, mas os animais 
 - `sinbaram/sinPetBonus.h`: classe, papel e fórmulas, usados pelo servidor e pelo jogo.
 - `Pet.cpp`: desenho, andar, tamanho, buscar do chão, fala, cura e nomes.
 - `Segredos_Near` (Segredos.cpp): diz ao servidor de pets o lado de um segredo perto. O lugar e a palavra não saem dali.
-- Site: `pets.js` (janela), `dragao.js` (o encontro, a volta e a escolha do nível 10), `pets-historia.js` (nomes, como conseguir, histórias e as mesmas fórmulas), `pets-artes.js` (retratos).
+- A cena do encontro é contada pelo site (`encontro.js`) com a câmera do modo foto; o dragão obedece daqui (`Pet.cpp`), só na tela de quem joga, sem nada ir ao servidor:
+  - `_PtWeb_PetScene(passo)`: 1 escondido, 2 espiando, 3 perto, 4 ao lado, 5 festa (duas voltas), 6 um passo atrás, 0 acaba. O primeiro passo escolhe o lado com mais espaço e boa vista e responde com ele, em graus; -1 quando ainda não há dragão na tela. No fim, o personagem olha para um lado livre e a câmera do jogo começa atrás dele, sem nada na frente.
+  - `_PtWeb_PetSceneView(giro, inclinação, distância, altura, mira)`: quanto do caminho da câmera até os dois está livre (0 a 1), pelas paredes e árvores desenhadas no mapa.
+  - `_PtWeb_PetHop(vezes)`: pulinhos no lugar. `_PtWeb_PhotoAim(parte)` (`PhotoMode.h`): a câmera olha o personagem (0), o dragão (1) ou entre os dois.
+- `_PtWeb_PetSay(ms)`: o dragão diz `Module.ptPetSays` (até 90 letras) no balão, no mundo; 0 se ele não está ali. O site usa nos primeiros passos, na primeira visita a cada mapa e no primeiro Selo (`dragao-historia.js`).
+- Site: `pets.js` (janela), `encontro.js` (o encontro), `dragao.js` (a volta, a escolha do nível 10 e as lembranças), `dragao-historia.js` (o que ele diz), `pets-historia.js` (nomes, como conseguir, histórias e as mesmas fórmulas), `pets-artes.js` (retratos).
 - `tools/pets/arquivos.txt`: modelos que a VPS precisa ter em `data/`.
 
 **Pet novo**: uma linha no fim de cada tabela, na mesma ordem: `sinPetBonus`, `Kind` (Pets.cpp), `PetInfo` (Pet.cpp), `PETS` (pets-historia.js) e o retrato. O número é gravado no personagem: nunca mudar a ordem nem tirar um.

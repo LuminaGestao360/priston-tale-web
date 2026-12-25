@@ -27,6 +27,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Chama.h"
 #include "Guarda.h"
 #include "AsaConta.h"
 
@@ -538,7 +539,7 @@ static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 		}
 		if ( !PlayerSave( lpPlayInfo , pl ) ) seal = was;		// not written down: no EXP, or it could be taken again
 		if ( seal>was ) { CheckGrade( lpPlayInfo , pl ); Forca_Seals( lpPlayInfo ); Asas_OnSeal( lpPlayInfo ); }
-		if ( seal>was ) Cartas_On( lpPlayInfo , "selo" , seal );
+		if ( seal>was ) { Cartas_On( lpPlayInfo , "selo" , seal ); Chama_Add( lpPlayInfo , CH_SELO , seal-was ); }
 		for ( int s=was+1; s<=seal && s<=3; s++ ) {
 			wsprintf( text , "selo de %s" , s==1 ? "Bronze" : s==2 ? "Prata" : "Ouro" );
 			Aventura_Prize( lpPlayInfo , AV_BRONZE+s-1 , ChapterTop( m->cap ) , text );

@@ -8,6 +8,7 @@ enum { FM_DANO , FM_VIDA };
 #define FM_WINGS	14
 #define FM_ORDERS	10		// ranks of the Ordem in Forca.txt: today's four, and room for the ten to come
 #define FM_BODAS	5
+#define FM_CLANS	4
 
 struct sFORCA_CFG {
 	int on, top;						// top: the most the whole sum gives
@@ -19,6 +20,7 @@ struct sFORCA_CFG {
 	int album, albumEach;				// album for every albumEach species
 	int order[FM_ORDERS], bodas[FM_BODAS];
 	int marks, marksEach;				// marks for every marksEach Marcos found (Missoes.cpp)
+	int clan[FM_CLANS];					// weeks of the Chama do Cla (Chama.cpp) for each 1%
 	int war;							// percent of it that counts between players
 };
 
@@ -32,6 +34,7 @@ inline sFORCA_CFG Forca_Default()
 		10 , 7 ,
 		{ 10 , 20 , 30 , 40 , 50 , 60 , 70 , 80 , 90 , 100 } , { 20 , 20 , 40 , 80 , 100 } ,
 		5 , 8 ,
+		{ 2 , 6 , 12 , 24 } ,
 		50 };
 	return c;
 }
@@ -57,6 +60,15 @@ inline int Forca_Pet( const sFORCA_CFG &c , int power , int side , int what )
 inline int Forca_Album( const sFORCA_CFG &c , int species ) { return c.albumEach>0 ? species/c.albumEach*c.album : 0; }
 
 inline int Forca_Marks( const sFORCA_CFG &c , int found ) { return c.marksEach>0 ? Forca_Least( found/c.marksEach*c.marks , c.max[FM_MARCOS] ) : 0; }
+
+// next: the weeks that the following 1% asks for, 0 when there is none
+inline int Forca_Clan( const sFORCA_CFG &c , int weeks , int *next )
+{
+	int n = 0;
+	while ( n<FM_CLANS && weeks>=c.clan[n] ) n++;
+	if ( next ) *next = n<FM_CLANS ? c.clan[n] : 0;
+	return Forca_Least( n*10 , c.max[FM_CLA] );
+}
 
 inline int Forca_Sum( const sFORCA_CFG &c , const int part[FM_KINDS][2] , int what )
 {

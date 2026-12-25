@@ -44,6 +44,7 @@ void	rsClan_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// hunting points
 int		rsClan_BlockDelete( rsPLAYINFO *lpPlayInfo , const char *szChaName );	// 1: in a clan, may not be deleted (whispers why)
 int		rsClan_OfChar( const char *szChaName , int *lpRank );		// lpRank: 2 owner, 1 vice, 0 member
 int		rsClan_Info( int ClanID , char *szName , char *szNote , char *szFounder , DWORD *lpMarkNum , int *lpMoney , DWORD *lpRegiTime );
+int		rsClan_Active( int ClanID , DWORD since );					// members seen in the game since then
 int		rsClan_AddMoney( int ClanID , int Amount );					// new balance, -1: no clan / not enough
 int		rsClan_AddPoint( int ClanID , int Points );					// clans.txt Point: all-time SOD points
 void	rsClan_Refresh( int ClanID );								// online members read their clan again

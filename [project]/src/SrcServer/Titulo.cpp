@@ -23,6 +23,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Elos.h"
 #include "Guarda.h"
 
 #define TIT_MAX		60
@@ -49,6 +50,7 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	int n = 0;
 	Casamento_Title( p , list[0] , 48 );		// first, so a newer conquest still wins in "automatic"
 	if ( list[0][0] ) n = 1;
+	n += Elos_Titles( p , list+n , 5 );
 	n += Segredos_Titles( p , list+n , 12 );
 	n += Jornada_EarnedTitles( p , list+n , TIT_MAX-1-n );
 	char champ[48];

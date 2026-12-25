@@ -29,7 +29,9 @@ Os números ficam em `Divino.txt`, ao lado do `server.exe`, relido a cada 5 minu
 - Nível 200. Números do set Eterno com 8% a mais em ataque, acerto, defesa, vida, mana e vigor, e 5% na absorção (`MAIS` e
   `ABSORVE` em `gerar.py`). É uma proposta: quem cuida do equilíbrio pode mudar.
 - Presos à conta: não se vendem, não caem, não se trocam, não vão à loja pessoal nem à mistura. O armazém aceita.
-- No aging, a falha tira níveis e nunca quebra o item, em qualquer nível (`sinDivino_Is` em `cAGING::AgingItem`).
+- No aging pedem as pedras do Eterno e ganham o mesmo por nível (`sinGear200Tier`). A falha tira níveis e nunca quebra o item, em qualquer nível (`sinDivino_Is` em `cAGING::AgingItem`).
+- Cada peça vale também como peça do set Eterno: trocar uma por uma nunca perde efeito de conjunto. Com arma, armadura,
+  manoplas, botas, bracelete e anel divinos soma ainda "[Os Quatro Deuses]" (`sinSetParts` em `sinInvenTory.cpp`).
 - O `/DeckMeOut!` e o `/MakeMeTester` de GM no nível 200 escolhem os divinos, por serem os de número mais alto.
 
 ## GM
@@ -56,7 +58,7 @@ Os números ficam em `Divino.txt`, ao lado do `server.exe`, relido a cada 5 minu
 - `SrcServer/Divino.cpp`: contas, prêmios e avisos. Chamado por `Jornada.cpp` (monstros e chefes) e `Masmorras.cpp`.
   Guarda `DataServer\Divino\NN\<personagem>.txt`.
 - `HoEffectType_Deus` (`HoEffectManager.cpp`): o deus que aparece. Pedido pela linha `#PTDEUS|deus|personagem|segundos|quatro`.
-- Janela no site: `divinos.js` e `divinos-artes.js`. Com servidor antigo, ela não aparece no Menu.
+- Janela no site: `divinos.js` e `divinos-artes.js`. A entrada no Menu só aparece depois que o caminho se abre.
 
 ## Publicar
 1. Jogo e site como sempre (`site-build` pelo CI, `game-source.ts`, Publicar no Lovable).

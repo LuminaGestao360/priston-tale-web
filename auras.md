@@ -11,13 +11,14 @@ O servidor decide quem tem aura e aplica o bônus. O navegador só desenha.
 | 5 | Brasa do Sobrevivente | Clãs nº 2 e 3 dessa temporada | até a próxima fechar | 9% e 7% |
 | 6 | Fulgor das Masmorras | Top 3 do dia nas Masmorras | todo o dia seguinte | os das Masmorras |
 | 7 | Mestre do Jogo | Só as contas `*GM_ACCOUNT` do server.ini | até `/aura_gm off` | +1000% (11x) de EXP, ouro, itens e dano, fora do teto |
+| 8 | Filho dos Deuses | Quem recebeu as quatro peças dos deuses e a armadura divina (`divinos.md`) | para sempre | nenhum: é só beleza |
 
-- Mostra-se **uma** aura: a de menor número, ou a que o jogador escolher no Guarda-roupa. Ele também pode esconder a aura. Os bônus de todas as que ele tem somam, mostradas ou não. O **teto** (`Auras.txt`, 40%) vale para Torneio + Masmorras + auras juntos; os eventos semanais e a Mare ficam de fora.
+- Mostra-se **uma** aura: a Filho dos Deuses para quem a tem, depois a de menor número, ou a que o jogador escolher no Guarda-roupa. Ele também pode esconder a aura. Os bônus de todas as que ele tem somam, mostradas ou não. O **teto** (`Auras.txt`, 40%) vale para Torneio + Masmorras + auras juntos; os eventos semanais e a Mare ficam de fora.
 - `Aura.cpp` mede tudo a cada 3 s, avisa o jogador quando ganha ou perde e anuncia nova Estrela da Classe. Nada é gravado por jogador: acabou a fonte, acabou a aura. `ligado 0` desliga tudo.
 - **Estrela da Classe**: a cada minuto o servidor anota o melhor de cada classe entre os jogadores online (`DataServer\Auras\candidatos.txt`) e, à meia-noite, o melhor vira a estrela do dia (`estrelas.txt`). Limite conhecido: personagem que nunca ficou online depois desta versão não aparece. Na primeira vez, as estrelas saem 10 minutos depois de ligar o servidor.
 - Chat: `/aura` mostra a aura e o bônus. `/auras_mapa` devolve `#PTAURA|-|` e `#PTAURA|personagem|aura|asas|brilho das asas|brilho da aura|bodas|par` (bodas 1 a 5 só quando o casal está junto, ver casamento.md; senão 0) dos jogadores do mesmo mapa (o jogo pede sozinho a cada 20 segundos e ao trocar de mapa).
 - Código: `SrcServer/Aura.cpp`; ganchos em `OnSever.cpp` (EXP, ouro, chat, timer) e `Masmorras_Place` em `Masmorras.cpp`.
-- A aura pode ser fortalecida (brilho 1 a 5, `asas.md`): +2% de EXP por nível (`brilho` no `Auras.txt`), dentro do teto; a do GM não muda.
+- A aura pode ser fortalecida (brilho 1 a 5, `asas.md`): +2% de EXP por nível (`brilho` no `Auras.txt`), dentro do teto; a do GM não muda, e a Filho dos Deuses só fica mais bonita.
 - Os nomes são originais deste jogo. As asas estão em `asas.md`.
 - Servidor novo precisa de recompilação e de `Auras.txt` na pasta do servidor.
 
@@ -34,8 +35,8 @@ O servidor decide quem tem aura e aplica o bônus. O navegador só desenha.
 ## O desenho no jogo
 
 - `[project]/src/auravisual.cpp`: guarda quem usa aura no mapa e escolhe quem desenhar. São no máximo os 12 mais próximos, até 1000 unidades de distância; os 4 primeiros completos e os outros na versão leve. Quem está invisível ou morto não mostra aura.
-- `[project]/src/ptgfx/ptgfx_aura.cpp`: as sete auras, desenhadas só por código (nenhum arquivo de imagem), numa única chamada de desenho por quadro. O círculo segue a inclinação do chão. Montado, a aura fica mais larga.
+- `[project]/src/ptgfx/ptgfx_aura.cpp`: as oito auras, desenhadas só por código (nenhum arquivo de imagem), numa única chamada de desenho por quadro. O círculo segue a inclinação do chão. Montado, a aura fica mais larga.
 - Configurações do jogo > Clima > Auras: Sem auras, Leves (padrão no celular) ou Completas. Só muda o desenho; o bônus continua.
-- `Module._PtWeb_AuraPreview(n)` mostra a aura n (1 a 7) no próprio personagem, só na tela dele; 0 volta ao que o servidor manda. Serve para conferir o desenho.
-- `game.html?auratest` mostra as sete na tela de login.
+- `Module._PtWeb_AuraPreview(n)` mostra a aura n (1 a 8) no próprio personagem, só na tela dele; 0 volta ao que o servidor manda. Serve para conferir o desenho.
+- `game.html?auratest` mostra todas na tela de login.
 - Ordem de publicar: primeiro o servidor (VPS), depois o jogo novo no site. Com um servidor antigo o jogo novo funciona, só não mostra auras.

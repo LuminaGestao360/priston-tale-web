@@ -30,7 +30,7 @@ int SendChatMessageToServer( char *szChatMessage );				// netplay.cpp
 extern void smRender_GetWeatherCamera( PtWeatherScene *s );		// smRend3d.cpp
 extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near ones are drawn
 
-#define AURA_KINDS		7
+#define AURA_KINDS		8
 #define AURA_MAX		64			// wearers known on the map
 #define AURA_DRAWN		12			// the nearest, at most
 #define AURA_FULL		4			// of those, how many with everything (the others: light)
@@ -451,7 +451,7 @@ void PtAura_DrawTest( smSTAGE3D *ground )
 	for ( int i=0; i<AURA_KINDS; i++ ) {
 		PtAura *a = &auras[i];
 		memset( a, 0, sizeof(*a) );
-		float ahead = 260, side = ( i - 3 )*75.0f;
+		float ahead = 260, side = ( i - 3.5f )*66.0f;
 		a->Kind = i+1; a->Class = 6; a->Scale = 1; a->Wide = 1; a->Height = 50; a->Alpha = 1;
 		a->bLight = EM_ASM_INT({ return /auratest=light/.test( location.search ) ? 1 : 0; });
 		a->Pos[0] = s.Cam[0] + fx*ahead + s.Rot[0]*side;

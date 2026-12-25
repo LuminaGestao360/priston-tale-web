@@ -1172,6 +1172,10 @@ void Elos_Tick();
 int Chama_ChatCommand( rsPLAYINFO *p , char *szChatCommand );			// Chama.cpp
 void Chama_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 void Chama_Tick();
+int Companhia_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Companhia.cpp
+void Companhia_Tick();
+int Companhia_Is( smCHAR *lpChar );
+smCHAR *Companhia_Target( smCHAR *lpChar );
 #include "..\\sinbaram\\ClassesConta.h"
 int Classes_BuffOf( int top , int point , int half , int old );
 void Classes_Summon( rsPLAYINFO *p , smCHAR *c , int play , int point );
@@ -10308,6 +10312,7 @@ int srAutoCharMain( smCHAR *lpChar )
 				}
 			}
 
+			if ( Companhia_Is( lpChar ) ) lpCharTarget = Companhia_Target( lpChar );		// only who the owner fights, or who attacks him (Companhia.cpp)
 			lpChar->lpTargetChar = lpCharTarget;
 
 			if ( lpCharTarget ) {
@@ -20503,6 +20508,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Classes_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Classes.cpp
 	if ( Elos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Elos.cpp
 	if ( Chama_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Chama.cpp
+	if ( Companhia_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Companhia.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
@@ -28481,6 +28487,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Classes_Tick();
 			Elos_Tick();
 			Chama_Tick();
+			Companhia_Tick();
 			Novidades_Tick();
 			Missoes_Tick();
 

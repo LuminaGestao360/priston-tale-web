@@ -23,6 +23,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 #include "NovidadesFila.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -71,8 +72,13 @@ static void Save( sNOV *w )
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
 	if ( !ok ) { DeleteFile( szTemp ); return; }
-	DeleteFile( szFile );
-	if ( MoveFile( szTemp , szFile ) ) w->dirty = 0;
+	if ( Guarda_Trocar( szTemp , szFile ) ) w->dirty = 0;
+}
+
+// Guarda.cpp: the character was deleted
+void Novidades_Forget( const char *szName )
+{
+	for ( int i=0; i<CONNECTMAX; i++ ) if ( !lstrcmpi( Nov[i].name , szName ) ) ZeroMemory( &Nov[i] , sizeof(Nov[i]) );
 }
 
 static void Log( sNOV *w , const char *event , const char *detail )

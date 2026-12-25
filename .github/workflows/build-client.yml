@@ -5,6 +5,11 @@ name: Compilar game.wasm (navegador)
 # os tres arquivos de site-build/. O limite de 2 GB e o mesmo do site (GAME_MEMORY_LIMIT).
 on:
   workflow_dispatch:
+    inputs:
+      solo:
+        description: 'Servidor de teste do modo solo (4 GB, assina itens): vai para a Release solo-teste'
+        type: boolean
+        default: false
   push:
     branches-ignore: [ main ]
     paths:
@@ -35,7 +40,8 @@ jobs:
       - name: Compilar
         shell: cmd
         env:
-          PT_LINK_FLAGS: -sMAXIMUM_MEMORY=2GB
+          PT_LINK_FLAGS: -sMAXIMUM_MEMORY=${{ inputs.solo && '4GB' || '2GB' }}
+          PT_DEFINES: ${{ inputs.solo && 'PT_SERVER_EXE' || '' }}
         run: |
           cd /d C:\PristonBuild\src
           python web\build_web.py --release
@@ -56,6 +62,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.solo && 'solo-teste' || 'client-teste' }}
         run: |
-          gh release delete client-teste --yes --cleanup-tag || true
-          gh release create client-teste pub/game.js pub/game.wasm pub/version.txt --prerelease --title "Jogo do navegador, de teste" --notes "Compilado do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" pub/game.js pub/game.wasm pub/version.txt --prerelease --title "Jogo do navegador, de teste" --notes "Compilado do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"

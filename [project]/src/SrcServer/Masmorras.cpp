@@ -43,6 +43,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern STG_AREA *FindStageField( int x, int z );		// OnSever.cpp
@@ -290,11 +291,11 @@ static void CharSave( const char *name , sMC *c )
 {
 	char file[128]; FILE *fp;
 	CharFile( name , file );
-	fp = fopen( file , "w" );
+	fp = Guarda_Abrir( file );
 	if ( !fp ) return;
 	fprintf( fp , "%d %d %d\n" , c->day , c->used , c->paid );
 	for ( int i=1; i<=MS_MAX; i++ ) if ( c->done[i] ) fprintf( fp , "%d %d\n" , i , c->done[i] );
-	fclose( fp );
+	Guarda_Fechar( fp , file );
 }
 
 // Lembrancas belong to the account, so their limits do too (else a new character would earn them again)

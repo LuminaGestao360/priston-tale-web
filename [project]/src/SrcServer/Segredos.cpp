@@ -37,6 +37,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 #define SG_MAX		24		// secrets
 #define SG_RIDDLES	24
@@ -738,7 +739,7 @@ static int RarePrize( rsPLAYINFO *p )		// index of the item given, -1 = none tod
 	fclose( fp );
 	pick = rand()%total;
 	for ( i=0; i<Cfg.itemCount-1; i++ ) { pick -= Cfg.item[i].weight; if ( pick<0 ) break; }
-	return rsAddPostBoxItem( p , Cfg.item[i].code , "Criatura rara" ) ? i : -1;
+	return Premio_Dar( p , Cfg.item[i].code , "Criatura rara" ) ? i : -1;
 }
 
 // A monster fell to this player (OnSever.cpp).

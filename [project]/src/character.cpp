@@ -28,6 +28,7 @@
 #include "Aparencia.h"
 #include "skillsub.h"
 #include "language.h"
+#include "NomesItens.hpp"
 
 #include "tjboy\\clanmenu\\tjclanDEF.h"
 #include "tjboy\\clanmenu\\tjclan.h"
@@ -17387,7 +17388,7 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 
 	Flag = TRUE;
 
-	lstrcpy( szName , lpTransItem->szName );
+	lstrcpy( szName , NomeItemPt( lpTransItem->szName ) );
 	//lstrcpy( szModelName , lpTransItem->szModelName );
 	SetPosi( lpTransItem->x, lpTransItem->y , lpTransItem->z );
 	lpStgArea = lpTransItem->lpStgArea;

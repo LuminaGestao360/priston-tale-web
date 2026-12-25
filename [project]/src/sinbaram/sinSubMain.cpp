@@ -8,6 +8,7 @@
 #include "sinLinkHeader.h"
 #include "..\\PaginaChat.h"
 #include "sinItemWant.h"
+#include "../NomesItens.hpp"
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
 #include "..\\tjboy\\clanmenu\\tjclan.h"
 #include "..\\tjboy\\clanmenu\\Help.h"
@@ -5185,7 +5186,7 @@ int OverDay_Item_Delete(sITEM *pItem)
 {
 
 	OverDay_Item_Flag = 1;
-	lstrcpy(sLost_Item.szDoc,pItem->sItemInfo.ItemName);
+	lstrcpy(sLost_Item.szDoc,NomeItemPt( pItem->sItemInfo.ItemName ));
 	sLost_Item.LostItem[0].CODE = pItem->sItemInfo.CODE;
 	sLost_Item.LostItem[1].CODE = 0;
 	sLost_Item.Flag = 1;

@@ -208,6 +208,7 @@
     <ClCompile Include="SrcServer\FixedEvents.cpp" />
     <ClCompile Include="SrcServer\MapDrops.cpp" />
     <ClCompile Include="SrcServer\Nomes.cpp" />
+    <ClCompile Include="NomesItens.cpp" />
     <ClCompile Include="SrcServer\TrajesDrop.cpp" />
     <ClCompile Include="SrcServer\Loja.cpp" />
     <ClCompile Include="SrcServer\Armazem.cpp" />
@@ -220,6 +221,7 @@
     <ClCompile Include="SrcServer\Forca.cpp" />
     <ClCompile Include="SrcServer\Classes.cpp" />
     <ClCompile Include="SrcServer\Novidades.cpp" />
+    <ClCompile Include="SrcServer\Guarda.cpp" />
     <ClCompile Include="SrcServer\Mare.cpp" />
     <ClCompile Include="SrcServer\Cacadas.cpp" />
     <ClCompile Include="SrcServer\Chefes.cpp" />

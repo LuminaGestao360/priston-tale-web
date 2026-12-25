@@ -52,6 +52,7 @@
 #include "..\\record.h"
 #include "..\\sinbaram\\sinAsaBonus.h"
 #include "onserver.h"
+#include "Guarda.h"
 #include "AsaConta.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -211,8 +212,16 @@ static int AsaSave( rsPLAYINFO *p , sASA *w )
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
 	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
-	DeleteFile( szFile );
-	return MoveFile( szTemp , szFile )!=0;
+	return Guarda_Trocar( szTemp , szFile );
+}
+
+// Guarda.cpp: the character was deleted
+void Asas_Forget( const char *szName )
+{
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		if ( !lstrcmpi( AsaFor[i] , szName ) ) { AsaFor[i][0] = 0; AsaSerial[i] = 0; ZeroMemory( &Asa[i] , sizeof(Asa[i]) ); }
+		if ( !lstrcmpi( EvoFor[i] , szName ) ) { EvoFor[i][0] = 0; EvoSerial[i] = 0; ZeroMemory( &Evo[i] , sizeof(Evo[i]) ); }
+	}
 }
 
 // ---- the wing that evolves: <character>.evo ----

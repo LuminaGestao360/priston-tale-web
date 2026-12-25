@@ -8,6 +8,7 @@
 
 #include "sinLinkHeader.h"
 #include "sinItemWant.h"
+#include "../NomesItens.hpp"
 #include "..\\Mount.h"
 
 #include "..\\tjboy\\clanmenu\\tjclanDEF.h"
@@ -1495,7 +1496,7 @@ static void QuickSell(int x , int y)
 	if(!MouseItem.Flag)return;
 	MouseItem.Flag = 0;			// waits for the answer, as when it is dropped on the shop (ThrowInvenItemToField)
 	ResetInvenItemCode();
-	cMessageBox.ShowMessage3(MESSAGE_SELL_HIGHRANK_ITEM , MouseItem.sItemInfo.ItemName);
+	cMessageBox.ShowMessage3(MESSAGE_SELL_HIGHRANK_ITEM , NomeItemPt( MouseItem.sItemInfo.ItemName ));
 }
 
 DWORD dwBoosterItemCode[] = {sin21,sin22,sin23,sin24,sin25,sin26,sin27,sin28,sin29,0}; // 박재원 - 부스터 아이템
@@ -2288,7 +2289,7 @@ void cINVENTORY::RButtonDown(int x , int y)
 				}
 				iEventBuyItemKind = 79;
 				chaPremiumitem.Using_SelectInvenItemIndex = SelectInvenItemIndex-1;
-				cMessageBox.ShowMessage3(MESSAGE_EVENT_ITEMOK, InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemName);
+				cMessageBox.ShowMessage3(MESSAGE_EVENT_ITEMOK, NomeItemPt( InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemName ));
 			}
 			
 			// 박재원 - 경험치증가 포션(100% 1일 추가)
@@ -3515,14 +3516,14 @@ int cINVENTORY::AutoSetInvenItem(sITEM *pItem , int PostBox )
 		pItem->SetX = StartX+(22*8);
 		pItem->SetY = StartY;
 		if(LastSetInvenItem(pItem,1)){  //완전히 셋팅이 됬을경우 TRUE를 리턴한다 
-			wsprintf(szBuff,"%s %s",pItem->sItemInfo.ItemName,RecvItemTT);
+			wsprintf(szBuff,"%s %s",NomeItemPt( pItem->sItemInfo.ItemName ),RecvItemTT);
 			cMessageBox.ShowMessageEvent(szBuff);
 			return TRUE;
 		}
 	}
 	//받은아이템을 표시만한다
 	if(PostBox==3){
-		wsprintf(szBuff,"%s %s",pItem->sItemInfo.ItemName,RecvItemTT);
+		wsprintf(szBuff,"%s %s",NomeItemPt( pItem->sItemInfo.ItemName ),RecvItemTT);
 		cMessageBox.ShowMessageEvent(szBuff);
 	}
 
@@ -4765,7 +4766,7 @@ int cINVENTORY::ThrowInvenItemToField(sITEM *pItem)
 						CursorClass = 1; //커서를 변경해준다
 						pItem->Flag = 0; //커서때문에 마우스 아이템을 잠시 초기화한
 						ResetInvenItemCode(); //마우스 플렉을 없앨때 다시 체크해준다
-						cMessageBox.ShowMessage3(MESSAGE_SELL_HIGHRANK_ITEM,pItem->sItemInfo.ItemName);
+						cMessageBox.ShowMessage3(MESSAGE_SELL_HIGHRANK_ITEM,NomeItemPt( pItem->sItemInfo.ItemName ));
 
 					}
 					else cShop.SellItemToShop(pItem);
@@ -10398,7 +10399,7 @@ int cINVENTORY::UseForceOrb(sITEM *pItem , int Flag)
 	/*
 	if(!Flag){
 		memcpy(&UseForceOrbBak,pItem,sizeof(sITEM));
-		cMessageBox.ShowMessage3(MESSAGE_USE_FORCEORB,pItem->sItemInfo.ItemName);
+		cMessageBox.ShowMessage3(MESSAGE_USE_FORCEORB,NomeItemPt( pItem->sItemInfo.ItemName ));
 		return TRUE;
 	}
 	*/

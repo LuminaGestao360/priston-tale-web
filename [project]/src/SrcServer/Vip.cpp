@@ -26,6 +26,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Guarda.h"
 
 #define VIP_FREE_AHEAD_DAYS		14			// free days never stack beyond this many days ahead
 #define VIP_MAX_AHEAD_DAYS		365			// even bought time: a typo must not give years
@@ -83,11 +84,10 @@ static int VipSave( const char *szID , sVIP *v )
 	char szFile[128]; FILE *fp;
 	if ( !VipSafeID( szID ) ) return FALSE;
 	VipFile( szID , szFile );
-	fp = fopen( szFile , "w" );
+	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "passe %I64d\naba2 %I64d\naba3 %I64d\n" , v->passe , v->aba2 , v->aba3 );
-	fclose( fp );
-	return TRUE;
+	return Guarda_Fechar( fp , szFile );
 }
 
 static void VipLog( const char *szWhat )

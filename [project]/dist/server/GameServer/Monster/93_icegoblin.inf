@@ -86,17 +86,34 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		5545	돈	4000	6000
-*아이템		1800	pl104 pm104 pm104
-*아이템		600	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or114 oa114 gp109
-*아이템		120	da116 da216 wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 db114 ds114 om115 dg114 oa214 or115 oa115 os107 gp109 gp110 ec107 os127
-*아이템		40	da117 da217 wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 db115 ds115 om116 dg115 oa215 or116 oa116 os107 gp109 gp110 os128
-*아이템		30	da118 da218 wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 db116 ds116 om117 dg116 oa216 or117 oa117 os108 gp110 gp142 os129
-*아이템		40	wr105 dr105 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104
-*아이템		20	pr105
-*아이템		70	pr501 pr504 pr507 pr510 pr513
 
 *추가아이템	1000	pm104
 
 *연결파일	"name\icegoblin.zhoon"
 
+*아이템 	336017	없음
+*아이템 	6709013	돈 4000 6000
+*아이템 	725952	pl104
+*아이템 	1495446	pm104
+*아이템 	39925	gp109
+*아이템 	6048	os107
+*아이템 	7257	gp110
+*아이템 	9678	ec107 os127
+*아이템 	4836	os128 os108 gp142 os129
+*아이템 	4838	wr105 dr105
+*아이템 	24198	pr105
+*아이템 	84690	pr501 pr504 pr507 pr510 pr513
+//TAXAS-DE-DROP
+*아이템 	238650	wa113 wa114 wa115 wc113 wc114 wc115 wd114 wd115 wd116 wh114 wh115 wh116 wm114 wm115 wm116 wn114 wn115 wn116 wp114 wp115 wp116 ws115 ws116 ws117 ws216
+*아이템 	76368	ws217 ws218 wt114 wt115 wt116 wv114 wv115 wv116
+*아이템 	119325	da115 da116 da117 da215 da216 da217 db113 db114 db115 dg113 dg114 dg115 ds113 ds114 ds115 oa117 oa118 oa119 oa213 oa214 oa215 om114 om115 om116 or117
+*아이템 	9546	or118 or119
+*아이템 	38489	wa118 wc118 wd119 wh119 wm119 wn119 wp119 ws120 ws221 wt119 wv119
+*아이템 	22176	wa117 wc117 wd118 wh118 wm118 wn118 wp118 ws119 ws220 wt118 wv118
+*아이템 	3570	oa122 or122
+*아이템 	12243	da120 da220 db118 dg118 ds118 oa218 om119
+*아이템 	16038	wa119 wc119 wd120 wh120 wm120 wn120 wp120 ws121 ws222 wt120 wv120
+*아이템 	2036	oa121 or121
+*아이템 	7056	da119 da219 db117 dg117 ds117 oa217 om118
+*아이템 	1502	oa123 or123
+*아이템 	5103	da121 da221 db119 dg119 ds119 oa219 om120

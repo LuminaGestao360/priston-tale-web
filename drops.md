@@ -1,11 +1,33 @@
-# Taxa de drop do equipamento (nível 100 ao 200)
+# Drop do equipamento (nível 1 ao 200)
 
-Uma regra só para os 293 monstros que soltam equipamento do nível 100 para cima. O objetivo é o mercado: a peça é rara o
-bastante para valer uma venda na lojinha, e quanto maior o nível, mais rara.
+Uma regra só para as fichas dos 553 monstros que vivem no jogo. O programa é `tools/drops/distribuir.py`: a regra fica nas
+tabelas do começo dele, e ninguém escolhe peça à mão numa ficha.
 
-| Conjunto | Monstro comum: 1 peça a cada | Chefe de mapa, por morte |
+## A regra
+
+- **Manda o nível de quem caça no mapa**, não o número no nome do monstro (tabela `NIVEIS`; do 119 para cima vale o nível do monstro).
+- **Cada monstro solta a peça da vez**, a mais forte que se veste nesse nível, de todas as famílias. Solta também a anterior, com
+  60% da chance, e a próxima, com 40% (um terço do 150 para cima). O chefe do 125 para cima solta a anterior tanto quanto a da vez.
+- **Peças de 2 a 4 degraus abaixo** saem para vender no NPC. Do 80 para cima essa sobra vai só até o nível 75.
+- **Cada mapa puxa para um lado**: armas, armaduras e escudos, ou joias e orbes (tabela `VOCACAO`).
+- **Ouro, poções, sheltoms, forces e cristais ficam como estavam.** As exceções são os monstros que não soltavam nada
+  (tabela `VAZIOS`) e poucas fichas tão cheias que não sobrava lugar: nessas o resto caiu cerca de 10% (25% em duas da Dungeon).
+- **Joia própria de chefe** (tabela `DO_CHEFE`): os 11 anéis de chefe e a pulseira Yagditha não caíam de ninguém.
+- Traje, item de tempo, Item Divino, Armadura Mágica e montaria nunca entram (tabela `FORA`).
+
+## A chance
+
+O objetivo do 100 para cima é o mercado: a peça é rara o bastante para valer uma venda na lojinha.
+
+| Nível | Monstro comum: 1 peça a cada | Chefe de mapa, por morte |
 |---|---|---|
-| 100 a 109 | 150 mortes | 50% |
+| 1 a 9 | 14 mortes | 60% |
+| 20 | 20 | 60% |
+| 40 | 32 | 60% |
+| 60 | 55 | 60% |
+| 76 | 110 | 60% |
+| 80 a 99 (5 conjuntos) | 170 a 200 | 35% |
+| 100 a 109 | 150 mortes | 35% |
 | 110 a 116 | 400 | 30% |
 | Abyss, Verus (117 a 120) | 1.000 | 15% |
 | Vertex, Lunatic (125 a 130) | 1.500 | 12% |
@@ -19,47 +41,24 @@ bastante para valer uma venda na lojinha, e quanto maior o nível, mais rara.
 | Nocturne 190 | 16.000 | 2% |
 | Eternal 200 | 26.000 | 1,2% |
 
-- "1 peça" é qualquer uma das cerca de 18 do conjunto, não uma escolhida.
-- Conjunto acima do nível do monstro: um terço. Conjunto mais de 12 níveis abaixo: metade.
-- Masmorras 145 a 200: comum 1,6 vez, chefe 4 vezes. O Eternal cai de Eragon em 9%. (Em 24/12/2026 a chance dele triplicou, como pede a Bíblia do jogo.)
+- "1 peça" é qualquer uma das cerca de 18 do conjunto, não uma escolhida. Entre duas linhas até o 100 a conta é gradual.
+- Os cinco conjuntos que se vestem no nível 80 contam como 80, 84, 88, 92 e 96, um atrás do outro.
+- Chefe que volta a cada hora do jogo (48 segundos), do 80 para cima: 30% dessa chance.
+- Masmorras 145 a 200: comum 1,6 vez, chefe 4 vezes. O Eternal cai de Eragon em 9%.
 - Os chefes do Novo Jogo+ voltam a cada 6 minutos. Por isso a chance deles é baixa.
-- Medida: um personagem mata uns 40 mil monstros por nível (EXP do nível dividida pela EXP do monstro).
-- Monstro comum do nível 101 para cima: o equipamento abaixo do nível 100 soma no máximo 4% (era 6% a 21%). O NPC paga um
-  quinto do preço, e essa venda enchia o jogo de ouro.
+- Freio: o NPC paga um quinto do preço da peça. `--tabela` mostra o ouro e a venda por monstro, antes e depois, em cada mapa.
 - Bônus de drop (eventos, poções, pets) continuam valendo por cima.
 
 ## Como mexer
 
-Mude a tabela `TAXA` em `tools/drops/equilibrar.py` e rode:
+    python3 tools/drops/distribuir.py             # escreve as fichas e as somas de tools/*/arquivos*.txt
+    python3 tools/drops/distribuir.py --tabela    # só mostra o que cai em cada mapa
+    python3 tools/drops/distribuir.py --conferir  # confere somas, limites e se toda peça tem lugar para cair
 
-    python3 tools/drops/equilibrar.py '[project]/dist/server/GameServer'
+Rode sempre por último, depois dos geradores de monstros (`novojogo`, `masmorras`, `fimdejogo`, `conjuntos`). Pode rodar de novo:
+o resultado é o mesmo. Mapa novo precisa de uma linha em `VOCACAO` e, abaixo do 119, em `NIVEIS`.
 
-Rode sempre por último, depois dos geradores que escolhem o que cai de cada monstro (`fimdejogo`, `conjuntos`, `novojogo`,
-`masmorras`). Depois refaça `tools/conjuntos/arquivos.txt` com `tools/conjuntos/manifesto.py`. Ele entra na VPS com
-`tools/conjuntos/atualizar.sh`.
-
-O corte do equipamento abaixo do nível 100 só é feito na primeira vez (a marca `//TAXAS-DE-DROP` diz que já foi feito).
-
-## Equipamento 80 nos mapas do 80 ao 104
-
-Os cinco conjuntos que se vestem no nível 80 (códigos 116 a 120) quase não caíam entre o 80 e o 104: eram horas sem trocar de
-peça. `tools/drops/faixa80.py` põe um conjunto em cada mapa, do mais fraco ao mais forte:
-
-| Mapa | Conjunto | 1 peça a cada |
-| --- | --- | --- |
-| Dun-6a | 116 | 150 monstros |
-| iron-1 | 117 | 150 |
-| iron-2 | 118 | 200 |
-| ice1 | 119 | 300 |
-| ice_2 | 120 | 450 |
-
-Um monstro que vive em dois desses mapas fica com o conjunto do primeiro. O `SB_104_devilbird` fica de fora: já tem os 200 itens
-que o jogo lê. As fichas do 100 para baixo somavam 10 mil, e o programa multiplica tudo por mil (marca `//PESOS-VEZES-MIL`) para
-caber "1 em 450". A chance do que já caía muda menos de 1%.
-
-    python3 tools/drops/faixa80.py '[project]/dist/server/GameServer'
-
-As fichas mudadas entram em `tools/aventura/arquivos.txt` e em `tools/conjuntos/arquivos.txt`.
+Entra na VPS com `tools/drops/atualizar.sh`, que leva também o `MapDrops.txt` (`mapdrops.md`).
 
 ## O erro antigo
 
@@ -68,3 +67,6 @@ com zero. Assim o Eternal não caía de nenhum monstro comum, nem dos chefes do 
 sorteio do servidor tem 30 bits. O texto `DROP-ESCALA-10M` dentro do server.exe diz aos atualizadores que ele sabe ler a
 escala nova: com um programa antigo os itens raros não sairiam.
 O jogo lê até 254 letras e 32 itens por linha, e 200 itens por monstro.
+A soma escrita na ficha pode passar de 10 milhões: o jogo sorteia dentro da soma. O programa sempre fecha em 10 milhões.
+Outro erro da mesma família: linha de ouro sem a palavra `돈` não vale. Seis chefes (Hell Plant, Slayer, Ancient Golem, Royal Mummy,
+Dark Stalker, Omicronos) estavam assim e não soltavam nada.

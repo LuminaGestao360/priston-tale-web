@@ -1,0 +1,62 @@
+//Gorden, Carrasco dos Ossos - nivel 183. Novo Jogo+ (novojogo.md, tools/novojogo/gerar.py).
+*보스
+*속성			적
+*모델크기		2.25
+*이름			"Gorden, Carrasco dos Ossos"
+*Name			"Gorden, Carrasco dos Ossos"
+*레벨			183
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			450
+*생명력			30000
+*공격력			746	824
+*기술공격력		820	907
+*흡수율			92
+*스턴율			50
+*방어력			1830
+*명중력			5265
+*구별코드		111
+*모양파일		"char\monster\Omicronos\Omicronos.ini"
+*지능		9
+*기술공격률		30
+*기술공격거리		100
+*기술공격범위		150
+*블럭율		10
+*공격속도		8
+*특수공격률		20
+*크기		대형
+*공격범위		200
+*생체		90
+*번개		40
+*얼음		50
+*불		50
+*독		50
+*매직		5
+*몬스터종족		디먼
+*이동속도		4
+*이동타입		0
+*효과음		Omicron
+*물약보유수		1
+*물약보유률		100
+*경험치			248988035
+
+*아이템카운터		4
+
+//CONJUNTOS-150-200
+*아이템 	1950747	없음
+*아이템 	347824	os111 os112 os113 os114
+*아이템 	347824	se101
+*아이템 	652170	se105
+*아이템 	130434	os115 os116 os117
+*아이템 	3043470	pr503 pr506 pr509 pr512 pr515
+*아이템 	3043470	sp266
+*아이템 	217391	os119
+//TAXAS-DE-DROP
+*아이템 	46152	da313 da413 db176 dg176 ds176 oa276
+*아이템 	69228	da312 da314 da412 da414 db175 db177 dg175 dg177 ds175 ds177 oa275 oa277
+*아이템 	53844	oa176 om176 or176 wa176 wc176 wd176 wh176 wm176 wn176 wp176 ws176 ws276 wt176 wv176
+*아이템 	72125	oa175 oa177 om175 om177 or175 or177 wa175 wa177 wc175 wc177 wd175 wd177 wh175 wh177 wm175 wm177 wn175 wn177 wp175 wp177 ws175 ws177 ws275 ws277 wt175
+*아이템 	8655	wt177 wv175 wv177
+*아이템 	7692	da315 da415 db178 dg178 ds178 oa278
+*아이템 	8974	oa178 om178 or178 wa178 wc178 wd178 wh178 wm178 wn178 wp178 ws178 ws278 wt178 wv178

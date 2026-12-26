@@ -98,6 +98,8 @@ struct PtWeatherScene {
 	float	Rain, Snow;			// amount, 0..1
 	float	Wind[2];			// x, z in world units per second
 	float	Light;				// 0 night .. 1 day: how bright drops and flakes look
+	float	AirColor[4];		// alpha above 0: the flakes are something else (embers, ash, petals) of this colour,
+	float	AirFall, AirSize;	// falling at this speed (below 0: rising) and this many times a flake's size
 	const float *Splashes;		// per splash: x, y, z (world units, relative to Cam), age 0..1
 	int		nSplashes;
 };

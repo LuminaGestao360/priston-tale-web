@@ -16,11 +16,11 @@ Do nível 20 ao 139 são mapas que já existiam, com um chefe de desafio própri
 
 | Nº | Mapa (campo) | Nome | Entra com | Pontua até | Chefe do desafio |
 |---|---|---|---|---|---|
-| 11 | Ruin-2 (6) | Vila Ruinen | 20 | 39 | Grave Keeper 28 |
+| 11 | Dun-3 (15), monstros do Ruin-2 | Catacumbas de Ruinen | 20 | 39 | Grave Keeper 28 |
 | 12 | Dun-1 (13) | Prisão Antiga | 40 | 59 | Prison Warden 52 |
 | 13 | Dcave (26) | Santuário Sombrio | 60 | 79 | Shade Stalker 74 |
 | 14 | Dun-5 (23) | Templo dos Caídos (Cursed Temple 2) | 80 | 99 | Fallen Captain 92 |
-| 15 | ice_2 (35) | Santuário Congelado | 100 | 119 | Frozen Dragon 109 |
+| 15 | Dun-4 (22), monstros do ice_2 | Santuário Congelado | 100 | 119 | Frozen Dragon 109 |
 | 16 | mine-1 (72) | Mina de Gelo | 120 | 139 | Elder Tulla 126 |
 
 No Templo dos Caídos nascem também oito heróis, um de cada classe (`MS_82` a `MS_89`), com a força, a EXP e os drops dos
@@ -50,13 +50,20 @@ vizinhos de mapa. Os modelos são os dos "Cursed" do castelo, que não apareciam
 - `tools/masmorras/atualizar.sh`: põe tudo na VPS, com backup e volta automática. As listas `arquivos-*.txt` ao
   lado dizem o que ele baixa: refaça-as se entrar monstro ou modelo novo.
 
-## Desafio e Mural
+## Masmorra fechada (salas)
 
-- Desafio: o relógio começa no primeiro monstro. Depois da meta de monstros (linha `desafio` do Masmorras.txt; em grupo,
-  o dobro) o servidor chama um chefe só daquele desafio, e a morte dele fecha o tempo. Acaba sem valer se passar de
-  1 hora ou se ninguém ficar 3 minutos no mapa.
-- O chefe do desafio só sente os golpes de quem está no desafio (`Masmorras_CanHit`). Antes, um amigo de fora o derrubava, os
-  itens caíam e ele voltava com mais, sem fim.
+- Entrar na masmorra abre uma sala só do grupo (`SalaDe`, onserver.h): monstros, itens e jogadores de fora não
+  aparecem nem são atingidos, e vários grupos podem estar no mesmo mapa. O grupo passa sala por sala (linhas `etapa`:
+  ondas, horda, guardião, resistir, contra o tempo), os monstros não renascem, e a última é o chefe. Vidas do grupo e
+  tempo total na linha `regra`. 30 segundos depois do chefe (ou ao falhar) a masmorra fecha e todos vão para a cidade.
+- `tools/masmorras/salas.py` acha os pontos das salas a partir do chão do mapa (.smd).
+- Os baús (linha `bau`) saem junto com o prêmio do chefe, 3 vezes por dia.
+- A EXP do prêmio é a dos níveis da masmorra, mesmo para quem está acima. O mesmo vale para as Grandes Caçadas
+  (teto da faixa) e as missões do dia (nível médio dos monstros caçados + 10).
+- O Teleport "Caçar no mapa" (`/masmorra_caca`, só 1 a 4) continua levando ao mapa aberto.
+
+## Mural
+
 - Solo e equipe têm placares e recordes separados. Em grupo, os outros recebem um convite e podem entrar até cair o
   primeiro monstro.
 - Pontos: os da linha `faixa` (sem ela, número da masmorra x 10), e metade a mais abaixo do tempo rápido. O Mural mostra os pontos do dia, quem venceu

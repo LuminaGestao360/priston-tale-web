@@ -69,15 +69,15 @@ void Ordem_OnDungeon( rsPLAYINFO *p , int level , int right );	// Ordem.cpp
 void Divino_OnDungeon( rsPLAYINFO *p , int low , int right );	// Divino.cpp
 
 #define MS_MAX 16
+#define ET_MAX 6
+enum { ET_ONDA , ET_HORDA , ET_GUARDIAO , ET_RESISTIR , ET_TEMPO , ET_CHEFE , ET_KINDS };
+static const char *EtName[ET_KINDS] = { "onda" , "horda" , "guardiao" , "resistir" , "tempo" , "chefe" };
+struct sET { int type, x, z, n; };
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
 	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; char title[48];
 	int band, maxLevel, points;		// over maxLevel: training only (no board, no prizes)
 	int steps; sET et[ET_MAX]; int mobField, lives, minutes; char chest[120]; };
 #define BANDS 4
-#define ET_MAX 6
-enum { ET_ONDA , ET_HORDA , ET_GUARDIAO , ET_RESISTIR , ET_TEMPO , ET_CHEFE , ET_KINDS };
-static const char *EtName[ET_KINDS] = { "onda" , "horda" , "guardiao" , "resistir" , "tempo" , "chefe" };
-struct sET { int type, x, z, n; };
 static sMS Ms[MS_MAX]; static int MsCount = 0;
 static int Prize[3], Bonus[3];
 static DWORD dwLoaded = 0; static int Loaded = 0;

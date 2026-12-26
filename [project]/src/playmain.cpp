@@ -100,6 +100,7 @@ DWORD	dwGameMin  = 0;					//게임의 분
 DWORD	dwGameTimeOffset = 0;
 
 int DarkLight = 0;
+extern int PtNovoEscuro( int Campo );		// field.cpp
 
 //날씨 관련
 int WeatherMode = 0;
@@ -3053,6 +3054,10 @@ int PlayPat3D()
 		}
 				
 		cnt = DarkLight;
+		{
+			int e = PtNovoEscuro( StageField[lpCurPlayer->OnStageField]->FieldCode );		// the Novo Jogo+ maps: always the same gloom
+			if ( e>=0 ) cnt = e;
+		}
 		if( DarkLevel < cnt)
 			DarkLevel++;
 		if( DarkLevel > cnt)

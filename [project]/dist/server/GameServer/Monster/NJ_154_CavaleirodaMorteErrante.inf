@@ -1,0 +1,67 @@
+//Cavaleiro da Morte Errante - nivel 154. Novo Jogo+ (novojogo.md, tools/novojogo/gerar.py).
+*보스
+*속성			적
+*모델크기		1.80
+*이름			"Cavaleiro da Morte Errante"
+*Name			"Cavaleiro da Morte Errante"
+*레벨			154
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			450
+*생명력			30000
+*공격력			608	672
+*기술공격력		669	739
+*흡수율			88
+*스턴율			50
+*방어력			1540
+*명중력			4250
+*모양파일		"char\monster\death_knight\death_knight.ini"
+*지능		9
+*기술공격률		20
+*기술공격거리		2
+*기술공격범위		280
+*블럭율		12
+*공격속도		8
+*특수공격률		20
+*크기		대형
+*공격범위		150
+*생체		100
+*번개		40
+*얼음		100
+*불		40
+*독		100
+*매직		5
+*몬스터종족		언데드
+*이동속도		4
+*이동타입		0
+*효과음		DeathKnight
+*물약보유수		1
+*물약보유률		100
+*경험치			51137712
+
+*아이템카운터		4
+
+//CONJUNTOS-150-200
+*아이템 	1655366	없음
+*아이템 	347824	os111 os112 os113 os114
+*아이템 	347824	se101
+*아이템 	652170	se105
+*아이템 	130434	os115 os116 os117
+*아이템 	3043470	pr503 pr506 pr509 pr512 pr515
+*아이템 	3043470	sp266
+*아이템 	217391	os119
+//TAXAS-DE-DROP
+*아이템 	33654	om125
+*아이템 	20192	om124
+*아이템 	34616	oa126 or126
+*아이템 	15385	db148
+*아이템 	28846	oa129 or129
+*아이템 	67310	da310 da410 dg137 ds139 oa243
+*아이템 	80766	da311 da411 db146 db174 dg174 ds174 oa274
+*아이템 	40385	da309 da409 dg136 ds138 oa242
+*아이템 	74041	wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+*아이템 	80766	oa174 om174 or174 wa174 wc174 wd174 wh174 wm174 wn174 wp174 ws174 ws274 wt174 wv174
+*아이템 	44418	wa137 wc136 wd136 wh138 wm138 wn136 wp137 ws138 ws240 wt137 wv136
+*아이템 	19230	da312 da412 db175 dg175 ds175 oa275
+*아이템 	22442	oa175 om175 or175 wa175 wc175 wd175 wh175 wm175 wn175 wp175 ws175 ws275 wt175 wv175

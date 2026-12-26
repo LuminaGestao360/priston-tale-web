@@ -1704,6 +1704,7 @@ static int CurFieldIdx()
 
 // First gate on the shortest route from field 'from' to field 'to' (by gate count).
 // Returns the number of maps to cross, 0 when already there, -1 when no walking route.
+extern int PtNovoJogoCampo( int f );		// field.cpp
 static int GoRoute( int from, int to, int *lpX, int *lpZ )
 {
 	static short prev[FIELD_MAX], prevGate[FIELD_MAX], queue[FIELD_MAX];
@@ -1723,12 +1724,23 @@ static int GoRoute( int from, int to, int *lpX, int *lpZ )
 			prev[ni] = f; prevGate[ni] = g;
 			queue[qt++] = ni;
 		}
+		if ( !PtNovoJogoCampo( f ) ) continue;
+		for ( int w=0; w<sField[f].WarpGateCount; w++ ) {		// the Novo Jogo+ maps are joined by warps alone
+			sWARPGATE *lpWarp = &sField[f].WarpGate[w];
+			if ( lpWarp->OutGateCount!=1 || lpWarp->LimitLevel>lpCurPlayer->smCharInfo.Level ) continue;
+			int ni = (int)( lpWarp->OutGate[0].lpsField - sField );
+			if ( ni<0 || ni>=FIELD_MAX || prev[ni]>=0 ) continue;
+			prev[ni] = f; prevGate[ni] = -1;
+			queue[qt++] = ni;
+		}
 	}
 	if ( prev[to]<0 ) return -1;
 	int steps = 0, cur = to;
 	while ( prev[cur]!=from ) { cur = prev[cur]; steps++; }
-	sFGATE *lpGate = &sField[from].FieldGate[ prevGate[cur] ];
-	*lpX = lpGate->x; *lpZ = lpGate->z;
+	if ( prevGate[cur]>=0 ) {
+		sFGATE *lpGate = &sField[from].FieldGate[ prevGate[cur] ];
+		*lpX = lpGate->x; *lpZ = lpGate->z;
+	}
 	// Pillai and Estrada do Vento touch only by a warp: the gate between them in field.cpp is a made-up place, far
 	// from both, there only so that the neighbour is loaded. "Ir e cacar" led every new character of Pillai to the
 	// edge of the town, towards it, and left them there.

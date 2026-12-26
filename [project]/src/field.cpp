@@ -705,6 +705,22 @@ static const int NovoJogo[][2] = {
 	{ 49,163 }, { 50,168 }, { 51,173 }, { 52,177 }, { 53,177 }, { 54,181 }, { 55,185 }, { 56,189 },
 };
 
+#include "NovoMapas.h"
+
+// Climate of a Novo Jogo+ map of its own (weather.cpp, playmain.cpp), NULL = the world's weather
+const NovoClima *NovoClimaDe( int Campo )
+{
+	for( int i=0; i<(int)( sizeof(s_NovoClimas)/sizeof(s_NovoClimas[0]) ); i++ )
+		if ( s_NovoClimas[i].Campo==Campo ) return &s_NovoClimas[i];
+	return NULL;
+}
+
+int PtNovoEscuro( int Campo )
+{
+	const NovoClima *c = NovoClimaDe( Campo );
+	return c ? c->Escuro : -1;
+}
+
 // level to enter field f as a Novo Jogo+ map, 0 = not one of them
 static int NovoJogoLevel( int f )
 {
@@ -712,6 +728,8 @@ static int NovoJogoLevel( int f )
 		if ( NovoJogo[i][0]==f ) return NovoJogo[i][1];
 	return 0;
 }
+
+int PtNovoJogoCampo( int f ) { return NovoJogoLevel( f )>0; }
 
 // The field whose stage file name ends with szStage (no case), or NULL
 static sFIELD *FindFieldByStage( const char *szStage )
@@ -2669,26 +2687,35 @@ cnt++;
 	sField[cnt].AddStageObject( "old\\forest\\v_ani04.ASE" );
 	cnt++;
 
-	// Link the old maps the way today's versions of them are linked: each gate of
-	// the map's origin field, moved by the offset, to the old version of the gate's
-	// field that sits in the same moved world (same offset).
-	// Only the Novo Jogo+ maps are joined: the server doesn't load the other old maps (StageSkip.txt).
-	for( int f=OldFieldFirst; f<cnt; f++ ) {
-		int org = sField[f].OriginField;
-		int lvl = NovoJogoLevel( f );
-		if ( org<0 || !lvl ) continue;
-		sField[f].LimitLevel = lvl;
-		FieldLimitLevel_Table[f] = lvl;
-		lstrcpy( sField[f].szNameTitle , sField[org].szNameTitle );		// the old title images are in Korean
-		for( int g=0; g<sField[org].GateCount; g++ ) {
-			sFGATE *lpGate = &sField[org].FieldGate[g];
-			for( int t=OldFieldFirst; t<cnt; t++ ) {
-				if ( t!=f && NovoJogoLevel( t ) && sField[t].OriginField>=0 && &sField[sField[t].OriginField]==lpGate->lpsField &&
-					sField[t].OffsetX==sField[f].OffsetX && sField[t].OffsetZ==sField[f].OffsetZ ) {
-					sField[f].AddGate2( &sField[t] , lpGate->x+sField[f].OffsetX , lpGate->z+sField[f].OffsetZ , lpGate->y );
-					break;
-				}
+	// The Novo Jogo+ hunting maps are new land (tools/novojogo/mapas) under the old maps' file names: their
+	// own place in the world, start points and warp gates. Navisko (53) stays, with warp gates where it had walk-over ones.
+	for( int i=0; i<(int)( sizeof(s_NovoMapas)/sizeof(s_NovoMapas[0]) ); i++ ) {
+		const NovoMapa *m = &s_NovoMapas[i];
+		sFIELD *f = &sField[m->Campo];
+		const NovoClima *c = NovoClimaDe( m->Campo );
+		if ( c ) {
+			f->OriginField = -1;
+			f->OffsetX = f->OffsetZ = 0;
+			f->StgObjCount = 0;
+			f->StartPointCnt = 0;
+			f->SetCenterPos( m->Inicio[0][0] , m->Inicio[0][1] );
+			for( int k=0; k<8; k++ ) f->AddStartPoint( m->Inicio[k][0] , m->Inicio[k][1] );
+			if ( c->Escuro>=50 ) {
+				f->BackImageCode[0] = f->BackImageCode[1] = f->BackImageCode[2];		// always night there
+				f->BackMusicCode = BGM_CODE_DUNGEON;
 			}
+			else f->BackImageCode[0] = f->BackImageCode[2] = f->BackImageCode[1];
+		}
+		int lvl = NovoJogoLevel( m->Campo );
+		f->LimitLevel = lvl;
+		FieldLimitLevel_Table[m->Campo] = lvl;
+		for( int k=0; k<m->nPortais; k++ ) {
+			const NovoPortal *g = &m->P[k];
+			sFIELD *to = &sField[g->Campo];
+			f->AddWarpGate( g->X , g->Z , g->Y , 64 , 96 );
+			if ( g->CX ) f->AddWarpOutGate( to , g->CX , g->CZ , g->CY );
+			else f->AddWarpOutGate( to , to->cX , to->cZ , 0 );
+			f->WarpGate[ f->WarpGateActiveNum ].LimitLevel = NovoJogoLevel( g->Campo );
 		}
 	}
 

@@ -1,14 +1,14 @@
 //De-4 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		130
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Furia Maior de Crypt"		25
-*출연자		"Furia de Sandlem"		25
-*출연자		"Furia de Avelisk-L"		10
-*출연자		"Furia de Slaughter"		20
-*출연자		"Furia de Figon"		10
-*출연자		"Furia de Stone Giant"		10
+*출연자		"Diabrete do Abismo"		34
+*출연자		"Escravo do Abismo"		18
+*출연자		"Furia do Abismo"		18
+*출연자		"Lorde Bruxo"		13
+*출연자		"Horror Rastejante"		9
+*출연자		"Arauto de Kelvezu"		3
 
-*출연자두목	"Furia de Vermun Actarun"		"Furia de Stone Giant"		3		14 22 6
+*출연자두목	"Vermun, Rei do Abismo"		"Horror Rastejante"		3		14 22 6

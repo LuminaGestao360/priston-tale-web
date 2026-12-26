@@ -68,4 +68,4 @@ Baixa o server.exe da release `server64-latest` e o `Loja.txt`, faz backup em `/
 
 ## De fora, de propósito
 
-Equipamentos, sheltoms, runas, minérios e ouro (são o que os jogadores vendem nas lojinhas), Vida Eterna, pergaminhos do Bless Castle, Gorro de Natal (cai de monstro), asas (vêm de conquistas, caçadas e, algumas, por gemas no Guarda-roupa: `asas.md`) e os trajes só do Passe. A aba Mestres só termina na hora o amadurecimento do aging e o treino das habilidades: não sobe nível de aging nem dá pontos.
+Equipamentos, sheltoms, runas, minérios e ouro (são o que os jogadores vendem nas lojinhas), Vida Eterna, pergaminhos do Bless Castle, Gorro de Natal (cai de monstro), asas (vêm de conquistas, caçadas e, algumas, por gemas no Guarda-roupa: `asas.md`) e os trajes só do Passe. A aba **Lembranças** vende consumíveis curtos com a moeda grátis (`lembrancas.md`). A aba Mestres só termina na hora o amadurecimento do aging e o treino das habilidades: não sobe nível de aging nem dá pontos.

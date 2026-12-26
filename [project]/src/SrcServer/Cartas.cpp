@@ -201,9 +201,9 @@ static int Pay( rsPLAYINFO *p , sCACHAR *c , sCARTA *l , int *state )
 		if ( !lstrcmpi( tok , "DRAGAO" ) ) wsprintf( code , "BI%d" , 168+( c->dragon ? c->dragon : 1 ) );		// his own dragon, for 1 day
 		else lstrcpyn( code , tok , sizeof(code) );
 		for ( int q=0; q<qty && q<20; q++ ) {
-			if ( rsAddPostBoxItem( p , code , doc ) ) { given++; continue; }
+			if ( Premio_Dar( p , code , doc ) ) { given++; continue; }		// a full Distributor: it waits (Guarda.cpp)
 			if ( given ) continue;
-			if ( was!=CS_OWED ) { *state = CS_OWED; Save( c ); SendQuickMessage2( p , "> Carta do Dragao: o Distribuidor de Itens esta cheio. Retire os itens para receber o premio." ); }
+			if ( was!=CS_OWED ) { *state = CS_OWED; Save( c ); SendQuickMessage2( p , "> Carta do Dragao: nao consegui entregar o premio. Ele fica guardado para depois." ); }
 			return FALSE;
 		}
 	}

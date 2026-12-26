@@ -556,7 +556,10 @@ static void Seen()			// an Espelho or a winner of the month is playing
 			ChestSave();				// before the items: never twice
 			sCHESTITEM *list = kind==1 ? ChestMirror : ChestTen; int count = kind==1 ? ChestMirrors : ChestTens;
 			wsprintf( doc , "Ordem - %s" , kind==1 ? "Espelho do mes" : "Dez melhores do mes" );
-			for ( int j=0; j<count; j++ ) for ( int q=0; q<list[j].qty && q<50; q++ ) Premio_Dar( p , list[j].code , doc );
+			for ( int j=0; j<count; j++ ) {
+				if ( !lstrcmpi( list[j].code , "LEMBRANCAS" ) ) Oferenda_AddLemb( p->szID , list[j].qty );
+				else for ( int q=0; q<list[j].qty && q<50; q++ ) Premio_Dar( p , list[j].code , doc );
+			}
 			Ordem_Notice( p , kind==1 ? "Voce foi o Espelho do mes! O seu bau esta no Distribuidor de Itens." : "Voce ficou entre os dez melhores do mes! O seu bau esta no Distribuidor de Itens." );
 			break;
 		}

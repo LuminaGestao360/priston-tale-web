@@ -3288,6 +3288,8 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szContracts; (void)szLetters;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
+	static const char *volatile szNewMaps = "NOVOJOGO-15-MAPAS";		// and for the 15 maps of NovoMapas.h (tools/novojogo/atualizar.sh)
+	(void)szNewMaps;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
 	rnd = ((rand()&0x7FFF)<<15)|((rand()^(GetCurrentTime()>>2))&0x7FFF);
 	rnd = rnd%lpMonInfo->FallItemPerMax;

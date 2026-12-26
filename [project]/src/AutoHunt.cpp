@@ -1873,9 +1873,10 @@ static int   GoNextField = -1;		// the map after this one
 static int   GoTripRow = -1;		// GO_TRIP: its row (AtlasTrip)
 static int   GoTripOnly = FALSE;	// got stuck here: leave only by the trip
 static int   GoNeed = 0;			// level asked by the map that was refused
-static int   GoLastIdx = -1;
+static int   GoLastIdx = -1;		// the map the walk is in
+static int   GoCameFrom = -1;		// ...and the one before
 static int   GoGateX, GoGateZ;		// the gate or portal of this map
-static int   GoCross = 0;			// 1 straight on past the gate, 2 by the search, towards the middle of the next map
+static int   GoCross = 0;			// 1 straight on past the gate, 2 by the search, into the next map
 static int   GoCrossX, GoCrossZ;
 static DWORD dwGoCross = 0, dwGoWait = 0, dwGoTrip = 0, dwGoArrive = 0;
 static int   GoCrossPX, GoCrossPZ;	// where it was when dwGoCross was set: moving on sets both again
@@ -2028,6 +2029,25 @@ static void FieldReport( int idx )
 #endif
 }
 
+// Is there ground of that map under the character?
+static int GoGround( int field )
+{
+	for ( int s=0; s<2; s++ )
+		if ( smGameStage[s] && StageField[s]==&sField[field] && lpCurPlayer->Pattern &&
+			smGameStage[s]->GetFloorHeight( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, lpCurPlayer->Pattern->SizeHeight )!=CLIP_OUT ) return TRUE;
+	return FALSE;
+}
+
+// The map of the walk. At a border two maps lie one over the other (a whole bridge, from the Jardim da Liberdade to the
+// Refugio dos Ancioes) and the game goes from one to the other and back: once in the new one the walk stays in it.
+static int GoField()
+{
+	int idx = CurFieldIdx();
+	if ( idx>=0 && GoLastIdx>=0 && idx!=GoLastIdx && idx==GoCameFrom && GoGround( GoLastIdx ) ) return GoLastIdx;
+	if ( idx>=0 && idx!=GoLastIdx ) { GoCameFrom = GoLastIdx; GoLastIdx = idx; GoTripOnly = FALSE; dwGoRoute = 0; }
+	return idx;
+}
+
 static void HuntHere();
 static void GoTo_Frame()
 {
@@ -2045,18 +2065,20 @@ static void GoTo_Frame()
 	int state = lpCurPlayer->MotionInfo->State;
 	if ( state==CHRMOTION_STATE_DEAD ) { GoStop( "dead" ); return; }		// (Life[0] is kept scrambled: not a test)
 	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
+	idx = GoField();
 	int onPoint = GoPoint && idx==GoTarget;		// on the map: the walk goes on, to the point
 	if ( onPoint ) {
 		int ddx = GoPointX-px, ddz = GoPointZ-pz;
 		if ( abs( ddx )<GoPointNear && abs( ddz )<GoPointNear ) onPoint = FALSE;
 	}
-	if ( idx!=GoTarget ) dwGoArrive = 0;
-	if ( idx==GoTarget && !onPoint ) {
-		// a little further in: on the border itself the two maps overlap, and the next moment it is the one before again
-		if ( GoCross && !GoPoint ) {
-			if ( !dwGoArrive ) dwGoArrive = dwPlayTime|1;
-			if ( dwPlayTime-dwGoArrive<1000 ) { lpCurPlayer->MoveFlag = TRUE; lpCurPlayer->OverLapPosi = TRUE; return; }
-		}
+	// arrived, but the map before is still under it: on, until it is only in this one (or 15 s have gone by)
+	int entering = idx==GoTarget && !GoPoint && GoHaveNext && GoKind==GO_GATE && GoCameFrom>=0 && GoGround( GoCameFrom );
+	if ( !entering ) dwGoArrive = 0;
+	else {
+		if ( !dwGoArrive ) dwGoArrive = dwPlayTime|1;
+		if ( dwPlayTime-dwGoArrive>15000 ) entering = FALSE;
+	}
+	if ( idx==GoTarget && !onPoint && !entering ) {
 		int hunt = GoHunt;
 		GoStop( "arrived" );
 		if ( hunt && sField[idx].State!=FIELD_STATE_VILLAGE ) HuntHere();
@@ -2065,9 +2087,8 @@ static void GoTo_Frame()
 	if ( !GoSeek && !GoTouch ) DrinkWhenLow( state );
 	if ( lpCurPlayer->PlayStunCount || state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;
 	if ( idx<0 ) return;						// between two maps
-	if ( idx!=GoLastIdx ) { GoLastIdx = idx; GoTripOnly = FALSE; dwGoRoute = 0; }
 
-	if ( dwGoRoute<dwPlayTime ) {
+	if ( !entering && dwGoRoute<dwPlayTime ) {
 		dwGoRoute = dwPlayTime + 1000;
 		int x, z;
 		int r = 1;
@@ -2144,8 +2165,8 @@ static void GoTo_Frame()
 
 	// At the gate: straight on, past it, until the next map takes over. The border is not always at the gate: on the bridge
 	// from the Jardim da Liberdade to the Refugio dos Ancioes it is more than 160 units further, and the walk, which only
-	// went on while nearer than that, turned round to the gate for ever. Straight on into a wall: to the middle of the next
-	// map then, by the search.
+	// went on while nearer than that, turned round to the gate for ever. Straight on into a wall: then by the search, to
+	// the nearest place of the next map where its monsters start.
 	if ( !onPoint && GoKind==GO_GATE ) {
 		int ax = GoGateX-px, az = GoGateZ-pz;
 		int away = (int)sqrt( (double)ax*ax + (double)az*az );
@@ -2157,11 +2178,16 @@ static void GoTo_Frame()
 		if ( GoCross==1 ) {
 			wx = GoCrossX; wz = GoCrossZ;
 			if ( abs( px-GoCrossPX )+abs( pz-GoCrossPZ )>60 ) { dwGoCross = dwPlayTime+1500; GoCrossPX = px; GoCrossPZ = pz; }
-			if ( dwGoCross<dwPlayTime || away>600 ) {
+			if ( dwGoCross<dwPlayTime || away>600 || entering ) {
 				GoCross = 2;
-				double cx = sField[GoNextField].cX-GoGateX, cz = sField[GoNextField].cZ-GoGateZ, cl = sqrt( cx*cx+cz*cz );
-				double k = cl>700 ? 700/cl : 1;
-				GoNextX = GoGateX+(int)( cx*k ); GoNextZ = GoGateZ+(int)( cz*k );
+				sFIELD *n = &sField[GoNextField];
+				GoNextX = n->cX; GoNextZ = n->cZ;
+				double best = 0;
+				for ( int i=0; i<n->StartPointCnt; i++ ) {
+					double cx = n->StartPoint[i].x-GoGateX, cz = n->StartPoint[i].y-GoGateZ, d = cx*cx+cz*cz;
+					if ( i && d>=best ) continue;
+					best = d; GoNextX = n->StartPoint[i].x; GoNextZ = n->StartPoint[i].y;
+				}
 				GoStuck = 0; dwGoCheck = dwPlayTime+3000; GpReset(); GoJamReset();
 				GpBegin( GoNextX, GoNextZ );
 				return;
@@ -2229,7 +2255,7 @@ static void GoTo_Frame()
 static void GoBegin()
 {
 	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE;
-	GoCross = 0; GoTripOnly = FALSE; GoLastIdx = -1; dwGoWait = 0; dwGoTrip = 0; dwGoArrive = 0; GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
+	GoCross = 0; GoTripOnly = FALSE; GoLastIdx = GoCameFrom = -1; dwGoWait = 0; dwGoTrip = 0; dwGoArrive = 0; GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
 	GpReset(); GoJamReset();
 }
 

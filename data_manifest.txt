@@ -31327,7 +31327,6 @@ Field/Ricarten/mv_brilho_gelo.bmp	12342	76996eadfccf5612
 Field/Ricarten/mv_brilho_roxo.bmp	12342	f4b0f28dba98847c
 Field/Ricarten/mv_brilho_verde.bmp	12342	54a35979b1080823
 Field/Ricarten/mv_cachoeira.bmp	24630	e3072b2b12ab4552
-Field/Ricarten/mv_cristais.smd	449092	ec8e180f2da99b7b
 Field/Ricarten/mv_cristal.bmp	49206	43b2cedec4c6dfbc
 Field/Ricarten/mv_espaco.bmp	196662	11fc99be9a0a1e0b
 Field/Ricarten/mv_fonte.smd	604069	63e7a2e40512a1aa
@@ -31337,7 +31336,6 @@ Field/Ricarten/mv_ilha_mar.smd	219322	f7fd13be2945288c
 Field/Ricarten/mv_ilha_outono.smd	122362	307217ce48c4a362
 Field/Ricarten/mv_ouro.bmp	49206	1c5177891a425bbc
 Field/Ricarten/mv_pedra.bmp	196662	2e3b2ddb3fbff13d
-Field/Ricarten/mv_pi_cristais.smd	225760	41c9392c08a8653d
 Field/Ricarten/mv_pi_feixe.smd	529329	b063cd3d3ee9f123
 Field/Ricarten/mv_pi_ilha_fogo.smd	197821	1967edfb4a610112
 Field/Ricarten/mv_pi_ilha_gelo.smd	65625	8d7f98a423b88cf2
@@ -31348,10 +31346,8 @@ Field/Ricarten/mv_pi_runas.smd	832583	d856ddf5bcdda39f
 Field/Ricarten/mv_planetas.bmp	196662	c494f0dc394d4433
 Field/Ricarten/mv_portal_fogo.smd	280497	bc3e4e6f318d8162
 Field/Ricarten/mv_portal_gelo.smd	280497	74fad78fd44f012a
-Field/Ricarten/mv_portal_roxo.smd	527799	480d50701e8fb51d
 Field/Ricarten/mv_runas.bmp	196662	6aeb44469acae1cc
 Field/Ricarten/mv_runas_l.smd	578524	6d23925b545fa5de
-Field/Ricarten/mv_runas_o.smd	571836	e1a2b061390a53c8
 Field/Ricarten/mv_vida.tga	262188	b1b4b68299d570a6
 Field/Ricarten/mv_vortice_fogo.bmp	196662	40b396f3dde22d69
 Field/Ricarten/mv_vortice_gelo.bmp	196662	d3f8784cfe883ca2
@@ -31650,3 +31646,10 @@ Field/old/Ruin/o_ruin-1.smd	8587973	3d7b5a61b80c2dbe
 Field/old/Ruin/o_ruin-2.smd	10155415	3a5dcc15a5dc99ec
 Field/old/Ruin/o_ruin-3.smd	10660348	2919f35cf3abc274
 Field/old/Ruin/o_ruin-4.smd	11987198	b4d74068ae9b1ba6
+Field/Ricarten/mv_cristais.smd	651446	2acbb8bf15f2941d
+Field/Ricarten/mv_fundo.bmp	822	8ee054299e6ebf8b
+Field/Ricarten/mv_letreiros.bmp	786486	14443d33274885e9
+Field/Ricarten/mv_neon.bmp	12342	89ff347b9fee67ca
+Field/Ricarten/mv_pi_cristais.smd	339434	27c1098dc582d631
+Field/Ricarten/mv_portal_roxo.smd	530660	d3e8501cc8be7afb
+Field/Ricarten/mv_runas_o.smd	499099	a40179d20cd0d2c1

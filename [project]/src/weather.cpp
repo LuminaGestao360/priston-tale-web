@@ -124,7 +124,7 @@ static float Rand01()
 
 // 12.5 game hours (10 minutes) of each weather. The kinds come from a bag of 10 periods
 // (100 minutes), shuffled anew for each round by a hash of its number: every round has
-// sun, rain, a storm, fog and snow, never the same kind twice running. A hash of the
+// sun, rain, a storm and fog, every other one snow, and (snow swapped for fog apart) never the same kind twice running. A hash of the
 // single period (as it was) could give an hour of sun or of rain.
 #define WX_PERIOD		750			// game minutes: 10 real ones. Not a share of the day (1440), so a round's
 									// kinds do not always fall on the same hours
@@ -133,7 +133,7 @@ static DWORD Mix( DWORD h ) { h ^= h>>15; h *= 2246822519u; h ^= h>>13; h *= 326
 
 static int ChangingKind()
 {
-	static const BYTE s_Bag[WX_ROUND] = { WX_CLEAR, WX_RAIN, WX_CLEAR, WX_SNOW, WX_CLOUDY, WX_STORM, WX_CLEAR, WX_FOG, WX_RAIN, WX_SNOW };
+	static const BYTE s_Bag[WX_ROUND] = { WX_CLEAR, WX_RAIN, WX_CLEAR, WX_SNOW, WX_CLOUDY, WX_STORM, WX_CLEAR, WX_FOG, WX_RAIN, WX_CLOUDY };
 	static BYTE s_Order[WX_ROUND];
 	static DWORD s_Round = 0xFFFFFFFF;
 	DWORD period = dwGameWorldTime/WX_PERIOD, round = period/WX_ROUND;
@@ -151,7 +151,11 @@ static int ChangingKind()
 		}
 		if ( !good ) memcpy( s_Order, s_Bag, sizeof(s_Bag) );
 	}
-	return s_Order[period%WX_ROUND];
+	int kind = s_Order[period%WX_ROUND];
+	// the snow lies on the map and takes over the sight: it comes the least of all,
+	// once every other round (1 period in 20); the other rounds have fog there
+	if ( kind==WX_SNOW && ( round&1 ) ) kind = WX_FOG;
+	return kind;
 }
 
 // How hard it snows (the Snow weather, picked by the server or in the settings): each snowy period (WX_PERIOD)
@@ -459,7 +463,7 @@ void PtWeather_Frame( BOOL bIntro )
 		Ease( s_Cur.Still, t.Still, k );
 		Ease( s_Cur.StillDepth, t.StillDepth, k );
 		Ease( s_Cur.StillCover, t.StillCover, k );
-		Ease( s_Cur.Lying, t.Lying, k );
+		Ease( s_Cur.Lying, t.Lying, t.Lying<s_Cur.Lying ? 1.0f-( 1.0f-k )*( 1.0f-k )*( 1.0f-k )*( 1.0f-k ) : k );	// snow melts 4 times as fast as it lies down
 		Ease( s_Cur.Overcast, t.Overcast, k );
 	}
 	SunAndMoon();

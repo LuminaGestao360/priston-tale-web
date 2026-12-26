@@ -24,6 +24,8 @@ Código: fim de `[project]/src/AutoHunt.cpp` (`GoTo_Frame`, chamado no começo d
   portão, segue reto além dele, ao longo do parapeito se bater em um, até sair de cima do mapa antigo; só
   depois de dez batidas procura o caminho até onde nascem monstros do mapa vizinho (`GoCross`). A divisa nem sempre fica no portão: na ponte do Jardim da Liberdade ela está a mais de 160, e o personagem
   ia e voltava ali até desistir.
+- A busca vê 8192 unidades em volta. Se não chega perto do portão, é refeita com células do dobro (`GpCell`), que cobrem
+  o mapa inteiro: na Vila Ruinen o caminho dá a volta por fora dessa caixa, e o personagem parava num beco sem saída.
 - Sem avanço por 3 s ele recalcula o caminho; sem caminho, dá um passo para o lado. Depois de
   6 tentativas usa uma vez a viagem grátis para uma cidade e segue dali (`GoGiveUp`); sem ela, desiste (`stuck`). Morrer também para a caminhada.
 - Qualquer clique novo do jogador no jogo para a caminhada (no próprio jogo, venha de onde vier o

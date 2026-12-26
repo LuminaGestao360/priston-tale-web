@@ -1547,6 +1547,12 @@ static DWORD GpHeap[GP_HEAP];		// open list: (f<<16 | ... ) kept as two arrays
 static int   GpHeapF[GP_HEAP];
 static int   GpHeapN = 0;
 
+// Some maps are wider than the box (8192 units), and the only way goes round outside it: in Vila Ruinen, from the gate of
+// the Terra Amaldicoada to the one of the Castelo dos Perdidos, the character walked to the end of a dead end and stayed
+// there. When the small cells do not get near the gate, the search is made again with cells twice as big.
+static int   GpCell = GP_CELL;
+static int   GpWideX = 0x7FFFFFFF, GpWideZ = 0;	// the gate that needed it: the next searches for it start with the big ones
+#define GP_CLOSE	( 12*12 )		// GpH of 12 cells: a gate just past the ground, as near as one gets
 static int   GpActive = FALSE;		// a search is running
 static int   GpOx, GpOz;			// box corner (map units)
 static int   GpStart, GpGoal;		// cells
@@ -1661,8 +1667,8 @@ static int GpWalks( POINT3D *lpPosi, int tx, int tz )
 
 static void GpCellXZ( int c, int *x, int *z )
 {
-	*x = GpOx + ( c%GP_SIZE )*GP_CELL + GP_CELL/2;
-	*z = GpOz + ( c/GP_SIZE )*GP_CELL + GP_CELL/2;
+	*x = GpOx + ( c%GP_SIZE )*GpCell + GpCell/2;
+	*z = GpOz + ( c/GP_SIZE )*GpCell + GpCell/2;
 }
 
 static int GpH( int c )
@@ -1709,7 +1715,8 @@ static int GpClampCell( int v ) { return v<0 ? 0 : v>=GP_SIZE ? GP_SIZE-1 : v; }
 static void GpBegin( int gx, int gz )
 {
 	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
-	const int half = GP_SIZE*GP_CELL/2, margin = 12*GP_CELL;
+	GpCell = gx==GpWideX && gz==GpWideZ ? GP_CELL*2 : GP_CELL;
+	const int half = GP_SIZE*GpCell/2, margin = 12*GpCell;
 	// box centre half way between player and gate, moved back so the player is well inside
 	int cx = ( px+gx )/2, cz = ( pz+gz )/2;
 	if ( cx-px > half-margin ) cx = px + half-margin;
@@ -1718,8 +1725,8 @@ static void GpBegin( int gx, int gz )
 	if ( pz-cz > half-margin ) cz = pz - ( half-margin );
 	GpOx = cx-half; GpOz = cz-half;
 
-	int sx = GpClampCell( ( px-GpOx )/GP_CELL ), sz = GpClampCell( ( pz-GpOz )/GP_CELL );
-	int ex = ( gx-GpOx )/GP_CELL, ez = ( gz-GpOz )/GP_CELL;
+	int sx = GpClampCell( ( px-GpOx )/GpCell ), sz = GpClampCell( ( pz-GpOz )/GpCell );
+	int ex = ( gx-GpOx )/GpCell, ez = ( gz-GpOz )/GpCell;
 	GpPartial = ( ex<0 || ez<0 || ex>=GP_SIZE || ez>=GP_SIZE );
 	ex = GpClampCell( ex ); ez = GpClampCell( ez );
 	GpStart = sz*GP_SIZE+sx; GpGoal = ez*GP_SIZE+ex;
@@ -1785,6 +1792,11 @@ static int GpStep()
 		if ( done>=2000 ) return TRUE;
 		int c = GpPop();
 		if ( c<0 || GpExpanded>40000 ) {
+			if ( GpBestH>GP_CLOSE && GpCell==GP_CELL ) {
+				GpWideX = GpGoalX; GpWideZ = GpGoalZ;
+				GpBegin( GpGoalX, GpGoalZ );
+				return TRUE;
+			}
 			// the gate itself is out of reach of the grid (it often sits just past the ground of
 			// this map): go to the nearest place found, then straight on through the gate
 			if ( GpBest!=GpStart && GpBestH < GpH( GpStart ) ) { GpFinish( GpBest ); return FALSE; }
@@ -2018,15 +2030,13 @@ static void SeekStop() { if ( GoSeek ) GoStop( "stopped" ); }
 // Stuck for good: once in each walk it goes back to a town by the free trip and starts again from there.
 static void GoGiveUp()
 {
-	int x, z, idx = CurFieldIdx();
+	int idx = CurFieldIdx();
 	if ( !GoSeek && !GoTouch && !GoTripOnly && !GoNoTrip && idx>=0 && idx!=GoTarget ) {
-		GoTripOnly = TRUE;
-		if ( GoRoute( idx, GoTarget, &x, &z )>0 && GoKind==GO_TRIP ) {
-			GoNoTrip = TRUE;			// this one only
-			GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoCross = 0;
-			GpReset(); GoJamReset();
-			return;
-		}
+		GoTripOnly = GoNoTrip = TRUE;			// this one only
+		dwGoWait = 0;
+		GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoCross = 0;
+		GpReset(); GoJamReset();
+		return;
 	}
 	GoStop( "stuck" );
 }
@@ -2116,7 +2126,13 @@ static void GoTo_Frame()
 		if ( onPoint ) { x = GoPointX; z = GoPointZ; GoKind = GO_GATE; }
 		else r = GoRoute( idx, GoTarget, &x, &z );
 		if ( r==-2 ) { GoStop( "level" ); return; }
-		if ( r<0 ) { GoStop( GoTripOnly ? "stuck" : "noroute" ); return; }
+		if ( r<0 && GoTripOnly ) {					// in a fight there is no trip: a moment of calm may come
+			lpCurPlayer->MoveFlag = FALSE;
+			if ( !dwGoWait ) dwGoWait = dwPlayTime|1;
+			if ( dwPlayTime-dwGoWait>30000 ) GoStop( "stuck" );
+			return;
+		}
+		if ( r<0 ) { GoStop( "noroute" ); return; }
 		if ( !GoHaveNext || x!=GoGateX || z!=GoGateZ ) {
 			GoLegX = px; GoLegZ = pz; GoGateX = x; GoGateZ = z; GoCross = 0; dwGoWait = 0;
 			GoNextX = x; GoNextZ = z; GoHaveNext = TRUE; GoBestDist = 0x7FFFFFFF; GoStuck = 0; dwGoCheck = dwPlayTime + 4000;
@@ -2251,7 +2267,7 @@ static void GoTo_Frame()
 	int dist = (int)sqrt( (double)dx*dx + (double)dz*dz );
 	int gdx = GoNextX-px, gdz = GoNextZ-pz;
 	int gdist = (int)sqrt( (double)gdx*gdx + (double)gdz*gdz );
-	int prog = GpPathN>0 && GpPathI<GpPathN ? ( GpPathN-GpPathI )*GP_CELL*2 + dist : ( gdist<160 ? 160+dist : gdist );
+	int prog = GpPathN>0 && GpPathI<GpPathN ? ( GpPathN-GpPathI )*GpCell*2 + dist : ( gdist<160 ? 160+dist : gdist );
 	if ( prog<GoBestDist-24 ) {
 		if ( GoBestDist!=0x7FFFFFFF ) GoStuck = 0;		// (a fresh measure after a new path is not progress)
 		GoBestDist = prog; dwGoCheck = dwPlayTime + 3000;

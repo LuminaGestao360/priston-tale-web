@@ -1,6 +1,6 @@
 #!/bin/bash
 # Montarias (montarias.md): o drop muito raro e os cromas.
-# Troca o server.exe e poe o Montarias.txt. Nao toca em contas nem em personagens.
+# Troca o server.exe e poe o Montarias.txt e as listas que mudaram junto com ele. Nao toca em contas nem em personagens.
 # Rodar ANTES do Publish no Lovable.
 #
 # Na VPS, como root:
@@ -15,7 +15,8 @@ cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
 U=https://github.com/LuminaGestao360/priston-tale-web/releases/download/server64-latest
 M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
 R=$M/%5Bproject%5D/dist/server
-LISTAS="Montarias.txt"
+# as outras listas acompanham o server.exe, que e um so para tudo o que entrou na main
+LISTAS="Montarias.txt Companhia.txt Oferenda.txt Daily.txt Cacadas.txt Cartas.txt Contratos.txt Jornada.txt Ordem.txt Loja.txt Masmorras.txt"
 BK=$DIR/backup-montarias-$(date +%Y%m%d-%H%M%S)
 T=$(mktemp -d /tmp/montarias.XXXXXX)
 trap 'rm -rf "$T"' EXIT
@@ -27,7 +28,7 @@ religar() {
   return 1
 }
 # dois pacotes ao mesmo tempo parariam o servidor um do outro no meio da troca
-if pgrep -f '^bash /root/(noite|conjuntos|trajes|telas|npc-teste|masmorras|loja|fundacao|cidades|contratos|aventura|elos|chama|companhia|drops)\.sh' >/dev/null; then
+if pgrep -f '^bash /root/(noite|lembrancas|conjuntos|trajes|telas|npc-teste|masmorras|loja|fundacao|cidades|contratos|aventura|elos|chama|companhia|drops)\.sh' >/dev/null; then
   echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode este comando de novo."; exit 1
 fi
 
@@ -55,7 +56,7 @@ ver_jogadores "$1"
 
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
-certo() { grep -aqF 'Caiu uma MONTARIA' "$T/server.exe"; }
+certo() { grep -aqF 'Caiu uma MONTARIA' "$T/server.exe" && grep -aqF 'carteira %d' "$T/server.exe"; }
 baixar 2>/dev/null
 # o programa e gerado uns 6 minutos depois de cada mudanca
 for i in $(seq 1 30); do

@@ -56,7 +56,7 @@ static const char *DailyName[DK_KINDS] = {
 // Daily.txt, read again every 5 minutes: the chests' items and the maps of the day.
 #define DAILY_ITEMS		96
 #define DAILY_MAPS		64
-struct sDAILY_ITEM { char kind[16], code[16]; };
+struct sDAILY_ITEM { char kind[16], code[16]; int amount; };		// amount: of LEMBRANCAS
 struct sDAILY_MAP { int from, to; char key[2][32], name[2][40]; };		// one or two maps (one of each kingdom)
 static sDAILY_ITEM Items[DAILY_ITEMS]; static int ItemCount = 0;
 static sDAILY_MAP Maps[DAILY_MAPS]; static int MapCount = 0;
@@ -75,10 +75,12 @@ struct sDAILY {
 	int closed;			// day closed (chest given)
 	int week, weekDays, weekGiven;		// week number (DailyToday), closed days, chest given
 	int month, monthDays, monthGiven;	// yyyymm
+	int hunted, levels;					// monsters that counted today and the sum of their levels (HuntedLevel)
 };
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+void Oferenda_AddLemb( const char *szID , int add );		// Oferenda.cpp
 int Vip_AddFreeDays( rsPLAYINFO *p , int days , const char *szWhy );		// Vip.cpp
 void Jornada_SendData( rsPLAYINFO *lpPlayInfo );		// Jornada.cpp
 extern void Plain( const char *in , char *out , int max );		// Masmorras.cpp: UTF-8 to the chat's plain letters
@@ -115,7 +117,7 @@ static void CheckLoad()
 			}
 			MapCount++;
 		}
-		else if ( ItemCount<DAILY_ITEMS && sscanf( line , "%15s %15s" , Items[ItemCount].kind , Items[ItemCount].code )==2 ) ItemCount++;
+		else if ( ItemCount<DAILY_ITEMS && ( Items[ItemCount].amount = 0 , sscanf( line , "%15s %15s %d" , Items[ItemCount].kind , Items[ItemCount].code , &Items[ItemCount].amount ) )>=2 ) ItemCount++;
 	}
 	fclose( fp );
 }
@@ -206,13 +208,13 @@ static void DailyLoad( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 	DailyFile( lpPlayInfo , szFile );
 	fp = fopen( szFile , "r" );
 	if ( fp ) {
-		fscanf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d" , &d->date , &d->kills[0] , &d->kills[1] , &d->kills[2] , &d->kills[3] ,
-			&d->closed , &d->week , &d->weekDays , &d->weekGiven , &d->month , &d->monthDays , &d->monthGiven );
+		fscanf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d %d %d" , &d->date , &d->kills[0] , &d->kills[1] , &d->kills[2] , &d->kills[3] ,
+			&d->closed , &d->week , &d->weekDays , &d->weekGiven , &d->month , &d->monthDays , &d->monthGiven , &d->hunted , &d->levels );
 		fclose( fp );
 	}
 	int week, month, today = DailyToday( &week , &month );
 	if ( d->date!=today ) {			// a new day
-		d->date = today; d->closed = 0;
+		d->date = today; d->closed = 0; d->hunted = 0; d->levels = 0;
 		for ( int i=0; i<DAILY_MISSIONS; i++ ) d->kills[i] = 0;
 	}
 	if ( d->week!=week ) { d->week = week; d->weekDays = 0; d->weekGiven = 0; }
@@ -225,10 +227,14 @@ static void DailySave( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 	DailyFile( lpPlayInfo , szFile );
 	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return;
-	fprintf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d\n" , d->date , d->kills[0] , d->kills[1] , d->kills[2] , d->kills[3] ,
-		d->closed , d->week , d->weekDays , d->weekGiven , d->month , d->monthDays , d->monthGiven );
+	fprintf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d %d %d\n" , d->date , d->kills[0] , d->kills[1] , d->kills[2] , d->kills[3] ,
+		d->closed , d->week , d->weekDays , d->weekGiven , d->month , d->monthDays , d->monthGiven , d->hunted , d->levels );
 	Guarda_Fechar( fp , szFile );
 }
+
+// The highest level the day's EXP is worth: that of the monsters hunted, plus the 10 levels of "near your level".
+// So a strong character who closes the day on weak monsters gets the EXP of their range, not of its own level.
+static int HuntedLevel( sDAILY *d ) { return d->hunted ? d->levels/d->hunted+10 : 0; }
 
 static int DailyDone( sDAILY *d , const sDAILY_BAND *b )
 {
@@ -244,8 +250,11 @@ static int DailyGiveChest( rsPLAYINFO *lpPlayInfo , const char *szKind , const c
 {
 	int given = 0;
 	CheckLoad();
-	for ( int i=0; i<ItemCount; i++ )
-		if ( lstrcmpi( Items[i].kind , szKind )==0 && Premio_Dar( lpPlayInfo , Items[i].code , szDocText ) ) given++;
+	for ( int i=0; i<ItemCount; i++ ) {
+		if ( lstrcmpi( Items[i].kind , szKind )!=0 ) continue;
+		if ( !lstrcmpi( Items[i].code , "LEMBRANCAS" ) ) { Oferenda_AddLemb( lpPlayInfo->szID , Items[i].amount ); given++; }
+		else if ( Premio_Dar( lpPlayInfo , Items[i].code , szDocText ) ) given++;
+	}
 	return given;
 }
 
@@ -257,7 +266,7 @@ static void DailyCheckChests( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 		int n = DailyGiveChest( lpPlayInfo , b->chest[0] , "Bau do dia" );
 		wsprintf( msg , "> Missoes diarias: dia fechado! %s" , n ? "Bau do dia no Distribuidor de Itens." : "(bau sem premio configurado)" );
 		SendQuickMessage2( lpPlayInfo , msg );
-		Aventura_Prize( lpPlayInfo , AV_DAY , 0 , "missoes do dia" );
+		Aventura_Prize( lpPlayInfo , AV_DAY , HuntedLevel( d ) , "missoes do dia" );
 		Cartas_On( lpPlayInfo , "missoes" , 0 );
 	}
 	if ( !d->weekGiven && d->weekDays>=DAILY_WEEK_DAYS ) {
@@ -299,11 +308,12 @@ void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->szID[0] ) return;
 	if ( lpPlayInfo->smCharInfo.Level<DAILY_MIN_LEVEL ) return;
 	if ( lpChar->lpMasterPlayInfo ) return;
-	const sDAILY_BAND *b = BandOf( lpPlayInfo );
+	const sDAILY_BAND *b = BandOf( lpPlayInfo ); int used = 0;
 	DailyLoad( lpPlayInfo , &d );
 	for ( int i=0; i<DAILY_MISSIONS; i++ ) {
 		int kind = KindOf( d.date , i );
 		if ( d.kills[i]>=b->goal[kind] || !Counts( lpPlayInfo , lpChar , kind , d.date ) ) continue;
+		if ( !used++ ) { d.hunted++; d.levels += lpChar->smCharInfo.Level; }
 		if ( ++d.kills[i]<b->goal[kind] || d.closed ) continue;
 		MissionName( lpPlayInfo , d.date , i , name );
 		Plain( name , plain , sizeof(plain) );
@@ -325,6 +335,7 @@ static void ChestText( const char *szKind , char *out , int max )
 		for ( int k=0; k<ItemCount; k++ )
 			if ( lstrcmpi( Items[k].kind , szKind )==0 && lstrcmpi( Items[k].code , Items[i].code )==0 ) { qty++; if ( k<i ) before = 1; }
 		if ( before ) continue;
+		if ( !lstrcmpi( Items[i].code , "LEMBRANCAS" ) ) qty = Items[i].amount;
 		wsprintf( part , "%s%s:%d" , out[0] ? "," : "" , Items[i].code , qty );
 		if ( lstrlen( out )+lstrlen( part )<max ) lstrcat( out , part );
 	}

@@ -52,8 +52,8 @@ LIGA = {'o_fore-1': [(RICARTEN, None), (45, 0), (44, 2)], 'o_fore-2': [(46, 1), 
         'o_forever-fall-03': [(63, 1), (61, 0), (48, 2)], 'o_forever-fall-04': [(62, 1), (50, 2)],
         'o_ruin-4': [(44, 1), (49, 0), (62, 2)], 'o_ruin-3': [(48, 1), (50, 0)], 'o_ruin-2': [(49, 1), (51, 0), (61, 1)], 'o_ruin-1': [(50, 1), (NAVISKO, 0)],
         'o_de-1': [(NAVISKO, 1), (54, 0)], 'o_de-2': [(52, 1), (55, 0)], 'o_de-3': [(54, 1), (56, 0)], 'o_de-4': [(55, 1)]}
-# a vila (campo 53) continua a mesma: portal e chegada, nas antigas saidas a pe
-VILA = [(27110 - 131072, -479, 26880 - 131072, -520, 51, 1), (20041 - 131072, -892, 20260 - 131072, -920, 52, 0)]
+# a vila (campo 53) continua a mesma: portal e chegada, um na rua leste e outro na porta oeste (as antigas saidas a pe ficam fora do chao)
+VILA = [(-107700, -870, -107980, -890, 51, 1), (-110650, -790, -110370, -790, 52, 0)]
 PASSO = 32
 
 
@@ -181,10 +181,10 @@ def cabecalho(D):
     for n in ORDEM:
         P = []
         for (x, z, y, *_), (campo, k) in zip(D[n]['portais'], LIGA[n]):
-            c = (0, 0, 0) if k is None else (*vila[campo, k][2:4], 0) if campo == NAVISKO else por[campo][k][3:]
+            c = (0, 0, 0) if k is None else (*vila[campo, k][2:4], 784) if campo == NAVISKO else por[campo][k][3:]
             P.append('{ %d,%d,%d, %d, %d,%d,%d }' % (x, z, y, campo, *c))
         L.append('	{ %d, { %s }, %d, { %s } },	// %s' % (CAMPO[n], ', '.join('{%d,%d}' % tuple(p) for p in D[n]['inicio']), len(P), ', '.join(P), T[n]['nome']))
-    P = ['{ %d,%d,0, %d, %d,%d,%d }' % (x, z, campo, *por[campo][k][3:]) for x, z, _, _, campo, k in VILA]
+    P = ['{ %d,%d,784, %d, %d,%d,%d }' % (x, z, campo, *por[campo][k][3:]) for x, z, _, _, campo, k in VILA]
     L.append('	{ 53, { {0,0} }, 2, { %s } },	// a vila de Navisko\n};' % ', '.join(P))
     L.append('// clima: tinta, nevoa (cor e densidade), bancos, nevoa do chao, chuva, raio, sol, nuvens, vento, escuro (DarkLevel), e o que flutua no ar: quantidade, cor, alfa, queda (negativa sobe), tamanho')
     L.append('struct NovoClima { int Campo; float Tinta[3], Nevoa[3], Dens, Banco, Chao, Chuva, Raio, Sol, Ceu, Vento; int Escuro; float Ar, ArCor[3], ArAlfa, ArQueda, ArTam; };')

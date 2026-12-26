@@ -5306,7 +5306,8 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 				}
 
 				// pluto 부활주문서 있어도 마을로 가는 버그 FrameCounter== 이렇게 있던거 >= 요걸로 땜빵 ㅋㅋㅋ
-				if ( FrameCounter>=70*10 && lpCurPlayer->OnStageField>=0 ) {
+				int Beginner = PtBeginnerRises();		// below level 15 a fall costs nothing: up again on the spot
+				if ( FrameCounter>=( Beginner ? 70*4 : 70*10 ) && lpCurPlayer->OnStageField>=0 ) {
 					//인벤토리의 지정한 아이템을 찾아 검색하여 찾는다
 					sITEMINFO *lpItemInfo = 0;
 
@@ -5316,7 +5317,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 //					if ( !lpItemInfo ) 
 //						lpItemInfo = FindItemFromCode(sinBI1|sin04);		//부활 주문서
 
-					if ( lpItemInfo || PlayUsed_Resurrection ) {
+					if ( lpItemInfo || PlayUsed_Resurrection || Beginner ) {
 						if ( lpItemInfo ) {
 							SendUseItemCodeToServer( lpItemInfo );
 							cInvenTory.DeleteInvenItemToServer(lpItemInfo->CODE  , lpItemInfo->ItemHeader.Head , lpItemInfo->ItemHeader.dwChkSum );
@@ -5327,7 +5328,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 						SetDynLight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ, 100, 100,100,0, 200 );
 						CharPlaySound( lpCurPlayer );
 
-						sinSetLife( lpCurPlayer->smCharInfo.Life[1]/2 );
+						sinSetLife( Beginner ? lpCurPlayer->smCharInfo.Life[1] : lpCurPlayer->smCharInfo.Life[1]/2 );
 						ResetEnergyGraph( 4 );								//에너지 그래프 첵크 초기화
 						lpCurPlayer->MoveFlag = FALSE;
 						RestartPlayCount = 350;								//5초 동안 무적

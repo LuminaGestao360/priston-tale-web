@@ -194,7 +194,7 @@ static int Stuck( void *lpObj, DWORD dwSerial, int life, DWORD dwMaxMs )
 }
 
 // Messages: Windows-1252, as the chat font draws them.
-#define AH_MSG_ON		"> Auto ca\xE7" "a ligada. /auto para desligar."
+#define AH_MSG_ON		"> Auto ca\xE7" "a ligada."
 #define AH_MSG_OFF		"> Auto ca\xE7" "a desligada."
 #define AH_MSG_DEAD		"> Auto ca\xE7" "a desligada: o personagem morreu."
 #define AH_MSG_NOPOT	"> Auto ca\xE7" "a desligada: acabaram as po\xE7\xF5" "es de vida do cinto."
@@ -2759,6 +2759,40 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AtlasGo( int field )
 	return 6;
 }
 
+// The first trip (guia.js): a character that just met the dragon goes straight to the first hunting ground of his kingdom,
+// among the monsters, instead of a minute and a half through the city. Only from a town and only at the first levels.
+static int FirstTripGo = FALSE;
+
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_FirstTrip()
+{
+	if ( !TouchReady() || sinChar->Level>3 || lpCurPlayer->OnStageField<0 ) return FALSE;
+	if ( StageField[ lpCurPlayer->OnStageField ]->State!=FIELD_STATE_VILLAGE ) return FALSE;
+	FirstTripGo = TRUE;
+	return TRUE;
+}
+
+static void FirstTrip_Frame()
+{
+	if ( !FirstTripGo ) return;
+	FirstTripGo = FALSE;
+	int temps = JOB_IS_TEMPSKRON( lpCurPlayer->smCharInfo.JOB_CODE );
+	const char *szMap = temps ? "\\forest\\fore-1.ase" : "\\forever-fall\\forever-fall-01.ase";
+	int len = lstrlen( szMap );
+	for ( int i=0; i<FIELD_MAX; i++ ) {
+		int n = lstrlen( sField[i].szName );
+		if ( n<len || lstrcmpi( sField[i].szName+n-len , szMap ) ) continue;
+		int x = sField[i].cX , z = sField[i].cZ;
+		sField[i].cX = temps ? 1479 : 4416; sField[i].cZ = temps ? -12710 : 67336;		// where they are born (.spp)
+		if ( GoTarget>=0 ) GoStop( "stopped" );
+		WarpField2( i );
+		sField[i].cX = x; sField[i].cZ = z;
+		sinSetLife( sinChar->Life[1] );			// a new character is born with half of it
+		sinSetMana( sinChar->Mana[1] );
+		sinSetStamina( sinChar->Stamina[1] );
+		return;
+	}
+}
+
 static void AtlasTrip( int row )
 {
 	if ( AtlasWhyNot( row ) ) return;
@@ -2787,6 +2821,7 @@ static void Touch_Frame()
 {
 	if ( !TouchReady() ) { TouchWarp = TouchItem = AtlasGo = -1; TouchStatLeft = 0; dwTouchNpc = 0; return; }
 	Atlas_Frame();
+	FirstTrip_Frame();
 	TouchBag_Frame();
 
 	if ( TouchWarp>=0 ) {

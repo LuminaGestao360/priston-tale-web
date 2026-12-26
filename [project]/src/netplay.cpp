@@ -9794,6 +9794,14 @@ int IsPkField()
 		( PK_FieldState.FieldCode>=0 && StageField[ lpCurPlayer->OnStageField ]->FieldCode==PK_FieldState.FieldCode ) );
 }
 
+// A beginner who falls gets up where he is, with his whole life, and no menu asks anything (character.cpp, sinInterFace.cpp)
+int PtBeginnerRises()
+{
+	if ( !lpCurPlayer || !sinChar || sinChar->Level>=15 || lpCurPlayer->OnStageField<0 || IsPkField() ) return FALSE;
+	int State = StageField[ lpCurPlayer->OnStageField ]->State;
+	return State!=FIELD_STATE_CASTLE && State!=FIELD_STATE_ROOM;
+}
+
 int IsPkTarget( DWORD dwObjectSerial )
 {
 	return dwObjectSerial && ( dwObjectSerial==PK_FieldState.dwTarget || dwObjectSerial==PK_FieldState.dwTarget2[0] || dwObjectSerial==PK_FieldState.dwTarget2[1] );

@@ -20,6 +20,10 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );
 extern int rsPostBoxAging;			// record.cpp: ... aged +N
 extern int rsPostBoxSpecJob;		// record.cpp: the next item is made for this class
 
+int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode , int ItemNormam );	// fileread.cpp
+extern int CreateDefItem_AnyJob;
+int rsPutItem2( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpItem );
+
 #define BOA_MAX 12
 struct sBOA { char code[16]; int qty; };
 static sBOA Items[BOA_MAX];
@@ -95,7 +99,7 @@ static void LoadKits()
 		if ( line[0]=='/' || line[0]=='#' || line[0]=='\r' || line[0]=='\n' ) continue;
 		memset( c , 0 , sizeof(c) );
 		n = sscanf( line , "%d %23s %11s %11s %11s %11s %11s %11s" , &lv , cls , c[0] , c[1] , c[2] , c[3] , c[4] , c[5] );
-		if ( n<3 || lv<1 ) continue;
+		if ( n<3 || lv<0 ) continue;
 		if ( !lstrcmpi( cls , "ouro" ) ) {
 			int money = atoi( c[0] ), bags = n>3 ? atoi( c[1] ) : 1;
 			if ( GoldCount<8 && money>0 && money<=KIT_GOLD_MAX && bags>0 && bags<=KIT_GOLD_MAX/money ) {
@@ -158,6 +162,50 @@ static void GiveLevelGold( rsPLAYINFO *p )
 	}
 }
 
+// The gear a character is born with (level 0 lines): straight into the bag, where the game wears it by itself. A character
+// used to come into the world with its bare hands. Once per character, up to level 10; "+N" on a potion is how many.
+extern sDEF_ITEMINFO *DefaultItems;
+extern int DefaultItemCount;
+static DWORD ItemCodeOf( const char *szCode )
+{
+	for ( int i=0; i<MAX_ITEM; i++ ) if ( !lstrcmpi( sItem[i].LastCategory , szCode ) ) return sItem[i].CODE;
+	return 0;
+}
+
+static void GiveStart( rsPLAYINFO *p )
+{
+	char szFile[128], mk[140]; int k, i, c;
+	if ( !p->smCharInfo.szName[0] || (int)p->smCharInfo.Level>10 ) return;
+	LoadKits();
+	for ( k=0; k<KitCount && !KitFits( &Kits[k] , p , 0 ); k++ ) ;
+	if ( k>=KitCount ) return;
+	MarkerFile( p->smCharInfo.szName , szFile );
+	wsprintf( mk , "%s.n0" , szFile );
+	if ( !MarkOnce( mk ) ) return;
+	for ( ; k<KitCount; k++ ) {
+		if ( !KitFits( &Kits[k] , p , 0 ) ) continue;
+		for ( i=0; i<Kits[k].n; i++ ) {
+			DWORD dwCode = ItemCodeOf( Kits[k].code[i] );
+			for ( c=0; c<DefaultItemCount && dwCode; c++ ) {
+				sDEF_ITEMINFO *D = &DefaultItems[c]; sITEMINFO Item;
+				if ( D->Item.CODE!=dwCode || D->Item.UniqueItem ) continue;
+				if ( ( D->Item.CODE&sinITEM_MASK1 )==( sinPM1&sinITEM_MASK1 ) ) {
+					CreateDefItem( &Item , D , 0 , 1 );
+					Item.PotionCount = Kits[k].aging[i]>0 ? Kits[k].aging[i] : 1;
+				}
+				else {
+					CreateDefItem_AnyJob = 1;
+					CreateDefItem( &Item , D , p->smCharInfo.JOB_CODE , 1 );
+					Item.Strength = Item.Spirit = Item.Talent = Item.Dexterity = Item.Health = 0;		// worn at once
+				}
+				ReformItem( &Item );
+				rsPutItem2( p , &Item );
+				break;
+			}
+		}
+	}
+}
+
 static void GiveLevelKits( rsPLAYINFO *p )
 {
 	char szFile[128], mk[140]; int last = 0, k, i;
@@ -166,6 +214,7 @@ static void GiveLevelKits( rsPLAYINFO *p )
 	MarkerFile( p->smCharInfo.szName , szFile );
 	for ( int level=1; level<=(int)p->smCharInfo.Level && KitCount; level++ ) {
 		int need = 0;
+		if ( level<=10 && (int)p->smCharInfo.Level>14 ) continue;		// the first gear is no news for who is past it
 		for ( k=0; k<KitCount; k++ ) if ( KitFits( &Kits[k] , p , level ) ) need += Kits[k].n;
 		if ( !need ) continue;
 		wsprintf( mk , "%s.n%d" , szFile , level );
@@ -257,6 +306,7 @@ int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( !p || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
 	if ( lstrcmpi( szChatCommand , "/distribuidor_dados" )==0 ) { SendDistribuidor( p ); return TRUE; }
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )!=0 ) return FALSE;
+	GiveStart( p );
 	MarkerFile( p->smCharInfo.szName , szFile );
 	fp = fopen( szFile , "r" );
 	if ( !fp ) Load();

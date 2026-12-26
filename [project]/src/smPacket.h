@@ -1146,6 +1146,7 @@ class rsPLAYINFO {
 public:
 
 	sSEG_INFO		Seg;
+	int				Sala; DWORD SalaSerial;	// private dungeon room, valid while SalaSerial is this connection (SalaDe, onserver.h)
 
 	char			szServerID[32];			//서버ID
 

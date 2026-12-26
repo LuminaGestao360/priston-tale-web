@@ -343,7 +343,7 @@ static int GpFighters( STG_AREA *a , smCHAR *boss , rsPLAYINFO **list , int max 
 	int n = 0;
 	for ( int i=0; i<CONNECTMAX && n<max; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
-		if ( Ordem_Playing( p ) && p->Position.Area==a->lpField->FieldCode && p->smCharInfo.Life[0]>0 &&
+		if ( Ordem_Playing( p ) && !SalaDe( p ) && p->Position.Area==a->lpField->FieldCode && p->smCharInfo.Life[0]>0 &&
 			GpFar( p , boss->pX>>FLOATNS , boss->pZ>>FLOATNS )<=GP_SEE ) list[n++] = p;
 	}
 	return n;

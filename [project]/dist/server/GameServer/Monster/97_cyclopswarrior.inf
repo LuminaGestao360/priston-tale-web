@@ -88,23 +88,38 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1		
 
-*아이템	5000000	돈	5500	9500
-*아이템	2289000	pl104 pm104 pm104
-*아이템	100000	sp261 os127 os128 os129	
-*아이템	420000	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 or114 oa114 gp109	
-*아이템	264000	da116 da216 wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 db114 ds114 om115 dg114 oa214 or115 oa115 os107 gp109 gp110 ec107
-*아이템	115000	da117 da217 wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 db115 ds115 om116 dg115 oa215 or116 oa116 os107 gp109 gp110
-*아이템	50000	da118 da218 wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 db116 ds116 om117 dg116 oa216 or117 oa117 os108 gp110 gp142 se101 os127
-*아이템	22000	wr106 dr106 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 os128 os129
-*아이템	40000	db117 ds117 om118 dg117 oa217 or118 oa118 os109 se101 se101
-*아이템	70000	pr501 pr504 pr507 pr510 pr513
 
 *추가아이템	20	pr105
 
 *연결파일	"name\97_cyclopswarrior.zhoon"
 
-//PESOS-VEZES-MIL
-*아이템	30000	없음
-//EQUIPAMENTO-80
-*아이템	18662	wa120 wc120 wh120 wm120 wn120 wp120 ws120 wt120 wv120 wd120 da120 ds120 db120 dg120
-//FIM-EQUIPAMENTO-80
+*아이템 	444012	없음
+*아이템 	5939186	돈 5500 9500
+*아이템 	906319	pl104
+*아이템 	1834004	pm104
+*아이템 	29695	sp261
+*아이템 	32070	os127
+*아이템 	61764	os128 os129
+*아이템 	42761	gp109
+*아이템 	19005	os107
+*아이템 	21380	gp110
+*아이템 	13066	ec107
+*아이템 	4750	os108 gp142
+*아이템 	11877	se101
+*아이템 	2374	wr106 dr106
+*아이템 	4751	os109
+*아이템 	83145	pr501 pr504 pr507 pr510 pr513
+//TAXAS-DE-DROP
+*아이템 	201852	da115 da116 da117 da215 da216 da217 db113 db114 db115 dg113 dg114 dg115 ds113 ds114 ds115 oa213 oa214 oa215
+*아이템 	140175	oa117 oa118 oa119 om114 om115 om116 or117 or118 or119 wa113 wa114 wa115 wc113 wc114 wc115 wd114 wd115 wd116 wh114 wh115 wh116 wm114 wm115 wm116 wn114
+*아이템 	95319	wn115 wn116 wp114 wp115 wp116 ws115 ws116 ws117 ws216 ws217 ws218 wt114 wt115 wt116 wv114 wv115 wv116
+*아이템 	26070	da121 da221 db119 dg119 ds119 oa219
+*아이템 	15018	da120 da220 db118 dg118 ds118 oa218
+*아이템 	26064	om120 wa119 wc119 wd120 wh120 wm120 wn120 wp120 ws121 ws222 wt120 wv120
+*아이템 	4258	oa122 or122
+*아이템 	10860	da122 da222 db120 dg120 ds120 oa220
+*아이템 	15024	om119 wa118 wc118 wd119 wh119 wm119 wn119 wp119 ws120 ws221 wt119 wv119
+*아이템 	2428	oa121 or121
+*아이템 	1026	wv122
+*아이템 	9955	om121 wa120 wc120 wd121 wh121 wm121 wn121 wp121 ws122 ws223 wt121
+*아이템 	1792	oa123 or123

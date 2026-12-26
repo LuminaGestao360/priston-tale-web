@@ -8,8 +8,18 @@ masmorra 4
 cacada 3
 // Selo da Jornada: Bronze, Prata e Ouro de cada mapa
 selo 5 10 15
-// Do nivel 140 em diante tudo vai diminuindo aos poucos, ate valer 50% no nivel 200
-topo 140 200 50
+// Quanto cada porcentagem acima (e a dos contratos, cartas e marcos) vale em cada nivel: "peso NIVEL VALOR", 100 = igual, 1200 = 12 vezes.
+// Um nivel leva minutos no 40 e horas no 200. Assim uma missao vale parecido em tempo de jogo do comeco ao fim.
+// Nenhum premio passa de 200% de um nivel (Aventura.cpp). Para ver o efeito: python3 tools/curva/missoes.py
+peso 50 1200
+peso 60 1000
+peso 80 650
+peso 100 450
+peso 120 220
+peso 150 170
+peso 200 150
+// Encolher no topo: "topo DO_NIVEL ATE_O_NIVEL PORCENTAGEM" (100 = nao encolhe)
+topo 140 200 100
 // Os contratos tem a porcentagem no fim da linha deles, em Contratos.txt
 // Ritmo normal do servidor: EXP de todo monstro, em todo nivel, sem nenhum evento (300 = o triplo). Os eventos somam por cima.
 normal 300

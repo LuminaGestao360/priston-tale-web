@@ -127,6 +127,7 @@ static rsPLAYINFO *KS_GroupHead( rsPLAYINFO *lpPlayInfo )
 	return lpPlayInfo;
 }
 
+int Companhia_Is( smCHAR *lpChar );		// Companhia.cpp
 int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar );		// Cacadas.cpp
 int Cacadas_Damage( smCHAR *lpChar , int damage );
 int rsKS_CanHit( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
@@ -1831,7 +1832,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 						if ( !lpPlayInfo->lpChrTarget ) lpPlayInfo->lpChrTarget = lpChar;		//우선 목표 캐릭으로 설정
 
 						if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_USER && 
-							lpChar->HoSkillCode && 
+							( lpChar->HoSkillCode || Companhia_Is( lpChar ) ) && 
 							lpChar->lpMasterPlayInfo==lpPlayInfo ) {
 								continue;	//본인 소환몹은 데미지 없음
 							}

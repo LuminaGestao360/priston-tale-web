@@ -91,7 +91,6 @@
 
 
 //몬스터가 떨어뜨리는 아이템 설정 블럭
-*아이템카운터		1
 *아이템모두
 
 
@@ -99,3 +98,21 @@
 
 *연결파일	"name\50_Slayer.zhoon"
 
+*아이템카운터		3
+
+*아이템 	1350355	없음
+*아이템 	2600000	돈 10000 12000
+*아이템 	254000	os103
+*아이템 	78000	os104
+*아이템 	51000	os105 os125 os126
+//TAXAS-DE-DROP
+*아이템 	1419352	wa106 wc106 wd107 wh107 wm107 wn107 wp107 ws108 ws208 wt107 wv107
+*아이템 	851609	wa105 wc105 wd106 wh106 wm106 wn106 wp106 ws107 ws207 wt106 wv106
+*아이템 	580644	da106 da206 db106 dg106 ds106 oa109 oa206 om106 or109
+*아이템 	567743	wa107 wc107 wd108 wh108 wm108 wn108 wp108 ws109 ws209 wt108 wv108
+*아이템 	348390	da105 da205 db105 dg105 ds105 oa108 oa205 om105 or108
+*아이템 	896050	wa102 wa103 wa104 wc102 wc103 wc104 wd103 wd104 wd105 wh103 wh104 wh105 wm103 wm104 wm105 wn103 wn104 wn105 wp103 wp104 wp105 ws104 ws105 ws106 ws204
+*아이템 	286736	ws205 ws206 wt103 wt104 wt105 wv103 wv104 wv105
+*아이템 	232254	da107 da207 db107 dg107 ds107 oa110 oa207 om107 or110
+*아이템 	448025	da102 da103 da104 da202 da203 da204 db102 db103 db104 dg102 dg103 dg104 ds102 ds103 ds104 oa104 oa106 oa107 oa202 oa203 oa204 om102 om103 om104 or104
+*아이템 	35842	or106 or107

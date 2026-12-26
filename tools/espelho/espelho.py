@@ -160,7 +160,7 @@ def limpar_programa():
               if os.path.getmtime(p) < limite]
     if not velhas:
         return
-    r = subprocess.run([CURL, "-fsS", "-m", "20", SITE], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    r = subprocess.run([CURL, "-fsSL", "-m", "20", SITE], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     em_uso = r.stdout.decode("ascii", "replace").strip()
     if r.returncode or not re.fullmatch(r"[0-9a-f]{12}", em_uso):
         return

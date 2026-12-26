@@ -18,6 +18,7 @@
 #include "playsub.h"
 #include "Aparencia.h"
 #include "Wardrobe.h"
+#include "Mount.h"
 
 #include "field.h"
 #include "language.h"
@@ -955,6 +956,7 @@ int RecordGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 
 	//스킬 저장
 	RecordSkill( &lpGameSaveInfo->SkillInfo , &lpGameSaveInfo->Skill5Info );
+	Mount_Record( lpGameSaveInfo );			// the mounts' cromas (Mount.cpp)
 	Wardrobe_Record( lpGameSaveInfo );		// the guarda-roupa's looks (Wardrobe.cpp)
 	//기본공격 단축키정보
 	lpGameSaveInfo->ShortKey_NormalAttack = sinSkill.UseSkill[0].ShortKey|( sinSkill.UseSkill[0].MousePosi<<4 );
@@ -2010,6 +2012,7 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 
 	// the guarda-roupa's looks (Wardrobe.cpp)
 	Wardrobe_Restore( &TransRecordData.GameSaveInfo );
+	Mount_Restore( &TransRecordData.GameSaveInfo );		// the mounts' cromas (Mount.cpp)
 
 	// the helper NPCs' beginner blessing (written by the server)
 	PrimeItem_Time = TransRecordData.GameSaveInfo.dwBeginnerBuff_Time ? TransRecordData.GameSaveInfo.dwBeginnerBuff_Time-GetPlayTime_T() : 0;
@@ -3049,6 +3052,15 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			}
 		}
 */
+		// inside a private dungeon room (Masmorras.cpp): a save puts him in town, so a fall of the line does not leave him
+		// in the closed map (and the level limit of that map does not apply)
+		if ( SalaDe( lpPlayInfo ) ) {
+			int tm = JOB_IS_TEMPSKRON( TransRecordData.smCharInfo.JOB_CODE );
+			TransRecordData.GameSaveInfo.PlayStageNum = tm ? START_FIELD_NUM : START_FIELD_MORYON;
+			TransRecordData.GameSaveInfo.PosX = tm ? 746752 : 505344;
+			TransRecordData.GameSaveInfo.PosZ = tm ? -4464384 : 18948864;
+		}
+
 		if ( FieldLimitLevel_Table[TransRecordData.GameSaveInfo.PlayStageNum]>TransRecordData.smCharInfo.Level ) {
 			if ( !lpPlayInfo->AdminMode && FieldLimitLevel_Table[TransRecordData.GameSaveInfo.PlayStageNum]!=1000 ) {
 				//필드 레벨 제한 벗어난 경우
@@ -5164,6 +5176,10 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 		int code = Job + ( Aging>0 && Aging<=25 ? Aging*100 : 0 ) + ( Kit ? POST_JOB_KIT : 0 );
 		wsprintf( lpPostItem->szSpeJob , "%d" , code );
 		lpPostItem->dwJobCode = code;
+	}
+	if ( (dwCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {		// potions: the number is how many, never a class
+		lstrcpy( lpPostItem->szSpeJob , "1" );
+		lpPostItem->dwJobCode = 1;
 	}
 	lpPostItem->Flag = 1;
 	lpPlayInfo->lpPostBoxItem->ItemCounter++;

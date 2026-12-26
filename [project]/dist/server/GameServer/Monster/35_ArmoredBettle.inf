@@ -92,12 +92,37 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		3800	돈	500	900
-*아이템		1300	pl102 ps102 pl103 ps103 pl102 pm102
-*아이템		1000	wa105 wc105 wh106 wm106 wp106 ws107 ws207 wt106 wd106 wv106 wn106 da106 da206 om205 db105 ds105 dg105 db105 oa205 os103 or106 oa106 pl104 ps104 pm103
-*아이템		500	wa106 wc106 wh107 wm107 wp107 ws108 ws208 wt107 wd107 wv107 wn107 da107 da207 om206 db106 ds106 dg106 db106 oa206 os104 os104 or107 oa107 ec102 gp103
-*아이템		200	wa107 wc107 wh108 wm108 wp108 ws109 ws209 wt108 wd108 wv108 wn108 da108 da208 om207 db107 ds107 dg107 db107 oa207 os105 os105 or108 oa108 gp104 ec104
-*아이템		100	wa108 wc108 wh109 wm109 wp109 ws110 ws210 wt109 wd109 wv109 wn109 da109 da209 om208 db108 ds108 dg108 db108 oa208 os105 or109 oa109 gp104 os125
 
 *연결파일	"name\ArmoredBettle.zhoon"
 
+*아이템 	231485	없음
+*아이템 	5507246	돈 500 900
+*아이템 	626086	pl102
+*아이템 	1252172	ps102 pl103 ps103 pm102
+*아이템 	237680	os103 pl104 ps104 pm103
+*아이템 	57970	os104
+*아이템 	86955	ec102 gp103 os105
+*아이템 	17391	gp104
+*아이템 	11594	ec104
+*아이템 	5797	os125
+//TAXAS-DE-DROP
+*아이템 	633600	wa103 wa104 wa105 wc103 wc104 wc105 wd104 wd105 wd106 wh104 wh105 wh106 wm104 wm105 wm106 wn104 wn105 wn106 wp104 wp105 wp106 ws105 ws106 ws107 ws205
+*아이템 	202752	ws206 ws207 wt104 wt105 wt106 wv104 wv105 wv106
+*아이템 	272954	wa107 wc107 wd108 wh108 wm108 wn108 wp108 ws109 ws209 wt108 wv108
+*아이템 	146920	wa106 wc106 wd107 wh107 wm107 wp107 wt107 wv107
+*아이템 	17890	wn107
+*아이템 	17427	ws208
+*아이템 	16975	ws108
+*아이템 	316800	da104 da105 da106 da204 da205 da206 db103 db104 db105 dg103 dg104 dg105 ds103 ds104 ds105 oa107 oa108 oa109 oa203 oa204 oa205 om103 om104 om105 or107
+*아이템 	25344	or108 or109
+*아이템 	62035	db107 dg107 ds107 oa207 om107
+*아이템 	44732	da108 da208 oa111 or111
+*아이템 	36732	db106 dg106 ds106 oa206
+*아이템 	8945	om106
+*아이템 	8763	ws110
+*아이템 	85830	wa108 wc108 wd109 wh109 wm109 wn109 wp109 ws210 wt109 wv109
+*아이템 	15284	da107 da207
+*아이템 	14888	oa110 or110
+*아이템 	21455	db108 dg108 ds108 oa208 om108
+*아이템 	8234	da109 da209
+*아이템 	8064	oa112 or112

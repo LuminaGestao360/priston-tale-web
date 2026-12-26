@@ -1,14 +1,14 @@
 //De-2 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		130
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Furia Maior de Bagon"		20
-*출연자		"Furia de Mighty Goblin"		25
-*출연자		"Furia de Skeleton Ranger"		15
-*출연자		"Furia de Cyclops Knight"		20
-*출연자		"Furia de Titan"		12
-*출연자		"Furia de Head Cutter"		8
+*출연자		"Morcego de Quartzo"		34
+*출연자		"Sauro de Quartzo"		18
+*출연자		"Ira de Cristal"		18
+*출연자		"Gema Viva"		13
+*출연자		"Ametista Bruta"		9
+*출연자		"Tita de Cristal"		3
 
-*출연자두목	"Furia de Ancient Golem"		"Furia de Head Cutter"		3		12 20 4
+*출연자두목	"Mel, Rainha de Cristal"		"Ametista Bruta"		3		12 20 4

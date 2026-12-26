@@ -320,6 +320,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	if ( it->DayLimit && LojaDayGet( lpPlayInfo->szID , it->szCode )>=it->DayLimit ) { LojaError( lpPlayInfo , "limite diario deste item atingido. Volte amanha." ); return; }
 	rsPLAYINFO *lpTo = lpPlayInfo;
 	if ( szGift && szGift[0] ) {
+		if ( lemb ) { LojaError( lpPlayInfo , "item de Lembrancas nao pode ser dado de presente." ); return; }
 		lpTo = FindUserFromName( szGift );
 		if ( !lpTo || !lpTo->szID[0] ) { LojaError( lpPlayInfo , "esse personagem nao esta online agora." ); return; }
 		if ( lpTo==lpPlayInfo ) { LojaError( lpPlayInfo , "para voce, use Comprar." ); return; }

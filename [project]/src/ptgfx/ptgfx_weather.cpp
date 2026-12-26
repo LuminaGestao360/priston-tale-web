@@ -37,7 +37,7 @@ PtWeatherState g_PtWeather;
 static const char *s_FallVS =
 	WX_GLSL
 	"uniform vec3 uBox; uniform vec3 uCentre; uniform vec3 uShift; uniform vec3 uVel;\n"
-	"uniform float uStreak; uniform float uTime; uniform float uPx; uniform int uSnow;\n"
+	"uniform float uStreak; uniform float uTime; uniform float uPx; uniform int uSnow; uniform float uSize;\n"
 	"out vec2 vC; out float vA;\n"
 	"float wxHash( int n ) {\n"
 	"	uint x = uint(n)*747796405u + 2891336453u;\n"
@@ -60,7 +60,7 @@ static const char *s_FallVS =
 	"		vec3 c = uRot*p;\n"
 	"		if ( c.z<WX_NEAR ) { gl_Position = WX_OUT; vC = vec2( 0.0 ); return; }\n"
 	"		vec4 sc = wxScreen( c );\n"
-	"		float r = max( 1.4*uPx, (1.4 + s*1.6)*uProj.x*uProj.z/c.z );\n"	// radius in pixels
+	"		float r = min( 7.0*uPx, max( 1.4*uPx, (1.4 + s*1.6)*uSize*uProj.x*uProj.z/c.z ) );\n"	// radius in pixels
 	"		vC = vec2( side, end*2.0 - 1.0 );\n"
 	"		gl_Position = wxClip( sc.xy + vC*r, sc );\n"
 	"		return;\n"
@@ -167,7 +167,7 @@ static const char *s_SkyFS =
 	"	oColor = vec4( uColor*( disc + glow*uHalo )*uAmount, 1.0 );\n"
 	"}\n";
 
-struct WxUniforms { GLint Rot, Proj, ZQ, Screen, Box, Centre, Shift, Vel, Streak, Time, Px, Snow, Color; };
+struct WxUniforms { GLint Rot, Proj, ZQ, Screen, Box, Centre, Shift, Vel, Streak, Time, Px, Snow, Color, Size; };
 static WxUniforms s_uFall, s_uSplash, s_uSky;
 static GLint s_uSkyDir, s_uSkySize, s_uSkyAmount, s_uSkyCore, s_uSkyGlow, s_uSkyHalo, s_uSkyLit, s_uSkySide;
 
@@ -186,6 +186,7 @@ static void GetUniforms( GLuint prog, WxUniforms &u )
 	u.Px = glGetUniformLocation( prog, "uPx" );
 	u.Snow = glGetUniformLocation( prog, "uSnow" );
 	u.Color = glGetUniformLocation( prog, "uColor" );
+	u.Size = glGetUniformLocation( prog, "uSize" );
 }
 
 static BOOL Init()
@@ -424,7 +425,8 @@ static void DrawFall( const PtWeatherScene *s, PtSurface *rt, BOOL bSnow, float 
 	const WxUniforms &u = s_uFall;
 	const float boxXZ = bSnow ? 1000.0f : 1300.0f, boxY = bSnow ? 760.0f : 900.0f;
 	const double box[3] = { boxXZ, boxY, boxXZ };
-	const double fall = bSnow ? 55.0 : 760.0;
+	const BOOL bAir = bSnow && s->AirColor[3]>0;
+	const double fall = bAir ? s->AirFall : bSnow ? 55.0 : 760.0;
 	const double vel[3] = { s->Wind[0], -fall, s->Wind[1] };
 	int n = (int)( amount*( bSnow ? 15000.0f : 7000.0f ) );
 	if ( n<=0 ) return;
@@ -453,8 +455,10 @@ static void DrawFall( const PtWeatherScene *s, PtSurface *rt, BOOL bSnow, float 
 	glUniform1f( u.Time, (float)fmod( s->Time, 10000.0 ) );
 	glUniform1f( u.Px, rt->Height()/600.0f );
 	glUniform1i( u.Snow, bSnow ? 1 : 0 );
+	glUniform1f( u.Size, bAir ? s->AirSize : 1.0f );
 	float l = s->Light;
-	if ( bSnow ) glUniform4f( u.Color, 0.96f*l, 0.97f*l, 1.0f*l, 0.9f );
+	if ( bAir ) glUniform4f( u.Color, s->AirColor[0], s->AirColor[1], s->AirColor[2], s->AirColor[3] );
+	else if ( bSnow ) glUniform4f( u.Color, 0.96f*l, 0.97f*l, 1.0f*l, 0.9f );
 	else glUniform4f( u.Color, 0.74f*l, 0.79f*l, 0.86f*l, 0.55f );
 	glDrawArrays( GL_TRIANGLES, 0, n*6 );
 }

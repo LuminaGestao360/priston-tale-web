@@ -1755,21 +1755,6 @@ monstro|Doom Lord|Lorde da Perdição
 monstro|Door|Porta
 monstro|Dread Wolf|Lobo do Pavor
 monstro|Dusk|Crepúsculo
-monstro|Eco Maior de Haunting Maple|Eco Maior de Bordo Assombrado
-monstro|Eco Maior de Haunting Plant|Eco Maior de Planta Assombrada
-monstro|Eco Maior de Mushroom Ghost|Eco Maior de Cogumelo Fantasma
-monstro|Eco Maior de Northgoblin|Eco Maior de Goblin do Norte
-monstro|Eco de Cyclops|Eco de Ciclope
-monstro|Eco de Ghost|Eco de Fantasma
-monstro|Eco de Haunting Maple|Eco de Bordo Assombrado
-monstro|Eco de Haunting Plant|Eco de Planta Assombrada
-monstro|Eco de Hell Plant|Eco de Planta do Inferno
-monstro|Eco de Minig|Eco de Minigue
-monstro|Eco de Mushroom Ghost|Eco de Cogumelo Fantasma
-monstro|Eco de Mutant Plant|Eco de Planta Mutante
-monstro|Eco de Mutant Rabie|Eco de Rabie Mutante
-monstro|Eco de Mutant Tree|Eco de Árvore Mutante
-monstro|Eco de Northgoblin|Eco de Goblin do Norte
 monstro|Elder Tulla|Tulla Ancião
 monstro|Ember Hulk|Hulk de Brasa
 monstro|Enraged Black Snake|Cobra Negra Enfurecida
@@ -1801,35 +1786,6 @@ monstro|Forgotten Priestess|Sacerdotisa Esquecida
 monstro|Frost|Geada
 monstro|Frost Sabertooth|Dente-de-Sabre de Gelo
 monstro|Frozen Dragon|Dragão Congelado
-monstro|Furia Maior de Bagon|Fúria Maior de Bargon
-monstro|Furia Maior de Crypt|Fúria Maior de Cripta
-monstro|Furia Maior de Cyclops Knight|Fúria Maior: Ciclope Cavaleiro
-monstro|Furia Maior de Head Cutter|Fúria Maior de Corta-Cabeças
-monstro|Furia Maior de Skeleton Ranger|Fúria Maior do Patrulheiro
-monstro|Furia Maior de Titan|Fúria Maior de Titã
-monstro|Furia de Ancient Golem|Fúria de Golem Antigo
-monstro|Furia de Apostasy|Fúria de Apostasy
-monstro|Furia de Armored Bettle|Fúria de Besouro Blindado
-monstro|Furia de Avelisk-L|Fúria de Avelisk-L
-monstro|Furia de Avelisk-S|Fúria de Avelisk-S
-monstro|Furia de Bagon|Fúria de Bargon
-monstro|Furia de Buma|Fúria de Buma
-monstro|Furia de Crypt|Fúria de Cripta
-monstro|Furia de Cyclops|Fúria de Ciclope
-monstro|Furia de Cyclops Knight|Fúria de Ciclope Cavaleiro
-monstro|Furia de Figon|Fúria de Figon
-monstro|Furia de Ghoul|Fúria de Carniçal
-monstro|Furia de Greven|Fúria de Greven
-monstro|Furia de Head Cutter|Fúria de Corta-Cabeças
-monstro|Furia de Hellsing|Fúria de HellSing
-monstro|Furia de Mighty Goblin|Fúria de Goblin Poderoso
-monstro|Furia de Sandlem|Fúria de SandLem
-monstro|Furia de Skeleton Archer|Fúria de Esqueleto Arqueiro
-monstro|Furia de Skeleton Ranger|Fúria de Esqueleto Patrulheiro
-monstro|Furia de Slaughter|Fúria de Massacre
-monstro|Furia de Stone Giant|Fúria de Gigante de Pedra
-monstro|Furia de Titan|Fúria de Titã
-monstro|Furia de Vermun Actarun|Fúria de Vermun Actarun
 monstro|Gem|Gema
 monstro|Ghost|Fantasma
 monstro|Ghoul|Carniçal
@@ -2016,10 +1972,6 @@ monstro|Santa Goblin|Goblin Noel
 monstro|Sathla2|Sathla
 monstro|Scorpion|Escorpião
 monstro|Seal Crasher|Quebra-Selos
-monstro|Senhor Maior de Haunting Maple|Grão-Senhor de Bordo Assombrado
-monstro|Senhor de Devilish Tree|Senhor de Árvore Diabólica
-monstro|Senhor de Haunting Maple|Senhor de Bordo Assombrado
-monstro|Senhor de Northgoblin|Senhor de Goblin do Norte
 monstro|Shade Stalker|Espreitador das Sombras
 monstro|Shadow|Sombra
 monstro|Shadow Lancer|Lanceiro das Sombras
@@ -2035,32 +1987,6 @@ monstro|Slayer|Matador
 monstro|Slicer|Retalhador
 monstro|Snowman|Boneco de Neve
 monstro|Solid Snail|Caracol Sólido
-monstro|Sombra Antiga de Cyclops|Sombra Antiga de Ciclope
-monstro|Sombra Antiga de Plantlord|Sombra Antiga de Lorde Planta
-monstro|Sombra Antiga de Zombi|Sombra Antiga de Zumbi
-monstro|Sombra Maior de Cyclops|Sombra Maior de Ciclope
-monstro|Sombra Maior de Mutant Tree|Sombra Maior de Árvore Mutante
-monstro|Sombra Maior de Plantlord|Sombra Maior de Lorde Planta
-monstro|Sombra Maior de Scorpion|Sombra Maior de Escorpião
-monstro|Sombra Maior de Skeleton|Sombra Maior de Esqueleto
-monstro|Sombra Maior de Zombi|Sombra Maior de Zumbi
-monstro|Sombra de Bagon|Sombra de Bargon
-monstro|Sombra de Bee Dog|Sombra de Cão Abelha
-monstro|Sombra de Corrupt|Sombra de Corrompido
-monstro|Sombra de Cyclops|Sombra de Ciclope
-monstro|Sombra de Devilish Tree|Sombra de Árvore Diabólica
-monstro|Sombra de Ghost|Sombra de Fantasma
-monstro|Sombra de Leech|Sombra de Sanguessuga
-monstro|Sombra de Minig|Sombra de Minigue
-monstro|Sombra de Mutant Rabie|Sombra de Rabie Mutante
-monstro|Sombra de Mutant Tree|Sombra de Árvore Mutante
-monstro|Sombra de Northgoblin|Sombra de Goblin do Norte
-monstro|Sombra de Plantlord|Sombra de Lorde Planta
-monstro|Sombra de Scorpion|Sombra de Escorpião
-monstro|Sombra de Skeleton|Sombra de Esqueleto
-monstro|Sombra de Skeleton Archer|Sombra de Esqueleto Arqueiro
-monstro|Sombra de Slayer|Sombra de Matador
-monstro|Sombra de Zombi|Sombra de Zumbi
 monstro|Spider Trooper|Aranha Soldado
 monstro|Spooky|Assombrado
 monstro|Spooky Scary Skeletons|Esqueletos Assustadores
@@ -2131,6 +2057,37 @@ monstro|spidertrooper|Aranha Soldado
 monstro|tower crystal|Cristal da Torre
 monstro|tower of valhala|Torre de Valhalla
 monstro|web|Teia
+monstro|Abominacao Noturna|Abominação Noturna
+monstro|Arvore Queimada|Árvore Queimada
+monstro|Cacador de Dragoes Morto|Caçador de Dragões Morto
+monstro|Cacador do Eclipse|Caçador do Eclipse
+monstro|Cao das Cinzas|Cão das Cinzas
+monstro|Cao de Ossos|Cão de Ossos
+monstro|Carnical da Peste|Carniçal da Peste
+monstro|Carvao Vivo|Carvão Vivo
+monstro|Ciclope Titanico|Ciclope Titânico
+monstro|Cortador de Cabecas|Cortador de Cabeças
+monstro|Couraca de Cinza|Couraça de Cinza
+monstro|Dragao Morto-Vivo|Dragão Morto-Vivo
+monstro|Escorpiao Rubro|Escorpião Rubro
+monstro|Espirito do Frio|Espírito do Frio
+monstro|Espirito do Pranto|Espírito do Pranto
+monstro|Farao de Sangue|Faraó de Sangue
+monstro|Furia do Abismo|Fúria do Abismo
+monstro|Gorgona do Pantano|Górgona do Pântano
+monstro|Guardiao Runico|Guardião Rúnico
+monstro|Igniculus, o Incendiario|Igniculus, o Incendiário
+monstro|Lagarto do Pantano|Lagarto do Pântano
+monstro|Lucifer da Peste|Lúcifer da Peste
+monstro|Maquina de Guerra|Máquina de Guerra
+monstro|Materum, Mae dos Espiritos|Materum, Mãe dos Espíritos
+monstro|Medico da Peste|Médico da Peste
+monstro|Mumia Blasfema|Múmia Blasfema
+monstro|Olho Toxico|Olho Tóxico
+monstro|Tartaruga Canhao|Tartaruga Canhão
+monstro|Tartaruga Dragao|Tartaruga Dragão
+monstro|Tecela do Eclipse|Tecelã do Eclipse
+monstro|Tita de Cristal|Titã de Cristal
 npc|Academia de Witchcraft, Raymon|Academia de Bruxaria, Raymon
 npc|Adventurer Jin|Aventureiro Jin
 npc|Adventurer Skadi|Aventureira Skadi

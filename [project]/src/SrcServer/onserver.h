@@ -122,6 +122,7 @@ struct	STG_ITEMS {
 	DWORD	dwLoseTime;
 	DWORD	Level;
 	int		BeginMode;
+	int		Sala;			// dungeon room that sees it, 0 the world (Masmorras.cpp)
 };
 
 // pluto 제작 룬 조합
@@ -249,6 +250,10 @@ extern rsSERVER_CONFIG		rsServerConfig;				//서버 설정 구조
 extern smCHAR		*chrAutoPlayer;					//[AUTOPLAYER_MAX];
 extern rsPLAYINFO	*rsPlayInfo;				//[CONNECTMAX];
 
+// Private dungeon rooms (Masmorras.cpp): monsters, items and players of one room are hidden from all others.
+extern int CurSala;		// room of whatever is being processed now: what it creates belongs there
+inline int SalaDe( rsPLAYINFO *p ) { return p && p->SalaSerial==p->dwObjectSerial ? p->Sala : 0; }
+
 extern int Server_SqlReady;
 extern HWND	hDebugWnd;
 extern CRITICAL_SECTION	cSerSection;
@@ -272,6 +277,7 @@ enum { AV_DAY , AV_DUNGEON , AV_HUNT , AV_BRONZE , AV_SILVER , AV_GOLD , AV_KIND
 int Aventura_StartExp( int exp , int level );		// the extra EXP of the first levels
 int Aventura_Prize( rsPLAYINFO *p , int kind , int maxLevel , const char *what );
 int Aventura_Give( rsPLAYINFO *p , int percent , int maxLevel , const char *what );
+int Aventura_Worth( rsPLAYINFO *p , int percent , int maxLevel );		// what it would give now, in hundredths of a percent of the character's level
 // Cartas do Dragao (Cartas.cpp): the character did something a letter may ask for
 void Cartas_On( rsPLAYINFO *p , const char *what , int n );
 int rsBeginnerBuff_DropUp( rsPLAYINFO *lpPlayInfo );

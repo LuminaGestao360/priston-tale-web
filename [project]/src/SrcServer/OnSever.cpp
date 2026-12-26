@@ -1175,6 +1175,10 @@ void Elos_Tick();
 int Chama_ChatCommand( rsPLAYINFO *p , char *szChatCommand );			// Chama.cpp
 void Chama_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 void Chama_Tick();
+int Companhia_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Companhia.cpp
+void Companhia_Tick();
+int Companhia_Is( smCHAR *lpChar );
+smCHAR *Companhia_Target( smCHAR *lpChar );
 #include "..\\sinbaram\\ClassesConta.h"
 int Classes_BuffOf( int top , int point , int half , int old );
 void Classes_Summon( rsPLAYINFO *p , smCHAR *c , int play , int point );
@@ -1243,6 +1247,7 @@ int Masmorras_ExpPercent( rsPLAYINFO *p );
 void Masmorras_Tick();
 int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Oferenda.cpp
 void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Oferenda.cpp
+void Oferenda_Tick();
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
 void Jornada_OnDeath( smCHAR *lpChar );
@@ -1253,6 +1258,7 @@ int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Jorn
 DWORD MapDrops_Roll( smCHAR *lpChar );							// MapDrops.cpp
 int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode );
 DWORD TrajesDrop_Roll( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// TrajesDrop.cpp
+DWORD MontariasDrop_Roll( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// MontariasDrop.cpp
 // *GM_ACCOUNT: with at least one line, only those account IDs may become admin
 static int rsGmAccountAllowed( rsPLAYINFO *lpPlayInfo )
 {
@@ -2317,6 +2323,7 @@ smCHAR *srFindCharFromSerial( DWORD dwObjectSerial )
 		if ( chrAutoPlayer[cnt].dwObjectSerial==dwObjectSerial &&
 			chrAutoPlayer[cnt].Flag ) {
 
+			chrAutoPlayer[cnt].Sala = CurSala;
 			return &chrAutoPlayer[cnt];
 		}
 	}
@@ -2347,6 +2354,14 @@ smCHAR *srFindCharFromSerial( DWORD dwObjectSerial , int AreaNum )
 
 
 //캐릭터를 찾는다 ( 나중에 빨리 칮을수 있게 코드화 시켜 바꿔 줘야 함 )
+// monsters of private rooms don't count towards the map's own spawn limit
+static int SalaMonsters( STG_AREA *a )
+{
+	int n = 0;
+	for( int i=0; i<a->MonsterLastPoint; i++ ) if ( a->lpCharMonster[i] && a->lpCharMonster[i]->Flag && a->lpCharMonster[i]->Sala ) n++;
+	return n;
+}
+
 smCHAR *srFindEmptyChar()
 {
 	int cnt;
@@ -3281,11 +3296,13 @@ int srGetMonsterItem( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , psITEM *lpsItem 
 	static const char *volatile szAdventure = "AVENTURA-EXP-1";		// and for the EXP of missions, dungeons, contracts (Aventura.cpp)
 	static const char *volatile szOrders = "ORDEM-3"; (void)szOrders;		// and for the houses, ten posts and Espelhos of the Orders (Ordem.cpp)
 	static const char *volatile szContracts = "CONTRATOS-48";	// and for the NPCs with contracts above the old limit of 16 (Contratos.cpp)
-	static const char *volatile szSeals = "FORCA-SELOS-1"; (void)szSeals;		static const char *volatile szPace = "EXP-NORMAL-1"; (void)szPace;		// and for the strength of the seals and the EXP of the first levels (Jornada.cpp, Aventura.cpp)
+	static const char *volatile szSeals = "FORCA-SELOS-1"; (void)szSeals;		static const char *volatile szPace = "EXP-NORMAL-1"; (void)szPace; static const char *volatile szWeight = "AVENTURA-PESO-1"; (void)szWeight;		// and for the strength of the seals and the EXP of the first levels (Jornada.cpp, Aventura.cpp)
 	static const char *volatile szLetters = "CARTAS-1";		// and for the letters of the little dragon (Cartas.cpp)
 	(void)szExpCap; (void)szExpCount; (void)szCurve80; (void)szAdventure; (void)szContracts; (void)szLetters;
 	static const char *volatile szDropScale = "DROP-ESCALA-10M";		// the VPS scripts look for this text before they install the new tables
 	(void)szDropScale;
+	static const char *volatile szNewMaps = "NOVOJOGO-15-MAPAS";		// and for the 15 maps of NovoMapas.h (tools/novojogo/atualizar.sh)
+	(void)szNewMaps;
 	// 30 bits: the weights add up to 10 million (tools/drops/equilibrar.py), 22 bits were too coarse for the rarest items
 	rnd = ((rand()&0x7FFF)<<15)|((rand()^(GetCurrentTime()>>2))&0x7FFF);
 	rnd = rnd%lpMonInfo->FallItemPerMax;
@@ -7239,6 +7256,7 @@ STG_ITEMS *STG_AREA::AddItem( psITEM *lpItem , int x, int y, int z , int BeginMo
 
 				StgItems[cnt].dwCreateTime = GetCurrentTime();
 				StgItems[cnt].BeginMode = BeginMode;				//아이템 초기 생성인지 확인용
+				StgItems[cnt].Sala = CurSala;
 
 				dwItem = StgItems[cnt].Item.ItemInfo.CODE & sinITEM_MASK2;
 
@@ -7327,7 +7345,7 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo )
 		if ( scnt>=TRANS_ITEM_MAX ) break;
 		if ( cnt>=STG_ITEM_MAX ) break;
 
-		if ( StgItems[cnt].state && StgItems[cnt].Level && StgItems[cnt].dwCreateTime<dwPlayServTime && 
+		if ( StgItems[cnt].state && StgItems[cnt].Sala==SalaDe( lpPlayInfo ) && StgItems[cnt].Level && StgItems[cnt].dwCreateTime<dwPlayServTime && 
 			(StgItems[cnt].dwLoseTime-10000)>dwPlayServTime ) {
 
 			dx = StgItems[cnt].x - (lpPlayInfo->Position.x>>FLOATNS);
@@ -7373,7 +7391,7 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo )
 		if ( scnt>=TRANS_ITEM_MAX ) break;
 		if ( cnt>=STG_ITEM_MAX ) break;
 
-		if ( StgItems[cnt].state && !StgItems[cnt].Level && StgItems[cnt].dwCreateTime<dwPlayServTime && 
+		if ( StgItems[cnt].state && StgItems[cnt].Sala==SalaDe( lpPlayInfo ) && !StgItems[cnt].Level && StgItems[cnt].dwCreateTime<dwPlayServTime && 
 			(StgItems[cnt].dwLoseTime-10000)>dwPlayServTime ) {
 
 			dx = StgItems[cnt].x - (lpPlayInfo->Position.x>>FLOATNS);
@@ -7431,7 +7449,7 @@ int STG_AREA::SendStgItem( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStgItem )
 	smTRANS_ITEMS	TransItems;
 	DWORD	dwCode;
 
-	if ( !lpStgItem->state ) return FALSE;
+	if ( !lpStgItem->state || lpStgItem->Sala!=SalaDe( lpPlayInfo ) ) return FALSE;
 
 
 	dwCode = lpStgItem->Item.ItemInfo.CODE;
@@ -7513,6 +7531,7 @@ int STG_AREA::SendStgItemToNearUsers( STG_ITEMS *lpStgItem )
 
 		for(cnt=0;cnt<CONNECTMAX;cnt++) {
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
+				if ( SalaDe( &rsPlayInfo[cnt] )!=lpStgItem->Sala ) continue;
 				rx = lpStgItem->x-(rsPlayInfo[cnt].Position.x>>FLOATNS);
 				rz = lpStgItem->z-(rsPlayInfo[cnt].Position.z>>FLOATNS);
 				dist = rx*rx+rz*rz;
@@ -7571,6 +7590,7 @@ int STG_AREA::SendStgItemToPartyUsers( rsPLAYINFO *lpPlayInfo , STG_ITEMS *lpStg
 			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && 
 				rsPlayInfo[cnt].dwPartyInfo && lpPlayInfo->lpPartyMaster==rsPlayInfo[cnt].lpPartyMaster ) {
 
+				if ( SalaDe( &rsPlayInfo[cnt] )!=lpStgItem->Sala ) continue;
 				rx = lpStgItem->x-(rsPlayInfo[cnt].Position.x>>FLOATNS);
 				rz = lpStgItem->z-(rsPlayInfo[cnt].Position.z>>FLOATNS);
 				dist = rx*rx+rz*rz;
@@ -7615,6 +7635,8 @@ int STG_AREA::SendStartPos( rsPLAYINFO *lpPlayInfo )
 
 	StartPointActiveCount = 0;
 	StartPointOpenCount = 0;
+
+	if ( SalaDe( lpPlayInfo ) ) return TRUE;		// inside a private room the map does not spawn for him
 
 	while(1) {
 		if ( scnt>=TRANS_ITEM_MAX ) break;
@@ -8038,7 +8060,7 @@ int STG_AREA::Main()
 
 	Counter++;
 
-	if ( chrMonsterCnt>0 && MonsterCount<rsMonsterList.LimitMax && 
+	if ( chrMonsterCnt>0 && MonsterCount-SalaMonsters( this )<rsMonsterList.LimitMax && 
 		(Counter&rsMonsterList.OpenInterval)==0 && 
 		( lpField->FieldEvent!=FIELD_EVENT_NIGHTMARE || FieldNightDay ) ) {
 		StgCharInfo.PosiState = TRUE;
@@ -10072,6 +10094,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Ordem_OnKill( lprsPlayInfo , lpChar );		// class Order ranks (Ordem.cpp)
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
+					rsMapDrop_Put( lprsPlayInfo , lpChar , MontariasDrop_Roll( lprsPlayInfo , lpChar ) );	// mounts (MontariasDrop.cpp)
 					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
 					Pets_OnKill( lprsPlayInfo , lpChar );		// companions: the young ones and their growth (Pets.cpp)
 					Captura_OnKill( lprsPlayInfo , lpChar );	// the little bells that call the lost animals (Captura.cpp)
@@ -10253,7 +10276,7 @@ int srAutoCharMain( smCHAR *lpChar )
 			//주인이 있는 캐릭터
 			for(cnt=0;cnt<lpStgArea->MonsterLastPoint;cnt++) {
 				if ( lpStgArea->lpCharMonster[cnt] && lpStgArea->lpCharMonster[cnt]!=lpChar &&
-					lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0]>0 ) {
+					lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0]>0 && lpStgArea->lpCharMonster[cnt]->Sala==lpChar->Sala ) {
 
 						//소환 몹은 주인의 공격에 따라서 시행
 						if ( lpChar->HoSkillCode && !lpChar->HoSkillMode && lpChar->lpMasterPlayInfo && lpChar->lpMasterPlayInfo->lpChrTarget!=lpStgArea->lpCharMonster[cnt] ) 
@@ -10312,6 +10335,7 @@ int srAutoCharMain( smCHAR *lpChar )
 				}
 			}
 
+			if ( Companhia_Is( lpChar ) ) lpCharTarget = Companhia_Target( lpChar );		// only who the owner fights, or who attacks him (Companhia.cpp)
 			lpChar->lpTargetChar = lpCharTarget;
 
 			if ( lpCharTarget ) {
@@ -10360,6 +10384,7 @@ int srAutoCharMain( smCHAR *lpChar )
 							//솔로 대전모드
 							if ( lpChar->dwLinkObjectCode && lpChar->dwLinkObjectCode!=rsPlayInfo[cnt].dwObjectSerial ) continue;
 							if ( lpChar->dwClanCode && lpChar->dwClanCode==rsPlayInfo[cnt].dwClanCode ) continue;	//같은클랜 공격 안함
+							if ( SalaDe( &rsPlayInfo[cnt] )!=lpChar->Sala ) continue;				// another room
 
 							rX = (pX-rsPlayInfo[cnt].Position.x)>>FLOATNS;
 							rY = (pY-rsPlayInfo[cnt].Position.y)>>FLOATNS;
@@ -10523,11 +10548,14 @@ int srAutoPlayMain()
 
 		for(ChrCnt=0;ChrCnt<AUTOPLAYER_MAX;ChrCnt++) {
 			if ( chrAutoPlayer[ChrCnt].Flag ) {
+				if ( chrAutoPlayer[ChrCnt].lpMasterPlayInfo ) chrAutoPlayer[ChrCnt].Sala = SalaDe( chrAutoPlayer[ChrCnt].lpMasterPlayInfo );
 				lpActiveChar = &chrAutoPlayer[ChrCnt];
 				if ( chrAutoPlayer[ChrCnt].NearPlayCount ||	chrAutoPlayer[ChrCnt].MotionInfo->State==CHRMOTION_STATE_DEAD || 
 					chrAutoPlayer[ChrCnt].smMonsterInfo.EventCode ) {
 
+					CurSala = chrAutoPlayer[ChrCnt].Sala;
 					srAutoCharMain( &chrAutoPlayer[ChrCnt] );
+					CurSala = 0;
 					chrAutoPlayer[ChrCnt].NearPlayCount--;
 				}
 				else {
@@ -10638,6 +10666,7 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 
 	for( cnt=lpPlayInfo->LastTransAutoPlayCount;cnt<TransOver;cnt++) {
 		ClipCnt = cnt&AUTOPLAYER_MASK;
+		if ( chrAutoPlayer[ClipCnt].Sala!=SalaDe( lpPlayInfo ) ) continue;		// another room
 
 		if ( SoloMode && chrAutoPlayer[ClipCnt].dwLinkObjectCode!=lpPlayInfo->dwObjectSerial )	{	//1:1 대전 모드 (대전 몬스터만 표시)
 			if ( chrAutoPlayer[ClipCnt].smCharInfo.Brood!=smCHAR_MONSTER_USER || chrAutoPlayer[ClipCnt].lpMasterPlayInfo!=lpPlayInfo ) 		//몬스터 종족 (유저편)
@@ -10963,6 +10992,7 @@ int srTransPlayUserData( rsPLAYINFO *lpPlayInfo )
 
 		if ( rsPlayInfo[ClipCnt].lpsmSock && &rsPlayInfo[ClipCnt]!=lpPlayInfo && rsPlayInfo[ClipCnt].TransInfoFlag &&
 			rsPlayInfo[ClipCnt].srRecvPlayBuffCnt>0 && !rsPlayInfo[ClipCnt].HideMode &&
+			SalaDe( &rsPlayInfo[ClipCnt] )==SalaDe( lpPlayInfo ) &&
 			(!SoloMode || rsPlayInfo[ClipCnt].AdminMode>=3 ) ) {
 	
 			lpPlayInfo2 = &rsPlayInfo[ClipCnt];
@@ -13766,6 +13796,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 
 						if ( (dwItemCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
 							//물약
+							if ( spJobCode<1 ) spJobCode = 1;		// potion prizes written without a number
 							lpItem->PotionCount = spJobCode;			//물약 갯수 설정
 
 							rsAddServerPotion( lpPlayInfo , dwItemCode , lpItem->PotionCount );	//서버포션 기록
@@ -20508,6 +20539,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Classes_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Classes.cpp
 	if ( Elos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Elos.cpp
 	if ( Chama_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Chama.cpp
+	if ( Companhia_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Companhia.cpp
 	if ( Mare_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mare.cpp
 	if ( Cacadas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cacadas.cpp
 	if ( Mural_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Mural.cpp
@@ -24917,8 +24949,10 @@ pRetry:
 
 #ifdef _SERVER_MODE_OLD
 
+			CurSala = SalaDe( lpPlayInfo );
 				lpStgItem = lpStgArea->AddItem( lpsItem , 
 				lpTransItemInfo->x>>FLOATNS, lpTransItemInfo->y>>FLOATNS, lpTransItemInfo->z>>FLOATNS );
+			CurSala = 0;
 
 				if ( lpTransItemInfo->Item.CODE==(sinGG1|sin01) ) {
 					lpPlayInfo->spMoney_In += lpTransItemInfo->Item.Money;				//입금 기록
@@ -24940,8 +24974,10 @@ pRetry:
 				break;
 			}
 
+			CurSala = SalaDe( lpPlayInfo );
 			lpStgItem = lpStgArea->AddItem( lpsItem , 
 			lpTransItemInfo->x>>FLOATNS, lpTransItemInfo->y>>FLOATNS, lpTransItemInfo->z>>FLOATNS );
+			CurSala = 0;
 
 			if ( lpTransItemInfo->Item.CODE==(sinGG1|sin01) ) {
 				lpPlayInfo->spMoney_In += lpTransItemInfo->Item.Money;				//입금 기록
@@ -28487,8 +28523,10 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Classes_Tick();
 			Elos_Tick();
 			Chama_Tick();
+			Companhia_Tick();
 			Novidades_Tick();
 			Missoes_Tick();
+			Oferenda_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료
@@ -35524,7 +35562,7 @@ int rsSendRangeDamage( smCHAR *lpChar , rsPLAYINFO *lpMainPlayInfo , int Range ,
 
 	for( cnt=0;cnt<CONNECTMAX;cnt++ ) {
 		lpPlayInfo = &rsPlayInfo[cnt];
-		if ( lpPlayInfo->lpsmSock && lpPlayInfo->dwObjectSerial && lpPlayInfo->Position.Area==lpStgArea->lpField->FieldCode && lpPlayInfo!=lpMainPlayInfo ) {
+		if ( lpPlayInfo->lpsmSock && lpPlayInfo->dwObjectSerial && lpPlayInfo->Position.Area==lpStgArea->lpField->FieldCode && lpPlayInfo!=lpMainPlayInfo && SalaDe( lpPlayInfo )==SalaDe( lpMainPlayInfo ) ) {
 
 			x = ( lpMainPlayInfo->Position.x-lpPlayInfo->Position.x )>>FLOATNS;
 			y = ( lpMainPlayInfo->Position.y-lpPlayInfo->Position.y )>>FLOATNS;

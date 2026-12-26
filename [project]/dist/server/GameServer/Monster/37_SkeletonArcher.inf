@@ -95,11 +95,33 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		3500	돈	400	950
-*아이템		1400	pl102 ps102 pl103 ps103 pl102 pm102
-*아이템		600	wa106 wc106 wh107 wm107 wp107 ws108 ws208 wt107 wd107 wv107 wn107 da106 da206 om106 ds106 pm102 or106 oa106 ec101
-*아이템		300	wa107 wc107 wh108 wm108 wp108 ws109 ws209 wt108 wd108 wv108 wn108 da107 da207 om107 ds107 pm103 or107 oa107 os104
-*아이템		100	wa108 wc108 wh109 wm109 wp109 ws110 ws210 wt109 wd109 wv109 wn109 da108 da208 ec101 ec104 pm104 or108 oa108 os105 os105 os125
 
 *연결파일	"name\SkeletonArcher.zhoon"
 
+*아이템 	5061	없음
+*아이템 	5932203	돈 400 950
+*아이템 	789830	pl102
+*아이템 	1184745	ps102 pl103 ps103
+*아이템 	447457	pm102
+*아이템 	59321	ec101
+*아이템 	50846	pm103 os104
+*아이템 	20337	ec104 pm104 os125
+*아이템 	13558	os105
+//TAXAS-DE-DROP
+*아이템 	508525	wa104 wa105 wa106 wc104 wc105 wc106 wd104 wd106 wd107 wh105 wh106 wh107 wm105 wm106 wm107 wn105 wn106 wn107 wp105 wp106 wp107 ws106 ws107 ws108 ws206
+*아이템 	162728	ws207 ws208 wt105 wt106 wt107 wv105 wv106 wv107
+*아이템 	17665	ws110
+*아이템 	173020	wa108 wc108 wd109 wh109 wm109 wn109 wp109 ws210 wt109 wv109
+*아이템 	132055	wa107 wc107 wd108 wh108 wm108 wn108 wp108 ws109 ws209 wt108 wv108
+*아이템 	254275	da104 da105 da106 da204 da205 da206 db104 db105 db106 dg104 dg105 dg106 ds104 ds105 ds106 oa107 oa108 oa109 oa204 oa205 oa206 om104 om105 om106 or107
+*아이템 	20342	or108 or109
+*아이템 	36068	da108 da208 oa111 or111
+*아이템 	43255	db108 dg108 ds108 oa208 om108
+*아이템 	6360	ws111
+*아이템 	12324	da107 da207
+*아이템 	24324	wd110 wh110 ws211 wv110
+*아이템 	42014	db107 dg107 ds107 oa110 oa207 om107 or110
+*아이템 	35682	wa109 wc109 wm110 wn110 wp110 wt110
+*아이템 	6638	da109 da209
+*아이템 	6502	oa112 or112
+*아이템 	14865	db109 dg109 ds109 oa209 om109

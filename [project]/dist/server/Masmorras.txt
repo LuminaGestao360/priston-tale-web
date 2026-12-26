@@ -93,53 +93,53 @@ etapa 12 | resistir | -14042 | -25950 | 60
 etapa 12 | guardiao | -12314 | -25854 | 10
 etapa 12 | chefe | -12986 | -28254 | 1
 regra 12 | 13 | 3 | 12
-bau 12 | PL102 PM102 BI179
+bau 12 | PL102 PM102
 etapa 13 | horda | 161246 | 20859 | 14
 etapa 13 | tempo | 162494 | 19419 | 10
 etapa 13 | resistir | 164798 | 19707 | 75
 etapa 13 | chefe | 163262 | 18363 | 1
 regra 13 | 26 | 3 | 12
-bau 13 | PL103 PM103 BI178
+bau 13 | PL103 PM103
 etapa 14 | onda | -4290 | -35760 | 16
 etapa 14 | guardiao | -3042 | -35760 | 10
 etapa 14 | tempo | -4866 | -40080 | 12
 etapa 14 | chefe | 221 | -41328 | 1
 regra 14 | 23 | 3 | 14
-bau 14 | PL103 PM103 BI108
+bau 14 | PL103 PM103
 etapa 15 | horda | -15228 | -39877 | 16
 etapa 15 | resistir | -13308 | -38053 | 90
 etapa 15 | guardiao | -11388 | -39589 | 12
 etapa 15 | chefe | -10908 | -38053 | 1
 regra 15 | 35 | 3 | 15
-bau 15 | PL104 PM104 BI121
+bau 15 | PL104 PM104
 etapa 16 | tempo | 18895 | -36004 | 12
 etapa 16 | onda | 20623 | -35620 | 18
 etapa 16 | horda | 23791 | -35716 | 16
 etapa 16 | chefe | 26287 | -38884 | 1
 regra 16 | 72 | 3 | 15
-bau 16 | PL104 PM104 BI179
+bau 16 | PL104 PM104
 etapa 1 | onda | 197965 | 102507 | 16
 etapa 1 | horda | 198253 | 99243 | 16
 etapa 1 | guardiao | 198253 | 100395 | 10
 etapa 1 | onda | 197773 | 101355 | 18
 etapa 1 | chefe | 198925 | 102699 | 1
 regra 1 | 92 | 3 | 18
-bau 1 | PL104 PM104 BI178
+bau 1 | PL104 PM104
 etapa 2 | horda | 199422 | 133334 | 16
 etapa 2 | resistir | 201822 | 134582 | 90
 etapa 2 | tempo | 199806 | 137366 | 14
 etapa 2 | chefe | 199518 | 140246 | 1
 regra 2 | 93 | 3 | 18
-bau 2 | PL104 PM104 BI121
+bau 2 | PL104 PM104
 etapa 3 | onda | 199882 | 42658 | 18
 etapa 3 | guardiao | 199882 | 44578 | 12
 etapa 3 | resistir | 200458 | 47362 | 90
 etapa 3 | chefe | 200458 | 49666 | 1
 regra 3 | 90 | 3 | 20
-bau 3 | PL104 PM104 BI110
+bau 3 | PL104 PM104
 etapa 4 | horda | 199882 | 75426 | 18
 etapa 4 | tempo | 199882 | 77346 | 16
 etapa 4 | guardiao | 200458 | 80130 | 14
 etapa 4 | chefe | 200458 | 82434 | 1
 regra 4 | 91 | 2 | 22
-bau 4 | PL104 PM104 BI180 BI111
+bau 4 | PL104 PM104

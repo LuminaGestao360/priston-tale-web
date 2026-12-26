@@ -2873,6 +2873,7 @@ short sinGetStamina()
 }
 
 //라이프를 셋팅한다				//kyle xtrapHeap
+int PtPet_Calling();		// Pet.cpp
 int sinGM_GodMode = 0;		// GM /IDDQD (the server's smTRANSCODE_GM_GODMODE): life, mana and stamina stay full
 
 void sinSetLife(short Life)
@@ -2883,6 +2884,7 @@ void sinSetLife(short Life)
 
 	//CheckCharForm(); //인증
 	if ( sinGM_GodMode ) Life = sinChar->Life[1];		// GM /IDDQD
+	if ( PtPet_Calling() && Life<sinGetLife() ) return;	// he is ringing the bell for a lost animal: nothing hurts him
 	sinChar->Life[0] = Life;
 	if(sinChar->Life[0] < 0 ) sinChar->Life[0] = 0;
 	if(sinChar->Life[0] >= sinChar->Life[1] )sinChar->Life[0] = sinChar->Life[1];

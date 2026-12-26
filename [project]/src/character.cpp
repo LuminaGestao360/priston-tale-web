@@ -7982,6 +7982,9 @@ int smCHAR::Draw()
 		}
 	}
 
+	extern int PtPet_Calling();		// Pet.cpp: he is ringing the bell for a lost animal, the monsters are out of the picture
+	if ( smCharInfo.State==smCHAR_STATE_ENEMY && this!=lpCurPlayer && PtPet_Calling() ) return TRUE;
+
 	FlagShow = TRUE;
 
 	dx = (smCHAR_CameraX - pX)>>FLOATNS;

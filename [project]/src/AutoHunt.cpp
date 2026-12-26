@@ -1894,6 +1894,7 @@ static int   GoCrossX, GoCrossZ;
 static DWORD dwGoCross = 0, dwGoWait = 0, dwGoTrip = 0, dwGoArrive = 0;
 #define GO_CROSS_MS	1000
 static int   GoCrossPX, GoCrossPZ;	// where it was when GoCrossLeft was set: moving on sets both again
+static int   GoCrossBack = FALSE;	// going back to the gate, to try another heading from it
 static int   GoCrossLeft = 0;		// ms without getting on until it steps aside
 static int   GoCrossTry = 0;
 extern int FieldLimitLevel_Table[];	// field.cpp
@@ -2214,16 +2215,30 @@ static void GoTo_Frame()
 		if ( !GoCross && away<160 ) {
 			int lx = ax, lz = az, ll = away;
 			if ( ll<40 ) { lx = GoGateX-GoLegX; lz = GoGateZ-GoLegZ; ll = (int)sqrt( (double)lx*lx + (double)lz*lz ); }
-			if ( ll>0 ) { GoCross = 1; GoCrossX = GoGateX+lx*700/ll; GoCrossZ = GoGateZ+lz*700/ll; GoCrossLeft = GO_CROSS_MS; GoCrossTry = 0; GoCrossPX = px; GoCrossPZ = pz; GpReset(); GoJamReset(); }
+			if ( ll>0 ) { GoCross = 1; GoCrossX = GoGateX+lx*700/ll; GoCrossZ = GoGateZ+lz*700/ll; GoCrossLeft = GO_CROSS_MS; GoCrossTry = 0; GoCrossBack = FALSE; GoCrossPX = px; GoCrossPZ = pz; GpReset(); GoJamReset(); }
 		}
 		if ( GoCross==1 ) {
-			wx = GoCrossX; wz = GoCrossZ;
+			if ( GoCrossBack && ( away<60 || GoCrossLeft<=0 ) ) {
+				GoCrossBack = FALSE; GoCrossLeft = GO_CROSS_MS; GoCrossPX = px; GoCrossPZ = pz;
+			}
+			wx = GoCrossBack ? GoGateX : GoCrossX; wz = GoCrossBack ? GoGateZ : GoCrossZ;
 			if ( abs( px-GoCrossPX )+abs( pz-GoCrossPZ )>60 ) { GoCrossLeft = GO_CROSS_MS; GoCrossPX = px; GoCrossPZ = pz; }
 			int step = (int)( dwPlayTime-dwGoCross );
 			GoCrossLeft -= step>100 ? 100 : step;		// the next map loads here, and that long frame is not the character's
 			dwGoCross = dwPlayTime;
 			int blocked = GoCrossLeft<=0;
-			if ( blocked && GoCrossTry<10 ) {				// a parapet: along it
+			if ( blocked && GoCrossTry>=2 && GoCrossTry<10 ) {
+				// Not a parapet: the passage is at another angle. Reached from the west, the gate from the Castelo dos
+				// Perdidos to the Vila Ruinen left the character at a wall. From the gate again, 25 degrees more to each side.
+				int k = GoCrossTry-1;
+				double a = ( k&1 ? 1 : -1 )*k*25*3.14159265/180;	// each from the last one: 25, -25, 50, -50...
+				double dx = GoCrossX-GoGateX, dz = GoCrossZ-GoGateZ;
+				GoCrossX = GoGateX+(int)( dx*cos( a )-dz*sin( a ) );
+				GoCrossZ = GoGateZ+(int)( dx*sin( a )+dz*cos( a ) );
+				GoCrossBack = TRUE;
+				GoCrossTry++; GoCrossLeft = GO_CROSS_MS; blocked = FALSE;
+			}
+			else if ( blocked && GoCrossTry<2 ) {			// a parapet: along it
 				GoSideAngle = GoFreeTurn( GetRadian2D( px, pz, wx, wz ), GoCrossTry&1 );
 				dwGoSide = dwPlayTime+700;
 				GoCrossTry++; GoCrossLeft = GO_CROSS_MS; blocked = FALSE;

@@ -599,6 +599,7 @@ public:
 
 	//소환된 캐릭터 ( 마스터 유저가 존재 )
 	rsPLAYINFO		*lpMasterPlayInfo;		//주인 캐릭터 (서버용)
+	int				Sala;					// private dungeon room of this monster, 0 the world (Masmorras.cpp)
 
 	int						nCheckChar;		//내가 불러낸 공격 캐릭터 구분 (서버용) // 장별 - 소울스톤
 

@@ -75,6 +75,7 @@ struct sDAILY {
 	int closed;			// day closed (chest given)
 	int week, weekDays, weekGiven;		// week number (DailyToday), closed days, chest given
 	int month, monthDays, monthGiven;	// yyyymm
+	int hunted, levels;					// monsters that counted today and the sum of their levels (HuntedLevel)
 };
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -206,13 +207,13 @@ static void DailyLoad( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 	DailyFile( lpPlayInfo , szFile );
 	fp = fopen( szFile , "r" );
 	if ( fp ) {
-		fscanf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d" , &d->date , &d->kills[0] , &d->kills[1] , &d->kills[2] , &d->kills[3] ,
-			&d->closed , &d->week , &d->weekDays , &d->weekGiven , &d->month , &d->monthDays , &d->monthGiven );
+		fscanf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d %d %d" , &d->date , &d->kills[0] , &d->kills[1] , &d->kills[2] , &d->kills[3] ,
+			&d->closed , &d->week , &d->weekDays , &d->weekGiven , &d->month , &d->monthDays , &d->monthGiven , &d->hunted , &d->levels );
 		fclose( fp );
 	}
 	int week, month, today = DailyToday( &week , &month );
 	if ( d->date!=today ) {			// a new day
-		d->date = today; d->closed = 0;
+		d->date = today; d->closed = 0; d->hunted = 0; d->levels = 0;
 		for ( int i=0; i<DAILY_MISSIONS; i++ ) d->kills[i] = 0;
 	}
 	if ( d->week!=week ) { d->week = week; d->weekDays = 0; d->weekGiven = 0; }
@@ -225,10 +226,14 @@ static void DailySave( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 	DailyFile( lpPlayInfo , szFile );
 	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return;
-	fprintf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d\n" , d->date , d->kills[0] , d->kills[1] , d->kills[2] , d->kills[3] ,
-		d->closed , d->week , d->weekDays , d->weekGiven , d->month , d->monthDays , d->monthGiven );
+	fprintf( fp , "%d %d %d %d %d %d %d %d %d %d %d %d %d %d\n" , d->date , d->kills[0] , d->kills[1] , d->kills[2] , d->kills[3] ,
+		d->closed , d->week , d->weekDays , d->weekGiven , d->month , d->monthDays , d->monthGiven , d->hunted , d->levels );
 	Guarda_Fechar( fp , szFile );
 }
+
+// The highest level the day's EXP is worth: that of the monsters hunted, plus the 10 levels of "near your level".
+// So a strong character who closes the day on weak monsters gets the EXP of their range, not of its own level.
+static int HuntedLevel( sDAILY *d ) { return d->hunted ? d->levels/d->hunted+10 : 0; }
 
 static int DailyDone( sDAILY *d , const sDAILY_BAND *b )
 {
@@ -257,7 +262,7 @@ static void DailyCheckChests( rsPLAYINFO *lpPlayInfo , sDAILY *d )
 		int n = DailyGiveChest( lpPlayInfo , b->chest[0] , "Bau do dia" );
 		wsprintf( msg , "> Missoes diarias: dia fechado! %s" , n ? "Bau do dia no Distribuidor de Itens." : "(bau sem premio configurado)" );
 		SendQuickMessage2( lpPlayInfo , msg );
-		Aventura_Prize( lpPlayInfo , AV_DAY , 0 , "missoes do dia" );
+		Aventura_Prize( lpPlayInfo , AV_DAY , HuntedLevel( d ) , "missoes do dia" );
 		Cartas_On( lpPlayInfo , "missoes" , 0 );
 	}
 	if ( !d->weekGiven && d->weekDays>=DAILY_WEEK_DAYS ) {
@@ -299,11 +304,12 @@ void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->szID[0] ) return;
 	if ( lpPlayInfo->smCharInfo.Level<DAILY_MIN_LEVEL ) return;
 	if ( lpChar->lpMasterPlayInfo ) return;
-	const sDAILY_BAND *b = BandOf( lpPlayInfo );
+	const sDAILY_BAND *b = BandOf( lpPlayInfo ); int used = 0;
 	DailyLoad( lpPlayInfo , &d );
 	for ( int i=0; i<DAILY_MISSIONS; i++ ) {
 		int kind = KindOf( d.date , i );
 		if ( d.kills[i]>=b->goal[kind] || !Counts( lpPlayInfo , lpChar , kind , d.date ) ) continue;
+		if ( !used++ ) { d.hunted++; d.levels += lpChar->smCharInfo.Level; }
 		if ( ++d.kills[i]<b->goal[kind] || d.closed ) continue;
 		MissionName( lpPlayInfo , d.date , i , name );
 		Plain( name , plain , sizeof(plain) );

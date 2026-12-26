@@ -2773,6 +2773,14 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_FirstTrip()
 
 static void FirstTrip_Frame()
 {
+	// a new character is born with half of his life, and the first blessings raise it a moment later: whole at every rise
+	static DWORD dwWhole = 0; static int Whole = 0;
+	if ( dwWhole && dwPlayTime>dwWhole ) dwWhole = 0;
+	if ( dwWhole && Whole!=sinChar->Life[1]+sinChar->Mana[1] ) {
+		Whole = sinChar->Life[1]+sinChar->Mana[1];
+		sinSetLife( sinChar->Life[1] );
+		sinSetMana( sinChar->Mana[1] );
+	}
 	if ( !FirstTripGo ) return;
 	FirstTripGo = FALSE;
 	int temps = JOB_IS_TEMPSKRON( lpCurPlayer->smCharInfo.JOB_CODE );
@@ -2786,8 +2794,7 @@ static void FirstTrip_Frame()
 		if ( GoTarget>=0 ) GoStop( "stopped" );
 		WarpField2( i );
 		sField[i].cX = x; sField[i].cZ = z;
-		sinSetLife( sinChar->Life[1] );			// a new character is born with half of it
-		sinSetMana( sinChar->Mana[1] );
+		dwWhole = dwPlayTime+10000; Whole = 0;
 		sinSetStamina( sinChar->Stamina[1] );
 		return;
 	}

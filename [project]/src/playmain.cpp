@@ -100,6 +100,7 @@ DWORD	dwGameMin  = 0;					//게임의 분
 DWORD	dwGameTimeOffset = 0;
 
 int DarkLight = 0;
+extern int PtNovoEscuro( int Campo );		// field.cpp
 
 //날씨 관련
 int WeatherMode = 0;
@@ -3060,6 +3061,10 @@ int PlayPat3D()
 		}
 				
 		cnt = DarkLight;
+		{
+			int e = PtNovoEscuro( StageField[lpCurPlayer->OnStageField]->FieldCode );		// the Novo Jogo+ maps: always the same gloom
+			if ( e>=0 ) cnt = e;
+		}
 		if( DarkLevel < cnt)
 			DarkLevel++;
 		if( DarkLevel > cnt)
@@ -3267,6 +3272,17 @@ int PlayPat3D()
 	//워프 필드 검사
 	if ( lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ] ) {
 		StageField[ lpCurPlayer->OnStageField ]->CheckWarpGate( lpCurPlayer->pX , lpCurPlayer->pY , lpCurPlayer->pZ );
+		// Navisko, the village of the Novo Jogo+: its portals are not in the model of the map, so light marks the spot
+		static DWORD dwVilaLuz = 0;
+		sFIELD *lpVila = StageField[ lpCurPlayer->OnStageField ];
+		if ( lpVila->FieldCode==53 && dwVilaLuz<dwPlayTime ) {
+			dwVilaLuz = dwPlayTime + 1600;
+			for( int k=0; k<lpVila->WarpGateCount; k++ ) {
+				sWARPGATE *lpGate = &lpVila->WarpGate[k];
+				if ( abs( ( lpGate->x-lpCurPlayer->pX )>>FLOATNS )<1800 && abs( ( lpGate->z-lpCurPlayer->pZ )>>FLOATNS )<1800 )
+					StartEffect( lpGate->x , lpGate->y+48*fONE , lpGate->z , EFFECT_RETURN1 );
+			}
+		}
 	}
 
 	if ( RestartPlayCount>0 ) RestartPlayCount--;

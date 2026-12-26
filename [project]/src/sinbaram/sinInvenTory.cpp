@@ -1451,13 +1451,14 @@ static int OnlyShopOpen()
 		!cMyShop.OpenFlag && !cCharShop.OpenFlag && !MyShopSendButton && !SmeltingItem.OpenFlag && !ManufactureItem.m_OpenFlag;
 }
 
-// 1 the shop buys it, 0 not this kind, -1 potions, -2 it is worn
+// 1 the shop buys it, 0 not this kind, -1 potions, -2 it is worn, -3 a mount
 static int ShopBuys(sITEM *pItem)
 {
 	int i;
 	if(pItem->ItemPosition)return -2;
 	if(pItem->Class == ITEM_CLASS_POTION)return -1;
 	if(pItem->sItemInfo.CODE == (sinGF1|sin01))return 0;
+	if(Mount_IsItem(pItem->sItemInfo.CODE))return -3;
 	for(i = 0 ; i < NotSell_Item_CODECnt ; i++)if(NotSell_Item_CODE[i] == pItem->sItemInfo.CODE)return 0;
 	for(i = 0 ; i < NotSell_Item_MASKCnt ; i++)if(NotSell_Item_MASK[i] == (pItem->sItemInfo.CODE & sinITEM_MASK2))return 0;
 	for(i = 0 ; i < NotSell_Item_KINDCnt ; i++)if(NotSell_Item_KIND[i] == pItem->sItemInfo.ItemKindCode)return 0;
@@ -1478,7 +1479,7 @@ static void QuickSell(int x , int y)
 	if(!pItem)return;
 	Buys = ShopBuys(pItem);
 	if(Buys != 1){
-		cMessageBox.ShowMessageEvent((char *)(Buys == -2 ? "Tire o item do corpo antes de vender" : Buys == -1 ? "A loja n\343o compra po\347\365es" : "A loja n\343o compra este item"));
+		cMessageBox.ShowMessageEvent((char *)(Buys == -3 ? MOUNT_KEEP_TEXT : Buys == -2 ? "Tire o item do corpo antes de vender" : Buys == -1 ? "A loja n\343o compra po\347\365es" : "A loja n\343o compra este item"));
 		return;
 	}
 	cInvenTory.CheckInvenItemForm();
@@ -4241,6 +4242,7 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 					BackUpItemIndex = i+1; 
 					
 					if(CursorClass == SIN_CURSOR_SELL){
+						if(Mount_KeepItem(InvenItem[i].sItemInfo.CODE))return TRUE;		// a mount is never sold (montarias.md)
 						//투핸드 아이템의 허상은 팔수엄따
 						if(!InvenItem[i].sItemInfo.ItemHeader.dwChkSum)return TRUE;
 
@@ -4300,6 +4302,7 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 				else if(PickUpFlag == 2){  
 					if(MyShopSendButton)return FALSE; 
 					if(MyShopItemIndex[i])return FALSE;
+					if(Mount_KeepItem(InvenItem[i].sItemInfo.CODE))return FALSE;		// nor put in his own shop
 					if(InvenItem[i].ItemPosition)return FALSE;
 					//별상품권은 팔수엄따!
 					if(InvenItem[i].sItemInfo.CODE == (sinGF1|sin01))return FALSE;
@@ -4721,6 +4724,7 @@ int cINVENTORY::ThrowInvenItemToField(sITEM *pItem)
 		int kk  = 0;
 		if ( 18  < pCursorPos.x  && 18+(22*10)  > pCursorPos.x && 
 			 134+sinInterHeight2 < pCursorPos.y  && 134+(22*10)+sinInterHeight2 > pCursorPos.y ){
+				if(Mount_KeepItem(pItem->sItemInfo.CODE))return TRUE;		// a mount is never sold (montarias.md)
 				//등록된 아이템 코드와 마스크 종류는 팔수없다
 				for(kk = 0 ; kk < NotSell_Item_CODECnt ; kk++){
 					if(NotSell_Item_CODE[kk] == pItem->sItemInfo.CODE)return TRUE;
@@ -4775,6 +4779,7 @@ int cINVENTORY::ThrowInvenItemToField(sITEM *pItem)
 		}
 	}
 	else{ //상점이 아니고서는 복사된 아이템과 증정용아이템을 버릴수없다 
+		if(OpenFlag && pItem->Flag && pItem->y+pItem->h < 600-180 && Mount_KeepItem(pItem->sItemInfo.CODE))return TRUE;		// nor thrown away
 		if(pItem->sItemInfo.SpecialItemFlag[0] == CHECK_COPY_ITEM || 
 			pItem->sItemInfo.SpecialItemFlag[0] == CHECK_GIVE_ITEM||
 			pItem->sItemInfo.ItemKindCode == ITEM_KIND_QUEST  ||

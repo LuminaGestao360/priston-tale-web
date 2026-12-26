@@ -1,0 +1,65 @@
+//Serpente do Inverno Eterno - nivel 164. Novo Jogo+ (novojogo.md, tools/novojogo/gerar.py).
+*보스
+*속성			적
+*모델크기		0.45
+*이름			"Serpente do Inverno Eterno"
+*Name			"Serpente do Inverno Eterno"
+*레벨			164
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			450
+*생명력			30000
+*공격력			656	724
+*기술공격력		721	797
+*흡수율			89
+*스턴율			50
+*방어력			1640
+*명중력			4600
+*모양파일		"char\monster\IceSerpent\IceSerpent.ini"
+*지능		9
+*기술공격률		50
+*기술공격거리		80
+*기술공격범위		250
+*블럭율		40
+*공격속도		8
+*특수공격률		40
+*크기		대형
+*공격범위		200
+*생체		95
+*번개		95
+*얼음		100
+*불		50
+*독		90
+*매직		5
+*몬스터종족		노멀
+*이동속도		4
+*이동타입		0
+*효과음		IceSerpent
+*물약보유수		1
+*물약보유률		100
+*경험치			242249228
+
+*아이템카운터		4
+
+//CONJUNTOS-150-200
+*아이템 	1782309	없음
+*아이템 	347824	os111 os112 os113 os114
+*아이템 	347824	se101
+*아이템 	652170	se105
+*아이템 	130434	os115 os116 os117
+*아이템 	3043470	pr503 pr506 pr509 pr512 pr515
+*아이템 	3043470	sp266
+*아이템 	217391	os119
+//TAXAS-DE-DROP
+*아이템 	16935	om125
+*아이템 	106447	wa174 wc174 wd174 wh174 wm174 wn174 wp174 ws174 ws274 wt174 wv174
+*아이템 	88715	wa175 wc175 wd175 wh175 wm175 wn175 wp175 ws175 ws275 wt175 wv175
+*아이템 	14516	oa129 or129
+*아이템 	74514	wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+*아이템 	43551	da311 da411 db174 dg174 ds174 oa174 oa274 om174 or174
+*아이템 	36288	da312 da412 db175 dg175 ds175 oa175 oa275 om175 or175
+*아이템 	3871	db148
+*아이템 	16935	da310 da410 dg137 ds139 oa243
+*아이템 	23661	wa176 wc176 wd176 wh176 wm176 wn176 wp176 ws176 ws276 wt176 wv176
+*아이템 	9675	da313 da413 db176 dg176 ds176 oa176 oa276 om176 or176

@@ -45,6 +45,10 @@ extern BOOL StopWav( int i );
 extern void smRender_GetWeatherCamera( PtWeatherScene *s );		// smRend3d.cpp
 extern int DarkLevel;
 
+// the Novo Jogo+ maps have a climate of their own (field.cpp, NovoMapas.h)
+#include "NovoMapas.h"
+extern const NovoClima *NovoClimaDe( int Campo );
+
 int PtWeather_Setting = 0;
 int PtWeather_NoFlakes = 0;
 
@@ -99,6 +103,7 @@ static const WxLook s_Looks[WX_KINDS] = {
 #define WX_GROUND_TILE	3200.0f
 #define WX_STILL_TILE	900.0f
 
+static const NovoClima *s_Ar;					// what floats in the air here instead of snow (embers, ash, petals)
 static WxLook s_Cur = s_Looks[WX_CLEAR];		// eases towards the weather picked
 static double s_BankOfs[2], s_Bank2Ofs[2], s_GroundOfs[2];	// how far the wind has carried the fog (world units)
 static float s_FogNow[3] = { 0.7f, 0.72f, 0.75f };			// the fog's colour this frame (day, lightning)
@@ -179,10 +184,18 @@ static BOOL Indoors()
 	return f->State==FIELD_STATE_DUNGEON || f->State==FIELD_STATE_ROOM || rsIsSodField(f->FieldCode);
 }
 
+static const NovoClima *ClimaAqui()
+{
+	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || !StageField[lpCurPlayer->OnStageField] ) return NULL;
+	return NovoClimaDe( StageField[lpCurPlayer->OnStageField]->FieldCode );
+}
+
 // The server's weather where the player is (-1: indoors / not in the world)
 static int ServerKind()
 {
 	if ( Indoors() ) return -1;
+	const NovoClima *nc = ClimaAqui();
+	if ( nc ) return nc->Chuva>0 ? WX_STORM : nc->ArQueda>60 ? WX_SNOW : WX_FOG;
 	int k = ChangingKind();
 	int state = StageField[lpCurPlayer->OnStageField]->State;
 	if ( state==FIELD_STATE_ICE ) {						// it snows there instead
@@ -415,7 +428,22 @@ void PtWeather_Frame( BOOL bIntro )
 	int kind = PickKind( bIntro );
 	WxLook t = s_Looks[kind];
 	if ( kind==WX_SNOW ) SnowFallAmount( t );
-	if ( kind==WX_CLEAR && !bIntro && Indoors() ) s_Cur = t;
+	const NovoClima *nc = bIntro ? NULL : ClimaAqui();
+	static const NovoClima *s_Antes;
+	BOOL bTroca = nc!=s_Antes;
+	s_Antes = nc;
+	s_Ar = nc;
+	if ( nc ) {
+		t = s_Looks[WX_CLEAR];
+		for ( int i=0; i<3; i++ ) { t.Tint[i] = nc->Tinta[i]; t.Fog[i] = nc->Nevoa[i]; }
+		t.Density = nc->Dens;
+		t.Bank = nc->Banco; t.BankTop = 260.0f; t.BankCover = 0.42f;
+		t.Ground = nc->Chao; t.GroundDepth = 17.0f; t.GroundCover = 0.45f;
+		t.Rain = nc->Chuva; t.Storm = nc->Raio; t.Wind = nc->Vento;
+		t.Sun = nc->Sol; t.Overcast = nc->Ceu;
+		t.Snow = nc->Ar;
+	}
+	if ( bTroca || ( kind==WX_CLEAR && !bIntro && Indoors() ) ) s_Cur = t;		// a map with its own climate: at once, both ways
 	else {
 		float k = s_Dt/( PtWeather_Setting==0 ? 25.0f : 3.0f );
 		if ( k>1 ) k = 1;
@@ -481,7 +509,7 @@ void PtWeather_Frame( BOOL bIntro )
 	PtGfx_WeatherOpenAir( !bIntro && !Indoors() );
 
 	// the world's look
-	float day = Daylight();
+	float day = nc ? 1.0f : Daylight();			// their colours are right as they are, day and night
 	float tint[3], fog[3];
 	static const float flashCol[3] = { 0.85f, 0.9f, 1.05f };
 	for ( int i=0; i<3; i++ ) {
@@ -571,6 +599,12 @@ void PtWeather_Draw( BOOL bIntro, smSTAGE3D *ground0, smSTAGE3D *ground1 )
 	s.Wind[0] = cosf( a )*s_Cur.Wind;
 	s.Wind[1] = sinf( a )*s_Cur.Wind;
 	s.Light = 0.4f + 0.6f*Daylight() + 0.5f*FlashAt( s_Time - s_BoltTime )*s_BoltPower;
+	if ( s_Ar ) {
+		for ( int i=0; i<3; i++ ) s.AirColor[i] = s_Ar->ArCor[i];
+		s.AirColor[3] = s_Ar->ArAlfa;
+		s.AirFall = s_Ar->ArQueda;
+		s.AirSize = s_Ar->ArTam;
+	}
 	PtGfx_WeatherDraw( &s );
 }
 

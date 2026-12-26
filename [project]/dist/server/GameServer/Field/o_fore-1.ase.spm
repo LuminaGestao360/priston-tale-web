@@ -1,13 +1,14 @@
 //fore-1 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Eco de Hopy"		35
-*출연자		"Eco de Cuepy"		12
-*출연자		"Eco de Mushroom Ghost"		25
-*출연자		"Eco de Arma"		20
-*출연자		"Eco de Hobgoblin"		8
+*출연자		"Carvao Vivo"		34
+*출연자		"Cao das Cinzas"		18
+*출연자		"Arvore Queimada"		18
+*출연자		"Elemental de Brasa"		13
+*출연자		"Couraca de Cinza"		9
+*출연자		"Gigante Calcinado"		3
 
-*출연자두목	"Eco de Zzangpy"		"Eco de Hobgoblin"		3		0 8 16
+*출연자두목	"Igniculus, o Incendiario"		"Couraca de Cinza"		3		0 8 16

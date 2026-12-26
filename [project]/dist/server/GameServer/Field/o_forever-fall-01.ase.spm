@@ -1,13 +1,14 @@
 //forever-fall-01 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Eco de Rabie"		40
-*출연자		"Eco de Tobie"		10
-*출연자		"Eco de Mush"		20
-*출연자		"Eco de Zeldy"		22
-*출연자		"Eco de Northgoblin"		8
+*출연자		"Morto Apressado"		34
+*출연자		"Arqueiro sem Olhos"		18
+*출연자		"Cortador de Cabecas"		18
+*출연자		"Coveiro Maldito"		13
+*출연자		"Guarda das Covas"		9
+*출연자		"Colosso da Estrada"		3
 
-*출연자두목	"Senhor de Northgoblin"		"Eco de Northgoblin"		3		1 9 17
+*출연자두목	"Cavaleiro da Morte Errante"		"Guarda das Covas"		3		1 9 17

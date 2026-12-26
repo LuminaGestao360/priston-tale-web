@@ -1,14 +1,14 @@
 //ruin-3 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Sombra Maior de Mutant Tree"		5
-*출연자		"Sombra Maior de Skeleton"		25
-*출연자		"Sombra Maior de Zombi"		25
-*출연자		"Sombra de Cokris"		10
-*출연자		"Sombra de Mephit"		10
-*출연자		"Sombra Maior de Plantlord"		25
+*출연자		"Morcego da Peste"		34
+*출연자		"Guarda Empestado"		18
+*출연자		"Carnical da Peste"		18
+*출연자		"Medico da Peste"		13
+*출연자		"Carrasco Acorrentado"		9
+*출연자		"Colosso Apodrecido"		3
 
-*출연자두목	"Sombra de Cyclops"		"Sombra Maior de Plantlord"		3		8 16 0
+*출연자두목	"Lucifer da Peste"		"Carrasco Acorrentado"		3		8 16 0

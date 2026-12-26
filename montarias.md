@@ -4,9 +4,12 @@
 
 - Tudo fica em `[project]/src/Mount.cpp`, uma linha por montaria na tabela `MountList`.
 - **Atacar ou usar skill faz descer.** Os outros jogadores também veem assim.
+- **Montado, a arma vai para as costas**, como na cidade (`smCHAR::Draw`, em `character.cpp`). O escudo, as garras e as braçadeiras ficam onde estão.
+- **Montar sozinho**: depois de 3 s correndo e 8 s sem lutar, o jogo monta a escolhida. Vem ligado; desliga na janela Montaria. Quem desce de propósito só volta a montar sozinho depois de uma luta.
+- **Não se vende nem se joga fora** (`Mount_KeepItem`): o ferreiro, as lojas dos NPCs, a lojinha do jogador e o chão recusam. A troca direta entre dois jogadores e o armazém continuam valendo.
 - **Montado, correr não gasta vigor.**
 - **Atalho**: Alt + X no computador e o botão da ferradura no celular montam e desmontam a montaria escolhida na janela Montaria (`montarias.js` no site; segurar o botão do celular abre a janela). A escolha vai com a conta. Só funciona com uma montaria no inventário.
-- Página e jogo: `Module._PtWeb_Mount(n)` monta (-1 desce, -2 a última, -3 alterna), `_PtWeb_MountPick(n)` escolhe sem montar, `Module.ptMount` = `{ riding, chosen, owned }` (`owned` em bits) e `Module.ptMountChanged()` avisa quando muda.
+- Página e jogo: `Module._PtWeb_Mount(n)` monta (-1 desce, -2 a última, -3 alterna), `_PtWeb_MountPick(n)` escolhe sem montar, `_PtWeb_MountCroma(n, croma)` troca a cor, `_PtWeb_MountAuto(1)` liga o "montar sozinho", `Module.ptMount` = `{ riding, chosen, owned, cromas, minutes, needs }` (`owned` em bits) e `Module.ptMountChanged()` avisa quando muda.
 - O modelo é lido aos pedaços (`modelload.h`): a primeira montada não para mais o jogo nem o som.
 - O item ocupa 1 casa no inventário (antes 4). Ícones de 22x22 em `data/image/Sinimage/Items/Event/`.
 
@@ -32,6 +35,19 @@ Só conforto, pela regra do dono (`loja.md`): nada aumenta dano nem defesa.
 | Lobo | 130 | +60 à noite |
 
 O jogo do jogador calcula a recuperação e a velocidade; o servidor não precisa saber da montaria.
+
+## Cromas
+
+Cada montaria tem 7 cores além da original. Quatro vêm com ela; as outras três se ganham correndo montado nela: 30 minutos, 2 horas e 5 horas (`CromaSteps`, em `Mount.cpp`). Só mudam a aparência, e todos veem.
+
+- `MontariaPintura.cpp` pinta a textura na hora: `Coat` diz que cores de cada textura são pelo (a sela e a armadura ficam como são) e `Seven` as 7 cores de cada montaria. Nenhum arquivo de textura novo.
+- Ficam no personagem: `dwMount_Croma` e `dwMount_Ridden` em `record.h`, na ordem de `MountList`. **A ordem dos cromas e das montarias não pode mudar**, só crescer: o número é o que está gravado.
+- Os outros sabem a cor por `bUpdateInfo[3]`. Quem está num jogo antigo vê a original.
+- `python3 tools/montarias/previa.py <pasta> [<pasta do site>]` desenha todas com o mesmo código do jogo e refaz `montarias-artes.js`, os retratos da janela.
+
+## Drop
+
+Muito raro, além da Loja e das histórias: `SrcServer/MontariasDrop.cpp`, com as chances em `Montarias.txt` (lido de novo a cada 5 minutos). Um chefe comum solta em 1 de 1.500, um chefe que volta a toda hora em 1 de 4.000 e qualquer outro monstro em 1 de 400.000. Nada aumenta essas chances: nem evento, nem poção, nem pet. Quem está mais de 25 níveis acima do monstro não ganha. O nível do monstro diz qual montaria pode cair.
 
 ## Efeitos
 
@@ -69,10 +85,6 @@ As três montarias continuam à venda na Loja. Para uma vir só da quest, tire a
 curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/montarias/atualizar.sh -o /root/montarias.sh && bash /root/montarias.sh
 ```
 
-O script copia antes as contas e os personagens (`contas.tgz`) e tudo que troca para `/opt/priston/backup-montarias-<data>`. Se o servidor não abrir em 2 minutos, volta tudo sozinho. Para voltar depois, sem mexer nas contas:
-
-```
-bash /root/montarias.sh voltar
-```
+Troca o `server.exe` e põe o `Montarias.txt`, com cópia antes. Para sem mudar nada se houver alguém jogando. Se o servidor não abrir em 2 minutos, volta tudo sozinho.
 
 Depois, o site precisa apontar para o commit novo (`GAME_COMMIT` e `GAME_BUILD`).

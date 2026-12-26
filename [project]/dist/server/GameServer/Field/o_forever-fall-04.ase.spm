@@ -1,14 +1,14 @@
 //forever-fall-04 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Sombra de Northgoblin"		10
-*출연자		"Sombra de Mutant Rabie"		22
-*출연자		"Sombra de Mutant Tree"		15
-*출연자		"Sombra de Corrupt"		20
-*출연자		"Sombra de Bee Dog"		10
-*출연자		"Sombra de Devilish Tree"		23
+*출연자		"Alma Penada"		34
+*출연자		"Lanceiro Fantasma"		18
+*출연자		"Marionete sem Dono"		18
+*출연자		"Espirito do Pranto"		13
+*출연자		"Abominacao Noturna"		9
+*출연자		"Espantalho Colossal"		3
 
-*출연자두목	"Senhor de Devilish Tree"		"Sombra de Devilish Tree"		3		7 15 23
+*출연자두목	"Materum, Mae dos Espiritos"		"Abominacao Noturna"		3		7 15 23

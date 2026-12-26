@@ -6,20 +6,29 @@
 //   faixa ID | BAND 1 to 4 | HIGHEST LEVEL (0 none) | POINTS     without it: band 4, no highest level, ID*10 points
 //   drops ID | TEXT
 //   memoria ID | TEXT            shown once the character has finished the Desafio there
+//   etapa ID | TIPO | X | Z | QTD    one private room, in order (tools/masmorras/salas.py). TIPO: onda (waves), horda (all at
+//                                  once), guardiao (with an elite), resistir (QTD = seconds), tempo (90 s), chefe (last)
+//   regra ID | FIELD OF THE MONSTERS | LIVES | MINUTES
+//   bau ID | ITEM CODES               goes to the Distribuidor with the day's boss prizes
 //   premio 30 20 10              Lembrancas of the day's first three in points of each band (solo and party)
 //   bonus 10 7 5                 and their extra EXP in percent, during the whole next day
 //   titulo ID | TEXT             title of yesterday's fastest there (no accents: the game draws it)
 // Files in DataServer\Masmorras: dia-<n>.txt (the day's entries; the day turns at midnight in Brasilia), recordes.txt, <hash>\<name>.txt per character.
+// A dungeon run is private: the group gets a room number (SalaDe, onserver.h) and only sees the monsters, items and
+// players of that room. It goes room by room, the monsters never come back, and at the end the dungeon closes and
+// everybody is sent to town. "/masmorra_caca ID" (dungeons 1 to 4 only) is the old open map, for levelling.
 // Page protocol ("/masmorras_dados", "/masmorra_entrar ID", "/masmorra_desafio ID", "/masmorra_desistir", "/masmorra_mural ID MODE"):
 //   #PTDAILY|D|S|level|gameHour                                        start of the list
 //   #PTDAILY|D|I|id|minLevel|levels|bossHours|name|boss
 //   #PTDAILY|D|T|id|text      D|L|id|drops      D|H|id|memory
+//   #PTDAILY|D|N|id|lives|minutes|type,type,...                        the rooms
 //   #PTDAILY|D|J|id|band|highest level
 //   #PTDAILY|D|P|id|times finished|kills|fast minutes
 //   #PTDAILY|D|E|boss prizes left today|party size                     end of the list
 //   #PTDAILY|D|M|text                                                  notice
 //   #PTDAILY|D|G|id                                                    on the way (the page closes the window)
-//   #PTDAILY|D|C|state|id|mode|kills|goal|elapsed ms|points|record     state 0 over, 1 waiting for the first kill, 2 killing, 3 boss, 4 finished
+//   #PTDAILY|D|C|state|id|mode|kills|goal|elapsed ms|points|record     state 0 over, 1 getting ready, 2 fighting, 3 boss, 4 finished
+//                                                                      then |room|rooms|lives|seconds left|room type
 //   #PTDAILY|D|V|id|name                                               a party member opened a Desafio
 //   #PTDAILY|D|Z|exp1|exp2|exp3|lemb1|lemb2|lemb3                      what the day's first three get
 //   #PTDAILY|D|X|mode|position|class|name                              yesterday's first three of band 4 (they carry the bonus today)
@@ -46,6 +55,8 @@
 #include "Chama.h"
 #include "Guarda.h"
 
+int CurSala = 0;		// onserver.h
+
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern STG_AREA *FindStageField( int x, int z );		// OnSever.cpp
 extern rsPLAYINFO *FindUserFromName( char *szName );	// OnSever.cpp
@@ -58,9 +69,14 @@ void Ordem_OnDungeon( rsPLAYINFO *p , int level , int right );	// Ordem.cpp
 void Divino_OnDungeon( rsPLAYINFO *p , int low , int right );	// Divino.cpp
 
 #define MS_MAX 16
+#define ET_MAX 6
+enum { ET_ONDA , ET_HORDA , ET_GUARDIAO , ET_RESISTIR , ET_TEMPO , ET_CHEFE , ET_KINDS };
+static const char *EtName[ET_KINDS] = { "onda" , "horda" , "guardiao" , "resistir" , "tempo" , "chefe" };
+struct sET { int type, x, z, n; };
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
 	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; char title[48];
-	int band, maxLevel, points; };		// over maxLevel: training only (no board, no prizes)
+	int band, maxLevel, points;		// over maxLevel: training only (no board, no prizes)
+	int steps; sET et[ET_MAX]; int mobField, lives, minutes; char chest[120]; };
 #define BANDS 4
 static sMS Ms[MS_MAX]; static int MsCount = 0;
 static int Prize[3], Bonus[3];
@@ -116,6 +132,13 @@ static void CheckLoad()
 			m->band = atoi( f[1] ); m->maxLevel = atoi( f[2] ); m->points = atoi( f[3] );
 			if ( m->band<1 || m->band>BANDS ) m->band = BANDS;
 		}
+		if ( !lstrcmp( line , "etapa" ) && n>=5 && m->steps<ET_MAX ) {
+			sET *e = &m->et[m->steps];
+			for ( e->type=0; e->type<ET_KINDS; e->type++ ) if ( !lstrcmp( f[1] , EtName[e->type] ) ) break;
+			if ( e->type<ET_KINDS ) { e->x = atoi( f[2] ); e->z = atoi( f[3] ); e->n = atoi( f[4] ); m->steps++; }
+		}
+		if ( !lstrcmp( line , "regra" ) && n>=4 ) { m->mobField = atoi( f[1] ); m->lives = atoi( f[2] ); m->minutes = atoi( f[3] ); }
+		if ( !lstrcmp( line , "bau" ) ) lstrcpyn( m->chest , f[1] , sizeof(m->chest) );
 		if ( !lstrcmp( line , "drops" ) ) lstrcpyn( m->drops , f[1] , sizeof(m->drops) );
 		if ( !lstrcmp( line , "titulo" ) ) lstrcpyn( m->title , f[1] , sizeof(m->title) );
 		if ( !lstrcmp( line , "memoria" ) ) lstrcpyn( m->memory , f[1] , sizeof(m->memory) );
@@ -399,6 +422,11 @@ static void SendList( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|D|P|%d|%d|%d|%d" , m->id , done , m->goal , m->fast );
 		SendQuickMessage2( p , msg );
+		if ( m->steps ) {			// the rooms: D|N|id|lives|minutes|type,type,...
+			wsprintf( msg , "#PTDAILY|D|N|%d|%d|%d|" , m->id , m->lives , m->minutes );
+			for ( int k=0; k<m->steps; k++ ) { if ( k ) lstrcat( msg , "," ); lstrcat( msg , EtName[m->et[k].type] ); }
+			SendQuickMessage2( p , msg );
+		}
 		if ( m->drops[0] ) { wsprintf( msg , "#PTDAILY|D|L|%d|%s" , m->id , m->drops ); SendQuickMessage2( p , msg ); }
 		if ( done && m->memory[0] ) { wsprintf( msg , "#PTDAILY|D|H|%d|%s" , m->id , m->memory ); SendQuickMessage2( p , msg ); }
 	}
@@ -442,7 +470,21 @@ static void SendMural( rsPLAYINFO *p , int d , int mode )
 }
 
 // takes the character in; FALSE when it can't go
-static int Enter( rsPLAYINFO *p , int id )
+static void Warp( rsPLAYINFO *p , int field , int x , int z )		// x, z in world units
+{
+	smTRANS_COMMAND cmd;
+	ZeroMemory( &cmd , sizeof(cmd) );
+	cmd.code = smTRANSCODE_WARPFIELD;
+	cmd.size = sizeof( smTRANS_COMMAND );
+	cmd.WParam = field;
+	cmd.SParam = x*fONE;
+	cmd.LParam = z*fONE;
+	p->lpsmSock->Send2( (char *)&cmd , cmd.size , TRUE );
+	p->Position.x = cmd.SParam;
+	p->Position.z = cmd.LParam;
+}
+
+static int Enter( rsPLAYINFO *p , int id , int x , int z )
 {
 	sMS *m = Find( id ); STG_AREA *lpArea = NULL; char t[160];
 	if ( !m ) { Notice( p , u8"Esta masmorra está fechada." ); return FALSE; }
@@ -465,22 +507,13 @@ static int Enter( rsPLAYINFO *p , int id )
 		if ( StageArea[i].lpStage && StageArea[i].lpField && StageArea[i].lpField->FieldCode==m->field ) { lpArea = &StageArea[i]; break; }
 	if ( !lpArea ) { Notice( p , u8"Esta masmorra está fechada." ); return FALSE; }
 
-	smTRANS_COMMAND smTransCommand;
-	ZeroMemory( &smTransCommand , sizeof(smTransCommand) );
-	smTransCommand.code = smTRANSCODE_WARPFIELD;
-	smTransCommand.size = sizeof( smTRANS_COMMAND );
-	smTransCommand.WParam = m->field;
-	smTransCommand.SParam = m->x*fONE;
-	smTransCommand.LParam = m->z*fONE;
 	wsprintf( t , "#PTDAILY|D|G|%d" , m->id );
 	SendQuickMessage2( p , t );
-	p->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-	p->Position.x = smTransCommand.SParam;
-	p->Position.z = smTransCommand.LParam;
+	Warp( p , m->field , x , z );
 	return TRUE;
 }
 
-// ---- the Desafio ----
+// ---- the run: private rooms, one after another, then the dungeon closes ----
 // only the party's leader carries the count (PartySever.cpp)
 static int PartySize( rsPLAYINFO *p )
 {
@@ -488,17 +521,23 @@ static int PartySize( rsPLAYINFO *p )
 }
 
 #define RUN_MAX 64
-#define RUN_LIMIT 3600000			// an hour
-#define RUN_AWAY 180000				// nobody of the group inside for this long: it is over
+#define TRACK_MAX 32
+#define LOBBY_SOLO 8000				// before the first room, so the screen loads
+#define LOBBY_TEAM 30000			// and the party comes in
+#define LOOT_TIME 30000				// after the boss, then everybody leaves
+#define RUN_AWAY 120000				// nobody of the group inside for this long: it is over
+#define LEASH 750					// farther than this from the room's middle: brought back
 struct sRUN {
-	int on, id, mode, phase;		// phase 1 waiting for the first kill, 2 killing, 3 boss
-	int kills, goal, n, prize;
+	int on, id, mode, phase;		// phase 1 getting ready, 2 fighting, 3 boss, 4 finished
+	int sala, step, quota, killed, elite, lives, n, prize;
 	int over;						// somebody came above the dungeon's highest level: training only
-	DWORD start, opened, seen, sent;
-	smCHAR *boss; DWORD bossSerial;
+	DWORD start, opened, seen, stepStart, lastKill, endAt, nextAt;		// nextAt: room cleared, the group moves on then
+	int ntrack; smCHAR *track[TRACK_MAX]; DWORD serial[TRACK_MAX];
+	int dead[PARTY_PLAYER_MAX]; DWORD pulled[PARTY_PLAYER_MAX];
 	char name[PARTY_PLAYER_MAX][32];
 };
 static sRUN Runs[RUN_MAX];
+static int LastSala = 0;
 
 static sRUN *RunOf( const char *name )
 {
@@ -516,29 +555,82 @@ static int Inside( rsPLAYINFO *p , int id )
 	return m && a && a->lpField && a->lpField->FieldCode==m->field;
 }
 
+static void Room( rsPLAYINFO *p , int sala ) { p->Sala = sala; p->SalaSerial = p->dwObjectSerial; }
+
 static void RunState( sRUN *r , int state , int points , int record , int ms )
 {
-	char msg[200];
-	r->sent = GetTickCount();
-	if ( !ms && r->start ) ms = (int)( r->sent-r->start );
-	wsprintf( msg , "#PTDAILY|D|C|%d|%d|%d|%d|%d|%d|%d|%d" , state , r->id , r->mode , r->kills , r->goal , ms , points , record );
+	char msg[220]; sMS *m = Find( r->id ); DWORD now = GetTickCount();
+	if ( !m ) return;
+	if ( !ms && r->start ) ms = (int)( now-r->start );
+	sET *e = &m->et[r->step];
+	int done = r->killed, goal = r->quota, left;
+	if ( r->phase==1 ) left = ( r->mode ? LOBBY_TEAM : LOBBY_SOLO )-(int)( now-r->opened );
+	else if ( r->phase==4 ) left = (int)( r->endAt-now );
+	else if ( e->type==ET_RESISTIR ) { left = e->n*1000-(int)( now-r->stepStart ); done = goal = 0; }
+	else if ( e->type==ET_TEMPO ) left = 90000-(int)( now-r->stepStart );
+	else left = m->minutes*60000-(int)( now-r->start );
+	if ( left<0 ) left = 0;
+	wsprintf( msg , "#PTDAILY|D|C|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%s" , state , r->id , r->mode , done , goal , ms , points , record ,
+		r->step+1 , m->steps , r->lives , left/1000 , EtName[e->type] );
 	for ( int k=0; k<r->n; k++ ) {
 		rsPLAYINFO *q = FindUserFromName( r->name[k] );
 		if ( q ) SendQuickMessage2( q , msg );
 	}
 }
 
-static void RunOver( sRUN *r , const char *why )
+static void Tell( sRUN *r , const char *text )
 {
-	RunState( r , 0 , 0 , 0 , 0 );
 	for ( int k=0; k<r->n; k++ ) {
 		rsPLAYINFO *q = FindUserFromName( r->name[k] );
-		if ( q ) Notice( q , why );
+		if ( q ) Notice( q , text );
 	}
-	if ( r->boss && r->boss->Flag && r->boss->dwObjectSerial==r->bossSerial ) r->boss->smMonsterInfo.FallItemCount = 0;
+}
+
+static int Tracked( sRUN *r , int i ) { return r->track[i]->Flag && r->track[i]->dwObjectSerial==r->serial[i]; }
+
+static void Remove( smCHAR *c )
+{
+	STG_AREA *a = (STG_AREA *)c->lpExt1;
+	c->Close();
+	if ( a ) { a->MonsterCount--; a->DeleteMonTable( c ); }
+}
+
+// every monster of the room goes (also the ones the monsters called). Not all: the fallen stay, with their items and
+// EXP still to give (srAutoCharMain)
+static void Clear( sRUN *r , int all=FALSE )
+{
+	for ( int i=0; i<AUTOPLAYER_MAX; i++ )
+		if ( chrAutoPlayer[i].Flag && chrAutoPlayer[i].Sala==r->sala && !chrAutoPlayer[i].lpMasterPlayInfo &&
+			( all || !chrAutoPlayer[i].MotionInfo || chrAutoPlayer[i].MotionInfo->State!=CHRMOTION_STATE_DEAD ) ) Remove( &chrAutoPlayer[i] );
+	r->ntrack = 0;
+}
+
+// the dungeon closes: nothing of the room is left and whoever is inside goes to town
+static void Close( sRUN *r )
+{
+	sMS *m = Find( r->id );
+	Clear( r , TRUE );
+	for ( int a=0; a<STAGE_AREA_MAX; a++ ) if ( m && StageArea[a].lpField && StageArea[a].lpField->FieldCode==m->field )
+		for ( int i=0; i<STG_ITEM_MAX; i++ )
+			if ( StageArea[a].StgItems[i].state && StageArea[a].StgItems[i].Sala==r->sala ) StageArea[a].DeleteItem( &StageArea[a].StgItems[i] );
+	for ( int k=0; k<r->n; k++ ) {
+		rsPLAYINFO *q = FindUserFromName( r->name[k] );
+		if ( !q || !q->lpsmSock ) continue;
+		if ( Inside( q , r->id ) ) {
+			if ( JOB_IS_TEMPSKRON( q->smCharInfo.JOB_CODE ) ) Warp( q , START_FIELD_NUM , 746752/fONE , -4464384/fONE );
+			else Warp( q , START_FIELD_MORYON , 505344/fONE , 18948864/fONE );
+		}
+		Room( q , 0 );
+	}
 	r->on = 0;
 }
 
+static void RunOver( sRUN *r , const char *why )
+{
+	RunState( r , 0 , 0 , 0 , 0 );
+	Tell( r , why );
+	Close( r );
+}
 // a name with accents (UTF-8) for the game's own chat, which can't show them
 void Plain( const char *in , char *out , int max )
 {
@@ -566,34 +658,41 @@ static void Challenge( rsPLAYINFO *p , int id )
 {
 	sMS *m = Find( id ); sRUN *r; sMC c;
 	int team = PartySize( p )>1;
-	if ( !m || m->goal<1 || !m->runBoss[0] ) { Notice( p , u8"Esta masmorra ainda não tem desafio." ); return; }
+	if ( !m || m->steps<1 || !m->runBoss[0] ) { Notice( p , u8"Esta masmorra está fechada." ); return; }
 	r = RunOf( p->smCharInfo.szName );
-	if ( r && r->id==id ) { if ( !Inside( p , id ) ) Enter( p , id ); RunState( r , r->phase , 0 , 0 , 0 ); return; }
-	if ( r ) { Notice( p , "Termine ou desista do desafio atual antes de abrir outro." ); return; }
+	if ( r && r->id==id ) {			// back in (died and went to town, or left by mistake)
+		if ( !Inside( p , id ) && !Enter( p , id , m->et[r->step].x , m->et[r->step].z ) ) return;
+		Room( p , r->sala );
+		RunState( r , r->phase , 0 , 0 , 0 );
+		return;
+	}
+	if ( r ) { Notice( p , u8"Termine ou abandone a masmorra atual antes de abrir outra." ); return; }
 	if ( team ) for ( int i=0; i<RUN_MAX; i++ ) if ( Runs[i].on && Runs[i].id==id && Runs[i].mode==1 ) {
-		// the party's Desafio is already open: go in with them
+		// the party's dungeon is already open: go in with them
 		int same = 0;
 		for ( int k=0; k<Runs[i].n; k++ ) {
 			rsPLAYINFO *q = FindUserFromName( Runs[i].name[k] );
 			if ( q && PartySize( q )>1 && q->lpPartyMaster==p->lpPartyMaster ) same = 1;
 		}
 		if ( !same ) continue;
-		if ( Runs[i].phase!=1 ) { Notice( p , u8"O desafio do seu grupo já começou. Entre no próximo." ); return; }
-		if ( Runs[i].n>=PARTY_PLAYER_MAX || !Enter( p , id ) ) return;
+		if ( Runs[i].phase!=1 ) { Notice( p , u8"A masmorra do seu grupo já começou. Entre na próxima." ); return; }
+		if ( Runs[i].n>=PARTY_PLAYER_MAX || !Enter( p , id , m->et[0].x , m->et[0].z ) ) return;
 		lstrcpyn( Runs[i].name[Runs[i].n++] , p->smCharInfo.szName , 32 );
+		Room( p , Runs[i].sala );
 		Overlevel( &Runs[i] , m , p );
 		RunState( &Runs[i] , 1 , 0 , 0 , 0 );
 		return;
 	}
 	for ( r=Runs; r<Runs+RUN_MAX; r++ ) if ( !r->on ) break;
-	if ( r==Runs+RUN_MAX ) { Notice( p , u8"Há desafios demais agora. Tente em alguns minutos." ); return; }
-	if ( !Enter( p , id ) ) return;
+	if ( r==Runs+RUN_MAX ) { Notice( p , u8"Há masmorras abertas demais agora. Tente em alguns minutos." ); return; }
+	if ( !Enter( p , id , m->et[0].x , m->et[0].z ) ) return;
 	CharLoad( p->smCharInfo.szName , &c );
 	ZeroMemory( r , sizeof(sRUN) );
-	r->on = 1; r->id = id; r->mode = team; r->phase = 1;
-	r->goal = m->goal*( team ? 2 : 1 ); r->prize = c.used<BOSS_PRIZES;
+	r->on = 1; r->id = id; r->mode = team; r->phase = 1; r->sala = ++LastSala;
+	r->lives = m->lives; r->prize = c.used<BOSS_PRIZES;
 	r->opened = r->seen = GetTickCount();
 	lstrcpyn( r->name[r->n++] , p->smCharInfo.szName , 32 );
+	Room( p , r->sala );
 	Overlevel( r , m , p );
 	RunState( r , 1 , 0 , 0 , 0 );
 	if ( team ) for ( int i=0; i<CONNECTMAX; i++ ) {
@@ -604,24 +703,58 @@ static void Challenge( rsPLAYINFO *p , int id )
 	}
 }
 
-static void CallBoss( sRUN *r , rsPLAYINFO *p )
+// one monster in the room, near its middle. name NULL: one of the dungeon's map
+static smCHAR *Spawn( sRUN *r , sMS *m , rsPLAYINFO *in , char *name , int spread )
 {
-	sMS *m = Find( r->id );
-	if ( !m ) return;
-	r->boss = OpenMonsterFromName( m->runBoss , p->Position.x , p->Position.y , p->Position.z , NULL );
-	r->bossSerial = r->boss ? r->boss->dwObjectSerial : 0;
-	if ( r->boss && ( !r->prize || r->over ) ) r->boss->smMonsterInfo.FallItemCount = 0;		// past the day's prizes, or training
+	STG_AREA *src = NULL; sET *e = &m->et[r->step];
+	if ( r->ntrack>=TRACK_MAX ) return NULL;
+	if ( !name ) {
+		for ( int i=0; i<STAGE_AREA_MAX; i++ )
+			if ( StageArea[i].lpStage && StageArea[i].lpField && StageArea[i].lpField->FieldCode==m->mobField ) { src = &StageArea[i]; break; }
+		if ( !src || src->rsMonsterList.Counter<1 ) return NULL;
+		smCHAR_INFO *info = src->rsMonsterList.rsMonster[rand()%src->rsMonsterList.Counter].lpCharInfo;
+		if ( !info ) return NULL;
+		name = info->szName;
+	}
+	CurSala = r->sala;
+	smCHAR *c = OpenMonsterFromName( name , ( e->x + ( spread ? rand()%( spread*2 )-spread : 0 ) )*fONE , in->Position.y ,
+		( e->z + ( spread ? rand()%( spread*2 )-spread : 0 ) )*fONE , NULL );
+	CurSala = 0;
+	if ( !c ) return NULL;
+	r->track[r->ntrack] = c; r->serial[r->ntrack] = c->dwObjectSerial; r->ntrack++;
+	return c;
+}
+
+static int Scaled( sRUN *r , int n )		// half as many more for each friend
+{
+	n = n*( r->n+1 )/2;
+	return n>24 ? 24 : n;
+}
+
+static void BeginStep( sRUN *r , sMS *m , int step )
+{
+	sET *e = &m->et[step];
+	r->step = step; r->killed = 0; r->elite = 0; r->ntrack = 0;
+	r->quota = e->type==ET_CHEFE ? 1 : e->type==ET_RESISTIR ? 0 : Scaled( r , e->n );
+	r->phase = e->type==ET_CHEFE ? 3 : 2;
+	r->stepStart = r->lastKill = GetTickCount();
+}
+// the EXP of the prize is that of the dungeon's levels, also for who is stronger (dungeons 1 to 4 have no "faixa" line)
+static int XpLevel( sMS *m )
+{
+	const char *d = strchr( m->levels , '-' );
+	return m->maxLevel ? m->maxLevel : d ? atoi( d+1 ) : 0;
 }
 
 static void Finish( sRUN *r )
 {
 	sMS *m = Find( r->id ); char team[128] = "", t[260], plain[64], plainTeam[128]; sEN *e;
 	int ms = (int)( GetTickCount()-r->start ), cls = 0, record = FALSE;
-	if ( !m ) { r->on = 0; return; }
+	if ( !m ) { Close( r ); return; }
 	CheckDay();
 	for ( int k=0; k<r->n; k++ ) if ( Aura_IsGm( FindUserFromName( r->name[k] ) ) ) r->over = 1;		// a GM in the group: training only
 	int points = r->over ? 0 : m->points;
-	if ( m->fast && ms<=m->fast*60000 ) points += points/2;
+	if ( !r->over && m->fast && ms<=m->fast*60000 ) points += points/2;
 	for ( int k=0; k<r->n; k++ ) {			// always in the same order, so a party is one line whoever opened it
 		int best = -1;
 		for ( int i=0; i<r->n; i++ ) {
@@ -654,7 +787,9 @@ static void Finish( sRUN *r )
 			AccountName( p , id ); CharLoad( id , &acc );
 			if ( acc.used<BOSS_PRIZES ) {
 				acc.used++; CharSave( id , &acc ); Oferenda_AddLemb( p->szID , RUN_LEMB );
-				Aventura_Prize( p , AV_DUNGEON , m->maxLevel , "Desafio da masmorra" );
+				Aventura_Prize( p , AV_DUNGEON , XpLevel( m ) , "Desafio da masmorra" );
+				char codes[120]; lstrcpyn( codes , m->chest , sizeof(codes) );
+				for ( char *q=strtok( codes , " " ); q; q=strtok( NULL , " " ) ) Premio_Dar( p , q , "Bau da masmorra" );
 			}
 		}
 		CharSave( r->name[k] , &c );
@@ -670,99 +805,175 @@ static void Finish( sRUN *r )
 	}
 	SaveDay();
 	if ( !r->over ) record = NewRecord( r->id , r->mode , ms , cls , team );
+	r->phase = 4; r->endAt = GetTickCount()+LOOT_TIME;
 	RunState( r , 4 , points , record , ms );
+	Tell( r , u8"Masmorra concluída! Pegue os itens: ela fecha em 30 segundos." );
 	if ( record ) {
 		Plain( m->name , plain , sizeof(plain) ); Plain( team , plainTeam , sizeof(plainTeam) );
 		wsprintf( t , "Novo recorde em %s (%s): %s em %d:%02d!" , plain , r->mode ? "Equipe" : "Solo" , plainTeam , ms/60000 , ms/1000%60 );
 		t[180] = 0;
 		rsSetNoticeMessage( t );
 	}
-	r->on = 0;
 }
 
-// Is this the boss of someone's Desafio? Ask before Masmorras_OnKill, which ends the run (TrajesDrop.cpp).
+// Is this the boss of someone's run? (TrajesDrop.cpp, Pets.cpp)
 int Masmorras_FieldLevel( int field )		// Casamento.cpp: the level a dungeon on this map asks for, 0 no dungeon
 {
 	int level = 0;
 	CheckLoad();
-	for ( int i=0; i<MsCount; i++ ) if ( Ms[i].field==field && Ms[i].minLevel>level ) level = Ms[i].minLevel;
+	for ( int i=0; i<MsCount; i++ ) if ( Ms[i].id<10 && Ms[i].field==field && Ms[i].minLevel>level ) level = Ms[i].minLevel;
 	return level;
 }
 
 int Masmorras_IsBoss( smCHAR *lpChar )
 {
 	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ )
-		if ( r->on && r->boss==lpChar && r->bossSerial==lpChar->dwObjectSerial ) return TRUE;
+		if ( r->on && r->phase>=3 && lpChar->Sala==r->sala && r->serial[0]==lpChar->dwObjectSerial ) return TRUE;
 	return FALSE;
 }
 
-// The boss of a Desafio feels only who is in it (rsKS_CanHit, Svr_Damge.cpp, and the pets, Cacadas.cpp). Else a friend
-// outside brings it down, the items fall, the Desafio goes on and the boss comes again with more, without end.
+// A monster of a room is hit only from inside it (rsKS_CanHit, Svr_Damge.cpp, and the pets, Cacadas.cpp), and whoever
+// is inside a room hits nothing outside.
 int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 {
-	static DWORD told[CONNECTMAX]; int i = p ? (int)( p-rsPlayInfo ) : -1; DWORD now = GetTickCount();
-	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
-		if ( !r->on || !r->boss || r->boss!=lpChar || r->bossSerial!=lpChar->dwObjectSerial ) continue;
-		if ( p && RunOf( p->smCharInfo.szName )==r ) return TRUE;
-		if ( i>=0 && i<CONNECTMAX && ( !told[i] || now-told[i]>10000 ) ) {
-			told[i] = now|1;
-			SendQuickMessage2( p , (char *)"> Este chefe e do desafio de outro jogador. O seu golpe nao o fere." );
-		}
-		return FALSE;
-	}
-	return TRUE;
+	return !p || !lpChar || lpChar->Sala==SalaDe( p );
 }
 
-// Call where the kill is credited (OnSever.cpp, beside Contratos_OnKill).
-void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
+// the kills are counted by watching the room (RunStep), so a pet's or a friend's blow counts the same
+void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar ) {}
+
+// one second of a run
+static void RunStep( sRUN *r , DWORD now )
 {
-	sRUN *r;
-	if ( !p || !lpChar || !p->smCharInfo.szName[0] || lpChar->lpMasterPlayInfo ) return;
-	r = RunOf( p->smCharInfo.szName );
-	if ( !r || !Inside( p , r->id ) ) return;
-	if ( r->mode==0 && PartySize( p )>1 ) { RunOver( r , u8"Você entrou em um grupo, então o desafio solo terminou." ); return; }
-	if ( r->phase==3 ) {
-		if ( lpChar==r->boss && lpChar->dwObjectSerial==r->bossSerial ) Finish( r );
+	sMS *m = Find( r->id ); rsPLAYINFO *in = NULL, *here[PARTY_PLAYER_MAX]; int n = 0;
+	if ( !m || r->step>=m->steps ) { Close( r ); return; }
+	sET *e = &m->et[r->step];
+	for ( int k=0; k<r->n; k++ ) {
+		rsPLAYINFO *q = FindUserFromName( r->name[k] );
+		if ( !q || !q->lpsmSock ) continue;
+		if ( !Inside( q , r->id ) ) { Room( q , 0 ); continue; }
+		Room( q , r->sala );
+		r->seen = now;
+		if ( q->smCharInfo.Life[0]<=0 ) {
+			if ( !r->dead[k] && r->phase<4 ) {
+				r->dead[k] = 1; r->lives--;
+				if ( r->lives<0 ) { RunOver( r , u8"Vocês ficaram sem vidas. A masmorra fechou." ); return; }
+				char t[120]; wsprintf( t , u8"%s caiu. Vidas do grupo: %d." , q->smCharInfo.szName , r->lives ); Tell( r , t );
+			}
+			continue;
+		}
+		in = q; here[n++] = q;
+		INT64 dx = ( q->Position.x>>FLOATNS )-e->x, dz = ( q->Position.z>>FLOATNS )-e->z;
+		if ( ( r->dead[k] || dx*dx+dz*dz>LEASH*LEASH ) && now-r->pulled[k]>6000 ) {
+			r->dead[k] = 0; r->pulled[k] = now;
+			Warp( q , m->field , e->x , e->z );
+		}
+	}
+	if ( r->phase==4 ) {
+		if ( (int)( now-r->endAt )>=0 || now-r->seen>5000 ) Close( r );
 		return;
 	}
-	if ( r->phase==1 ) { r->phase = 2; r->start = GetTickCount(); }
-	r->kills++;
-	if ( r->kills>=r->goal ) { r->phase = 3; CallBoss( r , p ); }
+	if ( now-r->seen>RUN_AWAY ) { RunOver( r , u8"A masmorra fechou: ninguém ficou lá dentro." ); return; }
+	if ( r->phase==1 ) {
+		if ( in && now-r->opened>(DWORD)( r->mode ? LOBBY_TEAM : LOBBY_SOLO ) ) { r->start = now; BeginStep( r , m , 0 ); }
+		RunState( r , r->phase , 0 , 0 , 0 );
+		return;
+	}
+	if ( now-r->start>(DWORD)m->minutes*60000 ) { RunOver( r , u8"O tempo acabou. A masmorra fechou." ); return; }
+	for ( int i=0; i<r->ntrack; i++ ) {
+		int mine = Tracked( r , i ), fell = mine && ( r->track[i]->smCharInfo.Life[0]<=0 ||
+			( r->track[i]->MotionInfo && r->track[i]->MotionInfo->State==CHRMOTION_STATE_DEAD ) );		// its prizes still come
+		if ( mine && !fell ) continue;
+		if ( fell ) { r->killed++; r->lastKill = now; }		// a lost one (not fallen) comes again
+		r->ntrack--; r->track[i] = r->track[r->ntrack]; r->serial[i] = r->serial[r->ntrack]; i--;
+	}
+	if ( e->type==ET_TEMPO && r->killed<r->quota && now-r->stepStart>90000 ) {
+		if ( --r->lives<0 ) { RunOver( r , u8"O tempo da sala acabou e não há mais vidas. A masmorra fechou." ); return; }
+		Tell( r , u8"O tempo da sala acabou: perderam uma vida e a sala recomeça." );
+		Clear( r ); BeginStep( r , m , r->step );
+	}
+	int done = e->type==ET_RESISTIR ? now-r->stepStart>(DWORD)e->n*1000 : r->killed>=r->quota;
+	if ( done && !r->nextAt ) {
+		Clear( r );
+		if ( r->step+1>=m->steps || e->type==ET_CHEFE ) { Finish( r ); return; }
+		r->nextAt = now+8000;			// time to pick up what fell
+		Tell( r , u8"Sala limpa! A próxima em 8 segundos." );
+	}
+	if ( r->nextAt ) {
+		if ( (int)( now-r->nextAt )<0 ) { RunState( r , r->phase , 0 , 0 , 0 ); return; }
+		r->nextAt = 0;
+		BeginStep( r , m , r->step+1 );
+		r->stepStart = r->lastKill = now+3000;
+		for ( int k=0; k<n; k++ ) Warp( here[k] , m->field , m->et[r->step].x , m->et[r->step].z );
+		RunState( r , r->phase , 0 , 0 , 0 );
+		return;
+	}
+	if ( in && (int)( now-r->stepStart )>=0 ) {		// 3 s for the screen after a new room
+		int need = r->quota-r->killed-r->ntrack;
+		if ( e->type==ET_CHEFE ) {
+			if ( !r->ntrack ) {
+				smCHAR *c = Spawn( r , m , in , m->runBoss , 80 );
+				if ( c && ( !r->prize || r->over ) ) c->smMonsterInfo.FallItemCount = 0;		// past the day's prizes, or training
+			}
+		}
+		else if ( e->type==ET_RESISTIR ) {
+			if ( r->ntrack<=2 ) for ( int i=0; i<Scaled( r , 5 ); i++ ) Spawn( r , m , in , NULL , 260 );
+		}
+		else if ( e->type==ET_ONDA ) {
+			int wave = ( r->quota+2 )/3;
+			if ( r->ntrack<=1 ) for ( int i=0; i<wave && i<need; i++ ) Spawn( r , m , in , NULL , 260 );
+		}
+		else {
+			if ( !r->ntrack && need>0 ) {
+				for ( int i=0; i<need; i++ ) {
+					smCHAR *c = Spawn( r , m , in , NULL , 280 );
+					if ( c && e->type==ET_GUARDIAO && !r->elite ) {		// the guardian: three times the life
+						r->elite = 1;
+						c->smCharInfo.Life[0] = c->smCharInfo.Life[1] = c->smCharInfo.Life[1]*3;
+					}
+				}
+			}
+		}
+		if ( r->ntrack && now-r->lastKill>25000 ) {		// stuck somewhere: they come to the group
+			for ( int i=0; i<r->ntrack; i++ ) if ( Tracked( r , i ) ) {
+				smCHAR *c = r->track[i];
+				c->pX = in->Position.x + ( rand()%121-60 )*fONE; c->pY = in->Position.y; c->pZ = in->Position.z + ( rand()%121-60 )*fONE;
+			}
+			r->lastKill = now;
+		}
+	}
 	RunState( r , r->phase , 0 , 0 , 0 );
 }
 
 // every server timer (OnSever.cpp, beside Mare_Tick)
 void Masmorras_Tick()
 {
-	static DWORD last = 0; DWORD now = GetTickCount(); int day = Today;
+	static DWORD last = 0, run = 0; DWORD now = GetTickCount(); int day = Today;
+	if ( now-run<1000 ) return;
+	run = now;
+	CheckLoad();
+	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) if ( r->on ) RunStep( r , now );
 	if ( now-last<3000 ) return;
 	last = now;
-	CheckLoad(); CheckDay();				// at midnight: yesterday's champions
+	CheckDay();								// at midnight: yesterday's champions
 	if ( day>=0 && day!=Today ) for ( int i=0; i<CONNECTMAX; i++ ) PayNow( &rsPlayInfo[i] );
-	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
-		if ( !r->on ) continue;
-		rsPLAYINFO *in = NULL;
-		for ( int k=0; k<r->n; k++ ) {
-			rsPLAYINFO *q = FindUserFromName( r->name[k] );
-			if ( q && Inside( q , r->id ) ) { in = q; r->seen = now; }
-		}
-		if ( now-r->seen>RUN_AWAY ) { RunOver( r , u8"O desafio terminou: ninguém ficou na masmorra." ); continue; }
-		if ( now-( r->start ? r->start : r->opened )>RUN_LIMIT ) { RunOver( r , "O desafio passou de uma hora e terminou." ); continue; }
-		// the boss fell to someone else (or could not come): it answers the group again
-		if ( r->phase==3 && in && ( !r->boss || !r->boss->Flag || r->boss->dwObjectSerial!=r->bossSerial ) ) CallBoss( r , in );
-	}
 }
-
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
 	if ( !p || !p->lpsmSock || !p->szID[0] || !p->smCharInfo.szName[0] ) return FALSE;
 	if ( !lstrcmpi( szChatCommand , "/diarias_dados" ) ) { CheckLoad(); CheckDay(); PayNow( p ); return FALSE; }		// the page asks as he comes in
 	if ( !strncmp( szChatCommand , "/masmorras_dados" , 16 ) ) { CheckLoad(); SendList( p ); return TRUE; }
-	if ( !strncmp( szChatCommand , "/masmorra_entrar " , 17 ) ) { CheckLoad(); Enter( p , atoi( szChatCommand+17 ) ); return TRUE; }
+	if ( !strncmp( szChatCommand , "/masmorra_entrar " , 17 ) ) { CheckLoad(); Challenge( p , atoi( szChatCommand+17 ) ); return TRUE; }
+	if ( !strncmp( szChatCommand , "/masmorra_caca " , 15 ) ) {		// the open map, only where the dungeon's map is also a levelling map
+		CheckLoad();
+		sMS *m = Find( atoi( szChatCommand+15 ) );
+		if ( m && m->id<10 && !RunOf( p->smCharInfo.szName ) ) Enter( p , m->id , m->x , m->z );
+		return TRUE;
+	}
 	if ( !strncmp( szChatCommand , "/masmorra_desafio " , 18 ) ) { CheckLoad(); Challenge( p , atoi( szChatCommand+18 ) ); return TRUE; }
 	if ( !strncmp( szChatCommand , "/masmorra_desistir" , 18 ) ) {
 		sRUN *r = RunOf( p->smCharInfo.szName );
-		if ( r ) RunOver( r , "Desafio encerrado." );
+		if ( r ) RunOver( r , "Masmorra abandonada." );
 		return TRUE;
 	}
 	if ( !strncmp( szChatCommand , "/masmorra_mural " , 16 ) ) {

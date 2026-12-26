@@ -2712,7 +2712,7 @@ cnt++;
 		for( int k=0; k<m->nPortais; k++ ) {
 			const NovoPortal *g = &m->P[k];
 			sFIELD *to = &sField[g->Campo];
-			f->AddWarpGate( g->X , g->Z , g->Y , 64 , 96 );
+			f->AddWarpGate( g->X , g->Z , g->Y , 110 , 128 );
 			if ( g->CX ) f->AddWarpOutGate( to , g->CX , g->CZ , g->CY );
 			else f->AddWarpOutGate( to , to->cX , to->cZ , 0 );
 			f->WarpGate[ f->WarpGateActiveNum ].LimitLevel = NovoJogoLevel( g->Campo );

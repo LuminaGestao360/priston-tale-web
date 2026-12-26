@@ -359,8 +359,11 @@ def grava(caminho, modelo, G, origem, servidor=False):
     L = np.zeros(n1 + n2, L_T); a = T2 > 0; L['u'][:n1] = U0[a][..., 0]; L['v'][:n1] = U0[a][..., 1]
     L['prox'][:n1] = np.where(T2[a] > 1, TL + 32 * (n1 + i2[a]), 0); b = T2 > 1; L['u'][n1:] = U1[b][..., 0]; L['v'][n1:] = U1[b][..., 1]
     # listas por celula de 64
-    cx = np.floor(P[..., 0]).astype(int) >> 6; cz = np.floor(P[..., 2]).astype(int) >> 6
-    x0, x1, z0, z1 = cx.min(1), cx.max(1), cz.min(1), cz.max(1); w, h = np.minimum(x1 - x0 + 1, 256), np.minimum(z1 - z0 + 1, 256)
+    # quem anda so consulta a celula dele e a de tras: o chao solido entra 32 antes, senao o passo para a celula seguinte
+    # nao acha chao e o personagem trava na linha
+    cx = np.floor(P[..., 0]).astype(int); cz = np.floor(P[..., 2]).astype(int)
+    antes = 32 * np.array([struct.unpack_from('<I', b_, 168)[0] & SOLIDO for b_, _ in mats])[M]
+    x0, x1, z0, z1 = cx.min(1) - antes >> 6, cx.max(1) >> 6, cz.min(1) - antes >> 6, cz.max(1) >> 6; w, h = np.minimum(x1 - x0 + 1, 256), np.minimum(z1 - z0 + 1, 256)
     r = np.repeat(np.arange(nf), w * h); k = np.arange(len(r)) - np.repeat(np.cumsum(w * h) - w * h, w * h)
     cel = ((z0[r] + k // w[r]) & 255) * 256 + ((x0[r] + k % w[r]) & 255); o = np.argsort(cel, kind='stable'); cel, r = cel[o], r[o]
     uc, ini, qt = np.unique(cel, return_index=True, return_counts=True)

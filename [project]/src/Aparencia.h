@@ -34,6 +34,8 @@ extern int PtLook_Page;					// the page draws that screen's buttons (PtWeb_Creat
 
 void PtLook_Begin( smCHAR *lpChar );	// around the drawing of his head: his own pictures in it
 void PtLook_End();
+class smMATERIAL_GROUP;
+void PtCroma_Begin( smMATERIAL_GROUP *lpGroup, int Mount, int Croma );	// the same around a mount (Mount.cpp); ends with PtLook_End
 void PtLook_Clear();					// drops the painted pictures
 
 // smTexture.cpp, before that: TRUE when this picture has to be made larger to be painted, and its new size

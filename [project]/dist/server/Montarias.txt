@@ -1,0 +1,31 @@
+// Montarias que caem de monstros (SrcServer/MontariasDrop.cpp, montarias.md). Lido de novo a cada 5 minutos.
+// 1 chance em N (0 = nunca). Nenhum evento, pocao ou pet aumenta estas chances.
+// chefe   chefes dos mapas e das masmorras
+// rapido  chefes que voltam a toda hora, nos mapas das linhas "mapa"
+// comum   qualquer outro monstro
+// folga   quem esta mais de N niveis acima do monstro nao ganha
+chefe 1500
+rapido 4000
+comum 400000
+folga 25
+mapa iron-1
+mapa iron-2
+mapa ice1
+mapa ice_2
+mapa lostisland
+mapa \o_
+// montaria, do nivel, ao nivel do monstro
+SP187 10 29
+SP194 15 34
+SP180 20 44
+SP195 25 49
+SP189 30 54
+SP198 35 59
+SP188 45 69
+SP196 55 79
+SP184 65 94
+SP191 80 109
+SP193 90 119
+SP190 100 134
+SP197 120 159
+SP192 145 200

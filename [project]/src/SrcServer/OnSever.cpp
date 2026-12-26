@@ -1255,6 +1255,7 @@ int Jornada_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Jorn
 DWORD MapDrops_Roll( smCHAR *lpChar );							// MapDrops.cpp
 int rsMapDrop_Put( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , DWORD dwCode );
 DWORD TrajesDrop_Roll( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// TrajesDrop.cpp
+DWORD MontariasDrop_Roll( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// MontariasDrop.cpp
 // *GM_ACCOUNT: with at least one line, only those account IDs may become admin
 static int rsGmAccountAllowed( rsPLAYINFO *lpPlayInfo )
 {
@@ -10088,6 +10089,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Ordem_OnKill( lprsPlayInfo , lpChar );		// class Order ranks (Ordem.cpp)
 					Contratos_OnKill( lprsPlayInfo , lpChar );	// NPC contracts (Contratos.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , TrajesDrop_Roll( lprsPlayInfo , lpChar ) );	// costumes from bosses (TrajesDrop.cpp)
+					rsMapDrop_Put( lprsPlayInfo , lpChar , MontariasDrop_Roll( lprsPlayInfo , lpChar ) );	// mounts (MontariasDrop.cpp)
 					Asas_OnKill( lprsPlayInfo , lpChar );		// the rare wings (Asas.cpp)
 					Pets_OnKill( lprsPlayInfo , lpChar );		// companions: the young ones and their growth (Pets.cpp)
 					Masmorras_OnKill( lprsPlayInfo , lpChar );	// dungeon Desafio (Masmorras.cpp)

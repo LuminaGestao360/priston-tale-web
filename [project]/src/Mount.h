@@ -4,10 +4,13 @@
 // (game data char\mount\<name>\ and char\mount\rider\<name>-rider.smb). The rider animation
 // replaces the body's own motion only while the player is drawn, so the shared skeleton other
 // characters use is untouched. Chat: /montar [nome] and /desmontar. Others see the mount through
-// smTRANS_PLAYDATA.bUpdateInfo[2] (mount index+1, 0 none).
+// smTRANS_PLAYDATA.bUpdateInfo[2] (mount index+1, 0 none) and [3] (its croma, 0 the original colours).
+//
+// Cromas: seven more colours for each mount (MontariaPintura.cpp). Four come with it, three are won by riding it.
 #pragma once
 
 class smCHAR;
+struct sGAME_SAVE_INFO;
 
 int  Mount_ChatCommand( char *szMessage );	// /montar, /desmontar: TRUE when it was ours
 void Mount_BeginDraw( smCHAR *lpChar );		// smCHAR::Draw, after the pattern is placed
@@ -23,6 +26,12 @@ void Mount_Regen( float *lpLife, float *lpMana );
 int  Mount_ItemUse( DWORD dwCode );			// right-click on a mount item: ride / get off
 void Mount_DrawTrail( const void *lpWho, const char *szEffect, POINT3D pos );	// particles behind whoever runs, while called every picture
 int  Mount_IsItem( DWORD dwCode );							// TRUE for the item of a mount
+int  Mount_KeepItem( DWORD dwCode );						// the same, and tells the player that it is not sold nor thrown away
+int  Mount_Croma();							// the croma of the mount ridden
+void Mount_Record( sGAME_SAVE_INFO *lpSave );		// into the save (RecordGameData)
+void Mount_Restore( sGAME_SAVE_INFO *lpSave );	// from the save, at login
+
+#define MOUNT_KEEP_TEXT		"Montaria n\343o se vende na loja"
 
 // smCHAR::Draw holds one of these: begins on construction, ends on every return.
 struct MountDrawScope {

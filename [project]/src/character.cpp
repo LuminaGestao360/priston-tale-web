@@ -8359,7 +8359,8 @@ int smCHAR::Draw()
   Veterano_Arm( this );
   if ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER || Veterano_Of( this ) ) {
 
-	if ( dwItemSetting==0 || PtLook_Future || (OnStageField>=0 && StageField[OnStageField]->State!=FIELD_STATE_VILLAGE && MotionInfo->State!=CHRMOTION_STATE_YAHOO ) ) {
+	// riding, the weapon is put away as in town (Mount.cpp)
+	if ( dwItemSetting==0 || PtLook_Future || (OnStageField>=0 && StageField[OnStageField]->State!=FIELD_STATE_VILLAGE && MotionInfo->State!=CHRMOTION_STATE_YAHOO && Mount_HeadFrame( this )<0 ) ) {
 		if ( HvLeftHand.PatTool ) { //&& !HideWeapon ) {
 			pat = HvLeftHand.PatTool;
 

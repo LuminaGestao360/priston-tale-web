@@ -36,7 +36,7 @@ so os NPCs de vila (os de Bellatra e de quest ficam na Navisko normal).
   gigante e chefe), os `o_*.ase.spm`, os nomes com acento no `Nomes.txt` e o fim do `MonsterLoad.txt`. Depois dele rode sempre
   `python3 tools/conjuntos/aplicar_drops.py '[project]/dist/server/GameServer/Monster'` e `python3 tools/drops/distribuir.py`.
 - `python3 tools/novojogo/site.py <pasta do site>` leva para o site os chefes da Jornada e a lista de arquivos novos.
-- Forca, vida e EXP: `curva.md`. EXP 4/5 da dos monstros das masmorras. Chefe em cada mapa a cada 8 horas de relogio.
+- Forca, vida e EXP: `curva.md`. O chefe da a EXP de 4 comuns do nivel dele (`CHEFE_EXP`), mais que o gigante (2,6). EXP 4/5 da dos monstros das masmorras. Chefe em cada mapa a cada 8 horas de relogio.
 - `StageSkip.txt` deixa de fora so os mapas antigos que nao sao usados. `MonsterLimit.txt` = 600.
 - Vai para a VPS com `tools/novojogo/atualizar.sh`, que tambem tira os monstros `NJ_` antigos. A lista dele e escrita por
   `python3 tools/novojogo/pacote.py`, que se roda por ultimo.

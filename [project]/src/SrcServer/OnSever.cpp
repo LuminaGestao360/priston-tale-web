@@ -1244,6 +1244,7 @@ int Masmorras_ExpPercent( rsPLAYINFO *p );
 void Masmorras_Tick();
 int Oferenda_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Oferenda.cpp
 void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Oferenda.cpp
+void Oferenda_Tick();
 int Daily_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Daily.cpp
 void Daily_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );			// Daily.cpp
 void Jornada_OnDeath( smCHAR *lpChar );
@@ -13767,6 +13768,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 
 						if ( (dwItemCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
 							//물약
+							if ( spJobCode<1 ) spJobCode = 1;		// potion prizes written without a number
 							lpItem->PotionCount = spJobCode;			//물약 갯수 설정
 
 							rsAddServerPotion( lpPlayInfo , dwItemCode , lpItem->PotionCount );	//서버포션 기록
@@ -28490,6 +28492,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Companhia_Tick();
 			Novidades_Tick();
 			Missoes_Tick();
+			Oferenda_Tick();
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료

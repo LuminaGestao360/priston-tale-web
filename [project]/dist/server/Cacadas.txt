@@ -5,7 +5,7 @@ duracao 30
 // volta : minutos depois da queda ate o chefe aparecer de novo, para quem chegou tarde (0 = nao volta). O premio continua um por cacada e por conta
 volta 8
 // lembrancas : para cada um que ajudou (2% da vida do chefe, 10 golpes, ou estar no grupo de quem ajudou), uma vez por cacada e por conta
-lembrancas 20
+lembrancas 40
 // premio FAIXA CODIGO:QTD (Distribuidor de Itens). primeira CODIGO:QTD : so na primeira cacada do dia da conta
 premio 1 PL102:3
 premio 1 PM102:3
@@ -13,7 +13,6 @@ premio 2 PL103:3
 premio 2 PM103:3
 premio 3 PL104:3
 premio 3 PM104:3
-primeira BI179
 // faixa N | NIVEL MINIMO | NIVEL MAXIMO. Acima do maximo o golpe nao fere o chefe.
 faixa 1 | 10 | 44
 faixa 2 | 45 | 79

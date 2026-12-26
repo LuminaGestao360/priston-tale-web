@@ -32,6 +32,6 @@ A primeira viagem só vale na cidade e até o nível 3. O lugar onde ela chega �
 ## Medir
 A página do dono `/onde-param` mostra quem chega aos níveis 5, 10 e 20 e quem volta. Compare só as contas criadas depois desta mudança.
 
-## Conferido em 2026-12-26 (cópia do jogo na nuvem, tela de celular)
-Lutador e Mago: chegada à caça, equipamento vestido, vida cheia, queda, avisos de nível, kit do 7. Fora do teste: o servidor da VPS,
-as outras nove classes e a tela do computador. O kit do 10 foi entregue junto com outros; a troca da arma não foi olhada.
+## Conferido em 2026-12-26 (cópia do jogo na nuvem, celular e computador)
+Lutador, Mago e Arqueira (esta no computador): chegada à caça, equipamento, vida cheia, queda, avisos de nível, kit do 7.
+Fora do teste: o servidor da VPS e as outras oito classes.

@@ -95,7 +95,6 @@
 
 
 //몬스터가 떨어뜨리는 아이템 설정 블럭
-*아이템카운터		1
 *아이템모두
 
 
@@ -103,3 +102,21 @@
 
 *연결파일	"name\70_AncientGolem.zhoon"
 
+*아이템카운터		3
+
+*아이템 	1313318	없음
+*아이템 	2400000	돈 23000 29000
+*아이템 	255000	pm102
+*아이템 	95000	pm103
+*아이템 	206000	os105
+*아이템 	64000	pm104 os106 os125 os126
+//TAXAS-DE-DROP
+*아이템 	923076	da113 da213 db111 dg111 ds111 oa211
+*아이템 	553848	da112 da212 db110 dg110 ds110 oa210
+*아이템 	1076922	oa115 om112 or115 wa111 wc111 wd112 wh112 wm112 wn112 wp112 ws113 ws214 wt112 wv112
+*아이템 	369228	da114 da214 db112 dg112 ds112 oa212
+*아이템 	646156	oa114 om111 or114 wa110 wc110 wd111 wh111 wm111 wn111 wp111 ws112 ws213 wt111 wv111
+*아이템 	769230	da109 da110 da111 da209 da210 da211 db107 db108 db109 dg107 dg108 dg109 ds107 ds108 ds109 oa207 oa208 oa209
+*아이템 	430766	oa116 om113 or116 wa112 wc112 wd113 wh113 wm113 wn113 wp113 ws114 ws215 wt113 wv113
+*아이템 	534200	oa111 oa112 oa113 om108 om109 om110 or111 or112 or113 wa107 wa108 wa109 wc107 wc108 wc109 wd108 wd109 wd110 wh108 wh109 wh110 wm108 wm109 wm110 wn108
+*아이템 	363256	wn109 wn110 wp108 wp109 wp110 ws109 ws110 ws111 ws210 ws211 ws212 wt108 wt109 wt110 wv108 wv109 wv110

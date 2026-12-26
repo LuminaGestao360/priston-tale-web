@@ -5,7 +5,7 @@
 Acrescenta linhas "*아이템" ao fim de cada .inf (so quando ainda nao existem, marcador FIM-DE-JOGO).
 Os pesos usam a mesma escala das linhas que ja existem (monstro comum soma ~48000, chefe ~1400):
  comum 60 = 0,12% por morte para o conjunto todo; chefe 100 = 7% por morte.
-Depois dele rode sempre tools/drops/equilibrar.py, que poe a chance final (drops.md).
+Depois dele rode sempre tools/drops/distribuir.py, que poe a chance final (drops.md).
 Cada linha reparte o peso igualmente entre as pecas do conjunto.
 """
 import os, sys, re

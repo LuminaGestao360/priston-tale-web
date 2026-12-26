@@ -91,12 +91,35 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		3100	돈	1500	1800
-*아이템		2500	pl103 ps103 pl103 pl103 ps103 pm102
-*아이템		900	da107 da207 pl102 wa106 wc106 wh107 wm107 wp107 ws108 ws208 wt107 om105 os104 ec102 or109 oa109
-*아이템		350	da108 da208 pl102 wa107 wc107 wh108 wm108 wp108 ws109 ws209 wt108 om106 os104 os105 db106 ds106 dg106 oa206 or110 oa110 ec105
-*아이템		100	da109 da209 pl103 wa108 wc108 wh109 wm109 wp109 ws110 ws210 wt109 om107 os105 os105 db107 ds107 or111 oa111 ec105
-*아이템		50	da110 da210 pl104 wa109 wc109 wh110 wm110 wp110 ws211 ws111 wt110 om108 os105 os106 db108 ds108 pm103 or112 oa112 os107 ec105
 
 *연결파일	"name\C57_MireKeeper.zhoon"
 
+*아이템 	73914	없음
+*아이템 	4428571	돈 1500 1800
+*아이템 	1789997	pl103
+*아이템 	1188570	ps103
+*아이템 	594285	pm102
+*아이템 	205714	pl102 os104
+*아이템 	80000	ec102
+*아이템 	39998	os105
+*아이템 	32856	ec105
+*아이템 	11428	pl104 os106 pm103 os107
+//TAXAS-DE-DROP
+*아이템 	516456	da109 da110 da111 da209 da210 da211 db107 db108 db109 dg107 dg108 dg109 ds107 ds108 ds109 oa207 oa208 oa209
+*아이템 	98400	da113 da213 db111 dg111 ds111 oa211
+*아이템 	358650	oa111 oa112 oa113 om108 om109 om110 or111 or112 or113 wa107 wa108 wa109 wc107 wc108 wc109 wd108 wd109 wd110 wh108 wh109 wh110 wm108 wm109 wm110 wn108
+*아이템 	243882	wn109 wn110 wp108 wp109 wp110 ws109 ws110 ws111 ws210 ws211 ws212 wt108 wt109 wt110 wv108 wv109 wv110
+*아이템 	46152	db110 dg110 ds110 oa210
+*아이템 	22354	da112 da212
+*아이템 	8739	ws113
+*아이템 	8465	wh112
+*아이템 	90200	oa115 om112 or115 wa111 wc111 wd112 wm112 wn112 wp112 wt112 wv112
+*아이템 	7694	ws214
+*아이템 	6169	ws112
+*아이템 	6033	wh111
+*아이템 	63459	oa114 om111 or114 wa110 wc110 wd111 wm111 wn111 wp111 wt111 wv111
+*아이템 	33564	da114 da214 db112 dg112 ds112 oa212
+*아이템 	5244	ws213
+*아이템 	5776	wh113 ws114
+*아이템 	30767	oa116 om113 or116 wa112 wc112 wd113 wm113 wn113 wp113 wt113 wv113
+*아이템 	2663	ws215

@@ -91,13 +91,36 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		4000	돈	1000	1600
-*아이템		1300	pl102 pl103 ps103 pl103 pm103
-*아이템		1000	wa108 wc108 wh109 wm109 wp109 ws110 ws210 wt109 wd109 wv109 wn109 da110 da210 om109 db108 ds108 dg108 oa208 or109 oa109
-*아이템		400	wa109 wc109 wh110 wm110 wp110 ws111 ws211 wt110 wd110 wv110 wn110 da111 da211 om110 db109 ds109 dg109 oa209 os105 os106 pm102 or110 oa110 ec105 ec106
-*아이템		100	wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 da112 da212 om111 db110 ds110 dg110 oa210 os106 os106 pm103 ec102 os125
 
 *추가아이템	200	pr102
 
 *연결파일	"name\MydyGolem.zhoon"
 
+*아이템 	433899	없음
+*아이템 	5882352	돈 1000 1600
+*아이템 	764704	pl102 ps103
+*아이템 	764704	pl103
+*아이템 	388234	pm103
+*아이템 	94116	os105 pm102 ec105 ec106
+*아이템 	35293	os106
+*아이템 	11764	ec102 os125
+//TAXAS-DE-DROP
+*아이템 	520128	da108 da109 da110 da208 da209 da210 db106 db107 db108 dg106 dg107 dg108 ds106 ds107 ds108 oa206 oa207 oa208
+*아이템 	76924	db110 dg110 ds110 oa210
+*아이템 	37256	da112 da212
+*아이템 	361200	oa110 oa111 oa112 om107 om108 om109 or110 or111 or112 wa106 wa107 wa108 wc106 wc107 wc108 wd107 wd108 wd109 wh108 wh109 wh110 wm107 wm108 wm109 wn107
+*아이템 	245616	wn108 wn109 wp107 wp108 wp109 ws109 ws110 ws111 ws209 ws210 ws211 wt107 wt108 wt109 wv107 wv108 wv109
+*아이템 	52764	db109 dg109 ds109 oa209
+*아이템 	24674	da111 da211
+*아이템 	105765	oa114 om111 or114 wa110 wc110 wd111 wm111 wn111 wp111 wt111 wv111
+*아이템 	17478	ws113 ws213
+*아이템 	8465	wh112
+*아이템 	13490	wd110 wv110
+*아이템 	39576	wa109 wc109 wm110 wn110 wp110 wt110
+*아이템 	39360	da113 da213 db111 dg111 ds111 oa211
+*아이템 	12900	oa113 or113
+*아이템 	12338	om110 ws112
+*아이템 	12066	wh111 ws212
+*아이템 	36080	oa115 om112 or115 wa111 wc111 wd112 wm112 wn112 wp112 wt112 wv112
+*아이템 	3078	ws214
+*아이템 	5776	wh113 ws114

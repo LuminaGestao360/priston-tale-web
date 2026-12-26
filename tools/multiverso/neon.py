@@ -110,7 +110,7 @@ def ricarten():
     fios = []
     bordas = arestas(m, {'roof_topline.bmp', 'roof_line02.bmp', 'roof_line.bmp', 'tem_roof_w_b.bmp', 'tem_roof_w.bmp'}, 45, 260)
     for i, (p, q) in enumerate(bordas):
-        fios.append((p + (0, 3, 0), q + (0, 3, 0), int((p[0] + p[2]) // 700) % 2, 9))
+        fios.append((p + (0, 3, 0), q + (0, 3, 0), int(p[0] // 400 + p[2] // 400) % 2, 9))
     # os varais de tools/multiverso/vida.py ganham um fio de luz por cima
     for i, (a, b, y, cai) in enumerate((((2393, -18162), (2815, -18162), 352, 34), ((2457, -18566), (2751, -18566), 446, 26),
                                         ((1637, -19080), (1898, -19080), 343, 22), ((-477, -16936), (-477, -17346), 321, 32),
@@ -124,7 +124,7 @@ def ricarten():
     for nome, x, z, chao, larg in (('ARMAZÉM', -102, -17155, 205, 120), ('POÇÕES', -301, -18058, 152, 110), ('FORJA', 2332, -17740, 211, 100),
                                    ('FORJA', -995, -17348, 179, 100), ('ALQUIMIA', -736, -16552, 219, 120), ('MONTARIAS', 445, -17020, 206, 130),
                                    ('REFÚGIO', 835, -19290, 208, 120)):
-        o += letreiro(nome, x, chao + 92, z, larg)
+        o += letreiro(nome, x, chao + 115, z, larg * .7)
     o += letreiro('RICARTEN', 734, 960, -20760, 520)      # em cima do portal do altar
     return o
 
@@ -134,7 +134,20 @@ def pillai():
     fios = []
     bordas = arestas(m, {'blue_roof_1.bmp', 'blue_roof.bmp', 'rooftile.bmp', 'rooftile_green.bmp', 'roof_s.bmp', 'tileroof.bmp', 'chimney_roof.bmp'}, 45, 260)
     for p, q in bordas:
-        fios.append((p + (0, 3, 0), q + (0, 3, 0), int((p[0] + p[2]) // 700) % 2, 9))
+        fios.append((p + (0, 3, 0), q + (0, 3, 0), int(p[0] // 400 + p[2] // 400) % 2, 9))
+    # Pillai tem pouco telhado na praca: uma roda de postes de luz com varais em volta da coluna central
+    cantos = []
+    for k in range(8):
+        a = np.pi / 8 + k * np.pi / 4
+        x, z = 2149 + 520 * np.cos(a), 75713 + 520 * np.sin(a)
+        chao = float(m.chao(x, z))
+        topo = np.array((x, chao + 135, z))
+        fios.append((np.array((x, chao + 3, z)), topo, k % 2, 11))
+        cantos.append(topo)
+    for k in range(8):
+        c = _curva(cantos[k], cantos[(k + 1) % 8], 30, 10)
+        fios += [(c[i], c[i + 1], k % 2, 9) for i in range(len(c) - 1)]
     o = _lotes(fios, np.array((2805., 740., 75713.)))
-    o += letreiro('PILLAI', 2149, 1190, 75713, 430, ((0, 1, 0), 1))     # gira devagar em cima da coluna de luz
+    alto = float(m.chao(2149, 75200)) + 230
+    o += letreiro('PILLAI', 2149, alto - 30, 76200, 260)     # sobre o varal, na entrada da praca
     return o

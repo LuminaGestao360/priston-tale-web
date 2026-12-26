@@ -31578,10 +31578,10 @@ image/GuideMap/Ruin-4X40.bmp	307256	7a4d296215ef2e3d
 image/GuideMap/town_PLX-40Y-36.bmp	307256	a7ead05e60d81166
 image/GuideMap/town_RicaX-88Y-77.bmp	307256	b528b2836652eca6
 image/GuideMap/yuraX15Y-22.bmp	307256	737a8ce2879f596f
-Field/Ricarten/mv_cristais.smd	651446	4b78aaf32f575537
 Field/Ricarten/mv_fundo.bmp	822	8ee054299e6ebf8b
 Field/Ricarten/mv_letreiros.bmp	786486	14443d33274885e9
 Field/Ricarten/mv_neon.bmp	12342	89ff347b9fee67ca
-Field/Ricarten/mv_pi_cristais.smd	330010	3ab32d2bc6dff9cb
 Field/Ricarten/mv_portal_roxo.smd	530660	d3e8501cc8be7afb
 Field/Ricarten/mv_runas_o.smd	499099	a40179d20cd0d2c1
+Field/Ricarten/mv_cristais.smd	651446	2acbb8bf15f2941d
+Field/Ricarten/mv_pi_cristais.smd	339434	27c1098dc582d631

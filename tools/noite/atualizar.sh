@@ -146,5 +146,6 @@ echo "Servidor no ar com PVP, Pets, Masmorras, Cacadas, Missoes e Jornada. Agora
 curl -fsSL -o /root/conjuntos.sh $M/tools/conjuntos/atualizar.sh && bash /root/conjuntos.sh || echo "Os conjuntos nao entraram, o resto entrou. Mande um print para o Claude."
 curl -fsSL -o /root/trajes.sh $M/tools/trajes/atualizar.sh && bash /root/trajes.sh || echo "Os trajes nao entraram, o resto entrou. Mande um print para o Claude."
 curl -fsSL -o /root/telas.sh $M/tools/telas-pt/atualizar.sh && bash /root/telas.sh || echo "As telas de carregamento nao entraram, o resto entrou. Mande um print para o Claude."
+curl -fsSL -o /root/primeira-hora.sh $M/tools/primeira-hora/atualizar.sh && bash /root/primeira-hora.sh || echo "A primeira hora nova nao entrou, o resto entrou. Mande um print para o Claude."
 if ss -ltn | grep -q ':10017'; then echo "TUDO PRONTO! Servidor no ar. Agora aperte Publish no Lovable."
 else echo "O servidor nao esta no ar. Mande um print para o Claude."; fi

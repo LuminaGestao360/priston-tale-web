@@ -163,8 +163,7 @@ static void GiveLevelGold( rsPLAYINFO *p )
 }
 
 // The gear a character is born with (level 0 lines): straight into the bag, where the game wears it by itself. A character
-// used to come into the world with its bare hands. Once per character, up to level 10, and only after he is in the world
-// (szName: the page asks once before that, and the bag was not listening yet); "+N" on a potion is how many.
+// used to come into the world with its bare hands. Once per character, up to level 10, and only after he is in the world; "+N" on a potion is how many.
 extern sDEF_ITEMINFO *DefaultItems;
 extern int DefaultItemCount;
 static DWORD ItemCodeOf( const char *szCode )

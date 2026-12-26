@@ -19,6 +19,10 @@ Das 40 contas criadas no beta, 2 ou 3 continuaram. Jogando do zero, no celular, 
 | Níveis 7 e 10 | arma nova; arma e armadura | `KitNivel.txt` |
 | Nível 5 | a carta da caixinha do dia (era no 12): o motivo para voltar amanhã | `Cartas.txt` carta 60 |
 | Até o nível 5 ou 10 | o Distribuidor e o cartão do beta esperam; o ouro do beta chega no 20, quando cabe | `distribuidor.js`, `beta.js`, `Beta.cpp` |
+| Janelas e Guia | os pedidos automáticos das janelas não contam mais como conversa. Antes, uma dúzia deles na entrada calava o personagem e o Guia, os prêmios e as janelas paravam de atualizar | `IsPageCommand` (`netplay.cpp`) |
+
+A fila de envio do servidor (`smwsock.cpp`) é uma só para todos os jogadores e, cheia, apaga o pacote mais antigo, mesmo sendo um item.
+Cada entrada no jogo gera perto de 300 linhas de uma vez: com 1024 lugares, quatro entradas juntas já podiam perder prêmio. Agora são 8192.
 
 A primeira viagem só vale na cidade e até o nível 3. O lugar onde ela chega é um ponto onde os monstros nascem (`.spp`).
 
@@ -27,3 +31,7 @@ A primeira viagem só vale na cidade e até o nível 3. O lugar onde ela chega �
 
 ## Medir
 A página do dono `/onde-param` mostra quem chega aos níveis 5, 10 e 20 e quem volta. Compare só as contas criadas depois desta mudança.
+
+## Conferido em 2026-12-26 (cópia do jogo na nuvem, tela de celular)
+Lutador e Mago: chegada à caça, equipamento vestido, vida cheia, queda, avisos de nível, kit do 7. Fora do teste: o servidor da VPS,
+as outras nove classes e a tela do computador. O kit do 10 foi entregue junto com outros; a troca da arma não foi olhada.

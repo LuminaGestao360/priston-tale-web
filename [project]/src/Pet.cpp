@@ -213,6 +213,10 @@ static DWORD	dwHop = 0; static int Hops = 0;
 
 static void Say( const char *szUtf8 , int ms );
 static void Smell( int degrees );
+static void WildLine( const char *sz );
+static void WildTick( DWORD now );
+static void WildForget();
+static void WildDraw( DWORD now );
 int PtPet_Dragon()	{ return MyDragon; }
 int PtPet_HidesGuide()	{ return Mine.Kind && sinChar->Level<10 && cHelpPet.PetShow; }
 
@@ -245,6 +249,7 @@ void PtPet_Line( const char *szLine )
 	if ( !bar || bar==p || bar-p>=(int)sizeof(name) ) return;
 	memcpy( name , p , bar-p ); name[bar-p] = 0;
 	if ( name[0]=='-' && !name[1] ) { Known = TRUE; Round++; dwMyWait = GetCurrentTime() | 1; return; }
+	if ( name[0]=='+' && !name[1] ) { WildLine( bar+1 ); return; }
 	if ( !name[1] && ( name[0]=='=' || name[0]=='*' || name[0]=='!' ) ) {
 		int a = 0, b = 0;
 		sscanf( bar+1 , "%d;%d" , &a , &b );
@@ -291,7 +296,7 @@ void PtPet_Frame()
 {
 	static int lastField = -2;
 	Drawn = 0;
-	if ( !lpCurPlayer || GameMode!=2 ) { Scene = SCENE_OFF; Hops = 0; lastField = -2; nPet = 0; Known = FALSE; Tries = 0; Mine.Kind = 0; dwMyWait = 0; NoDragon = Met = FALSE; MyDragon = 0; dwEntered = 0; return; }
+	if ( !lpCurPlayer || GameMode!=2 ) { Scene = SCENE_OFF; Hops = 0; lastField = -2; nPet = 0; Known = FALSE; Tries = 0; Mine.Kind = 0; dwMyWait = 0; NoDragon = Met = FALSE; MyDragon = 0; dwEntered = 0; WildForget(); return; }
 	DWORD now = GetCurrentTime();
 	if ( !dwEntered ) dwEntered = now|1;
 	if ( NoDragon && !Met && now-dwEntered>3000 ) {			// one comes to him: the one of the beginner's guide, when he had it
@@ -315,6 +320,7 @@ void PtPet_Frame()
 	Fallen = dead;
 	FetchTick( now , dead );
 	TalkTick( now );
+	WildTick( now );
 	// one that heals does so by itself, when it is needed
 	static DWORD dwHealed = 0;
 	if ( Mine.Kind && sinPetBonus[Mine.Kind].Role==PET_CURA && now-dwHealed>=PET_HEAL_MS && sinCostumeBonus_Here() && !dead ) {
@@ -824,8 +830,26 @@ static void Passing( PET *q , PET_RES *r , float dt )
 	for ( int i=0; i<n; i++ ) q->Last[i] = b->obj3d[i]->TmResult;
 }
 
+// Draws the body in the pose of now. FALSE: out of the picture
+static int Show( PET *q , PET_RES *r , float dt , float size , POINT3D *cam , POINT3D *camAngle , POINT3D *pos , POINT3D *angle )
+{
+	r->Mesh->Frame = q->Frame;
+	r->Mesh->SetPosi( pos , angle );
+	Passing( q , r , dt );
+	int oldScale = smRender.ObjectVertexScale, seen;
+	smRender.ObjectVertexScale = (int)( r->Scale*size );
+	if ( r->Parts.ModelNameCnt>0 ) {
+		char *names[4] = { r->Parts.szModelName[0] , r->Parts.szModelName[1] , r->Parts.szModelName[2] , r->Parts.szModelName[3] };
+		seen = r->Mesh->ChoiseRenderD3D( cam , camAngle , names , r->Parts.ModelNameCnt );
+	}
+	else seen = r->Mesh->RenderD3D( cam , camAngle );
+	smRender.ObjectVertexScale = oldScale;
+	return seen;
+}
+
 void PtPet_Draw( smCHAR *c )
 {
+	if ( c==lpCurPlayer && GameMode==2 ) WildDraw( GetCurrentTime() );
 	if ( !nPet || !lpCurPlayer || GameMode!=2 || !c->MotionInfo || c->MotionInfo->State==CHRMOTION_STATE_DEAD ) return;
 	if ( c!=lpCurPlayer && ( DispCharLimitMode || Drawn>=( Phone() ? PET_DRAWN_PHONE : c->OnStageFieldState==FIELD_STATE_VILLAGE ? PET_DRAWN_TOWN : PET_DRAWN ) || c->PlayVanish>0 ) ) return;
 	PET *q = NULL;
@@ -880,19 +904,7 @@ void PtPet_Draw( smCHAR *c )
 	angle.z = (int)( q->Bank*ANGLE_360/6.2831853f ) & ANGCLIP;
 	angle.y = ( ANGLE_180 - (int)( q->Turn*ANGLE_360/6.2831853f ) ) & ANGCLIP;
 
-	r->Mesh->Frame = q->Frame;
-	r->Mesh->SetPosi( &pos , &angle );
-	Passing( q , r , dt );
-	int oldScale = smRender.ObjectVertexScale;
-	smRender.ObjectVertexScale = (int)( r->Scale*grown*( pop>0.05f ? pop : 0.05f ) );
-	int seen;
-	if ( r->Parts.ModelNameCnt>0 ) {
-		char *names[4] = { r->Parts.szModelName[0] , r->Parts.szModelName[1] , r->Parts.szModelName[2] , r->Parts.szModelName[3] };
-		seen = r->Mesh->ChoiseRenderD3D( &cam , &camAngle , names , r->Parts.ModelNameCnt );
-	}
-	else seen = r->Mesh->RenderD3D( &cam , &camAngle );
-	smRender.ObjectVertexScale = oldScale;
-	if ( !seen ) return;
+	if ( !Show( q , r , dt , grown*( pop>0.05f ? pop : 0.05f ) , &cam , &camAngle , &pos , &angle ) ) return;
 
 	if ( stage>=3 && q->Moving ) Mount_DrawTrail( q , p->szTrail , pos );
 	if ( q->Name[0] || c==lpCurPlayer ) {
@@ -901,6 +913,177 @@ void PtPet_Draw( smCHAR *c )
 		int z = smRender.GetRect2D( pos.x , pos.y+(int)( ( tall+8 )*fONE ) , pos.z , 16*fONE , 16*fONE , &rect , &at );
 		if ( z>=32*fONE && z<7*64*fONE ) { q->LabelX = at.x; q->LabelY = at.y; q->dwLabel = now; }
 	}
+}
+
+// ---- the lost ones ----
+// Animals that the server puts on the map at fixed hours for each player to win the trust of ("#PTPET|+|part;kind;x;z",
+// SrcServer\Captura.cpp, captura.md). They are only a picture here too: no monster, nobody can hit them. The page plays the
+// try (captura.js in the site) and says how it goes with PtWeb_Wild; the animal comes nearer or backs off with it.
+#define WILD_MAX	3
+#define WILD_SEEN	1500.0f			// drawn no farther than this from him
+#define WILD_BELL	240.0f			// it hears the bell from here (CP_NEAR in the server is a little more)
+enum { WILD_IDLE, WILD_CALLED, WILD_SHY, WILD_WON, WILD_AWAY, WILD_GONE };
+struct WILD { int Kind, Round, Act; float X, Z, Trust, Side; DWORD dwAct, dwLight; PET q; };
+static WILD Wild[WILD_MAX];
+
+static DWORD dwCalled = 0;			// a try is on since then: no blow takes his life meanwhile (sinSetLife), and the camera is behind him
+int PtPet_Calling()	{ return dwCalled && GetCurrentTime()-dwCalled<90000; }
+static void WildForget()	{ dwCalled = 0; for ( int i=0; i<WILD_MAX; i++ ) Wild[i].Kind = 0; }
+static void WildSet( WILD *w , int act )	{ w->Act = act; w->dwAct = GetCurrentTime(); }
+
+static void WildLine( const char *sz )
+{
+	int part, kind, x, z;
+	if ( sscanf( sz , "%d;%d;%d;%d" , &part , &kind , &x , &z )!=4 || part<0 || part>=WILD_MAX || kind<=PET_STARTERS || kind>PET_KINDS ) return;
+	WILD *w = &Wild[part];
+	if ( w->Kind!=kind || w->X!=(float)x || w->Z!=(float)z ) {
+		*w = WILD();
+		w->Kind = kind; w->X = (float)x; w->Z = (float)z;
+		w->q.Kind = kind; w->q.Clip = -1;
+		w->q.Now.Kind = kind; w->q.Now.Level = 20; w->q.Now.Stage = 2;
+		PetRes[kind].Asked = TRUE;
+	}
+	w->Round = Round;
+}
+
+// Those the last answer did not bring have left. One in the middle of a try stays until it is over
+static void WildTick( DWORD now )
+{
+	if ( dwMyWait || now-dwAsked<3000 ) return;
+	for ( int i=0; i<WILD_MAX; i++ ) {
+		WILD *w = &Wild[i];
+		if ( w->Kind && w->Round!=Round && ( w->Act==WILD_IDLE || w->Act==WILD_GONE ) ) w->Kind = 0;
+	}
+}
+
+static float WildFar( WILD *w )
+{
+	float dx = w->q.x-(float)lpCurPlayer->pX/fONE, dz = w->q.z-(float)lpCurPlayer->pZ/fONE;
+	return sqrtf( dx*dx + dz*dz );
+}
+
+static void WildWalk( WILD *w , float dt , int flies , DWORD now )
+{
+	PET *q = &w->q;
+	float ox = (float)lpCurPlayer->pX/fONE, oz = (float)lpCurPlayer->pZ/fONE, him = atan2f( ox-q->x , oz-q->z ), far_ = WildFar( w );
+	float tx = q->x, tz = q->z, top = 45, look = q->Look;
+	DWORD age = now-w->dwAct;
+	if ( w->Act==WILD_IDLE ) {
+		if ( far_<300 ) look = him;					// it has seen him, and waits
+		else {
+			if ( (int)( now-q->dwStroll )>=0 ) {
+				float a = ( rand()%628 )/100.0f, r = 15 + rand()%55;
+				q->StrollX = sinf( a )*r; q->StrollZ = cosf( a )*r; q->Look = a;
+				q->dwStroll = now + 4000 + rand()%5000;
+			}
+			tx = w->X+q->StrollX; tz = w->Z+q->StrollZ;
+		}
+	}
+	else if ( w->Act==WILD_AWAY ) { tx = q->x-sinf( w->Side )*200; tz = q->z-cosf( w->Side )*200; top = 260; }
+	else {										// it comes, as near as it trusts him
+		float near_ = w->Act==WILD_WON ? 34 : 135 - w->Trust*0.85f + ( w->Act==WILD_SHY ? 60 : 0 );
+		tx = ox - sinf( him )*near_; tz = oz - cosf( him )*near_;
+		look = him; top = w->Act==WILD_SHY ? 230 : w->Act==WILD_WON ? 160 : 80;
+		if ( w->Act==WILD_SHY && age>900 ) WildSet( w , WILD_CALLED );
+		if ( PtPet_Calling() ) {				// he looks at it, and the camera over his shoulder
+			float away = atan2f( q->x-ox , q->z-oz );
+			lpCurPlayer->Angle.y = (int)( away*ANGLE_360/6.2831853f ) & ANGCLIP;
+			any = ( any + (int)( Between( away-any*6.2831853f/ANGLE_360 )*Near( dt , 0.12f )*ANGLE_360/6.2831853f ) ) & ANGCLIP;
+		}
+	}
+	float ex = tx-q->x, ez = tz-q->z, d = sqrtf( ex*ex + ez*ez ), wx = ex*3, wz = ez*3, v = sqrtf( wx*wx + wz*wz );
+	if ( v>top ) { wx *= top/v; wz *= top/v; }
+	if ( d<5 ) wx = wz = 0;
+	float k = Near( dt , 0.15f );
+	q->vx += ( wx-q->vx )*k; q->vz += ( wz-q->vz )*k;
+	q->x += q->vx*dt; q->z += q->vz*dt;
+	v = sqrtf( q->vx*q->vx + q->vz*q->vz );
+	q->Moving = v>( q->Moving ? 7 : 15 );
+	int back = w->Act==WILD_SHY || w->Act==WILD_CALLED;		// it does not take its eyes off him
+	float turn = Limit( Between( ( q->Moving && !back ? atan2f( q->vx , q->vz ) : look )-q->Turn )*Near( dt , 0.18f ) , 7*dt );
+	q->Turn = Between( q->Turn+turn );
+	q->y += ( Ground( q->x , q->y , q->z )-q->y )*Near( dt , flies ? 0.18f : 0.07f );
+}
+
+static void WildDraw( DWORD now )
+{
+	for ( int i=0; i<WILD_MAX; i++ ) {
+		WILD *w = &Wild[i]; PET *q = &w->q;
+		if ( !w->Kind || w->Act==WILD_GONE || PetRes[w->Kind].Loaded<=0 ) continue;
+		PET_RES *r = &PetRes[w->Kind]; const PET_INFO *p = &PetInfo[w->Kind];
+		int stage = lpCurPlayer->OnStageField;
+		if ( !q->Here ) {
+			if ( stage<0 || !smGameStage[stage] ) continue;
+			q->x = w->X; q->z = w->Z;
+			q->y = (float)smGameStage[stage]->GetHeight( (int)( w->X*fONE ) , (int)( w->Z*fONE ) )/fONE;
+			q->Here = TRUE; q->dwLast = now; q->Turn = q->Look = ( rand()%628 )/100.0f;
+			q->Grown = Body( r , q->Now , FALSE );
+		}
+		float dt = ( now-q->dwLast )/1000.0f, far_ = WildFar( w );
+		q->dwLast = now;
+		if ( dt>0.1f ) dt = 0.1f;
+		if ( far_>WILD_SEEN ) continue;
+		int flies = p->Fly>0; DWORD age = now-w->dwAct;
+		WildWalk( w , dt , flies , now );
+		Play( q , r , dt , q->Grown );
+		if ( w->Act==WILD_WON && age>2600 ) { Light( q ); WildSet( w , WILD_GONE ); continue; }		// it is his now: the one beside him comes from the server
+		if ( w->Act==WILD_AWAY && age>2600 ) {
+			q->Pop -= dt/0.5f;
+			if ( q->Pop<=0 ) {				// for a new try it is back at its place
+				q->Pop = 0; q->Here = FALSE;
+				if ( w->Round==Round ) WildSet( w , WILD_IDLE ); else w->Kind = 0;
+				continue;
+			}
+		}
+		else if ( q->Pop<1 ) { q->Pop += dt/0.45f; if ( q->Pop>1 ) q->Pop = 1; }
+		if ( w->Act==WILD_IDLE && now-w->dwLight>5000 ) { w->dwLight = now; Light( q ); }		// seen from afar
+		float tall = r->High*q->Grown;
+		POINT3D cam, camAngle, pos, angle;
+		cam.x = smCHAR_CameraX; cam.y = smCHAR_CameraY; cam.z = smCHAR_CameraZ;
+		camAngle.x = smCHAR_CameraAngX; camAngle.y = smCHAR_CameraAngY; camAngle.z = smCHAR_CameraAngZ;
+		pos.x = (int)( q->x*fONE ); pos.y = (int)( q->y*fONE ); pos.z = (int)( q->z*fONE );
+		if ( q->ovx>0 ) {					// (ovx: hops still to give, ovz: how far in this one)
+			q->ovz += dt/0.36f;
+			if ( q->ovz>=1 ) { q->ovz = 0; q->ovx -= 1; }
+			pos.y += (int)( 4*q->ovz*( 1-q->ovz )*tall*0.4f*fONE );
+		}
+		angle.x = angle.z = 0;
+		angle.y = ( ANGLE_180 - (int)( q->Turn*ANGLE_360/6.2831853f ) ) & ANGCLIP;
+		if ( !Show( q , r , dt , q->Grown*( q->Pop>0.05f ? q->Pop : 0.05f ) , &cam , &camAngle , &pos , &angle ) ) continue;
+		RECT rect; POINT at;
+		smRender.SetCameraPosi( cam.x , cam.y , cam.z , camAngle.x , camAngle.y , camAngle.z );
+		int z = smRender.GetRect2D( pos.x , pos.y+(int)( ( tall+10 )*fONE ) , pos.z , 16*fONE , 16*fONE , &rect , &at );
+		if ( w->Act==WILD_IDLE && z>=32*fONE && z<18*64*fONE ) { q->LabelX = at.x; q->LabelY = at.y; q->dwLabel = now; }
+	}
+}
+
+// The page. step 0 only asks; 1 he rang the bell; 2 a hit; 3 a miss; 4 it is his; 5 it ran off; 6 the page is done with it. trust: 0 to 100.
+// Answers with the part (0 to 2) of the one near enough to hear the bell, or of the one in a try; -1 none.
+// Module.ptWildFar: how far the nearest one is, -1 none here
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Wild( int step , int trust )
+{
+	int best = -1; float d = 1e9f;
+	if ( step==6 ) dwCalled = 0;
+	if ( lpCurPlayer && GameMode==2 )
+		for ( int i=0; i<WILD_MAX; i++ ) {
+			WILD *w = &Wild[i];
+			if ( !w->Kind || !w->q.Here || w->Act==WILD_GONE || w->Act==WILD_AWAY ) continue;
+			float f = w->Act!=WILD_IDLE ? 0 : WildFar( w );
+			if ( f<d ) { d = f; best = i; }
+		}
+	EM_ASM( { Module['ptWildFar'] = $0; } , best<0 ? -1 : (int)d );
+	if ( best<0 ) return -1;
+	WILD *w = &Wild[best];
+	if ( step>=1 && step<=5 ) {
+		w->Trust = (float)( trust<0 ? 0 : trust>100 ? 100 : trust );
+		if ( step==1 ) dwCalled = GetCurrentTime()|1;
+		if ( step<=2 ) { w->q.ovx = 1; w->q.ovz = 0; }
+		if ( step==4 ) { w->q.ovx = 5; w->q.ovz = 0; }
+		if ( step==5 ) { w->Side = atan2f( (float)lpCurPlayer->pX/fONE-w->q.x , (float)lpCurPlayer->pZ/fONE-w->q.z ); w->q.ovx = 0; }
+		static const int Act[6] = { 0 , WILD_CALLED , WILD_CALLED , WILD_SHY , WILD_WON , WILD_AWAY };
+		WildSet( w , Act[step] );
+	}
+	return w->Act!=WILD_IDLE || d<WILD_BELL ? best : -1;
 }
 
 // ---- fetching ----
@@ -1293,6 +1476,21 @@ void PtPet_Names()
 		SetTextColor( hdc , RGB( 236 , 208 , 138 ) );
 		dsTextLineOut( hdc , x , y , q->Name , len );
 	}
+	for ( int i=0; i<WILD_MAX; i++ ) {
+		PET *q = &Wild[i].q;
+		if ( !Wild[i].Kind || !q->dwLabel || now-q->dwLabel>200 ) continue;
+		if ( !hdc ) {
+			lpDDSBack->GetDC( &hdc );
+			if ( !hdc ) return;
+			SelectObject( hdc , hFont );
+			SetBkMode( hdc , TRANSPARENT );
+		}
+		static char text[] = "Animal perdido";
+		SIZE size;
+		size.cx = size.cy = 0;
+		GetTextExtentPoint32( hdc , text , (int)sizeof(text)-1 , &size );
+		Written( hdc , q->LabelX-( size.cx>>1 ) , q->LabelY-size.cy , text , (int)sizeof(text)-1 , RGB( 140 , 226 , 255 ) );
+	}
 	if ( hdc ) lpDDSBack->ReleaseDC( hdc );
 }
 
@@ -1305,6 +1503,7 @@ int  PtPet_My( sPETNOW * )		{ return 0; }
 int  PtPet_Dragon()				{ return 0; }
 int  PtPet_Brings()				{ return 0; }
 int  PtPet_HidesGuide()			{ return 0; }
+int  PtPet_Calling()				{ return 0; }
 int  PtPet_WillFetch( scITEM * )	{ return 0; }
 void PtPet_Thrown()				{}
 #endif

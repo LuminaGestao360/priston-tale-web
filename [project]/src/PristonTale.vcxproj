@@ -121,6 +121,7 @@
     <ClCompile Include="Wardrobe.cpp" />
     <ClCompile Include="Aparencia.cpp" />
     <ClCompile Include="AparenciaPintura.cpp" />
+    <ClCompile Include="MontariaPintura.cpp" />
     <ClCompile Include="Mount.cpp" />
     <ClCompile Include="Pet.cpp" />
     <ClCompile Include="ActionGame.cpp" />
@@ -210,6 +211,7 @@
     <ClCompile Include="SrcServer\Nomes.cpp" />
     <ClCompile Include="NomesItens.cpp" />
     <ClCompile Include="SrcServer\TrajesDrop.cpp" />
+    <ClCompile Include="SrcServer\MontariasDrop.cpp" />
     <ClCompile Include="SrcServer\Loja.cpp" />
     <ClCompile Include="SrcServer\Armazem.cpp" />
     <ClCompile Include="SrcServer\Lojinha.cpp" />
@@ -477,6 +479,7 @@
     <ClInclude Include="Wardrobe.h" />
     <ClInclude Include="Aparencia.h" />
     <ClInclude Include="AparenciaPintura.h" />
+    <ClInclude Include="MontariaPintura.h" />
     <ClInclude Include="AparenciaMascaras.h" />
     <ClInclude Include="Mount.h" />
     <ClInclude Include="netplay.h" />

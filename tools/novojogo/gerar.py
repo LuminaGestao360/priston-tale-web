@@ -19,6 +19,7 @@ PAPEIS = {
     'enxame':  (.62, .42, .72, .45, 5, '소형', 34), 'cacador': (.95, .80, 1.05, .90, 4, '중형', 18), 'mago': (1.05, .75, 1.15, .95, 3, '중형', 13),
     'comum':   (1.1, 1.0, 1.0, 1.0, 3, '중형', 18), 'bruto': (1.6, 1.55, 1.3, 1.6, 3, '대형', 9), 'gigante': (2.5, 2.4, 1.55, 2.6, 3, '대형', 3),
 }
+CHEFE_EXP = 4       # o chefe da a EXP de 4 comuns do nivel dele: mais que o gigante (2,6). Um 200 com 5 passaria do teto de 2 bilhoes por morte
 # mapa: (primeiro nivel, ultimo, o do chefe), bando: (papel, nome, ficha do corpo[, tamanho no lugar do papel])
 BANDOS = {
     'fore-1': (150, 154, [('enxame', 'Carvão Vivo', '117_MineGolem'), ('cacador', 'Cão das Cinzas', 'S13_HellHound'), ('comum', 'Árvore Queimada', '16_MutantTree'),
@@ -114,6 +115,7 @@ def inf(t, nome, lv, papel, tamanho):
     at, sk = (tuple(int(v * kf) for v in c[k]) for k in ('at', 'sk'))
     vida, df, ab, exp = min(30000, int(c['vida'] * kv)), c['df'], c['ab'], int(c['exp'] * kx)
     if chefe:
+        exp = CHEFE_EXP * int(curva_comum(lv, False)['exp'])
         acc, sun, extra, drops = 3900 + 35 * d, 50, '*보스\n', CHEFE
     else:
         acc, sun, extra, drops = 4000 + 35 * d, 31, '', DROPS.format(g0=24000 + 400 * d, g1=28000 + 400 * d)

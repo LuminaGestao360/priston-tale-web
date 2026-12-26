@@ -2706,6 +2706,11 @@ cnt++;
 			}
 			else f->BackImageCode[0] = f->BackImageCode[2] = f->BackImageCode[1];
 		}
+		else {		// Navisko: the square, not the temple hall of the 1753 client, which has no way out
+			f->StartPointCnt = 0;
+			f->SetCenterPos( m->Inicio[0][0] , m->Inicio[0][1] );
+			f->AddStartPoint( m->Inicio[0][0] , m->Inicio[0][1] );
+		}
 		int lvl = NovoJogoLevel( m->Campo );
 		f->LimitLevel = lvl;
 		FieldLimitLevel_Table[m->Campo] = lvl;

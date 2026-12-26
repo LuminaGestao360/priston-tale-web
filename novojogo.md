@@ -14,7 +14,8 @@ Os conjuntos do nivel 150 a 200 caem nos dois.
 
 A tabela que vale e a `NovoJogo[]` de `[project]/src/field.cpp` (campo e nivel de entrada). Ela tambem
 liga os portais entre eles e copia a imagem do nome. O Teleport Core leva ate la (paginas 6 e 7).
-A vila 53 fica entre a 52 e a 55: sem ela os mapas 55 e 56 so abriam pelo Teleport Core. O `.spc` dela tem
+A vila 53 fica entre a 51 e a 52. Os portais dela nao estao no modelo do mapa: uma luz marca o lugar (`playmain.cpp`), e as
+posicoes ficam em `VILA`, no `gerar.py`. A chegada e na praca; o templo do norte, onde caia antes, nao tem saida. O `.spc` dela tem
 so os NPCs de vila (os de Bellatra e de quest ficam na Navisko normal).
 
 ## Os mapas

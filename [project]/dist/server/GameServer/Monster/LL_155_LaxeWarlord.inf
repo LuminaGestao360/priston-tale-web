@@ -52,7 +52,7 @@
 *아이템카운터		1
 
 //CONJUNTOS-150-200
-*아이템 	4856524	없음
+*아이템 	4855022	없음
 *아이템 	2310000	돈 35500 40500
 *아이템 	1324890	ps104
 *아이템 	441630	pm104
@@ -66,6 +66,12 @@
 *아이템 	33180	sp266
 *아이템 	8400	sp261 sp262 sp263 sp264 sp265
 //TAXAS-DE-DROP
-*아이템 	3575	da309 da310 da409 da410 dg136 dg137 ds138 ds139 oa242 oa243 wa137 wa138 wc136 wc137 wd136 wd137 wh138 wh139 wm138 wm139 wn136 wn137 wp137 wp138 ws138
-*아이템 	1001	ws139 ws240 ws241 wt137 wt138 wv136 wv137
-*아이템 	3560	da311 da411 db174 dg174 ds174 oa174 oa274 om174 or174 wa174 wc174 wd174 wh174 wm174 wn174 wp174 ws174 ws274 wt174 wv174
+*아이템 	2065	om125
+*아이템 	620	oa129 or129
+*아이템 	2519	wa174 wc174 wd174 wh174 wm174 wn174 wp174 ws174 ws274 wt174 wv174
+*아이템 	1947	wa138 wc137 wd137 wh139 wm139 wn137 wp138 ws139 ws241 wt138 wv137
+*아이템 	124	db148
+*아이템 	1035	da311 da411 db174 dg174 ds174 oa174 oa274 om174 or174
+*아이템 	440	da310 da410 dg137 ds139 oa243
+*아이템 	627	wa175 wc175 wd175 wh175 wm175 wn175 wp175 ws175 ws275 wt175 wv175
+*아이템 	261	da312 da412 db175 dg175 ds175 oa175 oa275 om175 or175

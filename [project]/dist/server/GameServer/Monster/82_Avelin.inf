@@ -95,22 +95,31 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템	5480000	돈	1400	1700
-*아이템	1000000	pm104
-*아이템	792000	wa111 wc111 wh112 wm112 wp112 ws113 ws214 wt112 wd112 wv112 wn112 da113 da213 db111 ds111 om112 dg111 oa211 pm103 or110 oa110 gp106
-*아이템	391000	wa112 wc112 wh113 wm113 wp113 ws114 ws215 wt113 wd113 wv113 wn113 da114 da214 db112 ds112 om113 dg112 oa212 pm104 or111 oa111 gp106 ec105
-*아이템	192000	wa113 wc113 wh114 wm114 wp114 ws115 ws216 wt114 wd114 wv114 wn114 da115 da215 db113 ds113 om114 dg113 oa213 pm104 or111 oa111 gp107 os106 ec106
-*아이템	48000	wa114 wc114 wh115 wm115 wp115 ws116 ws217 wt115 wd115 wv115 wn115 da116 da216 db114 ds114 om115 dg114 oa214 pm104 or112 oa112 gp107 os107 os127
-*아이템	40000	wr103 dr103 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104
-*아이템	20000	pr105
 
 *추가아이템	1000	pm104
 
 
 *연결파일	"name\AveliskArcher.zhoon"
 
-//PESOS-VEZES-MIL
-*아이템	37000	없음
-//EQUIPAMENTO-80
-*아이템	53340	wa117 wc117 wh117 wm117 wn117 wp117 ws117 wt117 wv117 wd117 da117 ds117 db117 dg117
-//FIM-EQUIPAMENTO-80
+*아이템 	1065974	없음
+*아이템 	6804630	돈 1400 1700
+*아이템 	1319939	pm104
+*아이템 	44701	pm103
+*아이템 	65810	gp106
+*아이템 	21109	ec105
+*아이템 	12416	gp107
+*아이템 	19866	os106 ec106
+*아이템 	9932	os107 os127 wr103 dr103
+*아이템 	24834	pr105
+//TAXAS-DE-DROP
+*아이템 	259975	wa112 wa113 wa114 wc112 wc113 wc114 wd113 wd114 wd115 wh113 wh114 wh115 wm113 wm114 wm115 wn113 wn114 wn115 wp113 wp114 wp115 ws114 ws115 ws116 ws215
+*아이템 	83192	ws216 ws217 wt113 wt114 wt115 wv113 wv114 wv115
+*아이템 	129975	da114 da115 da116 da214 da215 da216 db112 db113 db114 dg112 dg113 dg114 ds112 ds113 ds114 oa116 oa117 oa118 oa212 oa213 oa214 om113 om114 om115 or116
+*아이템 	10398	or117 or118
+*아이템 	40029	wa115 wc115 wd116 wh116 wm116 wn116 wp116 ws117 ws218 wt116 wv116
+*아이템 	35486	wa116 wc116 wd117 wh117 wm117 wn117 wp117 ws118 ws219 wt117 wv117
+*아이템 	16371	da117 da217 db115 dg115 ds115 oa119 oa215 om116 or119
+*아이템 	14517	da118 da218 db116 dg116 ds116 oa120 oa216 om117 or120
+*아이템 	14784	wa117 wc117 wd118 wh118 wm118 wn118 wp118 ws119 ws220 wt118 wv118
+*아이템 	1358	oa121 or121
+*아이템 	4704	da119 da219 db117 dg117 ds117 oa217 om118

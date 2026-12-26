@@ -2212,6 +2212,9 @@ static void GoTo_Frame()
 	if ( dwGoSide>dwPlayTime ) angle = ( angle + GoSideAngle ) & ANGCLIP;
 	lpCurPlayer->Angle.y = angle;
 	lpCurPlayer->MoveFlag = TRUE;
+	// Monsters and people are walls for a character (CheckOtherPlayPosi), and the search does not know them: on a narrow
+	// way one standing there held the whole trip. This lets it through, as the game does with two that already overlap.
+	lpCurPlayer->OverLapPosi = TRUE;
 	AutoCameraFlag = TRUE;
 }
 

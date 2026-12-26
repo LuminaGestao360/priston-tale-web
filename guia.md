@@ -58,3 +58,5 @@ A janela é `livro.js` no site; o texto das missões fica nela, escrito a partir
 A path found is first walked in memory with the steps of a real character (`GpCheckPath`): a spot where it would jam is marked and the search starts again, before anyone moves. Why: the search tries longer steps, and some stairs and posts pass only those. A character that is jammed anyway leaves by the nearest turn that really leads somewhere (`GoFreeTurn`).
 
 `GoTo_Frame` (`AutoHunt.cpp`) measures the place itself, not only the progress along the path: 4 seconds within 110 units is a jam. The spot ahead goes on a list the path search avoids (`GpBadX`), the character steps back and aside, and a new path is searched. After 10 jams on the same map the walk stops with "stuck". Why: the walk test and the real movement disagree at some posts and fences, and measuring only along the path made it search the same path for ever.
+
+Monsters and people do not stop the walk: `GoTo_Frame` sets `OverLapPosi`, the game's own state of two characters that already overlap. Why: they are walls for a character, and the search does not know them, so one standing on a narrow way held the whole trip.

@@ -92,13 +92,36 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		3500	돈	1000	1900
-*아이템		1500	pl103 ps103 pl103 pm103
-*아이템		700	wa109 wc109 wh110 wm110 wp110 ws111 ws211 wt110 wd110 wv110 wn110 da111 da211 om110 db109 ds109 dg109 oa209 or108 oa108 gp103
-*아이템		300	wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 da112 da212 om111 db110 ds110 dg110 oa210 or109 oa109 gp104 os105 ec105 ec106 ec107
-*아이템		100	wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 da113 da213 om112 db111 ds111 dg111 oa211 ec102 or110 oa110 gp105 os105 ec105 os125
 
 *추가아이템	200	pr102
 
 *연결파일	"name\CaveMush.zhoon"
 
+*아이템 	5090	없음
+*아이템 	5737704	돈 1000 1900
+*아이템 	1229508	pl103
+*아이템 	1229508	ps103 pm103
+*아이템 	54098	gp103
+*아이템 	59016	gp104 ec106 ec107
+*아이템 	52458	os105 ec105
+*아이템 	19671	ec102 gp105 os125
+//TAXAS-DE-DROP
+*아이템 	597800	wa106 wa107 wa108 wc106 wc107 wc108 wd107 wd108 wd109 wh107 wh108 wh109 wm107 wm108 wm109 wn107 wn108 wn109 wp107 wp108 wp109 ws108 ws109 ws110 ws208
+*아이템 	191296	ws209 ws210 wt107 wt108 wt109 wv107 wv108 wv109
+*아이템 	16937	ws112
+*아이템 	33126	wh111 ws212
+*아이템 	126720	wa110 wc110 wd111 wm111 wn111 wp111 wt111 wv111
+*아이템 	298900	da108 da109 da110 da208 da209 da210 db106 db107 db108 dg106 dg107 dg108 ds106 ds107 ds108 oa110 oa111 oa112 oa206 oa207 oa208 om107 om108 om109 or110
+*아이템 	23912	or111 or112
+*아이템 	11618	ws111
+*아이템 	44440	wd110 wh110 ws211 wv110
+*아이템 	65190	wa109 wc109 wm110 wn110 wp110 wt110
+*아이템 	55440	db110 dg110 ds110 oa114 oa210 om111 or114
+*아이템 	15344	da112 da212
+*아이템 	11516	ws113 ws213
+*아이템 	5578	wh112
+*아이템 	21728	db109 dg109 ds109 oa209
+*아이템 	43224	wa111 wc111 wd112 wm112 wn112 wp112 wt112 wv112
+*아이템 	10626	oa113 or113
+*아이템 	15243	da111 da211 om110
+*아이템 	24309	da113 da213 db111 dg111 ds111 oa115 oa211 om112 or115

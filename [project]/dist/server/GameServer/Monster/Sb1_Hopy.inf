@@ -86,10 +86,20 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		5000	돈	80	150
-*아이템		1590	ps101 pl101
-*아이템		100	ws201 wh101 wa101 wp101 ws101 wc101 wt101 wd101 wv101 or101 
-*아이템		10	os103 or102 or103  
 
 *연결파일	"name\S11_Hopy.zhoon"
 
+*아이템 	5055	없음
+*아이템 	6825421	돈 80 150
+*아이템 	2170482	ps101 pl101
+*아이템 	4094	os103
+//TAXAS-DE-DROP
+*아이템 	169758	da103 da203 db104 dg104 ds104 oa204
+*아이템 	101856	da102 da202 db103 dg103 ds103 oa203
+*아이템 	198044	oa104 om104 or104 wa103 wc103 wd105 wh104 wm104 wn104 wp103 ws105 ws205 wt104 wv103
+*아이템 	141468	db101 db102 dg101 dg102 ds101 ds102 oa201 oa202 wa101 wc101 wp101 wv101
+*아이템 	67902	da104 da204 db105 dg105 ds105 oa205
+*아이템 	118832	oa103 om103 or103 wa102 wc102 wd103 wh103 wm103 wn103 wp102 ws104 ws204 wt103 wv102
+*아이템 	70728	om101 om102 wd101 wd102 wh101 wh102 wm101 wm102 wn101 wn102 wt101 wt102
+*아이템 	79212	oa106 om105 or106 wa104 wc104 wd104 wh105 wm105 wn105 wp104 ws106 ws206 wt105 wv104
+*아이템 	47148	oa101 oa102 oa105 or101 or102 or105 ws101 ws102 ws103 ws201 ws202 ws203

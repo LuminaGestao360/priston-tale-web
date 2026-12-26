@@ -4923,8 +4923,20 @@ char *rsGetWord(char *q , char *p);		//서버에 선언된 값
 extern int WaveCameraMode;
 
 //채팅 문자를 서버로 전송
+// The windows of the page and the pets ask the server by themselves, with commands such as /diarias_dados: a dozen at the
+// entrance alone. Nobody talks too much there: counted as talk, they silenced the character ("my tongue will freeze") and
+// then every request was refused, one after the other, and the windows stopped in time.
+static int IsPageCommand( const char *s )
+{
+	int Mark = 0;
+	if ( *s++!='/' ) return FALSE;
+	for ( ; ( *s>='a' && *s<='z' ) || *s=='_'; s++ ) if ( *s=='_' ) Mark = 1;
+	return Mark && ( !*s || *s==' ' );
+}
+
 int SendChatMessageToServer( char *szChatMessage )
 {
+	int	 Page = IsPageCommand( szChatMessage );		// not talk
 
 	char szMessage[256];
 	char *lpMsg=0;
@@ -4940,9 +4952,10 @@ int SendChatMessageToServer( char *szChatMessage )
 	if ( szChatMessage[0]=='/' && ( szChatMessage[1]==';' || szChatMessage[1]==':' ) ) WhispFlag=TRUE;
 	else WhispFlag=FALSE;
 
-	if ( dwLastChatTime && dwLastChatTime>dwPlayTime ) return FALSE;
+	if ( !Page && dwLastChatTime && dwLastChatTime>dwPlayTime ) return FALSE;
 
-	if ( dwLastChatTime && (dwPlayTime-dwLastChatTime)<2000 && WhispFlag==FALSE ) {
+	if ( Page ) ;
+	else if ( dwLastChatTime && (dwPlayTime-dwLastChatTime)<2000 && WhispFlag==FALSE ) {
 		dwContiueChatCount++;
 		if ( dwContiueChatCount>10 ) {
 
@@ -5044,7 +5057,7 @@ int SendChatMessageToServer( char *szChatMessage )
 		lpCurPlayer->dwChatMessageTimer = dwPlayTime + 1000*7;
 	}
 	else {
-		if ( szMessage[1]!='*' && szMessage[0]!='@' ) {
+		if ( szMessage[1]!='*' && szMessage[0]!='@' && !Page ) {
 			//채팅 코맨드 저장
 			SaveChatCommand( szMessage );
 		}
@@ -5475,8 +5488,10 @@ int SendChatMessageToServer( char *szChatMessage )
 		}
 	}
 
-	lstrcpy( szLastChatMessage , szMessage );
-	dwLastChatTime = dwPlayTime;
+	if ( !Page ) {
+		lstrcpy( szLastChatMessage , szMessage );
+		dwLastChatTime = dwPlayTime;
+	}
 
 #ifdef _LANGUAGE_KOREAN
 	if ( (szMessage[0]=='/' && ( szMessage[1]==';' || szMessage[1]==':' )) ||

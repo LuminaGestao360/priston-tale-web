@@ -21,8 +21,8 @@ Código: fim de `[project]/src/AutoHunt.cpp` (`GoTo_Frame`, chamado no começo d
 - Dentro do mapa o caminho até o portão é calculado (A* numa grade de 32 unidades, testando cada
   passo com o próprio teste de movimento do jogo, `CheckNextMove`), então ele contorna muros,
   cercas e prédios. A busca roda alguns ms por quadro; enquanto isso ele anda reto. Chegando ao
-  portão, segue reto até 600 unidades além dele e, se bater em algo, procura o caminho até o lugar mais perto onde nascem monstros do mapa vizinho
-  (`GoCross`). A divisa nem sempre fica no portão: na ponte do Jardim da Liberdade ela está a mais de 160, e o personagem
+  portão, segue reto além dele, ao longo do parapeito se bater em um, até sair de cima do mapa antigo; só
+  depois de dez batidas procura o caminho até onde nascem monstros do mapa vizinho (`GoCross`). A divisa nem sempre fica no portão: na ponte do Jardim da Liberdade ela está a mais de 160, e o personagem
   ia e voltava ali até desistir.
 - Sem avanço por 3 s ele recalcula o caminho; sem caminho, dá um passo para o lado. Depois de
   6 tentativas usa uma vez a viagem grátis para uma cidade e segue dali (`GoGiveUp`); sem ela, desiste (`stuck`). Morrer também para a caminhada.

@@ -1872,6 +1872,7 @@ static int   GoKind = GO_GATE;
 static int   GoNextField = -1;		// the map after this one
 static int   GoTripRow = -1;		// GO_TRIP: its row (AtlasTrip)
 static int   GoTripOnly = FALSE;	// got stuck here: leave only by the trip
+static int   GoNoTrip = FALSE;		// the trip failed: on foot for the rest of the walk
 static int   GoNeed = 0;			// level asked by the map that was refused
 static int   GoLastIdx = -1;		// the map the walk is in
 static int   GoCameFrom = -1;		// ...and the one before
@@ -1879,7 +1880,10 @@ static int   GoGateX, GoGateZ;		// the gate or portal of this map
 static int   GoCross = 0;			// 1 straight on past the gate, 2 by the search, into the next map
 static int   GoCrossX, GoCrossZ;
 static DWORD dwGoCross = 0, dwGoWait = 0, dwGoTrip = 0, dwGoArrive = 0;
-static int   GoCrossPX, GoCrossPZ;	// where it was when dwGoCross was set: moving on sets both again
+#define GO_CROSS_MS	1000
+static int   GoCrossPX, GoCrossPZ;	// where it was when GoCrossLeft was set: moving on sets both again
+static int   GoCrossLeft = 0;		// ms without getting on until it steps aside
+static int   GoCrossTry = 0;
 extern int FieldLimitLevel_Table[];	// field.cpp
 #ifdef PT_WEB
 extern int TelePort_FieldNum[][3];	// HaPremiumItem.cpp
@@ -1920,7 +1924,7 @@ static void GoSearch( int from, int to, int level )
 		if ( f<0 || f==to ) return;
 		done[f] = 1;
 		sFIELD *p = &sField[f];
-		if ( f!=from || !GoTripOnly ) {
+		{
 			// Portals first: Pillai and Estrada do Vento touch only by one, and the gate between them in field.cpp is a
 			// made-up place, far from both, there only so that the neighbour is loaded.
 			for ( int w=0; w<p->WarpGateCount; w++ ) {
@@ -1934,7 +1938,7 @@ static void GoSearch( int from, int to, int level )
 			for ( int g=0; g<p->GateCount; g++ ) GoRelax( f, p->FieldGate[g].lpsField, GO_COST_MAP, g, level );
 		}
 #ifdef PT_WEB
-		if ( f==from && !GoSeek && !GoTouch )
+		if ( f==from && !GoSeek && !GoTouch && !GoNoTrip )
 			for ( int i=0; i<TelePort_FieldCount; i++ )
 				if ( AtlasTown( i ) && !AtlasWhyNot( i ) ) GoRelax( f, &sField[ TelePort_FieldNum[i][1] ], GO_COST_TRIP, 1000+i, level );
 #endif
@@ -1948,6 +1952,21 @@ static int GoRoute( int from, int to, int *lpX, int *lpZ )
 {
 	if ( from<0 || to<0 ) return -1;
 	if ( from==to ) return 0;
+#ifdef PT_WEB
+	if ( GoTripOnly ) {		// the town from where the way on foot is the shortest; it may well come back through this map
+		int best = -1, bestCost = 0x3FFFFFFF, keep = GoNoTrip;
+		GoNoTrip = TRUE;
+		for ( int i=0; i<TelePort_FieldCount; i++ ) {
+			if ( !AtlasTown( i ) || AtlasWhyNot( i ) ) continue;
+			GoSearch( TelePort_FieldNum[i][1], to, lpCurPlayer->smCharInfo.Level );
+			if ( GoCostTo[to]<bestCost ) { best = i; bestCost = GoCostTo[to]; }
+		}
+		GoNoTrip = keep;
+		if ( best<0 ) return -1;
+		GoKind = GO_TRIP; GoTripRow = best; GoNextField = TelePort_FieldNum[best][1]; *lpX = *lpZ = -1-best;
+		return bestCost/GO_COST_MAP+1;
+	}
+#endif
 	GoSearch( from, to, lpCurPlayer->smCharInfo.Level );
 	if ( GoPrev[to]<0 ) {
 		GoSearch( from, to, -1 );
@@ -2000,9 +2019,10 @@ static void SeekStop() { if ( GoSeek ) GoStop( "stopped" ); }
 static void GoGiveUp()
 {
 	int x, z, idx = CurFieldIdx();
-	if ( !GoSeek && !GoTouch && !GoTripOnly && idx>=0 && idx!=GoTarget ) {
+	if ( !GoSeek && !GoTouch && !GoTripOnly && !GoNoTrip && idx>=0 && idx!=GoTarget ) {
 		GoTripOnly = TRUE;
 		if ( GoRoute( idx, GoTarget, &x, &z )>0 && GoKind==GO_TRIP ) {
+			GoNoTrip = TRUE;			// this one only
 			GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoCross = 0;
 			GpReset(); GoJamReset();
 			return;
@@ -2071,12 +2091,13 @@ static void GoTo_Frame()
 		int ddx = GoPointX-px, ddz = GoPointZ-pz;
 		if ( abs( ddx )<GoPointNear && abs( ddz )<GoPointNear ) onPoint = FALSE;
 	}
-	// arrived, but the map before is still under it: on, until it is only in this one (or 15 s have gone by)
-	int entering = idx==GoTarget && !GoPoint && GoHaveNext && GoKind==GO_GATE && GoCameFrom>=0 && GoGround( GoCameFrom );
+	// in the next map, but the one before is still under it: straight on, until it is only in this one
+	int entering = GoCross==1 && GoHaveNext && idx==GoNextField && GoCameFrom>=0 && abs( GoGateX-px )<600 && abs( GoGateZ-pz )<600 && GoGround( GoCameFrom );
 	if ( !entering ) dwGoArrive = 0;
 	else {
 		if ( !dwGoArrive ) dwGoArrive = dwPlayTime|1;
-		if ( dwPlayTime-dwGoArrive>15000 ) entering = FALSE;
+		if ( dwPlayTime-dwGoArrive>8000 ) entering = FALSE;
+		else onPoint = FALSE;
 	}
 	if ( idx==GoTarget && !onPoint && !entering ) {
 		int hunt = GoHunt;
@@ -2109,7 +2130,11 @@ static void GoTo_Frame()
 	if ( GoKind==GO_TRIP ) {					// the free trip to a town
 		lpCurPlayer->MoveFlag = FALSE;
 		if ( !dwGoWait ) dwGoWait = dwPlayTime|1;
-		if ( dwPlayTime-dwGoWait>15000 ) { GoStop( "stuck" ); return; }
+		if ( dwPlayTime-dwGoWait>15000 ) {
+			if ( GoTripOnly ) { GoStop( "stuck" ); return; }
+			GoNoTrip = TRUE; dwGoWait = 0; dwGoRoute = 0;
+			return;
+		}
 		if ( dwGoTrip<dwPlayTime ) { dwGoTrip = dwPlayTime+4000; AtlasTrip( GoTripRow ); }
 		return;
 	}
@@ -2173,12 +2198,21 @@ static void GoTo_Frame()
 		if ( !GoCross && away<160 ) {
 			int lx = ax, lz = az, ll = away;
 			if ( ll<40 ) { lx = GoGateX-GoLegX; lz = GoGateZ-GoLegZ; ll = (int)sqrt( (double)lx*lx + (double)lz*lz ); }
-			if ( ll>0 ) { GoCross = 1; GoCrossX = GoGateX+lx*700/ll; GoCrossZ = GoGateZ+lz*700/ll; dwGoCross = dwPlayTime+1500; GoCrossPX = px; GoCrossPZ = pz; GpReset(); GoJamReset(); }
+			if ( ll>0 ) { GoCross = 1; GoCrossX = GoGateX+lx*700/ll; GoCrossZ = GoGateZ+lz*700/ll; GoCrossLeft = GO_CROSS_MS; GoCrossTry = 0; GoCrossPX = px; GoCrossPZ = pz; GpReset(); GoJamReset(); }
 		}
 		if ( GoCross==1 ) {
 			wx = GoCrossX; wz = GoCrossZ;
-			if ( abs( px-GoCrossPX )+abs( pz-GoCrossPZ )>60 ) { dwGoCross = dwPlayTime+1500; GoCrossPX = px; GoCrossPZ = pz; }
-			if ( dwGoCross<dwPlayTime || away>600 || entering ) {
+			if ( abs( px-GoCrossPX )+abs( pz-GoCrossPZ )>60 ) { GoCrossLeft = GO_CROSS_MS; GoCrossPX = px; GoCrossPZ = pz; }
+			int step = (int)( dwPlayTime-dwGoCross );
+			GoCrossLeft -= step>100 ? 100 : step;		// the next map loads here, and that long frame is not the character's
+			dwGoCross = dwPlayTime;
+			int blocked = GoCrossLeft<=0;
+			if ( blocked && GoCrossTry<10 ) {				// a parapet: along it
+				GoSideAngle = GoFreeTurn( GetRadian2D( px, pz, wx, wz ), GoCrossTry&1 );
+				dwGoSide = dwPlayTime+700;
+				GoCrossTry++; GoCrossLeft = GO_CROSS_MS; blocked = FALSE;
+			}
+			if ( blocked || away>600 ) {
 				GoCross = 2;
 				sFIELD *n = &sField[GoNextField];
 				GoNextX = n->cX; GoNextZ = n->cZ;
@@ -2255,7 +2289,7 @@ static void GoTo_Frame()
 static void GoBegin()
 {
 	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE;
-	GoCross = 0; GoTripOnly = FALSE; GoLastIdx = GoCameFrom = -1; dwGoWait = 0; dwGoTrip = 0; dwGoArrive = 0; GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
+	GoCross = 0; GoTripOnly = GoNoTrip = FALSE; GoLastIdx = GoCameFrom = -1; dwGoWait = 0; dwGoTrip = 0; dwGoArrive = 0; GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
 	GpReset(); GoJamReset();
 }
 

@@ -5174,6 +5174,10 @@ int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc )
 		wsprintf( lpPostItem->szSpeJob , "%d" , code );
 		lpPostItem->dwJobCode = code;
 	}
+	if ( (dwCode&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {		// potions: the number is how many, never a class
+		lstrcpy( lpPostItem->szSpeJob , "1" );
+		lpPostItem->dwJobCode = 1;
+	}
 	lpPostItem->Flag = 1;
 	lpPlayInfo->lpPostBoxItem->ItemCounter++;
 	rsSavePostBox( lpPlayInfo );

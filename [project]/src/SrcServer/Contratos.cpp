@@ -522,18 +522,19 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 			char doc[100], codes[100], note[160], *tok; int q;
 			wsprintf( doc , "Contrato - %s" , ct->title );
 			lstrcpyn( codes , ct->choice && pick==2 && ct->codesB[0] ? ct->codesB : ct->codes , sizeof(codes) );
+			int items = 0;
 			for ( tok=strtok( codes , " " ); tok; tok=strtok( NULL , " " ) ) {
 				char code[16]; int qty = 1; char *colon = strchr( tok , ':' );
 				if ( colon ) { qty = atoi( colon+1 ); *colon = 0; }
 				lstrcpyn( code , tok , sizeof(code) );
 				if ( !lstrcmpi( code , "LEMBRANCAS" ) ) { Oferenda_AddLemb( p->szID , qty ); continue; }
 				for ( q=0; q<qty && q<50; q++ ) {
-					Premio_Dar( p , code , doc );
+					Premio_Dar( p , code , doc ); items = 1;
 				}
 			}
 			c->state[s] = 2; c->kills[s] = ct->choice ? pick : 0; c->next[s] = Today()+ct->repeat;
 			Contratos_Save( c );
-			wsprintf( note , "Contrato entregue! %s. Itens no Distribuidor." , ct->prizeText );
+			wsprintf( note , "Contrato entregue! %s.%s" , ct->prizeText , items ? " Itens no Distribuidor." : "" );
 			Contratos_Notice( p , note );
 			if ( ct->exp>0 ) Aventura_Give( p , ct->exp , ct->lvB , "contrato" );
 			Cartas_On( p , "contrato" , ct->id );

@@ -56,7 +56,7 @@ static const char *DailyName[DK_KINDS] = {
 // Daily.txt, read again every 5 minutes: the chests' items and the maps of the day.
 #define DAILY_ITEMS		96
 #define DAILY_MAPS		64
-struct sDAILY_ITEM { char kind[16], code[16]; };
+struct sDAILY_ITEM { char kind[16], code[16]; int amount; };		// amount: of LEMBRANCAS
 struct sDAILY_MAP { int from, to; char key[2][32], name[2][40]; };		// one or two maps (one of each kingdom)
 static sDAILY_ITEM Items[DAILY_ITEMS]; static int ItemCount = 0;
 static sDAILY_MAP Maps[DAILY_MAPS]; static int MapCount = 0;
@@ -80,6 +80,7 @@ struct sDAILY {
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
+void Oferenda_AddLemb( const char *szID , int add );		// Oferenda.cpp
 int Vip_AddFreeDays( rsPLAYINFO *p , int days , const char *szWhy );		// Vip.cpp
 void Jornada_SendData( rsPLAYINFO *lpPlayInfo );		// Jornada.cpp
 extern void Plain( const char *in , char *out , int max );		// Masmorras.cpp: UTF-8 to the chat's plain letters
@@ -116,7 +117,7 @@ static void CheckLoad()
 			}
 			MapCount++;
 		}
-		else if ( ItemCount<DAILY_ITEMS && sscanf( line , "%15s %15s" , Items[ItemCount].kind , Items[ItemCount].code )==2 ) ItemCount++;
+		else if ( ItemCount<DAILY_ITEMS && ( Items[ItemCount].amount = 0 , sscanf( line , "%15s %15s %d" , Items[ItemCount].kind , Items[ItemCount].code , &Items[ItemCount].amount ) )>=2 ) ItemCount++;
 	}
 	fclose( fp );
 }
@@ -249,8 +250,11 @@ static int DailyGiveChest( rsPLAYINFO *lpPlayInfo , const char *szKind , const c
 {
 	int given = 0;
 	CheckLoad();
-	for ( int i=0; i<ItemCount; i++ )
-		if ( lstrcmpi( Items[i].kind , szKind )==0 && Premio_Dar( lpPlayInfo , Items[i].code , szDocText ) ) given++;
+	for ( int i=0; i<ItemCount; i++ ) {
+		if ( lstrcmpi( Items[i].kind , szKind )!=0 ) continue;
+		if ( !lstrcmpi( Items[i].code , "LEMBRANCAS" ) ) { Oferenda_AddLemb( lpPlayInfo->szID , Items[i].amount ); given++; }
+		else if ( Premio_Dar( lpPlayInfo , Items[i].code , szDocText ) ) given++;
+	}
 	return given;
 }
 
@@ -331,6 +335,7 @@ static void ChestText( const char *szKind , char *out , int max )
 		for ( int k=0; k<ItemCount; k++ )
 			if ( lstrcmpi( Items[k].kind , szKind )==0 && lstrcmpi( Items[k].code , Items[i].code )==0 ) { qty++; if ( k<i ) before = 1; }
 		if ( before ) continue;
+		if ( !lstrcmpi( Items[i].code , "LEMBRANCAS" ) ) qty = Items[i].amount;
 		wsprintf( part , "%s%s:%d" , out[0] ? "," : "" , Items[i].code , qty );
 		if ( lstrlen( out )+lstrlen( part )<max ) lstrcat( out , part );
 	}

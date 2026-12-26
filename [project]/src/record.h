@@ -160,7 +160,12 @@ struct	sGAME_SAVE_INFO {
 	DWORD	dwWardrobe_Armor[4];
 	DWORD	dwWardrobe_Robe[4];
 
-	DWORD	dwTemp2[12];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
+	// The mounts (Mount.cpp, taken from dwTemp2: 12 -> 6), as dwWardrobe_*: the croma chosen for each (4 bits), and how
+	// long he has ridden each (a byte, in steps of 2 minutes), in the order of MountList.
+	DWORD	dwMount_Croma[2];
+	DWORD	dwMount_Ridden[4];
+
+	DWORD	dwTemp2[6];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
 	//DWORD	dwTemp[(121-17)];				//예비 버퍼
 	// 장별 - 예비버퍼
 	//DWORD	dwTemp3[2096];

@@ -1573,7 +1573,7 @@ smCHAR::~smCHAR()
 
 void smCHAR::Init()
 {
-	MountIdx = MountFrame = RiderFrame = 0; MountRunning = -1; MountLastTick = 0;
+	MountIdx = MountFrame = RiderFrame = MountCroma = 0; MountRunning = -1; MountLastTick = 0;
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -10767,7 +10767,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 		lpTransPlayBuff = (smTRANS_PLAYBUFF *)(lpData + sizeof(smTRANS_PLAYDATA) );
 
 		LastBuffPosi_End = PlayBuffPosi_End;
-		if ( smCharInfo.State==smCHAR_STATE_USER && this!=lpCurPlayer ) MountIdx = lpTransPlayData->bUpdateInfo[2];	// montaria
+		if ( smCharInfo.State==smCHAR_STATE_USER && this!=lpCurPlayer ) { MountIdx = lpTransPlayData->bUpdateInfo[2]; MountCroma = lpTransPlayData->bUpdateInfo[3]; }	// montaria
 
 		smCharInfo.Life[0] = lpTransPlayData->Hp[0];		//체력
 		smCharInfo.Life[1] = lpTransPlayData->Hp[1];	//체력최대치
@@ -11249,7 +11249,7 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 		lpTransPlayBuff = (smTRANS_PLAYBUFF *)(pData->Buff + sizeof(smTRANS_PLAYDATA) );
 
 		LastBuffPosi_End = PlayBuffPosi_End;
-		if ( smCharInfo.State==smCHAR_STATE_USER && this!=lpCurPlayer ) MountIdx = lpTransPlayData->bUpdateInfo[2];	// montaria
+		if ( smCharInfo.State==smCHAR_STATE_USER && this!=lpCurPlayer ) { MountIdx = lpTransPlayData->bUpdateInfo[2]; MountCroma = lpTransPlayData->bUpdateInfo[3]; }	// montaria
 
 		smCharInfo.Life[0] = lpTransPlayData->Hp[0];		//체력
 
@@ -11557,7 +11557,7 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 	lpTransPlayData->bUpdateInfo[0] = smCharInfo.bUpdateInfo[0];
 	lpTransPlayData->bUpdateInfo[1] = smCharInfo.bUpdateInfo[1];
 	lpTransPlayData->bUpdateInfo[2] = ( this==lpCurPlayer ) ? (BYTE)(Mount_Riding()+1) : 0;	// montaria: who sees me knows the mount
-	lpTransPlayData->bUpdateInfo[3] = 0;
+	lpTransPlayData->bUpdateInfo[3] = ( this==lpCurPlayer ) ? (BYTE)Mount_Croma() : 0;		// and its colour
 
 
 	int	MainArea , SubArea;

@@ -63,7 +63,6 @@ Pacotes|BI223|110|Pacote Superior (3 horas)
 Pacotes|BI224|220|Pacote Superior (1 dia)
 Pacotes|BI225|720|Pacote Superior (7 dias)
 
-
 Montarias|SP180|2500|Cavalo
 Montarias|SP187|2500|Galinha
 Montarias|SP194|2500|Porco
@@ -312,9 +311,24 @@ Outros|GP119|50|Cristal Inferna
 Outros|GP120|40|Cristal Extremo
 Outros|GP121|40|Cristal Marvel
 
-# Aba Lembrancas: pagas com Lembrancas (moeda gratis, ganha cacando: 1 por minuto de caca, ate 480 por dia).
-Lembrancas|BI108|60|Núcleo de Teleporte
-Lembrancas|BI179|300|Poção de EXP +30% (1 hora)
+# Aba Lembrancas: pagas com Lembrancas (moeda gratis: tempo online e caca, ate 720 por dia).
+Lembrancas|BI104|100|Perg. do Renascimento|limite:5
+Lembrancas|BI108|60|Núcleo de Teleporte|limite:5
+Lembrancas|BI123|40|Rojão|limite:10
+Lembrancas|GP101|150|Cristal Hopy|limite:5
+Lembrancas|FO101|150|Força Lucidy|limite:5
+Lembrancas|BI182|250|Poção Recarga de Mana (1 hora)|limite:2
+Lembrancas|BI181|300|Presa de Vampiro (1 hora)|limite:2
+Lembrancas|BI107|250|Pergaminho de Desvio (1 hora)|limite:2
+Lembrancas|BI106|250|Lâmina Fatal (1 hora)|limite:2
+Lembrancas|BI178|400|Terceiro Olho (1 hora)|limite:2
+Lembrancas|BI179|400|Poção de EXP +30% (1 hora)|limite:2
+Lembrancas|BI177|500|Fênix (1 hora)|limite:2
+Lembrancas|BI180|1500|Poção de EXP +100% (1 hora)|limite:1
+Lembrancas|BI102|2500|Pedra Vermelha|limite:1
+Lembrancas|BI101|3000|Pedra Azul|limite:1
+Lembrancas|BI111|2000|Minério de Cobre|limite:1
+Lembrancas|BI110|2500|Pedra de Aging|limite:1
 
 # Aba Passe: Passe do Viajante (so conforto; nada de poder). VIP7/VIP30 = Passe com esses dias; ABA2/ABA3 = so uma aba do armazem por 30 dias.
 Passe|VIP7|690|Passe do Viajante (7 dias)

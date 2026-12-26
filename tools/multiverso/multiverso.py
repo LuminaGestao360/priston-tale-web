@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from modelo import DATA, Malha, Mapa, Mat, Objeto, grava, malha_grade
+import neon
 import vida
 
 PASTA = os.path.join(DATA, 'Field', 'Ricarten')
@@ -288,22 +289,22 @@ def tudo():
     flutua = lambda nome, p, fase, giro=0, escala=1.: [Objeto(i[nome].move(giro=giro, escala=escala), p, None, (16, 3, fase))]
     return {
         'mv_astrolabio': astrolabio((1760, 720, -19700)),
-        'mv_portal_roxo': altar + portal((734, 590, -20760), 250, 'roxo', 0, 'roxo'),
+        'mv_portal_roxo': altar + portal((734, 590, -20760), 250, 'roxo', 0, 'roxo') + [Objeto(disco(110, luz('runas')), (835, 212, -19300))],
         'mv_portal_gelo': portal((4075, 330, -17470), 180, 'gelo', -90, 'gelo'),
         'mv_portal_fogo': portal((4075, 330, -18272), 180, 'fogo', -90, 'fogo'),
-        'mv_cristais': cristais(),
-        'mv_runas_o': oeste + runas(-305, 208, -17413, 150), 'mv_runas_l': leste + runas(2532, 224, -17900, 120),
+        'mv_cristais': cristais() + neon.ricarten(),
+        'mv_runas_o': oeste, 'mv_runas_l': leste + runas(2532, 224, -17900, 120),
         'mv_ilha_gelo': flutua('gelo', (4720, 330, -16980), 0), 'mv_ilha_fogo': flutua('fogo', (4720, 300, -18800), .3),
         'mv_ilha_outono': flutua('outono', (180, 330, -15700), .6, 180), 'mv_ilha_mar': flutua('mar', (1420, 430, -21080), .8),
         'mv_fonte': da_fonte + fonte(2468, 225, -16664),
         'mv_pi_feixe': feixe((2149, 800, 75713)), 'mv_pi_runas': pillai + runas_no_chao(pi, 2149, 75713, 330),
         'mv_pi_poco': pillai_sul + portal((2254, 715, 74610), 195, 'roxo', 0, 'gelo'), 'mv_pi_portal': portal((2245, 1090, 78760), 260, 'verde', 0, 'fogo'),
-        'mv_pi_cristais': cristais_pillai(),
+        'mv_pi_cristais': cristais_pillai() + neon.pillai(),
         'mv_pi_ilha_gelo': flutua('gelo', (4850, 720, 74500), .1, 150), 'mv_pi_ilha_fogo': flutua('fogo', (4800, 760, 76900), .4, 90),
         'mv_pi_ilha_mar': flutua('mar', (3600, 800, 78300), .7, 180),
     }
 
 
 if __name__ == '__main__':
-    texturas(); vida.textura(); p = tudo()
+    texturas(); vida.textura(); neon.textura(); p = tudo()
     for nome, o in p.items(): print('%-16s %7d bytes %6d faces %2d partes' % (nome, *grava(os.path.join(PASTA, nome + '.smd'), o), len(o)))

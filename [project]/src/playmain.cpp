@@ -2739,6 +2739,13 @@ int PlayPat3D()
 	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) {
 		if ( chrOtherPlayer[cnt].Flag ) {
 			chrOtherPlayer[cnt].Main();
+			// whoever serves in a town looks at the player who comes near: nobody talks to a back
+			if ( chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_NPC ) {
+				int nx = ( lpCurPlayer->pX-chrOtherPlayer[cnt].pX )>>FLOATNS;
+				int nz = ( lpCurPlayer->pZ-chrOtherPlayer[cnt].pZ )>>FLOATNS;
+				if ( abs(nx)<500 && abs(nz)<500 && ( nx || nz ) )
+					chrOtherPlayer[cnt].Angle.y = GetRadian2D( chrOtherPlayer[cnt].pX, chrOtherPlayer[cnt].pZ, lpCurPlayer->pX, lpCurPlayer->pZ );
+			}
 			if ( chrOtherPlayer[cnt].dwTarget ) {
 				if ( lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_DAMAGE && 
 					chrOtherPlayer[cnt].MotionInfo->State==CHRMOTION_STATE_ATTACK ) 

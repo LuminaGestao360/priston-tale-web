@@ -78,7 +78,7 @@ for f in server.exe SDL2.dll $LISTAS; do cp -f "$T/$f" "$DIR"/; done
 
 echo "4/4 Ligando o servidor (ate 2 minutos)..."
 if religar; then
-  echo "PRONTO! Servidor no ar com o Bento e a Serena. Mande o print desta tela na conversa."
+  echo "PRONTO! Servidor no ar com as montarias novas. Mande o print desta tela na conversa."
   exit 0
 fi
 echo "NAO ABRIU, voltando o anterior..."

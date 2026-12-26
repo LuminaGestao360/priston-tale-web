@@ -9,7 +9,7 @@ tabelas do começo dele, e ninguém escolhe peça à mão numa ficha.
 - **Cada monstro solta a peça da vez**, a mais forte que se veste nesse nível, de todas as famílias. Solta também a anterior, com
   60% da chance, e a próxima, com 40% (um terço do 150 para cima). O chefe do 125 para cima solta a anterior tanto quanto a da vez.
 - **Peças de 2 a 4 degraus abaixo** saem para vender no NPC. Do 80 para cima essa sobra vai só até o nível 75.
-- **Cada mapa puxa para um lado**: armas, armaduras e escudos, ou joias e orbes (tabela `VOCACAO`). O Atlas do site mostra.
+- **Cada mapa puxa para um lado**: armas, armaduras e escudos, ou joias e orbes (tabela `VOCACAO`).
 - **Ouro, poções, sheltoms, forces e cristais ficam como estavam.** As exceções são os monstros que não soltavam nada
   (tabela `VAZIOS`) e poucas fichas tão cheias que não sobrava lugar: nessas o resto caiu cerca de 10% (25% em duas da Dungeon).
 - **Joia própria de chefe** (tabela `DO_CHEFE`): os 11 anéis de chefe e a pulseira Yagditha não caíam de ninguém.
@@ -56,8 +56,7 @@ O objetivo do 100 para cima é o mercado: a peça é rara o bastante para valer 
     python3 tools/drops/distribuir.py --conferir  # confere somas, limites e se toda peça tem lugar para cair
 
 Rode sempre por último, depois dos geradores de monstros (`novojogo`, `masmorras`, `fimdejogo`, `conjuntos`). Pode rodar de novo:
-o resultado é o mesmo. Mapa novo precisa de uma linha em `VOCACAO` e, abaixo do 119, em `NIVEIS`. Se a faixa ou o tipo de um mapa
-mudar, `--atlas arquivo` escreve as linhas da tabela `GEAR` do `atlas.js` do site.
+o resultado é o mesmo. Mapa novo precisa de uma linha em `VOCACAO` e, abaixo do 119, em `NIVEIS`.
 
 Entra na VPS com `tools/drops/atualizar.sh`, que leva também o `MapDrops.txt` (`mapdrops.md`).
 

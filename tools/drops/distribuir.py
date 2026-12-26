@@ -3,7 +3,6 @@
   python3 tools/drops/distribuir.py             escreve os Monster/*.inf e refaz as somas das listas da VPS
   python3 tools/drops/distribuir.py --tabela    so mostra, mapa por mapa, o que cai e o ouro antes e depois
   python3 tools/drops/distribuir.py --conferir  confere as fichas escritas: somas, limites do jogo e se toda peca tem lugar
-  python3 tools/drops/distribuir.py --atlas F   escreve em F as linhas da tabela GEAR do atlas.js do site
 
 Rode sempre por ultimo, depois dos geradores de monstros (novojogo, masmorras, fimdejogo, conjuntos). Pode rodar de novo.
  - O que manda e o nivel de quem caca no MAPA, nao o numero no nome do monstro.
@@ -11,7 +10,7 @@ Rode sempre por ultimo, depois dos geradores de monstros (novojogo, masmorras, f
  - Ouro, pocoes, sheltoms, forces, cristais e o que mais nao e equipamento ficam com a chance que ja tinham.
  - Os pesos de cada ficha somam 10 milhoes. O jogo divide o peso da linha pelo numero de itens com conta inteira.
 """
-import collections, glob, hashlib, json, math, os, re, sys
+import collections, glob, hashlib, math, os, re, sys
 
 sys.dont_write_bytecode = True
 ENC, ESCALA, MARCA = 'cp949', 10000000, '//TAXAS-DE-DROP'
@@ -375,23 +374,6 @@ def main():
             for n, _ in bs:
                 f = fichas[n][-1]
                 if f in novas: print('      chefe %-26s nivel %3.0f venda %8.0f -> %8.0f' % (f, casa[f][0], valor(fonte[f], I)[1], valor(novas[f], I)[1]))
-        return
-    if '--atlas' in sys.argv:
-        r = {}
-        for m, (cs, bs) in mapas.items():
-            ns = sorted((casa[fichas[n][-1]][0], p) for n, p in cs if fichas[n][-1] in casa)
-            if not ns or m not in VOCACAO: continue
-            # os poucos monstros bem mais fracos, que o mapa divide com outro, nao entram na faixa que a tela mostra
-            conta, quarto = 0, sum(p for _, p in ns) / 4
-            for menor, p in ns:
-                conta += p
-                if conta >= quarto: break
-            degraus = sorted({x for d in E.values() for x, _ in d})
-            pede = lambda n: 80 if 80 <= n < 100 else n
-            de, ate = ([x for x in degraus if x <= n][-1] for n in (menor, ns[-1][0]))
-            r[m] = [pede(de), pede(ate), VOCACAO[m]]
-        with open(sys.argv[sys.argv.index('--atlas') + 1], 'w', encoding='utf-8') as g:
-            for m, x in sorted(r.items()): g.write('    %s: %s,\n' % (json.dumps(m.lower()), json.dumps(x, ensure_ascii=False)))
         return
     mudou = {}
     for f, t in novas.items():

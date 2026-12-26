@@ -163,7 +163,8 @@ static void GiveLevelGold( rsPLAYINFO *p )
 }
 
 // The gear a character is born with (level 0 lines): straight into the bag, where the game wears it by itself. A character
-// used to come into the world with its bare hands. Once per character, up to level 10; "+N" on a potion is how many.
+// used to come into the world with its bare hands. Once per character, up to level 10, and only after he is in the world
+// (szName: the page asks once before that, and the bag was not listening yet); "+N" on a potion is how many.
 extern sDEF_ITEMINFO *DefaultItems;
 extern int DefaultItemCount;
 static DWORD ItemCodeOf( const char *szCode )
@@ -174,8 +175,8 @@ static DWORD ItemCodeOf( const char *szCode )
 
 static void GiveStart( rsPLAYINFO *p )
 {
-	char szFile[128], mk[140]; int k, i, c;
-	if ( !p->smCharInfo.szName[0] || (int)p->smCharInfo.Level>10 ) return;
+	char szFile[128], mk[140]; int k, i, c, sent = 0;
+	if ( !p->szName[0] || !p->smCharInfo.szName[0] || (int)p->smCharInfo.Level>10 ) return;
 	LoadKits();
 	for ( k=0; k<KitCount && !KitFits( &Kits[k] , p , 0 ); k++ ) ;
 	if ( k>=KitCount ) return;
@@ -199,11 +200,12 @@ static void GiveStart( rsPLAYINFO *p )
 					Item.Strength = Item.Spirit = Item.Talent = Item.Dexterity = Item.Health = 0;		// worn at once
 				}
 				ReformItem( &Item );
-				rsPutItem2( p , &Item );
+				if ( rsPutItem2( p , &Item ) ) sent++;
 				break;
 			}
 		}
 	}
+	if ( !sent ) remove( mk );		// nothing left the server: the next request tries again
 }
 
 static void GiveLevelKits( rsPLAYINFO *p )

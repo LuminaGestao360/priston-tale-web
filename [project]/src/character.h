@@ -406,6 +406,7 @@ public:
 	smSTAGE3D	*lpStage;		//해당 배경 포인트
 	DWORD		dwObjectSerial;	//객체 고유 번호
 	// montaria (Mount.cpp): who this player rides (index+1, 0 none) and the animation clocks
+	int			MountCroma;			// the colour of his mount, 0 the original (others: smTRANS_PLAYDATA.bUpdateInfo[3])
 	int			MountIdx, MountFrame, RiderFrame, MountRunning;
 	DWORD		MountLastTick;
 

@@ -278,6 +278,7 @@ struct	PK_FIELD_STATE {
 	int		WarpX, WarpZ;	// where the server last put this player: he gets up there in the PVP arena
 };
 int IsPkField();			// lpCurPlayer is on the PK field (the tournament's arena) or on a PVP map (pvpfield.h)
+int PtBeginnerRises();	// below level 15, outside the PVP maps: up again on the spot
 int IsPkTarget( DWORD dwObjectSerial );		// one of the opponents above
 extern PK_FIELD_STATE	PK_FieldState;		//Pk 필드 구조 정보체
 

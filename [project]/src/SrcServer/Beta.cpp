@@ -182,9 +182,10 @@ static void Gifts( rsPLAYINFO *p )
 		wsprintf( msg , "> Evento do beta: +%d gemas para testar a Loja. Ja estao no seu saldo!" , gems );
 		SendQuickMessage2( p , msg );
 	}
-	if ( Cfg.gold>0 && rsPostBoxFree( p )>0 && MarkOnce( p , "ouro" ) ) {
+	// from level 20 on: before that it does not fit in the bag and only got in the way of the beginner's first items
+	if ( Cfg.gold>0 && (int)p->smCharInfo.Level>=20 && rsPostBoxFree( p )>0 && MarkOnce( p , "ouro" ) ) {
 		rsAddPostBoxMoney( p , Cfg.gold , "Evento do beta" );
-		wsprintf( msg , "> Evento do beta: %d de ouro no Distribuidor de Itens. Cabe na bolsa a partir do nivel 20." , Cfg.gold );
+		wsprintf( msg , "> Evento do beta: %d de ouro no Distribuidor de Itens." , Cfg.gold );
 		SendQuickMessage2( p , msg );
 	}
 }

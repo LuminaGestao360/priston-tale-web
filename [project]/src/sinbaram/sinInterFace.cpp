@@ -1257,7 +1257,8 @@ void cINTERFACE::Main()
 
 	sinMenuBottonPosi = 0;
 	
-	if ( lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_DEAD && lpCurPlayer->FrameCounter>100 ) {
+	extern int PtBeginnerRises();		// netplay.cpp: this one gets up by itself, there is nothing to choose
+	if ( lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_DEAD && lpCurPlayer->FrameCounter>100 && !PtBeginnerRises() ) {
 		ReStartFlag =1;
 		if(!CheckExpFlag && !CheckExpFlag2){
 			if(!IsPkField() && !CheckFieldContExp())

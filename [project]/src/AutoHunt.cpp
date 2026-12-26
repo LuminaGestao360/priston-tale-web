@@ -1877,7 +1877,8 @@ static int   GoLastIdx = -1;
 static int   GoGateX, GoGateZ;		// the gate or portal of this map
 static int   GoCross = 0;			// 1 straight on past the gate, 2 by the search, towards the middle of the next map
 static int   GoCrossX, GoCrossZ;
-static DWORD dwGoCross = 0, dwGoWait = 0, dwGoTrip = 0;
+static DWORD dwGoCross = 0, dwGoWait = 0, dwGoTrip = 0, dwGoArrive = 0;
+static int   GoCrossPX, GoCrossPZ;	// where it was when dwGoCross was set: moving on sets both again
 extern int FieldLimitLevel_Table[];	// field.cpp
 #ifdef PT_WEB
 extern int TelePort_FieldNum[][3];	// HaPremiumItem.cpp
@@ -2049,7 +2050,13 @@ static void GoTo_Frame()
 		int ddx = GoPointX-px, ddz = GoPointZ-pz;
 		if ( abs( ddx )<GoPointNear && abs( ddz )<GoPointNear ) onPoint = FALSE;
 	}
+	if ( idx!=GoTarget ) dwGoArrive = 0;
 	if ( idx==GoTarget && !onPoint ) {
+		// a little further in: on the border itself the two maps overlap, and the next moment it is the one before again
+		if ( GoCross && !GoPoint ) {
+			if ( !dwGoArrive ) dwGoArrive = dwPlayTime|1;
+			if ( dwPlayTime-dwGoArrive<1000 ) { lpCurPlayer->MoveFlag = TRUE; lpCurPlayer->OverLapPosi = TRUE; return; }
+		}
 		int hunt = GoHunt;
 		GoStop( "arrived" );
 		if ( hunt && sField[idx].State!=FIELD_STATE_VILLAGE ) HuntHere();
@@ -2145,10 +2152,11 @@ static void GoTo_Frame()
 		if ( !GoCross && away<160 ) {
 			int lx = ax, lz = az, ll = away;
 			if ( ll<40 ) { lx = GoGateX-GoLegX; lz = GoGateZ-GoLegZ; ll = (int)sqrt( (double)lx*lx + (double)lz*lz ); }
-			if ( ll>0 ) { GoCross = 1; GoCrossX = GoGateX+lx*700/ll; GoCrossZ = GoGateZ+lz*700/ll; dwGoCross = dwPlayTime+6000; GpReset(); GoJamReset(); }
+			if ( ll>0 ) { GoCross = 1; GoCrossX = GoGateX+lx*700/ll; GoCrossZ = GoGateZ+lz*700/ll; dwGoCross = dwPlayTime+1500; GoCrossPX = px; GoCrossPZ = pz; GpReset(); GoJamReset(); }
 		}
 		if ( GoCross==1 ) {
 			wx = GoCrossX; wz = GoCrossZ;
+			if ( abs( px-GoCrossPX )+abs( pz-GoCrossPZ )>60 ) { dwGoCross = dwPlayTime+1500; GoCrossPX = px; GoCrossPZ = pz; }
 			if ( dwGoCross<dwPlayTime || away>600 ) {
 				GoCross = 2;
 				double cx = sField[GoNextField].cX-GoGateX, cz = sField[GoNextField].cZ-GoGateZ, cl = sqrt( cx*cx+cz*cz );
@@ -2221,7 +2229,7 @@ static void GoTo_Frame()
 static void GoBegin()
 {
 	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE;
-	GoCross = 0; GoTripOnly = FALSE; GoLastIdx = -1; dwGoWait = 0; dwGoTrip = 0; GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
+	GoCross = 0; GoTripOnly = FALSE; GoLastIdx = -1; dwGoWait = 0; dwGoTrip = 0; dwGoArrive = 0; GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
 	GpReset(); GoJamReset();
 }
 

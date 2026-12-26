@@ -3049,6 +3049,15 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			}
 		}
 */
+		// inside a private dungeon room (Masmorras.cpp): a save puts him in town, so a fall of the line does not leave him
+		// in the closed map (and the level limit of that map does not apply)
+		if ( SalaDe( lpPlayInfo ) ) {
+			int tm = JOB_IS_TEMPSKRON( TransRecordData.smCharInfo.JOB_CODE );
+			TransRecordData.GameSaveInfo.PlayStageNum = tm ? START_FIELD_NUM : START_FIELD_MORYON;
+			TransRecordData.GameSaveInfo.PosX = tm ? 746752 : 505344;
+			TransRecordData.GameSaveInfo.PosZ = tm ? -4464384 : 18948864;
+		}
+
 		if ( FieldLimitLevel_Table[TransRecordData.GameSaveInfo.PlayStageNum]>TransRecordData.smCharInfo.Level ) {
 			if ( !lpPlayInfo->AdminMode && FieldLimitLevel_Table[TransRecordData.GameSaveInfo.PlayStageNum]!=1000 ) {
 				//필드 레벨 제한 벗어난 경우

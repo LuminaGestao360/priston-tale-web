@@ -122,6 +122,7 @@ struct	STG_ITEMS {
 	DWORD	dwLoseTime;
 	DWORD	Level;
 	int		BeginMode;
+	int		Sala;			// dungeon room that sees it, 0 the world (Masmorras.cpp)
 };
 
 // pluto 제작 룬 조합
@@ -248,6 +249,10 @@ extern DWORD		dwPlayServTime;
 extern rsSERVER_CONFIG		rsServerConfig;				//서버 설정 구조
 extern smCHAR		*chrAutoPlayer;					//[AUTOPLAYER_MAX];
 extern rsPLAYINFO	*rsPlayInfo;				//[CONNECTMAX];
+
+// Private dungeon rooms (Masmorras.cpp): monsters, items and players of one room are hidden from all others.
+extern int CurSala;		// room of whatever is being processed now: what it creates belongs there
+inline int SalaDe( rsPLAYINFO *p ) { return p && p->SalaSerial==p->dwObjectSerial ? p->Sala : 0; }
 
 extern int Server_SqlReady;
 extern HWND	hDebugWnd;

@@ -571,8 +571,10 @@ marca CHAMA-1
 [project]/dist/server/Chama.txt
 # Aeternum, a Torre do Infinito (torre.md). O MonsterLoad.txt, com os dez chefes, ja esta na lista
 marca #PTDAILY|TOR|
+marca #PTDAILY|TOR|A|1
 [project]/dist/server/Torre.txt
 [project]/dist/server/GameServer/NPC/vigia-torre.npc
+[project]/dist/server/GameServer/NPC/mural-torre.npc
 [project]/dist/server/GameServer/Monster/TA_01_Brontar.inf
 [project]/dist/server/GameServer/Monster/TA_02_Vorgan.inf
 [project]/dist/server/GameServer/Monster/TA_03_Arakna.inf

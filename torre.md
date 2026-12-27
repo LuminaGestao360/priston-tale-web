@@ -4,7 +4,7 @@ Pedido do dono (27/12/2026): uma torre inspirada em Sword Art Online, com nome, 
 
 ## Como o jogador vê
 
-- Uma torre de dez andares flutua no céu a leste de Ricarten. Embaixo dela, diante da pérgola do leste, ficam o Mural dos Heróis em pedra e o **Elyon, Vigia da Torre**, que abre a janela. A janela também está no Menu (Aeternum, a partir do nível 20).
+- Uma torre de dez andares flutua no céu a leste de Ricarten. Embaixo dela, diante da pérgola do leste, ficam o **Elyon, Vigia da Torre**, que abre a janela, e o **Mural dos Heróis**: um pedestal baixo com um cristal, que abre a janela já nos nomes (o NPC `mural-torre`). O dono não quis um muro grande ali: tapava a vista da torre e dos portais. A janela também está no Menu (Aeternum, a partir do nível 20).
 - No começo só o 1º andar está aberto. Qualquer um com o nível mínimo sobe, sozinho ou em grupo de até 6. Cada andar tem salas e um chefe no fim, só para aquele grupo.
 - O chefe tem barras de vida. Quando uma está para acabar (menos de 15%), ele passa para a próxima, fica mais forte e chama guardas. Grupo de 3 ou 4 pessoas enfrenta uma barra a mais; de 5 ou 6, duas. Nenhum golpe tira mais de 8% de uma barra, para o mais forte do servidor também ter de lutar (`Masmorras_Damage`).
 - **Conquista** é a primeira vitória do servidor em um andar: abre o próximo para todos, avisa todo mundo, põe os nomes no Mural para sempre e dá o título "Herói do Nº Andar" (no último, "Conquistador da Aeternum"). Quem deu o Golpe Final ganha a arma da própria classe já melhorada (+10, e +15 no décimo) e o título "Golpe Final do Nº Andar".
@@ -29,7 +29,7 @@ Pedido do dono (27/12/2026): uma torre inspirada em Sword Art Online, com nome, 
 - `tools/torre/gerar.py`: a tabela dos andares. Escreve `Torre.txt`, os chefes `GameServer/Monster/TA_*.inf` e as linhas deles no `MonsterLoad.txt`. Mude ali e rode de novo; não edite os arquivos gerados.
 - `SrcServer/Masmorras.cpp`: um andar é a masmorra 200+N. As salas, as vidas, o relógio, as barras do chefe (`BossBars`) e quem deu o Golpe Final estão lá.
 - `SrcServer/Torre.cpp`: andares abertos, conquista, Mural, prêmios, títulos e as linhas `#PTDAILY|TOR|` da página (lista no começo do arquivo).
-- `tools/multiverso/aeternum.py`: a torre e o mural em 3D. A torre vai dentro do `mv_ilha_gelo.smd` e o mural é o `mv_ilha_fogo.smd` inteiro (o jogo só desenha um modelo quando a primeira peça dele está à vista; a ilha do fogo foi para o `mv_portal_fogo.smd`), que o jogo já carrega, então não precisa de programa novo no navegador.
+- `tools/multiverso/aeternum.py`: a torre e o mural em 3D. A torre vai dentro do `mv_ilha_gelo.smd` e o pedestal do Mural é o `mv_ilha_fogo.smd` inteiro (o jogo só desenha um modelo quando a primeira peça dele está à vista; a ilha do fogo foi para o `mv_portal_fogo.smd`), que o jogo já carrega, então não precisa de programa novo no navegador.
 - `tools/cidades/npc_cidades.py`: o lugar do Elyon. O NPC (`vigia-torre.npc`) usa o número 200, que abre a janela.
 - Site: `src/game-page-site/torre.js` (janela, Mural e avisos), `torre-artes.js` (fotos dos andares) e o painel de `masmorras.js` (barras do chefe).
 

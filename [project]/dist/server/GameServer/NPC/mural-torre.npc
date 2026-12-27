@@ -1,0 +1,13 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\monster\Cstone\Cstone.INI"
+*¸ğµ¨Å©±â	0.6
+*·¹º§		100
+
+*ÀÌ¸§		"Mural dos Heróis"
+*Name		"Mural dos Heróis"
+
+*´ëÈ­		"Os nomes de quem abriu cada andar da Aeternum ficam guardados aqui."
+
+// Abre os nomes, no Mural da janela da Aeternum (Torre.cpp, torre.md): 201 = o servidor avisa a pagina, sem mudar o jogo.
+*ÅÚ·¹Æ÷Æ®	201
+

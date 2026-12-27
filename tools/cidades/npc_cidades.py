@@ -59,6 +59,8 @@ NOVOS = [
     ("village-2.ase.spc", "veterano-loba.npc", "Loba das Sombras", r"char\monster\Wolverin\Wolverin_A.ini", (95, -17115, 205.5), 0),
     # ao lado do Mural dos Herois da Aeternum, diante da pergola do leste (torre.md)
     ("village-2.ase.spc", "vigia-torre.npc", "Elyon, Vigia da Torre", r"char\npc\veterano-mago\veterano-mago.INI", (3035, -17575, 236), 1024),
+    # o cristal do Mural, sobre o pedestal de tools/multiverso/aeternum.py (LUGAR_MURAL, 34 de altura)
+    ("village-2.ase.spc", "mural-torre.npc", "Mural dos Heróis", r"char\monster\Cstone\Cstone.INI", (3092, -17680, 267), 0),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
 # Refugio dos Companheiros (pets.md), no canto de pedra ao sul de Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)

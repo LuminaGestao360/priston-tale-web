@@ -19,5 +19,5 @@ int Torre_Prize( rsPLAYINFO *p , int floor );				// would beating it give him a 
 void Torre_Won( rsPLAYINFO **who , int n , int floor , int ms , const char *last , int training );
 int Torre_Titles( rsPLAYINFO *p , char out[][48] , int max );
 int Torre_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
-void Torre_OnGuardian( rsPLAYINFO *p );						// Svr_Damge.cpp: the NPC beside the wall
+void Torre_OnGuardian( rsPLAYINFO *p , int wall );						// Svr_Damge.cpp: the NPC, or the crystal with the names
 void Torre_Forget( const char *szName );

@@ -1,4 +1,4 @@
-"""Aeternum, a Torre do Infinito (torre.md), no ceu a leste de Ricarten, entre os dois pieres, e o Mural dos Herois diante da pergola do leste, embaixo dela.
+"""Aeternum, a Torre do Infinito (torre.md), no ceu a leste de Ricarten, entre os dois pieres, e o pedestal do Mural dos Herois diante da pergola do leste, embaixo dela.
 Vai dentro do mv_ilha_gelo.smd, que o jogo ja carrega: nao pede programa novo. Dez andares que flutuam um sobre o outro, cada um com a cor
 do seu mundo, presos por uma coluna de luz fraca. Pedra gasta, cores queimadas, poucas faces. Chamado por multiverso.py.
 """
@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from modelo import DATA, Malha, Mat, Objeto, malha_grade
 
 TORRE, MURAL = Mat('field\\ricarten\\mv_torre.bmp', aceso=.45), Mat('field\\ricarten\\mv_mural.bmp', aceso=.22)
-LUGAR, LUGAR_MURAL = (5150, 230, -17900), (3092, 233, -17760)
+LUGAR, LUGAR_MURAL = (5150, 230, -17900), (3092, 233, -17680)
 # a pedra de cada andar, de baixo para cima: outono, vila, ninho, deserto, ferro, neve, mar, brasa, cristal, templo
 CORES = [(150, 116, 82), (122, 126, 112), (112, 102, 118), (176, 150, 108), (122, 104, 94), (158, 168, 178), (98, 128, 128), (128, 88, 74), (134, 122, 158), (186, 176, 148)]
 LINHA = 48                                                  # altura de cada andar na pintura; as ultimas 32 linhas sao da rocha de baixo
@@ -43,29 +43,25 @@ def texturas(pasta):
         im[i * LINHA:(i + 1) * LINHA] = v[..., None] * cor * (1 - .8 * q[..., None]) + q[..., None] * np.array([214, 158, 84])
     r = _ruido(g, 32, 256); im[480:] = (.5 + .65 * r)[..., None] * np.array([104, 94, 86])
     Image.fromarray(np.clip(im, 0, 255).astype('u1')).save(os.path.join(pasta, 'mv_torre.bmp'))
-    # o mural: titulo e dez linhas gravadas na pedra, com numeros romanos (os nomes de verdade estao na janela do jogo)
-    l, a = 512, 256; d0 = Image.new('L', (l * 2, a * 2), 0); d = ImageDraw.Draw(d0); fonte = lambda t: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf', t)
-    d.rectangle([14, 14, l * 2 - 14, a * 2 - 14], outline=255, width=5); d.rectangle([26, 26, l * 2 - 26, a * 2 - 26], outline=190, width=2)
-    d.text((l, 70), 'A E T E R N U M', 255, fonte(62), 'mm'); d.line([(l - 330, 116), (l + 330, 116)], 220, 4)
-    for i, n in enumerate(('I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X')):
-        x, y = 60 + (i // 5) * 480, 156 + (i % 5) * 66; d.text((x + 46, y + 14), n, 235, fonte(34), 'mm'); d.line([(x + 100, y - 14), (x + 100, y + 42)], 190, 3); u = x + 122
-        while u < x + 400:                                  # nomes gastos: riscos que lembram letras
-            w = int(g.integers(34, 78)); d.line([(u, y + 12), (u + w, y + 12)], 130, 13); [d.line([(u + s, y + 3), (u + s, y + 22)], 0, 3) for s in range(8, w, 11)]; u += w + 16
+    # o pedestal do Mural: pedra gasta com uma faixa gravada em volta (os nomes estao na janela do jogo, ao tocar no cristal)
+    l, a = 256, 128; d0 = Image.new('L', (l * 4, a * 4), 0); d = ImageDraw.Draw(d0); fonte = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf', 66)
+    for y in (6, 116): d.line([(0, y), (l * 4, y)], 210, 5)
+    for x in (256, 768): d.text((x, 62), 'AETERNUM', 255, fonte, 'mm'); d.ellipse([x - 262, 56, x - 250, 68], 230)
     s = np.array(d0.resize((l, a), Image.LANCZOS)) / 255.; r = _ruido(g, a, l); luzes = np.roll(s, (1, 1), (0, 1)) * (1 - s)
-    im = (.72 + .42 * r)[..., None] * np.array([158, 148, 128]) * (1 - .8 * s[..., None]) + luzes[..., None] * 46 + s[..., None] * np.array([84, 58, 20])   # letra funda, com resto de ouro velho
+    im = (.62 + .5 * r)[..., None] * np.array([150, 142, 124]) * (1 - .75 * s[..., None]) + luzes[..., None] * 40 + s[..., None] * np.array([84, 60, 24])   # letra funda, com resto de ouro velho
     Image.fromarray(np.clip(im, 0, 255).astype('u1')).save(os.path.join(pasta, 'mv_mural.bmp'))
 
 
-def volta(perfil, linha, lados, giros, y0=0.):
+def volta(perfil, linha, lados, giros, y0=0., mat=TORRE):
     """Gira um perfil [(raio, altura, v de 0 a 1 dentro da linha)]."""
-    a = np.linspace(0, math.tau, lados + 1); o = Malha(); v = lambda t: (linha * LINHA + 1 + t * (LINHA - 2 if linha < 10 else 30)) / 512
+    a = np.linspace(0, math.tau, lados + 1); o = Malha(); v = (lambda t: (linha * LINHA + 1 + t * (LINHA - 2 if linha < 10 else 30)) / 512) if mat is TORRE else (lambda t: t)
     for p, q in zip(perfil, perfil[1:]):                    # aneis separados: quina viva entre um e outro
         g = [[[r * math.cos(t), y0 + h, r * math.sin(t)] for r, h, _ in (p, q)] for t in a]
-        w = [[[giros * t / math.tau, v(u)] for _, _, u in (p, q)] for t in a]; m = malha_grade(g, w, TORRE)
+        w = [[[giros * t / math.tau, v(u)] for _, _, u in (p, q)] for t in a]; m = malha_grade(g, w, mat)
         x = m.partes[0][0]; f = (np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])); c = x.mean(1); d = q[1] - p[1], p[0] - q[0]   # para fora, com o perfil de baixo para cima
         fora = np.stack([c[:, 0], np.zeros(len(c)), c[:, 2]], 1); fora = fora / (np.linalg.norm(fora, axis=1, keepdims=True) + 1e-9) * d[0]; fora[:, 1] = d[1]
         k = (f * fora).sum(1) > 0; u = m.partes[0][1]; x[k] = x[k][:, ::-1]; u[k] = u[k][:, ::-1]                  # aqui a altura fica no meio: o sinal e o contrario
-        o.junta(x, u, TORRE, abs(d[1]) < abs(d[0]))
+        o.junta(x, u, mat, abs(d[1]) < abs(d[0]))
     return o
 
 
@@ -92,17 +88,7 @@ def torre(ilha, cristal, halo, anel, luz, ouro):
     return pecas
 
 
-def mural():      # u vai ao contrario na laje: quem le esta do lado da praca
-    """Laje de pedra virada para a cidade (x menor), com base e cimalha."""
-    l, a, e = 270., 140., 24.; o = Malha()
-    def caixa(x0, x1, y0, y1, z0, z1, uv):
-        c = (np.array([x0, y0, z0]) + [x1, y1, z1]) / 2
-        for i, j, k, f in ((2, 1, 0, x0), (2, 1, 0, x1), (0, 1, 2, z0), (0, 1, 2, z1), (0, 2, 1, y1), (0, 2, 1, y0)):
-            lim = [(x0, x1), (y0, y1), (z0, z1)]; g = np.zeros((2, 2, 3)); w = np.zeros((2, 2, 2))
-            for s in (0, 1):
-                for t in (0, 1): g[s, t, i], g[s, t, j], g[s, t, k] = lim[i][s], lim[j][t], f; w[s, t] = (uv[0] + (uv[2] - uv[0]) * s, uv[3] + (uv[1] - uv[3]) * t)
-            o.soma(malha_grade(g, w, MURAL, c))
-    caixa(-e / 2, e / 2, 14, a, -l / 2, l / 2, (1, 0, 0, 1)); liso = (.03, .10, .06, .9)
-    caixa(-e, e, 0, 16, -l / 2 - 16, l / 2 + 16, liso); caixa(-e * .85, e * .85, a, a + 13, -l / 2 - 10, l / 2 + 10, liso)
-    for s in (-1, 1): caixa(-e * .8, e * .8, 0, a + 30, s * (l / 2 + 8) - 15, s * (l / 2 + 8) + 15, liso)
-    return [Objeto(o, LUGAR_MURAL)]
+def mural():
+    """Pedestal baixo, de oito lados, para o cristal do Mural (o NPC mural-torre), que abre os nomes. Menor que uma pessoa: nao tapa a paisagem."""
+    p = [(30, 0, .99), (30, 5, .93), (24, 5, .9), (24, 10, .85), (15, 12, .8), (14, 15, .245), (14, 25, .01), (15, 27, .3), (19, 29, .34), (19, 33, .4), (0, 34, .6)]
+    return [Objeto(volta(p, 0, 8, 1, mat=MURAL), LUGAR_MURAL)]

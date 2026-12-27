@@ -5,6 +5,7 @@
 //   comum N          1 in N kills of an ordinary monster
 //   folga N          a player more than N levels above the monster gets nothing
 //   mapa PART        part of a map's file name (iron-1, \o_ ...)
+//   croma N PRICE    gems for the croma N (1 to 7, MontariaPintura.cpp) of any mount (Cromas.cpp)
 //   SP180 MIN MAX    this mount falls from monsters of level MIN to MAX
 // No event and no bonus changes these chances. Read again every 5 minutes, so it can be edited without restarting.
 #include <windows.h>
@@ -20,6 +21,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "..\\Mount.h"
+#include "..\\MontariaPintura.h"
 #include "onserver.h"
 
 int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -33,6 +35,7 @@ static struct { DWORD code; int lo, hi; } Row[MD_MOUNTS];
 static char Fast[MD_MAPS][32];
 static int Rows = 0, Maps = 0;
 static int OneBoss = 0, OneFast = 0, OneCommon = 0, Spare = 25;
+static int CromaPrice[CROMA_MAX+1];
 
 static DWORD CodeOf( const char *szCode )
 {
@@ -55,6 +58,7 @@ static void Load()
 	fp = fopen( "Montarias.txt" , "r" );
 	dwLoaded = dwPlayServTime; Loaded = 1;
 	Rows = Maps = OneBoss = OneFast = OneCommon = 0; Spare = 25;
+	ZeroMemory( CromaPrice , sizeof(CromaPrice) );
 	if ( !fp ) return;					// without the file no mount falls
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		if ( line[0]=='/' || line[0]=='#' || sscanf( line , "%47s %47s" , name , word )!=2 ) continue;
@@ -64,12 +68,20 @@ static void Load()
 		else if ( !lstrcmpi( name , "comum" ) ) OneCommon = a;
 		else if ( !lstrcmpi( name , "folga" ) ) Spare = a;
 		else if ( !lstrcmpi( name , "mapa" ) ) { if ( Maps<MD_MAPS ) Lower( Fast[Maps++] , word , sizeof(Fast[0]) ); }
+		else if ( !lstrcmpi( name , "croma" ) ) { if ( sscanf( line , "%47s %d %d" , name , &a , &b )==3 && a>=1 && a<=CROMA_MAX && b>0 ) CromaPrice[a] = b; }
 		else if ( Rows<MD_MOUNTS && sscanf( line , "%47s %d %d" , name , &a , &b )==3 && a>0 && b>=a ) {
 			DWORD code = CodeOf( name );
 			if ( code ) { Row[Rows].code = code; Row[Rows].lo = a; Row[Rows].hi = b; Rows++; }
 		}
 	}
 	fclose( fp );
+}
+
+// 0: not for sale
+int MontariasDrop_CromaPrice( int croma )
+{
+	Load();
+	return croma>=1 && croma<=CROMA_MAX ? CromaPrice[croma] : 0;
 }
 
 // rand() gives only 15 bits on Windows

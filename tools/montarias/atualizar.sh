@@ -1,5 +1,5 @@
 #!/bin/bash
-# Montarias (montarias.md): o drop muito raro e os cromas.
+# Montarias (montarias.md): o drop muito raro e os cromas vendidos por gemas.
 # Troca o server.exe e poe o Montarias.txt e as listas que mudaram junto com ele. Nao toca em contas nem em personagens.
 # Rodar ANTES do Publish no Lovable.
 #
@@ -16,7 +16,7 @@ U=https://github.com/LuminaGestao360/priston-tale-web/releases/download/server64
 M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
 R=$M/%5Bproject%5D/dist/server
 # as outras listas acompanham o server.exe, que e um so para tudo o que entrou na main
-LISTAS="Montarias.txt Companhia.txt Oferenda.txt Daily.txt Cacadas.txt Cartas.txt Contratos.txt Jornada.txt Ordem.txt Loja.txt Masmorras.txt"
+LISTAS="Montarias.txt Companhia.txt Oferenda.txt Daily.txt Cacadas.txt Cartas.txt Contratos.txt Jornada.txt Ordem.txt Loja.txt Masmorras.txt KitNivel.txt"
 BK=$DIR/backup-montarias-$(date +%Y%m%d-%H%M%S)
 T=$(mktemp -d /tmp/montarias.XXXXXX)
 trap 'rm -rf "$T"' EXIT
@@ -28,7 +28,7 @@ religar() {
   return 1
 }
 # dois pacotes ao mesmo tempo parariam o servidor um do outro no meio da troca
-if pgrep -f '^bash /root/(noite|lembrancas|conjuntos|trajes|telas|npc-teste|masmorras|loja|fundacao|cidades|contratos|aventura|elos|chama|companhia|drops)\.sh' >/dev/null; then
+if pgrep -af '^bash /root/[a-z-]+\.sh' | grep -v '/root/montarias\.sh' | grep -q .; then
   echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode este comando de novo."; exit 1
 fi
 
@@ -56,7 +56,7 @@ ver_jogadores "$1"
 
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
-certo() { grep -aqF 'Caiu uma MONTARIA' "$T/server.exe" && grep -aqF 'carteira %d' "$T/server.exe"; }
+certo() { grep -aqF '/croma_comprar %d' "$T/server.exe" && grep -aqF 'Caiu uma MONTARIA' "$T/server.exe" && grep -aqF 'carteira %d' "$T/server.exe"; }
 baixar 2>/dev/null
 # o programa e gerado uns 6 minutos depois de cada mudanca
 for i in $(seq 1 30); do
@@ -66,7 +66,7 @@ for i in $(seq 1 30); do
 done
 certo || { echo "O programa novo nao ficou pronto, nada mudou. Avise na conversa."; exit 1; }
 for f in $LISTAS; do curl -fsSL --retry 3 -o "$T/$f" "$R/$f" || { echo "FALHOU O DOWNLOAD ($f), nada mudou"; exit 1; }; done
-grep -q '^comum 400000' "$T/Montarias.txt" && grep -q '^SP192 ' "$T/Montarias.txt" || { echo "A lista veio estranha, nada mudou"; exit 1; }
+grep -q '^comum 400000' "$T/Montarias.txt" && grep -q '^croma 7 ' "$T/Montarias.txt" && grep -q '^SP192 ' "$T/Montarias.txt" || { echo "A lista veio estranha, nada mudou"; exit 1; }
 
 ver_jogadores "$1"		# alguem pode ter entrado durante o download
 echo "2/4 Parando o servidor (backup em $BK)..."

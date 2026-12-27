@@ -14,6 +14,15 @@ mapa ice1
 mapa ice_2
 mapa lostisland
 mapa \o_
+// croma N PRECO   o preco, em gemas, de cada cor de montaria (sem a linha, a cor nao fica a venda)
+// 1 Neve, 2 Noite, 3 Carmesim, 4 Celeste, 5 Esmeralda, 6 Dourado, 7 Estelar (em algumas montarias uma delas e Rosa ou Chocolate)
+croma 1 500
+croma 2 500
+croma 3 500
+croma 4 500
+croma 5 500
+croma 6 900
+croma 7 1500
 // montaria, do nivel, ao nivel do monstro
 SP187 10 29
 SP194 15 34

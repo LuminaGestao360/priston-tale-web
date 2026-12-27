@@ -1152,6 +1152,8 @@ void Lojinha_Load();
 void Torneio_Tick();
 int Aura_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Aura.cpp
 int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Asas.cpp
+int Cromas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Cromas.cpp
+void Cromas_Check( rsPLAYINFO *p , BYTE mount , BYTE *lpCroma );
 void Asas_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 int Aura_ExpExtra( rsPLAYINFO *p , int existing );
 int Aura_GoldPercent( rsPLAYINFO *p );
@@ -20535,6 +20537,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Titulo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Titulo.cpp
 	if ( Aura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Aura.cpp
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
+	if ( Cromas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cromas.cpp
 	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
 	if ( Captura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Captura.cpp
 	if ( Forca_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Forca.cpp
@@ -23407,6 +23410,7 @@ pRetry:
 
 		//잘못된 데이타일 가능성이 커서 무시
 		if ( lpTransPlayData->PlayBuffCnt>=32 ) break;
+		Cromas_Check( lpPlayInfo , lpTransPlayData->bUpdateInfo[2] , &lpTransPlayData->bUpdateInfo[3] );
 
 		if ( lpTransPlayData->PlayBuffCnt<=1 ) {
 			//네트웤 슬립 모드 돌입 

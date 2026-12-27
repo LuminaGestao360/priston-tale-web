@@ -131,6 +131,18 @@ static int PtWeb_UnHex( char *out, int max, const char *hex )
 	}
 	return n;
 }
+// The site logs in by itself (sair.md, login.md): the opening film is never seen, so its scene is not loaded (35 MB,
+// a third of what the first visit downloaded) and the fades around the login take one frame instead of ten seconds.
+static BOOL PtWeb_Quick = FALSE;
+static BOOL PtWeb_HasRelogin()
+{
+	return EM_ASM_INT( {
+		try {
+			var o = JSON.parse( sessionStorage.getItem( 'pt-relogin' ) || 'null' );
+			return o && o.id && Date.now() - o.t < 120000 ? 1 : 0;
+		} catch ( e ) { return 0; }
+	} );
+}
 static int PtWeb_TakeRelogin()
 {
 	char id[160], pw[160];
@@ -382,9 +394,14 @@ int HoOpening::Init()
 	smRender.ClearLight();
 	
 	StopBGM();
-	OpenBGM("StartImage\\Opening\\Intro.wav");
-	PlayBGM();
-	SetVolumeBGM(OpeningBgmVolume);
+#ifdef PT_WEB
+	if ( !PtWeb_HasRelogin() )		// 6 MB of music for a screen that is passed at once
+#endif
+	{
+		OpenBGM("StartImage\\Opening\\Intro.wav");
+		PlayBGM();
+		SetVolumeBGM(OpeningBgmVolume);
+	}
 
 /* 해외버전 주석처리	
 #ifndef _LANGUAGE_KOREAN
@@ -435,8 +452,17 @@ int HoOpening::Init()
 	startAccountAddY = 290;
 
 #ifdef PT_WEB
-	if ( PtWeb_TakeRelogin() )
+	PtWeb_Quick = PtWeb_TakeRelogin();
+	if ( PtWeb_Quick ) {
 		NextWorkState = STATE_LOGIN_INPUT;	// no opening film: straight to logging in
+		ScreenBlendValue = 0;
+		LogoBlendValue = 255;
+		FadeCurrentState = FadeNextState = FADE_IN;
+	}
+	else if ( !Stage && LoadStage() ) {		// back here without the entry: the film is wanted after all
+		ReadTextures();
+		Stage->smMaterialGroup->CheckMatreialTextureSwap();
+	}
 #endif
 
 	return TRUE;
@@ -658,7 +684,8 @@ int HoOpening::DebugModeLoadFieldInfo(void)
 //######################################################################################
 
 
-int HoOpening::Load()
+// The film's scene: ground, camera, objects and people
+int HoOpening::LoadStage()
 {
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -699,7 +726,17 @@ int HoOpening::Load()
 	smGameStage[0] = Stage;
 	smGameStage[1] = NULL;
 	//######################################################################################
-	
+	return TRUE;
+}
+
+int HoOpening::Load()
+{
+	Stage = NULL;
+#ifdef PT_WEB
+	if ( !PtWeb_HasRelogin() )
+#endif
+		if ( !LoadStage() ) return FALSE;
+
 	GameLogo[0]     = CreateTextureMaterial( "StartImage\\Opening\\GameLogo1.tga"  , 0, 0, 0,0, SMMAT_BLEND_ALPHA );//Test
 	GameLogo[1]     = CreateTextureMaterial( "StartImage\\Opening\\GameLogo2.tga"  , 0, 0, 0,0, SMMAT_BLEND_ALPHA );//Test
 	GameLogo[2]     = CreateTextureMaterial( "StartImage\\Opening\\GameLogo3.tga"  , 0, 0, 0,0, SMMAT_BLEND_ALPHA );//Test
@@ -815,7 +852,7 @@ int HoOpening::Draw()
 	PtWeather_DrawSky( TRUE );
 	PtWeather_WorldBegin( TRUE, (double)x/fONE, (double)y/fONE, (double)z/fONE, Stage, NULL );
 #endif
-	if(CinemaFadeState != STATE_FADE_OUT)
+	if(Stage && CinemaFadeState != STATE_FADE_OUT)
 	{
 #ifdef PT_GFX_GL
 		if ( PtGfx_ShadowTestBegin( (float)x/fONE, (float)y/fONE, (float)z/fONE ) )	// only with ?shadowtest
@@ -1426,6 +1463,9 @@ int HoOpening::MainFadeOut()
 {
 	if(FadeNextState == FADE_OUT)
 	{
+#ifdef PT_WEB
+		if ( PtWeb_Quick ) { OpeningBgmVolume = 0; ScreenBlendValue = 255; }
+#endif
 		if(ScreenBlendValue < 255)
 		{
 			OpeningBgmVolume -= 2;
@@ -1671,7 +1711,7 @@ int HoOpening::Main()
 	g_NewParticleMgr.Main(0.0f, timeDelta);
 
 	MainSky();
-	m_IsDrawOpening = s_AutoCamera.FrameMain( m_AutoCameraFrameTime );
+	m_IsDrawOpening = Stage ? s_AutoCamera.FrameMain( m_AutoCameraFrameTime ) : FALSE;
 	if( m_IsDrawOpening > 1 && CinemaFadeOutFlag == FALSE)
 	{
 		CinemaFadeState = STATE_FADE_IN;

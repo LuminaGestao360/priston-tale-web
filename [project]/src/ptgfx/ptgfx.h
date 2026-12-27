@@ -170,6 +170,7 @@ struct PtAura {
 	float	Fold;					// 0 standing (open) .. 1 running (swept back)
 	float	Flap;					// seconds they have been beating, 0..100 (faster when swept back; adding it up here keeps the beat even when that changes)
 	int		WingLevel, AuraLevel;	// how much each has been strengthened (SrcServer\Asas.cpp), 0..PTWING_LEVELS
+	int		Feathers;				// of the wing that evolves, 0..PTWING_FEATHERS: larger, brighter, and golden feathers rise round it
 	int		Couple;					// 1..5: married (SrcServer\Casamento.cpp), petals and hearts round both while they are close; 0 no
 	float	Love;					// 0..1, how much of that shows: comes and goes softly
 	BOOL	bThread;				// the thread of light from this one to the other
@@ -178,6 +179,7 @@ struct PtAura {
 #define PTWING_KINDS	14
 #define PTLOVE_THREAD	260.0f		// how far the thread of light between a couple reaches
 #define PTWING_LEVELS	5
+#define PTWING_FEATHERS	80
 void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n );		// scene: the camera and Time only
 void PtGfx_WingShadow( const PtWeatherScene *s, const PtAura *a );		// while the characters are drawn: these wings cast with them
 

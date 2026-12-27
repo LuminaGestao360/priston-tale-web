@@ -2325,7 +2325,6 @@ smCHAR *srFindCharFromSerial( DWORD dwObjectSerial )
 		if ( chrAutoPlayer[cnt].dwObjectSerial==dwObjectSerial &&
 			chrAutoPlayer[cnt].Flag ) {
 
-			chrAutoPlayer[cnt].Sala = CurSala;
 			return &chrAutoPlayer[cnt];
 		}
 	}
@@ -2370,6 +2369,7 @@ smCHAR *srFindEmptyChar()
 
 	for(cnt=0;cnt<AUTOPLAYER_MAX;cnt++) {
 		if ( !chrAutoPlayer[cnt].Flag ) {
+			chrAutoPlayer[cnt].Sala = CurSala;			// the room it is born in (Masmorras.cpp)
 			return &chrAutoPlayer[cnt];
 		}
 	}

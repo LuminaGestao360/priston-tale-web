@@ -45,6 +45,7 @@ struct WEARER {
 	int		Kind;
 	int		Wing;
 	int		WingLevel, AuraLevel;	// strengthened, 0..PTWING_LEVELS
+	int		Feathers;				// of the wing that evolves, 0..PTWING_FEATHERS
 	int		Couple;					// 1..5: petals while the spouse is close
 	char	Mate[32];
 	float	Love;					// 0..1, that comes and goes softly
@@ -67,7 +68,7 @@ static int		Known = FALSE, Tries = 0;		// Known: the server has answered since h
 
 // The player's own wings, for their bonus (sinInvenTory.cpp). An answer without his line takes them off, a
 // moment later: his line comes right after the first one.
-static int		MyWing = 0, MyWingLevel = 0;
+static int		MyWing = 0, MyWingLevel = 0, MyFeathers = 0;
 static DWORD	dwMyWait = 0;
 
 int PtAura_MyWings( int *lpLevel )
@@ -76,9 +77,11 @@ int PtAura_MyWings( int *lpLevel )
 	return MyWing;
 }
 
+int PtAura_MyFeathers() { return MyFeathers; }
+
 static int Level( const char *p ) { int n = p ? atoi( p+1 ) : 0; return n<0 ? 0 : n>PTWING_LEVELS ? PTWING_LEVELS : n; }
 
-void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse"
+void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse|feathers"
 {
 	const char *p = szLine+8, *bar = strchr( p , '|' );
 	char name[32];
@@ -91,18 +94,23 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	const char *bar3 = bar2 ? strchr( bar2+1 , '|' ) : NULL, *bar4 = bar3 ? strchr( bar3+1 , '|' ) : NULL;
 	int wingLevel = Level( bar3 ), auraLevel = Level( bar4 );
 	const char *bar5 = bar4 ? strchr( bar4+1 , '|' ) : NULL, *bar6 = bar5 ? strchr( bar5+1 , '|' ) : NULL;
-	int couple = bar6 && bar6[1] ? Level( bar5 ) : 0;
+	const char *bar7 = bar6 ? strchr( bar6+1 , '|' ) : NULL;		// an older server ends at the spouse
+	char mate[32] = "";
+	if ( bar6 ) lstrcpyn( mate , bar6+1 , bar7 && bar7-bar6<(int)sizeof(mate) ? (int)( bar7-bar6 ) : (int)sizeof(mate) );
+	int feathers = bar7 ? atoi( bar7+1 ) : 0;
+	if ( feathers<0 || feathers>PTWING_FEATHERS ) feathers = 0;
+	int couple = mate[0] ? Level( bar5 ) : 0;
 	if ( kind<0 || kind>AURA_KINDS ) kind = 0;
 	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
-	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; dwMyWait = 0; }
+	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; MyFeathers = feathers; dwMyWait = 0; }
 	if ( !kind && !wing && !couple ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {
 			Wearer[i].Couple = couple;
-			lstrcpyn( Wearer[i].Mate , couple ? bar6+1 : "" , sizeof(Wearer[i].Mate) );
+			lstrcpyn( Wearer[i].Mate , couple ? mate : "" , sizeof(Wearer[i].Mate) );
 			if ( Wearer[i].Kind!=kind ) { Wearer[i].Kind = kind; Wearer[i].Fade = 0; }
 			if ( Wearer[i].Wing!=wing ) { Wearer[i].Wing = wing; Wearer[i].Fold = 1; }		// the new ones open; the aura stays lit
-			Wearer[i].WingLevel = wingLevel; Wearer[i].AuraLevel = auraLevel;
+			Wearer[i].WingLevel = wingLevel; Wearer[i].AuraLevel = auraLevel; Wearer[i].Feathers = feathers;
 			Wearer[i].Round = Round;
 			return;
 		}
@@ -112,9 +120,9 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	lstrcpy( w->Name , name );
 	w->Kind = kind;
 	w->Wing = wing;
-	w->WingLevel = wingLevel; w->AuraLevel = auraLevel;
+	w->WingLevel = wingLevel; w->AuraLevel = auraLevel; w->Feathers = feathers;
 	w->Couple = couple;
-	lstrcpyn( w->Mate , couple ? bar6+1 : "" , sizeof(w->Mate) );
+	lstrcpyn( w->Mate , couple ? mate : "" , sizeof(w->Mate) );
 	w->Round = Round;
 }
 
@@ -292,9 +300,9 @@ void PtAura_Body( smCHAR *c, smPAT3D *skel )
 void PtAura_Frame()
 {
 	static int lastField = -2;
-	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; MyWing = 0; dwMyWait = 0; return; }
+	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; MyWing = 0; MyFeathers = 0; dwMyWait = 0; return; }
 	DWORD now = GetCurrentTime();
-	if ( dwMyWait && now-dwMyWait>2000 ) { MyWing = 0; dwMyWait = 0; }
+	if ( dwMyWait && now-dwMyWait>2000 ) { MyWing = 0; MyFeathers = 0; dwMyWait = 0; }
 	// with the drawing switched off he still asks: his wings' bonus goes on
 	if ( PtAura_Setting<=0 ) nWearer = 0;
 	DWORD wait = !Known && Tries<AURA_TRIES ? AURA_WAIT_MS : AURA_ASK_MS;
@@ -366,6 +374,7 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		Self.Wing = WingPreview ? WingPreview : mine ? mine->Wing : 0;
 		Self.WingLevel = WingPreview ? PreviewLevel : mine ? mine->WingLevel : 0;
 		Self.AuraLevel = Preview ? PreviewLevel : mine ? mine->AuraLevel : 0;
+		Self.Feathers = MyFeathers;
 		Self.Fade = 1;
 		Self.Couple = mine ? mine->Couple : 0;
 		lstrcpyn( Self.Mate , mine ? mine->Mate : "" , sizeof(Self.Mate) );
@@ -409,6 +418,7 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		a->bLight = PtAura_Setting==1 || i>=AURA_FULL;
 		a->Phase = Phase( c->smCharInfo.szName );
 		a->WingLevel = w->WingLevel; a->AuraLevel = w->AuraLevel;
+		a->Feathers = w->Feathers;
 		// married: the petals while the other one is close, and one thread of light for the two
 		smCHAR *m = w->Couple && w->Mate[0] ? Named( w->Mate ) : NULL;
 		float far_ = 1e9f;
@@ -466,6 +476,7 @@ void PtAura_DrawTest( smSTAGE3D *ground )
 #else
 int PtAura_Setting = 0;
 int PtAura_MyWings( int *lpLevel ) { *lpLevel = 0; return 0; }
+int PtAura_MyFeathers() { return 0; }
 void PtAura_Line( const char * ) {}
 void PtAura_Frame() {}
 void PtAura_Draw( smSTAGE3D *, smSTAGE3D * ) {}

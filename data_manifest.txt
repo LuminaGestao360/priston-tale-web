@@ -31330,7 +31330,6 @@ Field/Ricarten/mv_cachoeira.bmp	24630	e3072b2b12ab4552
 Field/Ricarten/mv_cristal.bmp	49206	43b2cedec4c6dfbc
 Field/Ricarten/mv_espaco.bmp	196662	11fc99be9a0a1e0b
 Field/Ricarten/mv_fonte.smd	604069	63e7a2e40512a1aa
-Field/Ricarten/mv_ilha_fogo.smd	197821	f599095a6a25a72b
 Field/Ricarten/mv_ilha_mar.smd	219322	f7fd13be2945288c
 Field/Ricarten/mv_ilha_outono.smd	122362	307217ce48c4a362
 Field/Ricarten/mv_ouro.bmp	49206	1c5177891a425bbc
@@ -31343,7 +31342,6 @@ Field/Ricarten/mv_pi_poco.smd	600127	289aaf0c24147a24
 Field/Ricarten/mv_pi_portal.smd	280499	eaabaa560614d3d7
 Field/Ricarten/mv_pi_runas.smd	832583	d856ddf5bcdda39f
 Field/Ricarten/mv_planetas.bmp	196662	c494f0dc394d4433
-Field/Ricarten/mv_portal_fogo.smd	280497	bc3e4e6f318d8162
 Field/Ricarten/mv_portal_gelo.smd	280497	74fad78fd44f012a
 Field/Ricarten/mv_runas.bmp	196662	6aeb44469acae1cc
 Field/Ricarten/mv_vida.tga	262188	b1b4b68299d570a6
@@ -31654,4 +31652,6 @@ Field/Ricarten/mv_runas_o.smd	499099	a40179d20cd0d2c1
 Field/Ricarten/mv_mural.bmp	393270	b66da75934beb95f
 Field/Ricarten/mv_torre.bmp	393270	59255460a005a384
 Field/Ricarten/mv_ilha_gelo.smd	672598	7f00cae3da37a28d
-Field/Ricarten/mv_runas_l.smd	588113	411ef98436a6dfca
+Field/Ricarten/mv_portal_fogo.smd	477315	35ce45ef03116fb2
+Field/Ricarten/mv_runas_l.smd	578524	6d23925b545fa5de
+Field/Ricarten/mv_ilha_fogo.smd	10233	8637df4165c4adf1

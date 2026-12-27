@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from modelo import DATA, Malha, Mat, Objeto, malha_grade
 
-TORRE, MURAL = Mat('field\\ricarten\\mv_torre.bmp', aceso=.45), Mat('field\\ricarten\\mv_mural.bmp', aceso=.4)
+TORRE, MURAL = Mat('field\\ricarten\\mv_torre.bmp', aceso=.45), Mat('field\\ricarten\\mv_mural.bmp', aceso=.22)
 LUGAR, LUGAR_MURAL = (5150, 230, -17900), (3092, 233, -17760)
 # a pedra de cada andar, de baixo para cima: outono, vila, ninho, deserto, ferro, neve, mar, brasa, cristal, templo
 CORES = [(150, 116, 82), (122, 126, 112), (112, 102, 118), (176, 150, 108), (122, 104, 94), (158, 168, 178), (98, 128, 128), (128, 88, 74), (134, 122, 158), (186, 176, 148)]

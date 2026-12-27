@@ -294,10 +294,11 @@ def tudo():
         'mv_astrolabio': astrolabio((1760, 720, -19700)),
         'mv_portal_roxo': altar + portal((734, 590, -20760), 250, 'roxo', 0, 'roxo') + [Objeto(disco(110, luz('runas')), (835, 212, -19300))],
         'mv_portal_gelo': portal((4075, 330, -17470), 180, 'gelo', -90, 'gelo'),
-        'mv_portal_fogo': portal((4075, 330, -18272), 180, 'fogo', -90, 'fogo'),
+        'mv_portal_fogo': portal((4075, 330, -18272), 180, 'fogo', -90, 'fogo') + flutua('fogo', (4720, 300, -18800), .3),
         'mv_cristais': cristais() + neon.ricarten(),
-        'mv_runas_o': oeste, 'mv_runas_l': leste + runas(2532, 224, -17900, 120) + aeternum.mural(),    # o Mural vai aqui: o jogo esconde um modelo inteiro de uma vez, e a Torre fica longe demais dele
-        'mv_ilha_gelo': aet + flutua('gelo', (4720, 330, -16980), 0), 'mv_ilha_fogo': flutua('fogo', (4720, 300, -18800), .3),
+        'mv_runas_o': oeste, 'mv_runas_l': leste + runas(2532, 224, -17900, 120),
+        'mv_ilha_gelo': aet + flutua('gelo', (4720, 330, -16980), 0), 
+        'mv_ilha_fogo': aeternum.mural(),       # o jogo so desenha um modelo com a primeira peca dele a vista: o Mural precisa de um so para ele, e a ilha foi para o portal
         'mv_ilha_outono': flutua('outono', (180, 330, -15700), .6, 180), 'mv_ilha_mar': flutua('mar', (1420, 430, -21080), .8),
         'mv_fonte': da_fonte + fonte(2468, 225, -16664),
         'mv_pi_feixe': feixe((2149, 800, 75713)), 'mv_pi_runas': pillai + runas_no_chao(pi, 2149, 75713, 330),

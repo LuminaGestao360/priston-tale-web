@@ -211,31 +211,32 @@ def grupos(raiz, arquivos):
         if lista:
             saida.append((nome, lista))
 
-    def lugar(a):
-        n = a.lower()
-        return (PRIMEIROS.index(n) if n in PRIMEIROS else len(PRIMEIROS), arquivos[a][0] < MAPA, n)
-
-    mapas = sorted((a for a in arquivos if a.lower().startswith("field/") and a.lower().endswith(".smd")), key=lugar)
-    objetos = {}
-    for m in mapas:
+    def do_mapa(m):
+        """O .smd, o movimento dele e as figuras cujo nome esta escrito nele."""
         with open(os.path.join(raiz, m), "rb") as f:
             texto = f.read()
         pasta = m.lower().rsplit("/", 1)[0] + "/"
+        base = m.lower().rsplit(".", 1)[0]
         figuras = []
         for x in NOMES.findall(texto):
             x = re.sub(r"/+", "/", x.decode("latin1").replace("\\", "/")).strip().lower()
-            achado = baixo.get(x) or baixo.get(pasta + x.rsplit("/", 1)[-1])
-            if achado:
-                figuras.append(achado)
-        base = m.rsplit(".", 1)[0]
-        irmaos = [baixo[base.lower() + e] for e in (".smb", ".inx") if base.lower() + e in baixo]
-        tudo = [m] + irmaos + sorted(set(figuras), key=figuras.index)
+            figuras.append(baixo.get(x) or baixo.get(pasta + x.rsplit("/", 1)[-1]))
+        return list(dict.fromkeys(a for a in [m, baixo.get(base + ".smb"), baixo.get(base + ".inx")] + figuras if a))
+
+    todos = sorted(a for a in arquivos if a.lower().startswith("field/") and a.lower().endswith(".smd"))
+    primeiros = [baixo[m] for m in PRIMEIROS if m in baixo]
+    for m in primeiros:
+        por(m, do_mapa(m))
+    # os objetos soltos de cada pasta (fontes, portais, bandeiras), os das primeiras cidades antes
+    objetos = {}
+    for m in todos:
         if arquivos[m][0] < MAPA:
-            objetos.setdefault(pasta, []).extend(tudo)
-        else:
-            por(m, tudo)
-    for pasta in sorted(objetos):
-        por(pasta, list(dict.fromkeys(objetos[pasta])))
+            objetos.setdefault(m.rsplit("/", 1)[0], []).append(m)
+    cedo = [m.rsplit("/", 1)[0] for m in primeiros]
+    for pasta in sorted(objetos, key=lambda p: (cedo.index(p) if p in cedo else len(cedo), p)):
+        por(pasta, list(dict.fromkeys(a for m in objetos[pasta] for a in do_mapa(m))))
+    for m in todos:
+        por(m, do_mapa(m) if m not in usado else [])
     pastas = {}
     for a in arquivos:
         pastas.setdefault(a.rsplit("/", 1)[0] if "/" in a else "", []).append(a)
@@ -245,7 +246,7 @@ def grupos(raiz, arquivos):
     def vez(g):
         n = g[1][0].lower()
         # os mapas do comeco antes de tudo
-        return -1 if g[0].lower() in PRIMEIROS else next((i for i, o in enumerate(ORDEM) if n.startswith(o)), len(ORDEM))
+        return -1 if g[0].lower() in PRIMEIROS or g[0] in cedo else next((i for i, o in enumerate(ORDEM) if n.startswith(o)), len(ORDEM))
     return sorted(saida, key=vez)
 
 
@@ -292,14 +293,14 @@ def mapas(raiz, saida, livre, so):
     except (OSError, ValueError):
         feitos = {}
     # nada mudou desde a ultima vez que foi ate o fim: nem abre os mapas
-    marca = hashlib.blake2b(json.dumps([3, bool(np is not None), sorted((a, *v) for a, v in arquivos.items())]).encode(),
+    marca = hashlib.blake2b(json.dumps([4, bool(np is not None), sorted((a, *v) for a, v in arquivos.items())]).encode(),
                             digest_size=16).hexdigest()
     if feitos.get("marca") == marca and os.path.exists(os.path.join(saida, "indice.gz")):
         return print("Nada mudou.")
     planos = []
     for _, grupo in grupos(raiz, arquivos):
         for lista in repartir(grupo, arquivos):
-            chave = hashlib.blake2b(json.dumps([3, bool(np is not None)] + [[a, *arquivos[a]] for a in lista]).encode(),
+            chave = hashlib.blake2b(json.dumps([4, bool(np is not None)] + [[a, *arquivos[a]] for a in lista]).encode(),
                                     digest_size=10).hexdigest()
             planos.append((chave, lista))
     agora, cheio = {}, False

@@ -564,3 +564,17 @@ marca ELOS-1
 marca CHAMA-1
 [project]/dist/server/Elos.txt
 [project]/dist/server/Chama.txt
+# Aeternum, a Torre do Infinito (torre.md). O MonsterLoad.txt, com os dez chefes, ja esta na lista
+marca #PTDAILY|TOR|
+[project]/dist/server/Torre.txt
+[project]/dist/server/GameServer/NPC/vigia-torre.npc
+[project]/dist/server/GameServer/Monster/TA_01_Brontar.inf
+[project]/dist/server/GameServer/Monster/TA_02_Vorgan.inf
+[project]/dist/server/GameServer/Monster/TA_03_Arakna.inf
+[project]/dist/server/GameServer/Monster/TA_04_Amenkar.inf
+[project]/dist/server/GameServer/Monster/TA_05_Titanus.inf
+[project]/dist/server/GameServer/Monster/TA_06_Skadrun.inf
+[project]/dist/server/GameServer/Monster/TA_07_Thalassar.inf
+[project]/dist/server/GameServer/Monster/TA_08_Ignarok.inf
+[project]/dist/server/GameServer/Monster/TA_09_Prisma.inf
+[project]/dist/server/GameServer/Monster/TA_10_Aeternus.inf

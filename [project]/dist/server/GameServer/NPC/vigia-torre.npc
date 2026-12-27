@@ -1,0 +1,12 @@
+*속성		NPC
+*모양파일	"char\npc\Hermit\Hermit.INI"
+*레벨		100
+
+*이름		"Elyon, Vigia da Torre"
+*Name		"Elyon, Vigia da Torre"
+
+*대화		"Dez andares, dez reis. Quem derruba um deles abre o caminho de todos. O seu nome cabe nesta pedra."
+
+// Abre a janela da Aeternum (Torre.cpp, torre.md): 200 = o servidor avisa a pagina, sem mudar o jogo.
+*텔레포트	200
+

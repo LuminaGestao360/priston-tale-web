@@ -7,6 +7,7 @@ r"""Arruma os NPCs das cidades nos .spc (npc-cidades.md), com o servidor PARADO:
 - tira o Cacador Owen de Ricarten de dentro da arvore de Natal;
 - poe o Tratador de Montarias e os bichos soltos na praca ao lado do armazem;
 - poe os tres veteranos lendarios e o companheiro de cada um em Ricarten;
+- poe o Elyon, Vigia da Torre, ao lado do Mural dos Herois em Ricarten;
 - poe a Flautista Noa na Estrada do Vento (a Stella do Jardim da Liberdade ja esta no mapa, so muda o arquivo dela).
 
   python3 npc_cidades.py aplicar /opt/priston BACKUP
@@ -56,6 +57,8 @@ NOVOS = [
     ("village-2.ase.spc", "veterano-guardiao.npc", "Guardião de Gelo", r"char\monster\Sabertooth\Sabertooth.ini", (2830, -15580, 155), 0),
     ("village-2.ase.spc", "veterano-quimera.npc", "Quimera de Brasa", r"char\monster\Chimera\kimera_A.ini", (2385, -16315, 164.5), 2048),
     ("village-2.ase.spc", "veterano-loba.npc", "Loba das Sombras", r"char\monster\Wolverin\Wolverin_A.ini", (95, -17115, 205.5), 0),
+    # ao lado do Mural dos Herois da Aeternum, na beirada do leste (torre.md)
+    ("village-2.ase.spc", "vigia-torre.npc", "Elyon, Vigia da Torre", r"char\npc\Hermit\Hermit.INI", (3500, -17690, 181), 1024),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
 # Refugio dos Companheiros (pets.md), no canto de pedra ao sul de Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)

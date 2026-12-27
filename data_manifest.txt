@@ -31331,7 +31331,6 @@ Field/Ricarten/mv_cristal.bmp	49206	43b2cedec4c6dfbc
 Field/Ricarten/mv_espaco.bmp	196662	11fc99be9a0a1e0b
 Field/Ricarten/mv_fonte.smd	604069	63e7a2e40512a1aa
 Field/Ricarten/mv_ilha_fogo.smd	197821	f599095a6a25a72b
-Field/Ricarten/mv_ilha_gelo.smd	65625	e0e2cc70f93e1baf
 Field/Ricarten/mv_ilha_mar.smd	219322	f7fd13be2945288c
 Field/Ricarten/mv_ilha_outono.smd	122362	307217ce48c4a362
 Field/Ricarten/mv_ouro.bmp	49206	1c5177891a425bbc
@@ -31653,3 +31652,6 @@ Field/Ricarten/mv_neon.bmp	12342	89ff347b9fee67ca
 Field/Ricarten/mv_pi_cristais.smd	339434	27c1098dc582d631
 Field/Ricarten/mv_portal_roxo.smd	530660	d3e8501cc8be7afb
 Field/Ricarten/mv_runas_o.smd	499099	a40179d20cd0d2c1
+Field/Ricarten/mv_ilha_gelo.smd	682187	d8c30c8f560ed5dd
+Field/Ricarten/mv_mural.bmp	393270	b66b51855f50e5a1
+Field/Ricarten/mv_torre.bmp	393270	59255460a005a384

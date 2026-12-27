@@ -2,6 +2,9 @@
 
 O VIP vende **conforto e visual**. Nunca dano, defesa, EXP, ouro, drop, nem vantagem em PvP, castelo, SOD ou torneio. Não entra no teto de 25% (não soma EXP nenhuma). O servidor decide e guarda a validade; o navegador só mostra.
 
+## O que dá
+Abas 2 e 3 do armazém, visuais de Passe e, no Atlas, viagem para cidade sem limite e 5 viagens por dia a mapa de caça sem gastar o Core (`atlas.md`).
+
 ## Regra que o servidor consulta (armazém, marca, trajes)
 - `Vip_AbaLiberada( jogador , n )` (n = 2 ou 3; aba 1 é sempre livre): **sim** se a conta é GM (`*GM_ACCOUNT`, para sempre), ou o Passe não venceu, ou a aba avulsa `n` não venceu. Senão **não** (a aba fica só para retirada: nada é apagado).
 - `Vip_Active( jogador )`: Passe ativo ou conta GM. É a pergunta para marca, cor do nome e trajes de Passe (próximo passo: o Guarda-roupa só mostra os visuais de Passe enquanto o Passe estiver ativo; nenhum traje é dado "para sempre").

@@ -116,14 +116,12 @@ static int	MountPending = -1;		// he asked for this one and its model is on its 
 static int	PendingQuiet = FALSE;	// and nothing is written about it
 static int	MountRequest = -2;		// from the page: ride this one on the next frame (-1 get off, -2 none)
 
-// The cromas, kept in the character's save (record.h) in the order of MountList: the one chosen for each mount, and how
-// long he has ridden it, in steps of CROMA_STEP.
+// The cromas, in the order of MountList: the one chosen for each mount, kept in the character's save (record.h), and the
+// ones the account bought (a bit for each), which the server tells as he comes into the world (SrcServer\Cromas.cpp).
 #define MOUNT_SAVED		16				// room in the save
-#define CROMA_STEP		120000			// ms
 static BYTE	CromaOf[MOUNT_SAVED];
-static BYTE	RideSteps[MOUNT_SAVED];
+static BYTE	CromaHas[MOUNT_SAVED];
 static int	CromaRequest = 0;			// from the page: 1+croma|mount<<8 (0 none)
-static const BYTE CromaSteps[CROMA_MAX+1] = { 0, 0,0,0,0, 15, 60, 150 };		// four come with the mount; 30 minutes, 2 hours, 5 hours
 
 static int	AutoMount = 0;				// the page's choice: gets on by itself on a long run
 static int	AutoHeld = FALSE;			// he got off by his own will: not again before a fight
@@ -172,27 +170,35 @@ int Mount_KeepItem( DWORD dwCode )
 
 static int CromaOpen( int n, int Croma )
 {
-	return n>=0 && n<MOUNT_SAVED && Croma>=0 && Croma<=CROMA_MAX && RideSteps[n]>=CromaSteps[Croma];
+	return n>=0 && n<MOUNT_SAVED && Croma>=0 && Croma<=CROMA_MAX && ( !Croma || ( CromaHas[n]>>Croma )&1 );
 }
 
 int Mount_Croma()
 {
-	return MountRiding>=0 && MountRiding<MOUNT_SAVED ? CromaOf[MountRiding] : 0;
+	return MountRiding>=0 && MountRiding<MOUNT_SAVED && CromaOpen( MountRiding, CromaOf[MountRiding] ) ? CromaOf[MountRiding] : 0;
+}
+
+// #PTDAILY|MC|S|gems|prices|bits of each mount, by comma
+void Mount_CromasLine( const char *szLine )
+{
+	if ( strncmp( szLine, "#PTDAILY|MC|S|", 14 ) ) return;
+	const char *p = strchr( szLine+14, '|' );
+	if ( p ) p = strchr( p+1, '|' );
+	memset( CromaHas, 0, sizeof(CromaHas) );
+	for ( int i=0; p && i<MOUNT_SAVED; i++, p = strchr( p, ',' ) ) CromaHas[i] = (BYTE)atoi( ++p );
 }
 
 void Mount_Record( sGAME_SAVE_INFO *lpSave )
 {
 	memset( lpSave->dwMount_Croma, 0, sizeof(lpSave->dwMount_Croma) );
 	for ( int i=0; i<MOUNT_SAVED; i++ ) lpSave->dwMount_Croma[i>>3] |= (DWORD)( CromaOf[i]&15 )<<( ( i&7 )*4 );
-	memcpy( lpSave->dwMount_Ridden, RideSteps, sizeof(RideSteps) );
 }
 
 void Mount_Restore( sGAME_SAVE_INFO *lpSave )
 {
-	memcpy( RideSteps, lpSave->dwMount_Ridden, sizeof(RideSteps) );
 	for ( int i=0; i<MOUNT_SAVED; i++ ) {
 		int c = ( lpSave->dwMount_Croma[i>>3]>>( ( i&7 )*4 ) )&15;
-		CromaOf[i] = (BYTE)( CromaOpen( i, c ) ? c : 0 );
+		CromaOf[i] = (BYTE)( c<=CROMA_MAX ? c : 0 );
 	}
 }
 
@@ -506,23 +512,6 @@ static int RunRate( smCHAR *lpChar, MOUNT_INFO *mi, int state )
 	return (int)( fps*160 );
 }
 
-// Each picture: the time on this mount, and the cromas it opens
-static void CountRide( int state )
-{
-	static DWORD Last = 0, Sum = 0;
-	DWORD now = GetCurrentTime(), dt = now-Last;
-	Last = now;
-	if ( MountRiding<0 || MountRiding>=MOUNT_SAVED || state!=CHRMOTION_STATE_RUN || dt>1000 ) return;
-	Sum += dt;
-	if ( Sum<CROMA_STEP ) return;
-	Sum = 0;
-	if ( RideSteps[MountRiding]<255 ) RideSteps[MountRiding]++;
-	for ( int c=1; c<=CROMA_MAX; c++ ) if ( CromaSteps[c] && RideSteps[MountRiding]==CromaSteps[c] ) {
-		Say( "> Montaria: um croma novo foi liberado! Veja na janela Montaria." );
-		SaveGameData();
-	}
-}
-
 // "Montar sozinho": after 3 seconds of running, 8 after the last blow
 static void AutoRide( int state )
 {
@@ -551,7 +540,6 @@ void Mount_BeginDraw( smCHAR *lpChar )
 			CromaRequest = 0;
 			if ( n<MOUNT_COUNT && CromaOpen( n, c ) && CromaOf[n]!=c ) { CromaOf[n] = (BYTE)c; SaveGameData(); }
 		}
-		CountRide( state );
 		AutoRide( state );
 		if ( MountPending>=0 && MountRes[MountPending].Loaded ) Ride( MountPending, PendingQuiet );
 		if ( MountRiding>=0 && ( !MountOwned( MountRiding ) || Fighting( state ) || state==CHRMOTION_STATE_DEAD ) ) Ride( -1, AutoMount );
@@ -736,7 +724,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MountPick( int n )
 	if ( n>=0 && n<MOUNT_COUNT ) MountLast = n;
 }
 
-// The page: this mount in this croma (0 the original colours). One that he has not won yet changes nothing
+// The page: this mount in this croma (0 the original colours). One that he has not bought changes nothing
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MountCroma( int n, int croma )
 {
 	if ( n>=0 && n<MOUNT_COUNT && croma>=0 && croma<=CROMA_MAX ) CromaRequest = ( n<<8 )|( croma+1 );
@@ -748,28 +736,27 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MountAuto( int on )
 	AutoHeld = FALSE;
 }
 
-// Tells the page, when it changes: Module.ptMount = { riding, chosen, owned (one bit each), cromas: the one of each mount,
-// minutes: ridden on each, needs: minutes that each croma asks for }, and Module.ptMountChanged()
+// Tells the page, when it changes: Module.ptMount = { riding, chosen, owned (one bit each), cromas: the one each mount wears,
+// bought: the ones he has of each (one bit each) }, and Module.ptMountChanged()
 void Mount_TellPage()
 {
 	static int told[3] = { -9, -9, -9 };
-	static BYTE toldCroma[MOUNT_SAVED], toldRide[MOUNT_SAVED];
+	static BYTE toldCroma[MOUNT_SAVED], toldHas[MOUNT_SAVED];
 	static DWORD last = 0;
 	if ( GetCurrentTime()-last<200 ) return;
 	last = GetCurrentTime();
 	int owned = 0;
 	for ( int i=0; i<MOUNT_COUNT; i++ ) if ( MountOwned( i ) ) owned |= 1<<i;
 	if ( told[0]==MountRiding && told[1]==MountLast && told[2]==owned &&
-		!memcmp( toldCroma, CromaOf, sizeof(CromaOf) ) && !memcmp( toldRide, RideSteps, sizeof(RideSteps) ) ) return;
+		!memcmp( toldCroma, CromaOf, sizeof(CromaOf) ) && !memcmp( toldHas, CromaHas, sizeof(CromaHas) ) ) return;
 	told[0] = MountRiding; told[1] = MountLast; told[2] = owned;
-	memcpy( toldCroma, CromaOf, sizeof(CromaOf) ); memcpy( toldRide, RideSteps, sizeof(RideSteps) );
+	memcpy( toldCroma, CromaOf, sizeof(CromaOf) ); memcpy( toldHas, CromaHas, sizeof(CromaHas) );
 	EM_ASM( {
 		var o = {}; var i;
 		o.riding = $0; o.chosen = $1; o.owned = $2;
-		o.cromas = Array(); o.minutes = Array(); o.needs = Array();
-		for ( i = 0; i<$3; i++ ) { o.cromas.push( HEAPU8[$4+i] ); o.minutes.push( HEAPU8[$5+i]*2 ); }
-		for ( i = 0; i<=$7; i++ ) o.needs.push( HEAPU8[$6+i]*2 );
+		o.cromas = Array(); o.bought = Array();
+		for ( i = 0; i<$3; i++ ) { var b = HEAPU8[$5+i]; o.bought.push( b ); o.cromas.push( ( b>>HEAPU8[$4+i] )&1 ? HEAPU8[$4+i] : 0 ); }
 		Module['ptMount'] = o; var f = Module['ptMountChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
-		MountRiding, MountLast, owned, MOUNT_COUNT, CromaOf, RideSteps, CromaSteps, CROMA_MAX );
+		MountRiding, MountLast, owned, MOUNT_COUNT, CromaOf, CromaHas );
 }
 #endif

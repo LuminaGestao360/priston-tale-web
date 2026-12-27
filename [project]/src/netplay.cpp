@@ -2272,8 +2272,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			if ( !memcmp( lpTransChatMessage->szMessage , "#PTDAILY|" , 9 ) ) {
 				extern void PtWeb_DailyToPage( const char *szData );		// AutoHunt.cpp
 				extern void PtWeb_BlowLine( const char *szLine );			// AutoHunt.cpp
+				extern void Mount_CromasLine( const char *szLine );			// Mount.cpp
 				lpTransChatMessage->szMessage[255] = 0;
 				PtWeb_BlowLine( lpTransChatMessage->szMessage );
+				Mount_CromasLine( lpTransChatMessage->szMessage );
 				PtWeb_DailyToPage( lpTransChatMessage->szMessage );
 				break;
 			}

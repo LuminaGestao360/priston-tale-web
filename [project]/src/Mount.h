@@ -6,7 +6,7 @@
 // characters use is untouched. Chat: /montar [nome] and /desmontar. Others see the mount through
 // smTRANS_PLAYDATA.bUpdateInfo[2] (mount index+1, 0 none) and [3] (its croma, 0 the original colours).
 //
-// Cromas: seven more colours for each mount (MontariaPintura.cpp). Four come with it, three are won by riding it.
+// Cromas: seven more colours for each mount (MontariaPintura.cpp). They are bought with gems (SrcServer\Cromas.cpp).
 #pragma once
 
 class smCHAR;

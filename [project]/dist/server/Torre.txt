@@ -125,8 +125,8 @@ torre 208 | 5 | 3 | 8
 golpe 208 | 10 | WA138 WC137 WS139 WP138 WT138 WS241 WM139 WM139 WD137 WN137 WV132
 final 208 | OS112 OS113 OS114
 
-masmorra 209 | 54 | 142 | 139-144 | -142198 | 140495 | Jardim de Prisma | Prisma, Rainha dos Cristais | 0 | Prisma mostra em cada cristal uma vida que você poderia ter tido. Muitos escolheram ficar olhando.
-desafio 209 | 67 | 0 | Prisma, Rainha dos Cristais
+masmorra 209 | 54 | 142 | 139-144 | -142198 | 140495 | Jardim de Prisma | Prisma, Alma dos Cristais | 0 | Prisma mostra em cada cristal uma vida que você poderia ter tido. Muitos escolheram ficar olhando.
+desafio 209 | 67 | 0 | Prisma, Alma dos Cristais
 drops 209 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
 memoria 209 | "Num dos cristais eu nunca tinha subido. Eu parecia feliz. Quebrei esse primeiro."
 etapa 209 | onda | -142198 | 140495 | 20

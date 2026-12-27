@@ -1,22 +1,22 @@
-//Prisma, Rainha dos Cristais - level 152. Aeternum, a Torre do Infinito (torre.md, tools/torre/gerar.py).
+//Prisma, Alma dos Cristais - level 152. Aeternum, a Torre do Infinito (torre.md, tools/torre/gerar.py).
 *두목
 *속성			적
-*모델크기		1.6
-*이름		"Prisma, Rainha dos Cristais"
-*Name		"Prisma, Rainha dos Cristais"
+*모델크기		1.2
+*이름		"Prisma, Alma dos Cristais"
+*Name		"Prisma, Alma dos Cristais"
 *레벨		152
 *활동시간		제한없음
 *조직			1 1
 *품성			Evil
-*시야			450
+*시야			350
 *생명력		30000
 *공격력		724 800
 *기술공격력		796 880
 *흡수율		88
-*스턴율			50
+*스턴율			31
 *방어력		1520
 *명중력		4460
-*모양파일		"char\monster\Mell\Mell.ini"
+*모양파일		"char\monster\CrystalWrath\CrystalWrath.ini"
 *지능		9
 *기술공격률		45
 *기술공격거리		350
@@ -24,13 +24,13 @@
 *블럭율		46
 *공격속도		9
 *특수공격률		45
-*크기		대형
-*공격범위		200
-*생체		90
+*크기		중형
+*공격범위		165
+*생체		80
 *번개		90
-*얼음		90
-*불		90
-*독		95
+*얼음		100
+*불		40
+*독		80
 *매직		5
 *몬스터종족		디먼
 *이동속도		4

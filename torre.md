@@ -21,7 +21,7 @@ Pedido do dono (27/12/2026): uma torre inspirada em Sword Art Online, com nome, 
 | 6 | Pico da Nevasca Eterna | Skadrun, o Inverno Vivo | 95 |
 | 7 | Santuário Afundado | Thalassar, o Rei Afundado | 115 |
 | 8 | Coração da Montanha | Ignarok, Senhor das Chamas | 128 |
-| 9 | Jardim de Prisma | Prisma, Rainha dos Cristais | 142 |
+| 9 | Jardim de Prisma | Prisma, Alma dos Cristais | 142 |
 | 10 | Salão do Infinito | Aeternus, o Infinito | 160 |
 
 ## Onde está cada parte

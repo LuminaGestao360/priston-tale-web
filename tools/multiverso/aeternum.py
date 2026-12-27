@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from modelo import DATA, Malha, Mat, Objeto, malha_grade
 
-TORRE, MURAL = Mat('field\\ricarten\\mv_torre.bmp', aceso=.45), Mat('field\\ricarten\\mv_mural.bmp', aceso=.22)
+TORRE, MURAL = Mat('field\\ricarten\\mv_torre.bmp', aceso=.45), Mat('field\\ricarten\\mv_mural.bmp')
 LUGAR, LUGAR_MURAL = (5150, 230, -17900), (3092, 233, -17680)
 # a pedra de cada andar, de baixo para cima: outono, vila, ninho, deserto, ferro, neve, mar, brasa, cristal, templo
 CORES = [(150, 116, 82), (122, 126, 112), (112, 102, 118), (176, 150, 108), (122, 104, 94), (158, 168, 178), (98, 128, 128), (128, 88, 74), (134, 122, 158), (186, 176, 148)]
@@ -48,7 +48,7 @@ def texturas(pasta):
     for y in (6, 116): d.line([(0, y), (l * 4, y)], 210, 5)
     for x in (256, 768): d.text((x, 62), 'AETERNUM', 255, fonte, 'mm'); d.ellipse([x - 262, 56, x - 250, 68], 230)
     s = np.array(d0.resize((l, a), Image.LANCZOS)) / 255.; r = _ruido(g, a, l); luzes = np.roll(s, (1, 1), (0, 1)) * (1 - s)
-    im = (.62 + .5 * r)[..., None] * np.array([150, 142, 124]) * (1 - .75 * s[..., None]) + luzes[..., None] * 40 + s[..., None] * np.array([84, 60, 24])   # letra funda, com resto de ouro velho
+    im = (.62 + .5 * r)[..., None] * np.array([104, 98, 84]) * (1 - .75 * s[..., None]) + luzes[..., None] * 40 + s[..., None] * np.array([92, 66, 28])   # letra funda, com resto de ouro velho
     Image.fromarray(np.clip(im, 0, 255).astype('u1')).save(os.path.join(pasta, 'mv_mural.bmp'))
 
 

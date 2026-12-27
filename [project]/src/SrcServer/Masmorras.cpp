@@ -914,6 +914,22 @@ int Masmorras_IsBoss( smCHAR *lpChar )
 	return FALSE;
 }
 
+// The tower's boss: no single blow takes more than 8% of a life bar, and none jumps over the bars that are left (BossBars
+// gives the next one). For the hunter's hits and the pets' (Cacadas_Damage, Cacadas.cpp); any other monster keeps the damage.
+int Masmorras_Damage( smCHAR *lpChar , int damage )
+{
+	if ( damage<=0 || !lpChar->Sala ) return damage;
+	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
+		if ( !r->on || r->id<=TORRE_ID || r->phase!=3 || r->sala!=lpChar->Sala || r->serial[0]!=lpChar->dwObjectSerial ) continue;
+		int most = lpChar->smCharInfo.Life[1]*8/100, life = lpChar->smCharInfo.Life[0];
+		if ( most<1 ) most = 1;
+		if ( damage>most ) damage = most;
+		if ( r->bars>1 && damage>=life ) damage = life>1 ? life-1 : 0;
+		break;
+	}
+	return damage;
+}
+
 // A monster of a room is hit only from inside it (rsKS_CanHit, Svr_Damge.cpp, and the pets, Cacadas.cpp), and whoever
 // is inside a room hits nothing outside.
 int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *lpChar )

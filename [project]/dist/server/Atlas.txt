@@ -1,0 +1,8 @@
+// Viagens do Atlas por dia e por conta (atlas.md). O servidor le na hora: nao precisa reiniciar. -1 = sem limite.
+// ate este nivel ninguem tem limite
+livre 20
+// viagens gratis para cidade: sem o Passe e com o Passe (VIP)
+cidades 10
+vip_cidades -1
+// viagens para mapa de caca sem gastar o Core azul, so com o Passe (VIP)
+vip_cacas 5

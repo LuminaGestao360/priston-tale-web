@@ -1130,6 +1130,7 @@ int FixedEvents_DropPercent();
 void FixedEvents_Tick();
 int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cpp
 int Vip_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Vip.cpp
+int Atlas_ChatCommand( rsPLAYINFO *p , char *s );						// Atlas.cpp
 int Torneio_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Torneio.cpp
 void Torneio_OnPK( rsPLAYINFO *victim , rsPLAYINFO *killer );		// Torneio.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );
@@ -20562,6 +20563,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Novidades_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Novidades.cpp: before the letters, whose turn it says
 	if ( Cartas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cartas.cpp
 	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
+	if ( Atlas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /atlas_estado... (Atlas.cpp)
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
 	if ( Daily_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /diarias (Daily.cpp)
 	if ( Jornada_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /jornada (Jornada.cpp)

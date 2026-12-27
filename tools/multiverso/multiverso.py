@@ -289,14 +289,14 @@ def tudo():
     i = ilhas(); pi = Mapa('forever-fall/pilai.smd'); leste, oeste, da_fonte, altar = vida.ricarten(halo); pillai, pillai_sul = vida.pillai()
     flutua = lambda nome, p, fase, giro=0, escala=1.: [Objeto(i[nome].move(giro=giro, escala=escala), p, None, (16, 3, fase))]
     base = ilha(300, 420, Mat('field\\forever-fall\\la_1_01.bmp'), Mat('field\\forever-fall\\na01_06.bmp'), 9, 6, 8)
-    aet = aeternum.torre(base, cristal(34, 150, 'roxo'), halo(170, 'roxo'), lambda r: anel(r, 9, 16, PEDRA, 24, 12), luz('brilho_roxo'), OURO) + aeternum.mural()
+    aet = aeternum.torre(base, cristal(34, 150, 'roxo'), halo(170, 'roxo'), lambda r: anel(r, 9, 16, PEDRA, 24, 12), luz('brilho_roxo'), OURO)
     return {
         'mv_astrolabio': astrolabio((1760, 720, -19700)),
         'mv_portal_roxo': altar + portal((734, 590, -20760), 250, 'roxo', 0, 'roxo') + [Objeto(disco(110, luz('runas')), (835, 212, -19300))],
         'mv_portal_gelo': portal((4075, 330, -17470), 180, 'gelo', -90, 'gelo'),
         'mv_portal_fogo': portal((4075, 330, -18272), 180, 'fogo', -90, 'fogo'),
         'mv_cristais': cristais() + neon.ricarten(),
-        'mv_runas_o': oeste, 'mv_runas_l': leste + runas(2532, 224, -17900, 120),
+        'mv_runas_o': oeste, 'mv_runas_l': leste + runas(2532, 224, -17900, 120) + aeternum.mural(),    # o Mural vai aqui: o jogo esconde um modelo inteiro de uma vez, e a Torre fica longe demais dele
         'mv_ilha_gelo': aet + flutua('gelo', (4720, 330, -16980), 0), 'mv_ilha_fogo': flutua('fogo', (4720, 300, -18800), .3),
         'mv_ilha_outono': flutua('outono', (180, 330, -15700), .6, 180), 'mv_ilha_mar': flutua('mar', (1420, 430, -21080), .8),
         'mv_fonte': da_fonte + fonte(2468, 225, -16664),

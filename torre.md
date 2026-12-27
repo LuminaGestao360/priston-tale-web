@@ -29,7 +29,7 @@ Pedido do dono (27/12/2026): uma torre inspirada em Sword Art Online, com nome, 
 - `tools/torre/gerar.py`: a tabela dos andares. Escreve `Torre.txt`, os chefes `GameServer/Monster/TA_*.inf` e as linhas deles no `MonsterLoad.txt`. Mude ali e rode de novo; não edite os arquivos gerados.
 - `SrcServer/Masmorras.cpp`: um andar é a masmorra 200+N. As salas, as vidas, o relógio, as barras do chefe (`BossBars`) e quem deu o Golpe Final estão lá.
 - `SrcServer/Torre.cpp`: andares abertos, conquista, Mural, prêmios, títulos e as linhas `#PTDAILY|TOR|` da página (lista no começo do arquivo).
-- `tools/multiverso/aeternum.py`: a torre e o mural em 3D. Vão dentro do `mv_ilha_gelo.smd`, que o jogo já carrega, então não precisa de programa novo no navegador.
+- `tools/multiverso/aeternum.py`: a torre e o mural em 3D. A torre vai dentro do `mv_ilha_gelo.smd` e o mural dentro do `mv_runas_l.smd` (o jogo esconde um modelo inteiro de uma vez), que o jogo já carrega, então não precisa de programa novo no navegador.
 - `tools/cidades/npc_cidades.py`: o lugar do Elyon. O NPC (`vigia-torre.npc`) usa o número 200, que abre a janela.
 - Site: `src/game-page-site/torre.js` (janela, Mural e avisos), `torre-artes.js` (fotos dos andares) e o painel de `masmorras.js` (barras do chefe).
 

@@ -92,7 +92,7 @@ def torre(ilha, cristal, halo, anel, luz, ouro):
     return pecas
 
 
-def mural():
+def mural():      # u vai ao contrario na laje: quem le esta do lado da praca
     """Laje de pedra virada para a cidade (x menor), com base e cimalha."""
     l, a, e = 270., 140., 24.; o = Malha()
     def caixa(x0, x1, y0, y1, z0, z1, uv):
@@ -102,7 +102,7 @@ def mural():
             for s in (0, 1):
                 for t in (0, 1): g[s, t, i], g[s, t, j], g[s, t, k] = lim[i][s], lim[j][t], f; w[s, t] = (uv[0] + (uv[2] - uv[0]) * s, uv[3] + (uv[1] - uv[3]) * t)
             o.soma(malha_grade(g, w, MURAL, c))
-    caixa(-e / 2, e / 2, 14, a, -l / 2, l / 2, (0, 0, 1, 1)); liso = (.03, .10, .06, .9)
+    caixa(-e / 2, e / 2, 14, a, -l / 2, l / 2, (1, 0, 0, 1)); liso = (.03, .10, .06, .9)
     caixa(-e, e, 0, 16, -l / 2 - 16, l / 2 + 16, liso); caixa(-e * .85, e * .85, a, a + 13, -l / 2 - 10, l / 2 + 10, liso)
     for s in (-1, 1): caixa(-e * .8, e * .8, 0, a + 30, s * (l / 2 + 8) - 15, s * (l / 2 + 8) + 15, liso)
     return [Objeto(o, LUGAR_MURAL)]

@@ -31346,7 +31346,6 @@ Field/Ricarten/mv_planetas.bmp	196662	c494f0dc394d4433
 Field/Ricarten/mv_portal_fogo.smd	280497	bc3e4e6f318d8162
 Field/Ricarten/mv_portal_gelo.smd	280497	74fad78fd44f012a
 Field/Ricarten/mv_runas.bmp	196662	6aeb44469acae1cc
-Field/Ricarten/mv_runas_l.smd	578524	6d23925b545fa5de
 Field/Ricarten/mv_vida.tga	262188	b1b4b68299d570a6
 Field/Ricarten/mv_vortice_fogo.bmp	196662	40b396f3dde22d69
 Field/Ricarten/mv_vortice_gelo.bmp	196662	d3f8784cfe883ca2
@@ -31652,6 +31651,7 @@ Field/Ricarten/mv_neon.bmp	12342	89ff347b9fee67ca
 Field/Ricarten/mv_pi_cristais.smd	339434	27c1098dc582d631
 Field/Ricarten/mv_portal_roxo.smd	530660	d3e8501cc8be7afb
 Field/Ricarten/mv_runas_o.smd	499099	a40179d20cd0d2c1
-Field/Ricarten/mv_ilha_gelo.smd	682187	846e1bdc34be475b
 Field/Ricarten/mv_mural.bmp	393270	b66da75934beb95f
 Field/Ricarten/mv_torre.bmp	393270	59255460a005a384
+Field/Ricarten/mv_ilha_gelo.smd	672598	7f00cae3da37a28d
+Field/Ricarten/mv_runas_l.smd	588113	411ef98436a6dfca

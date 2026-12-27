@@ -1,0 +1,47 @@
+//Skadrun, o Inverno Vivo - level 102. Aeternum, a Torre do Infinito (torre.md, tools/torre/gerar.py).
+*두목
+*속성			적
+*모델크기		1.4
+*이름		"Skadrun, o Inverno Vivo"
+*Name		"Skadrun, o Inverno Vivo"
+*레벨		102
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			450
+*생명력		19456
+*공격력		256 335
+*기술공격력		293 379
+*흡수율		48
+*스턴율			31
+*방어력		1026
+*명중력		1647
+*모양파일		"char\monster\blizzardgiant\blizzardgiant.ini"
+*지능		8
+*기술공격률		18
+*기술공격거리		80
+*기술공격범위		55
+*블럭율		13
+*공격속도		7
+*특수공격률		20
+*크기		대형
+*공격범위		160
+*생체		90
+*번개		90
+*얼음		100
+*불		40
+*독		90
+*매직		5
+*몬스터종족		뮤턴트
+*이동속도		4
+*이동타입		0
+*효과음		BlizzardGiant
+*물약보유수		0
+*물약보유률		100
+*경험치		400155
+*아이템카운터		4
+*아이템		1500	돈	40000	55000
+*아이템		2300	da118 da218 wa117 wc117 wh118 wm118 wp118 ws119 ws219 wt118 wd118 wv118 wn118 om118 db117 ds117 dg117 oa217 or118 oa118
+*아이템		900	da119 da219 wa118 wc118 wh119 wm119 wp119 ws120 ws220 wt119 wd119 wv119 wn119 om119 db118 ds118 dg118 oa218 or119 oa119
+*아이템		250	da120 da220 wa119 wc119 wh120 wm120 wp120 ws121 ws221 wt120 wd120 wv120 wn120 om120 db119 ds119 dg119 oa219 or120 oa120
+*아이템		900	os109 os110

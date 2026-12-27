@@ -1,0 +1,47 @@
+//Amenkar, o Rei Sepultado - level 72. Aeternum, a Torre do Infinito (torre.md, tools/torre/gerar.py).
+*두목
+*속성			적
+*모델크기		1.4
+*이름		"Amenkar, o Rei Sepultado"
+*Name		"Amenkar, o Rei Sepultado"
+*레벨		72
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			450
+*생명력		5081
+*공격력		97 117
+*기술공격력		159 188
+*흡수율		20
+*스턴율			50
+*방어력		622
+*명중력		1004
+*모양파일		"char\monster\RoyalMummy\RoyalMummy.ini"
+*지능		9
+*기술공격률		30
+*기술공격거리		100
+*기술공격범위		70
+*블럭율		10
+*공격속도		8
+*특수공격률		20
+*크기		대형
+*공격범위		150
+*생체		90
+*번개		40
+*얼음		50
+*불		50
+*독		50
+*매직		5
+*몬스터종족		언데드
+*이동속도		4
+*이동타입		0
+*효과음		Mummy
+*물약보유수		0
+*물약보유률		100
+*경험치		54297
+*아이템카운터		3
+*아이템		1500	돈	5429	7756
+*아이템		4000	da113 da213 wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 om113 db112 ds112 dg112 oa212 or113 oa113
+*아이템		1800	da114 da214 wa113 wc113 wh114 wm114 wp114 ws115 ws215 wt114 wd114 wv114 wn114 om114 db113 ds113 dg113 oa213 or114 oa114
+*아이템		450	da115 da215 wa114 wc114 wh115 wm115 wp115 ws116 ws216 wt115 wd115 wv115 wn115 om115 db114 ds114 dg114 oa214 or115 oa115
+*아이템		900	os107 os108

@@ -545,3 +545,13 @@ NJ_197_LordeBruxo.inf
 NJ_198_HorrorRastejante.inf
 NJ_199_ArautodeKelvezu.inf
 NJ_200_VermunReidoAbismo.inf
+TA_01_Brontar.inf
+TA_02_Vorgan.inf
+TA_03_Arakna.inf
+TA_04_Amenkar.inf
+TA_05_Titanus.inf
+TA_06_Skadrun.inf
+TA_07_Thalassar.inf
+TA_08_Ignarok.inf
+TA_09_Prisma.inf
+TA_10_Aeternus.inf

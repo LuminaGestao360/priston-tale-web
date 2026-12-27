@@ -715,6 +715,10 @@ if ( lpPlayInfo->AdminMode>2 )
 							extern void Ordem_OnMaster( rsPLAYINFO *p , int cls );		// Ordem.cpp
 							Ordem_OnMaster( lpPlayInfo , lpChar->smMonsterInfo.TelePortNpc-150 );
 						}
+						else if ( lpChar->smMonsterInfo.TelePortNpc == 200 ) {		// the guardian of the tower Aeternum
+							extern void Torre_OnGuardian( rsPLAYINFO *p );			// Torre.cpp
+							Torre_OnGuardian( lpPlayInfo );
+						}
 						else if ( lpChar->smMonsterInfo.TelePortNpc >= 30 ) {	// npc-cidades.md: the page opens the window itself, the game program need not know the NPC
 							extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 							char szPage[40] = "#PTDAILY|L|A|Montarias";				// 30: the Tratador, the shop at the mounts

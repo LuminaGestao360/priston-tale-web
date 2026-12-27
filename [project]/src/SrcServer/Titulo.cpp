@@ -40,6 +40,7 @@ int Segredos_Titles( rsPLAYINFO *p , char out[][48] , int max );	// Segredos.cpp
 void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );					// Torneio.cpp
 void Pvp_Title( rsPLAYINFO *p , char *out , int size );		// Pvp.cpp
 int Pvp_Wanted( rsPLAYINFO *p );
+int Torre_Titles( rsPLAYINFO *p , char out[][48] , int max );		// Torre.cpp
 
 struct sTIT_CACHE { char name[32]; char text[48]; DWORD dwTime; };
 static sTIT_CACHE Cache[TIT_CACHE];
@@ -65,6 +66,7 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	Pvp_Title( p , pvp , sizeof(pvp) );
 	if ( pvp[0] && n<TIT_MAX ) lstrcpy( list[n++] , pvp );
 	n += Divino_Titles( p , list+n , TIT_MAX-1-n );
+	n += Torre_Titles( p , list+n , TIT_MAX-1-n );
 	if ( champ[0] && n<TIT_MAX ) lstrcpy( list[n++] , champ );		// the champion's title goes last: it is the newest
 	return n;
 }

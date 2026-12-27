@@ -1,0 +1,158 @@
+// Aeternum, a Torre do Infinito (Torre.cpp, Masmorras.cpp, torre.md). UTF-8, relido a cada 5 minutos. Gerado por tools/torre/gerar.py.
+// As linhas sao as do Masmorras.txt (masmorra, desafio, drops, memoria, etapa, regra, bau); o andar N tem o ID 200+N. E mais:
+//   torre ID | BARRAS DE VIDA DO CHEFE (grupo de 3 a 4: +1, de 5 a 6: +2) | GUARDAS A CADA BARRA | FURIA (% de ataque a mais por barra)
+//   golpe ID | AGING | ARMA DE CADA CLASSE (ordem do jogo) para quem deu o Golpe Final na conquista do andar
+//   final ID | ITENS, um deles sorteado para o Golpe Final nas outras vitorias com premio
+// premios N: vitorias com premio por dia, por conta. primeira A B: Lembrancas da primeira vitoria de cada andar = A + B x andar. depois N: das outras
+premios 2
+primeira 20 10
+depois 10
+
+masmorra 201 | 17 | 20 | 14-28 | -3643 | 33406 | Portão dos Andarilhos | Brontar, o Porteiro | 0 | O outono nunca termina no primeiro andar. Brontar deixa todos entrarem. Ninguém contou a ele que também se pode sair.
+desafio 201 | 35 | 0 | Brontar, o Porteiro
+drops 201 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 201 | "A torre apareceu numa noite sem lua. De manhã, já havia nomes gravados na pedra. Nenhum era nosso."
+etapa 201 | onda | -3643 | 33406 | 12
+etapa 201 | horda | -3547 | 35614 | 12
+etapa 201 | guardiao | -541 | 36285 | 10
+etapa 201 | chefe | -2971 | 37630 | 1
+regra 201 | 17 | 4 | 15
+bau 201 | PL102 PL102 PM102 PM102
+torre 201 | 2 | 2 | 8
+golpe 201 | 10 | WA106 WC106 WS108 WP107 WT107 WS208 WM107 WM107 WD107 WN107 WV107
+final 201 | OS103 OS104
+
+masmorra 202 | 7 | 35 | 32-40 | 11649 | 14602 | Vila dos Sinos Mudos | Vorgan, Rei da Cripta | 0 | Uma vila inteira subiu com a torre e nunca percebeu. Vorgan governa quem já morreu, e cobra imposto de quem ainda não.
+desafio 202 | 23 | 0 | Vorgan, Rei da Cripta
+drops 202 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 202 | "Os sinos não tocam porque alguém os escondeu. Quem ouve um sino aqui lembra que tem para onde voltar."
+etapa 202 | horda | 11649 | 14602 | 12
+etapa 202 | resistir | 12225 | 16138 | 50
+etapa 202 | guardiao | 14625 | 13642 | 10
+etapa 202 | chefe | 14817 | 11722 | 1
+regra 202 | 8 | 4 | 15
+bau 202 | PL102 PM102 PM102
+torre 202 | 2 | 2 | 10
+golpe 202 | 10 | WA108 WC108 WS111 WP109 WT109 WS210 WM109 WM109 WD109 WN109 WV109
+final 202 | OS104 OS105
+
+masmorra 203 | 25 | 50 | 44-65 | 120814 | 35206 | Ninho da Devoradora | Arakna, a Devoradora | 0 | Cada fio da teia segura um andarilho que desistiu de subir. Arakna não caça. Ela só espera você cansar.
+desafio 203 | 40 | 0 | Arakna, a Devoradora
+drops 203 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 203 | "Um dos casulos ainda respirava. Pediu que contássemos quantos andares faltavam. Mentimos."
+etapa 203 | onda | 120814 | 35206 | 15
+etapa 203 | tempo | 122734 | 36742 | 10
+etapa 203 | horda | 122446 | 35782 | 14
+etapa 203 | chefe | 123790 | 35398 | 1
+regra 203 | 25 | 3 | 16
+bau 203 | PL103 PM103
+torre 203 | 3 | 2 | 8
+golpe 203 | 10 | WA111 WC111 WS113 WP112 WT112 WS214 WM112 WM112 WD112 WN112 WV112
+final 203 | OS106 OS107
+
+masmorra 204 | 12 | 65 | 38-73 | 34329 | 11652 | Deserto do Rei Sepultado | Amenkar, o Rei Sepultado | 0 | Amenkar mandou construir um túmulo que tocasse o céu. A Aeternum ouviu o pedido e o colocou no quarto andar.
+desafio 204 | 45 | 0 | Amenkar, o Rei Sepultado
+drops 204 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 204 | "No túmulo do rei não havia ouro. Só uma escada, e ela descia."
+etapa 204 | onda | 34329 | 11652 | 16
+etapa 204 | guardiao | 35673 | 10212 | 12
+etapa 204 | resistir | 32313 | 9252 | 70
+etapa 204 | horda | 36633 | 10212 | 16
+etapa 204 | chefe | 37497 | 12804 | 1
+regra 204 | 12 | 3 | 17
+bau 204 | PL103 PL103 PM103
+torre 204 | 3 | 3 | 8
+golpe 204 | 10 | WA114 WC114 WS116 WP115 WT115 WS217 WM115 WM115 WD115 WN115 WV115
+final 204 | OS107 OS108
+
+masmorra 205 | 28 | 80 | 81-86 | 37653 | 23364 | Forja do Colosso | Titanus, Colosso de Ferro | 0 | As máquinas daqui constroem os degraus da torre, sem parar e sem dono. Titanus é o único que elas obedecem.
+desafio 205 | 57 | 0 | Titanus, Colosso de Ferro
+drops 205 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 205 | "Medimos a torre de novo hoje. Ela está mais alta do que ontem."
+etapa 205 | horda | 37653 | 23364 | 14
+etapa 205 | onda | 38997 | 24900 | 18
+etapa 205 | tempo | 40341 | 23940 | 12
+etapa 205 | guardiao | 41589 | 23940 | 12
+etapa 205 | chefe | 41205 | 24900 | 1
+regra 205 | 27 | 3 | 18
+bau 205 | PL103 PM103 PM103
+torre 205 | 3 | 3 | 10
+golpe 205 | 10 | WA120 WC120 WS122 WP121 WT121 WS223 WM121 WM121 WD121 WN121 WV120
+final 205 | OS108 OS109
+
+masmorra 206 | 35 | 95 | 96-104 | 35522 | 42859 | Pico da Nevasca Eterna | Skadrun, o Inverno Vivo | 0 | No meio da torre o ar congela. Skadrun guarda os que pararam para descansar, todos de pé, todos de olhos abertos.
+desafio 206 | 47 | 0 | Skadrun, o Inverno Vivo
+drops 206 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 206 | "Não sente. Não durma. Se ouvir alguém chamar da neve, responda andando."
+etapa 206 | onda | 35522 | 42859 | 18
+etapa 206 | resistir | 36578 | 39787 | 80
+etapa 206 | horda | 37058 | 40651 | 16
+etapa 206 | guardiao | 38210 | 38635 | 12
+etapa 206 | chefe | 38786 | 44491 | 1
+regra 206 | 35 | 3 | 18
+bau 206 | PL104 PM104
+torre 206 | 4 | 3 | 8
+golpe 206 | 10 | WA122 WC122 WS124 WP123 WT123 WS225 WM123 WM123 WD123 WN123 WV123
+final 206 | OS109 OS110
+
+masmorra 207 | 81 | 115 | 119-124 | -37480 | 23390 | Santuário Afundado | Thalassar, o Rei Afundado | 0 | Existe um mar inteiro no sétimo andar, e nenhuma gota cai no sexto. Thalassar sabe por quê e não perdoa a pergunta.
+desafio 207 | 65 | 0 | Thalassar, o Rei Afundado
+drops 207 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 207 | "O rei perguntou meu nome. Respondi. Agora ele também sabe, e eu já não tenho certeza."
+etapa 207 | horda | -37480 | 23390 | 16
+etapa 207 | tempo | -37000 | 24254 | 14
+etapa 207 | onda | -37480 | 25694 | 20
+etapa 207 | guardiao | -36712 | 27422 | 14
+etapa 207 | chefe | -35848 | 26942 | 1
+regra 207 | 76 | 3 | 20
+bau 207 | PL104 PM104
+torre 207 | 4 | 3 | 10
+golpe 207 | 10 | WA130 WC129 WS131 WP130 WT130 WS233 WM131 WM131 WD129 WN129 WV130
+final 207 | OS110 OS111
+
+masmorra 208 | 77 | 128 | 126-131 | 24879 | -73662 | Coração da Montanha | Ignarok, Senhor das Chamas | 0 | A Aeternum tem um coração, e ele queima. Ignarok bate nele com um martelo para que nunca pare.
+desafio 208 | 53 | 0 | Ignarok, Senhor das Chamas
+drops 208 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 208 | "Uma batida a cada andar conquistado. Hoje contei oito. Alguém lá em cima também está contando."
+etapa 208 | onda | 24879 | -73662 | 20
+etapa 208 | horda | 25359 | -72798 | 18
+etapa 208 | resistir | 25743 | -76734 | 90
+etapa 208 | guardiao | 26031 | -72126 | 14
+etapa 208 | chefe | 23535 | -73470 | 1
+regra 208 | 77 | 3 | 20
+bau 208 | PL104 PL104 PM104
+torre 208 | 5 | 3 | 8
+golpe 208 | 10 | WA138 WC137 WS139 WP138 WT138 WS241 WM139 WM139 WD137 WN137 WV132
+final 208 | OS112 OS113 OS114
+
+masmorra 209 | 54 | 142 | 139-144 | -143470 | 140855 | Jardim de Prisma | Prisma, Rainha dos Cristais | 0 | Prisma mostra em cada cristal uma vida que você poderia ter tido. Muitos escolheram ficar olhando.
+desafio 209 | 67 | 0 | Prisma, Rainha dos Cristais
+drops 209 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
+memoria 209 | "Num dos cristais eu nunca tinha subido. Eu parecia feliz. Quebrei esse primeiro."
+etapa 209 | onda | -143470 | 140855 | 20
+etapa 209 | tempo | -141550 | 138839 | 14
+etapa 209 | guardiao | -139342 | 141527 | 14
+etapa 209 | resistir | -137230 | 139415 | 90
+etapa 209 | horda | -137230 | 138071 | 18
+etapa 209 | chefe | -135598 | 137207 | 1
+regra 209 | 80 | 3 | 22
+bau 209 | PL104 PL104 PM104 PM104
+torre 209 | 5 | 4 | 8
+golpe 209 | 10 | WA174 WC174 WS174 WP174 WT174 WS274 WM174 WM174 WD174 WN174 WV174
+final 209 | OS112 OS113 OS114
+
+masmorra 210 | 62 | 160 | 159-163 | -183448 | 120843 | Salão do Infinito | Aeternus, o Infinito | 0 | No topo não há tesouro nem trono. Só Aeternus, que sonha a torre inteira, e que acorda toda vez que alguém chega.
+desafio 210 | 72 | 0 | Aeternus, o Infinito
+drops 210 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +15
+memoria 210 | "Ele não caiu. Sorriu, apontou para cima, e o teto se abriu em mais degraus."
+etapa 210 | horda | -183448 | 120843 | 20
+etapa 210 | resistir | -182680 | 116907 | 100
+etapa 210 | guardiao | -178936 | 115947 | 16
+etapa 210 | tempo | -177016 | 120459 | 14
+etapa 210 | onda | -180184 | 118059 | 21
+etapa 210 | chefe | -180856 | 119115 | 1
+regra 210 | 62 | 3 | 25
+bau 210 | PL104 PL104 PL104 PM104 PM104
+torre 210 | 6 | 4 | 10
+golpe 210 | 15 | WA176 WC176 WS176 WP176 WT176 WS276 WM176 WM176 WD176 WN176 WV176
+final 210 | OS112 OS113 OS114

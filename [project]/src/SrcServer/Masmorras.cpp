@@ -29,6 +29,7 @@
 //   #PTDAILY|D|G|id                                                    on the way (the page closes the window)
 //   #PTDAILY|D|C|state|id|mode|kills|goal|elapsed ms|points|record     state 0 over, 1 getting ready, 2 fighting, 3 boss, 4 finished
 //                                                                      then |room|rooms|lives|seconds left|room type
+//                                                                      then |life bars left|life bars|percent of this bar   (boss of the tower)
 //   #PTDAILY|D|V|id|name                                               a party member opened a Desafio
 //   #PTDAILY|D|Z|exp1|exp2|exp3|lemb1|lemb2|lemb3                      what the day's first three get
 //   #PTDAILY|D|X|mode|position|class|name                              yesterday's first three of band 4 (they carry the bonus today)
@@ -54,6 +55,7 @@
 #include "onserver.h"
 #include "Chama.h"
 #include "Guarda.h"
+#include "Torre.h"
 
 int CurSala = 0;		// onserver.h
 
@@ -68,7 +70,8 @@ int Pvp_IsField( int field );		// Pvp.cpp
 void Ordem_OnDungeon( rsPLAYINFO *p , int level , int right );	// Ordem.cpp
 void Divino_OnDungeon( rsPLAYINFO *p , int low , int right );	// Divino.cpp
 
-#define MS_MAX 16
+#define MS_MAX 16			// highest number of a dungeon; the floors of the tower (Torre.cpp) are 201, 202...
+#define MS_LIST ( MS_MAX+TORRE_FLOORS )
 #define ET_MAX 6
 enum { ET_ONDA , ET_HORDA , ET_GUARDIAO , ET_RESISTIR , ET_TEMPO , ET_CHEFE , ET_KINDS };
 static const char *EtName[ET_KINDS] = { "onda" , "horda" , "guardiao" , "resistir" , "tempo" , "chefe" };
@@ -76,9 +79,9 @@ struct sET { int type, x, z, n; };
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
 	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; char title[48];
 	int band, maxLevel, points;		// over maxLevel: training only (no board, no prizes)
-	int steps; sET et[ET_MAX]; int mobField, lives, minutes; char chest[120]; };
+	int steps; sET et[ET_MAX]; int mobField, lives, minutes; char chest[120]; sTORRE torre; };
 #define BANDS 4
-static sMS Ms[MS_MAX]; static int MsCount = 0;
+static sMS Ms[MS_LIST]; static int MsCount = 0;
 static int Prize[3], Bonus[3];
 static DWORD dwLoaded = 0; static int Loaded = 0;
 
@@ -96,16 +99,12 @@ static sMS *Find( int id )
 	return NULL;
 }
 
-static void CheckLoad()
+static void ReadFile( FILE *fp , int tower )
 {
-	char line[600]; FILE *fp;
-	if ( Loaded && GetTickCount()-dwLoaded<300000 ) return;
-	Loaded = 1; dwLoaded = GetTickCount();
-	fp = fopen( "Masmorras.txt" , "r" );
-	if ( !fp ) return;
-	MsCount = 0; ZeroMemory( Ms , sizeof(Ms) ); ZeroMemory( Prize , sizeof(Prize) ); ZeroMemory( Bonus , sizeof(Bonus) );
+	char line[600];
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		char *f[10]; int n = 0;
+		if ( tower ) Torre_Line( line );
 		if ( !strncmp( line , "premio " , 7 ) ) { sscanf( line+7 , "%d %d %d" , &Prize[0] , &Prize[1] , &Prize[2] ); continue; }
 		if ( !strncmp( line , "bonus " , 6 ) ) { sscanf( line+6 , "%d %d %d" , &Bonus[0] , &Bonus[1] , &Bonus[2] ); continue; }
 		char *body = strchr( line , ' ' );
@@ -116,7 +115,7 @@ static void CheckLoad()
 		for ( int i=0; i<n; i++ ) f[i] = Trim( f[i] );
 		sMS *m;
 		if ( !lstrcmp( line , "masmorra" ) ) {
-			if ( n<10 || MsCount>=MS_MAX ) continue;
+			if ( n<10 || MsCount>=MS_LIST || ( atoi( f[0] )>TORRE_ID )!=tower ) continue;
 			m = &Ms[MsCount++];
 			m->id = atoi( f[0] ); m->band = BANDS; m->points = m->id*10; m->field = atoi( f[1] ); m->minLevel = atoi( f[2] );
 			lstrcpyn( m->levels , f[3] , sizeof(m->levels) );
@@ -138,12 +137,42 @@ static void CheckLoad()
 			if ( e->type<ET_KINDS ) { e->x = atoi( f[2] ); e->z = atoi( f[3] ); e->n = atoi( f[4] ); m->steps++; }
 		}
 		if ( !lstrcmp( line , "regra" ) && n>=4 ) { m->mobField = atoi( f[1] ); m->lives = atoi( f[2] ); m->minutes = atoi( f[3] ); }
+		if ( !lstrcmp( line , "torre" ) && n>=4 ) { m->torre.bars = atoi( f[1] ); m->torre.guards = atoi( f[2] ); m->torre.fury = atoi( f[3] ); }
+		if ( !lstrcmp( line , "final" ) ) lstrcpyn( m->torre.last , f[1] , sizeof(m->torre.last) );
+		if ( !lstrcmp( line , "golpe" ) && n>=3 ) {
+			int k = 0;
+			m->torre.aging = atoi( f[1] );
+			for ( char *q=strtok( f[2] , " " ); q && k<TORRE_CLASSES; q=strtok( NULL , " " ) ) lstrcpyn( m->torre.relic[k++] , q , sizeof(m->torre.relic[0]) );
+		}
 		if ( !lstrcmp( line , "bau" ) ) lstrcpyn( m->chest , f[1] , sizeof(m->chest) );
 		if ( !lstrcmp( line , "drops" ) ) lstrcpyn( m->drops , f[1] , sizeof(m->drops) );
 		if ( !lstrcmp( line , "titulo" ) ) lstrcpyn( m->title , f[1] , sizeof(m->title) );
 		if ( !lstrcmp( line , "memoria" ) ) lstrcpyn( m->memory , f[1] , sizeof(m->memory) );
 	}
 	fclose( fp );
+}
+
+static void CheckLoad()
+{
+	FILE *fp;
+	if ( Loaded && GetTickCount()-dwLoaded<300000 ) return;
+	Loaded = 1; dwLoaded = GetTickCount();
+	fp = fopen( "Masmorras.txt" , "r" );
+	if ( !fp ) return;
+	MsCount = 0; ZeroMemory( Ms , sizeof(Ms) ); ZeroMemory( Prize , sizeof(Prize) ); ZeroMemory( Bonus , sizeof(Bonus) );
+	ReadFile( fp , FALSE );
+	fp = fopen( "Torre.txt" , "r" );
+	if ( fp ) ReadFile( fp , TRUE );
+}
+
+int Masmorras_TorreInfo( int floor , sTORRE_INFO *i )		// Torre.cpp
+{
+	CheckLoad();
+	sMS *m = Find( TORRE_ID+floor );
+	if ( !m || floor<1 || floor>TORRE_FLOORS ) return FALSE;
+	i->minLevel = m->minLevel; i->lives = m->lives; i->minutes = m->minutes; i->name = m->name; i->boss = m->boss; i->levels = m->levels;
+	i->text = m->text; i->drops = m->drops; i->memory = m->memory; i->chest = m->chest; i->t = &m->torre;
+	return TRUE;
 }
 
 // ---- the day's entries and the records ----
@@ -413,6 +442,7 @@ static void SendList( rsPLAYINFO *p )
 	SendQuickMessage2( p , msg );
 	for ( int i=0; i<MsCount; i++ ) {
 		sMS *m = &Ms[i];
+		if ( m->id>TORRE_ID ) continue;			// they have a window of their own
 		int done = m->id<=MS_MAX ? c.done[m->id] : 0;
 		wsprintf( msg , "#PTDAILY|D|I|%d|%d|%s|%s|%s|%s" , m->id , m->minLevel , m->levels , m->hours , m->name , m->boss );
 		SendQuickMessage2( p , msg );
@@ -530,6 +560,7 @@ static int PartySize( rsPLAYINFO *p )
 struct sRUN {
 	int on, id, mode, phase;		// phase 1 getting ready, 2 fighting, 3 boss, 4 finished
 	int sala, step, quota, killed, elite, lives, n, prize;
+	int bars, allBars, fury, attack[2], skill[2]; char last[32];		// the tower's boss: life bars left, its first strength, who gave the last blow
 	int over;						// somebody came above the dungeon's highest level: training only
 	DWORD start, opened, seen, stepStart, lastKill, endAt, nextAt;		// nextAt: room cleared, the group moves on then
 	int ntrack; smCHAR *track[TRACK_MAX]; DWORD serial[TRACK_MAX];
@@ -559,7 +590,7 @@ static void Room( rsPLAYINFO *p , int sala ) { p->Sala = sala; p->SalaSerial = p
 
 static void RunState( sRUN *r , int state , int points , int record , int ms )
 {
-	char msg[220]; sMS *m = Find( r->id ); DWORD now = GetTickCount();
+	char msg[260]; sMS *m = Find( r->id ); DWORD now = GetTickCount();
 	if ( !m ) return;
 	if ( !ms && r->start ) ms = (int)( now-r->start );
 	sET *e = &m->et[r->step];
@@ -572,6 +603,8 @@ static void RunState( sRUN *r , int state , int points , int record , int ms )
 	if ( left<0 ) left = 0;
 	wsprintf( msg , "#PTDAILY|D|C|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%s" , state , r->id , r->mode , done , goal , ms , points , record ,
 		r->step+1 , m->steps , r->lives , left/1000 , EtName[e->type] );
+	if ( r->id>TORRE_ID && r->phase==3 && r->ntrack && r->track[0]->smCharInfo.Life[1]>0 )
+		wsprintf( msg+lstrlen( msg ) , "|%d|%d|%d" , r->bars , r->allBars , r->track[0]->smCharInfo.Life[0]*100/r->track[0]->smCharInfo.Life[1] );
 	for ( int k=0; k<r->n; k++ ) {
 		rsPLAYINFO *q = FindUserFromName( r->name[k] );
 		if ( q ) SendQuickMessage2( q , msg );
@@ -658,7 +691,7 @@ static void Challenge( rsPLAYINFO *p , int id )
 {
 	sMS *m = Find( id ); sRUN *r; sMC c;
 	int team = PartySize( p )>1;
-	if ( !m || m->steps<1 || !m->runBoss[0] ) { Notice( p , u8"Esta masmorra está fechada." ); return; }
+	if ( !m || m->steps<1 || !m->runBoss[0] ) { Notice( p , u8"Este lugar está fechado agora." ); return; }
 	r = RunOf( p->smCharInfo.szName );
 	if ( r && r->id==id ) {			// back in (died and went to town, or left by mistake)
 		if ( !Inside( p , id ) && !Enter( p , id , m->et[r->step].x , m->et[r->step].z ) ) return;
@@ -666,7 +699,8 @@ static void Challenge( rsPLAYINFO *p , int id )
 		RunState( r , r->phase , 0 , 0 , 0 );
 		return;
 	}
-	if ( r ) { Notice( p , u8"Termine ou abandone a masmorra atual antes de abrir outra." ); return; }
+	if ( r ) { Notice( p , u8"Termine ou abandone o desafio atual antes de abrir outro." ); return; }
+	if ( id>TORRE_ID && !Torre_CanEnter( p , id-TORRE_ID ) ) return;
 	if ( team ) for ( int i=0; i<RUN_MAX; i++ ) if ( Runs[i].on && Runs[i].id==id && Runs[i].mode==1 ) {
 		// the party's dungeon is already open: go in with them
 		int same = 0;
@@ -675,7 +709,7 @@ static void Challenge( rsPLAYINFO *p , int id )
 			if ( q && PartySize( q )>1 && q->lpPartyMaster==p->lpPartyMaster ) same = 1;
 		}
 		if ( !same ) continue;
-		if ( Runs[i].phase!=1 ) { Notice( p , u8"A masmorra do seu grupo já começou. Entre na próxima." ); return; }
+		if ( Runs[i].phase!=1 ) { Notice( p , u8"O desafio do seu grupo já começou. Entre no próximo." ); return; }
 		if ( Runs[i].n>=PARTY_PLAYER_MAX || !Enter( p , id , m->et[0].x , m->et[0].z ) ) return;
 		lstrcpyn( Runs[i].name[Runs[i].n++] , p->smCharInfo.szName , 32 );
 		Room( p , Runs[i].sala );
@@ -689,7 +723,7 @@ static void Challenge( rsPLAYINFO *p , int id )
 	CharLoad( p->smCharInfo.szName , &c );
 	ZeroMemory( r , sizeof(sRUN) );
 	r->on = 1; r->id = id; r->mode = team; r->phase = 1; r->sala = ++LastSala;
-	r->lives = m->lives; r->prize = c.used<BOSS_PRIZES;
+	r->lives = m->lives; r->prize = id>TORRE_ID ? Torre_Prize( p , id-TORRE_ID ) : c.used<BOSS_PRIZES;
 	r->opened = r->seen = GetTickCount();
 	lstrcpyn( r->name[r->n++] , p->smCharInfo.szName , 32 );
 	Room( p , r->sala );
@@ -746,11 +780,59 @@ static int XpLevel( sMS *m )
 	return m->maxLevel ? m->maxLevel : d ? atoi( d+1 ) : 0;
 }
 
+// the tower's boss: at 15% of a life bar it drinks the next one, stronger, and calls guards. Every server timer, not every second:
+// a strong group takes a bar in a moment
+static void BossBars( sRUN *r , sMS *m )
+{
+	smCHAR *c = r->track[0]; char t[160]; rsPLAYINFO *in = NULL;
+	if ( !r->ntrack || r->bars<2 || !Tracked( r , 0 ) || c->smCharInfo.Life[0]<=0 || (int)c->smCharInfo.Life[0]*100>=(int)c->smCharInfo.Life[1]*15 ) return;
+	c->smCharInfo.Life[0] = c->smCharInfo.Life[1];
+	r->bars--; r->fury += m->torre.fury;
+	for ( int i=0; i<2; i++ ) {
+		c->smCharInfo.Attack_Damage[i] = r->attack[i]*( 100+r->fury )/100;
+		c->smMonsterInfo.SkillDamage[i] = (short)( r->skill[i]*( 100+r->fury )/100 );
+	}
+	for ( int k=0; k<r->n && !in; k++ ) {
+		rsPLAYINFO *q = FindUserFromName( r->name[k] );
+		if ( q && q->lpsmSock && Inside( q , r->id ) && q->smCharInfo.Life[0]>0 ) in = q;
+	}
+	int alive = 0, room = r->ntrack;
+	for ( int i=0; i<AUTOPLAYER_MAX; i++ ) if ( chrAutoPlayer[i].Flag && chrAutoPlayer[i].Sala==r->sala && chrAutoPlayer[i].smCharInfo.Life[0]>0 ) alive++;
+	for ( int i=0; in && i<m->torre.guards && alive+i<12; i++ ) Spawn( r , m , in , NULL , 200 );
+	r->ntrack = room;					// only the boss counts: the guards leave with it
+	if ( r->bars>1 ) wsprintf( t , u8"%s quebrou a corrente e chamou guardas! Faltam %d barras de vida." , m->boss , r->bars );
+	else wsprintf( t , u8"%s está na última barra de vida! Quem dará o Golpe Final?" , m->boss );
+	Tell( r , t );
+}
+
+// a floor of the tower: the open floors, the wall and the prizes are Torre.cpp's
+static void FinishFloor( sRUN *r , sMS *m )
+{
+	rsPLAYINFO *who[PARTY_PLAYER_MAX]; int n = 0, low = 10000, ms = (int)( GetTickCount()-r->start );
+	for ( int k=0; k<r->n; k++ ) {
+		rsPLAYINFO *p = FindUserFromName( r->name[k] );
+		if ( Aura_IsGm( p ) ) r->over = 1;			// a GM in the group: training only
+		if ( !p || !p->lpsmSock || !Inside( p , r->id ) ) continue;		// only who is there at the end
+		who[n++] = p;
+		if ( p->smCharInfo.Level<low ) low = p->smCharInfo.Level;
+	}
+	if ( !r->last[0] && n ) lstrcpyn( r->last , who[0]->smCharInfo.szName , sizeof(r->last) );
+	r->phase = 4; r->endAt = GetTickCount()+LOOT_TIME;
+	RunState( r , 4 , 0 , 0 , ms );
+	Torre_Won( who , n , r->id-TORRE_ID , ms , r->last , r->over );
+	for ( int k=0; k<n; k++ ) {
+		Chama_OnDungeon( who[k] , low , n , !r->over );
+		Ordem_OnDungeon( who[k] , low , !r->over );
+		Divino_OnDungeon( who[k] , low , !r->over );
+	}
+}
+
 static void Finish( sRUN *r )
 {
 	sMS *m = Find( r->id ); char team[128] = "", t[260], plain[64], plainTeam[128]; sEN *e;
 	int ms = (int)( GetTickCount()-r->start ), cls = 0, record = FALSE;
 	if ( !m ) { Close( r ); return; }
+	if ( r->id>TORRE_ID ) { FinishFloor( r , m ); return; }
 	CheckDay();
 	for ( int k=0; k<r->n; k++ ) if ( Aura_IsGm( FindUserFromName( r->name[k] ) ) ) r->over = 1;		// a GM in the group: training only
 	int points = r->over ? 0 : m->points;
@@ -857,7 +939,7 @@ static void RunStep( sRUN *r , DWORD now )
 		if ( q->smCharInfo.Life[0]<=0 ) {
 			if ( !r->dead[k] && r->phase<4 ) {
 				r->dead[k] = 1; r->lives--;
-				if ( r->lives<0 ) { RunOver( r , u8"Vocês ficaram sem vidas. A masmorra fechou." ); return; }
+				if ( r->lives<0 ) { RunOver( r , r->id>TORRE_ID ? u8"Vocês ficaram sem vidas. A torre os devolveu ao chão." : u8"Vocês ficaram sem vidas. A masmorra fechou." ); return; }
 				char t[120]; wsprintf( t , u8"%s caiu. Vidas do grupo: %d." , q->smCharInfo.szName , r->lives ); Tell( r , t );
 			}
 			continue;
@@ -873,22 +955,28 @@ static void RunStep( sRUN *r , DWORD now )
 		if ( (int)( now-r->endAt )>=0 || now-r->seen>5000 ) Close( r );
 		return;
 	}
-	if ( now-r->seen>RUN_AWAY ) { RunOver( r , u8"A masmorra fechou: ninguém ficou lá dentro." ); return; }
+	if ( now-r->seen>RUN_AWAY ) { RunOver( r , r->id>TORRE_ID ? u8"O andar fechou: ninguém ficou lá dentro." : u8"A masmorra fechou: ninguém ficou lá dentro." ); return; }
 	if ( r->phase==1 ) {
 		if ( in && now-r->opened>(DWORD)( r->mode ? LOBBY_TEAM : LOBBY_SOLO ) ) { r->start = now; BeginStep( r , m , 0 ); }
 		RunState( r , r->phase , 0 , 0 , 0 );
 		return;
 	}
-	if ( now-r->start>(DWORD)m->minutes*60000 ) { RunOver( r , u8"O tempo acabou. A masmorra fechou." ); return; }
+	if ( now-r->start>(DWORD)m->minutes*60000 ) { RunOver( r , r->id>TORRE_ID ? u8"O tempo acabou. A torre os devolveu ao chão." : u8"O tempo acabou. A masmorra fechou." ); return; }
 	for ( int i=0; i<r->ntrack; i++ ) {
 		int mine = Tracked( r , i ), fell = mine && ( r->track[i]->smCharInfo.Life[0]<=0 ||
 			( r->track[i]->MotionInfo && r->track[i]->MotionInfo->State==CHRMOTION_STATE_DEAD ) );		// its prizes still come
 		if ( mine && !fell ) continue;
+		if ( fell && e->type==ET_CHEFE ) {			// the Golpe Final: whose blow it was (a pet's is its owner's)
+			for ( int k=0; k<r->n; k++ ) {
+				rsPLAYINFO *q = FindUserFromName( r->name[k] );
+				if ( q && q==(rsPLAYINFO *)r->track[i]->lpExt2 ) lstrcpyn( r->last , r->name[k] , sizeof(r->last) );
+			}
+		}
 		if ( fell ) { r->killed++; r->lastKill = now; }		// a lost one (not fallen) comes again
 		r->ntrack--; r->track[i] = r->track[r->ntrack]; r->serial[i] = r->serial[r->ntrack]; i--;
 	}
 	if ( e->type==ET_TEMPO && r->killed<r->quota && now-r->stepStart>90000 ) {
-		if ( --r->lives<0 ) { RunOver( r , u8"O tempo da sala acabou e não há mais vidas. A masmorra fechou." ); return; }
+		if ( --r->lives<0 ) { RunOver( r , r->id>TORRE_ID ? u8"O tempo da sala acabou e não há mais vidas. A torre os devolveu ao chão." : u8"O tempo da sala acabou e não há mais vidas. A masmorra fechou." ); return; }
 		Tell( r , u8"O tempo da sala acabou: perderam uma vida e a sala recomeça." );
 		Clear( r ); BeginStep( r , m , r->step );
 	}
@@ -914,6 +1002,10 @@ static void RunStep( sRUN *r , DWORD now )
 			if ( !r->ntrack ) {
 				smCHAR *c = Spawn( r , m , in , m->runBoss , 80 );
 				if ( c && ( !r->prize || r->over ) ) c->smMonsterInfo.FallItemCount = 0;		// past the day's prizes, or training
+				if ( c && r->id>TORRE_ID ) {
+					r->bars = r->allBars = m->torre.bars+( r->n-1 )/2; r->fury = 0;		// 3 or 4 people: one more, 5 or 6: two
+					for ( int i=0; i<2; i++ ) { r->attack[i] = c->smCharInfo.Attack_Damage[i]; r->skill[i] = c->smMonsterInfo.SkillDamage[i]; }
+				}
 			}
 		}
 		else if ( e->type==ET_RESISTIR ) {
@@ -929,7 +1021,8 @@ static void RunStep( sRUN *r , DWORD now )
 					smCHAR *c = Spawn( r , m , in , NULL , 280 );
 					if ( c && e->type==ET_GUARDIAO && !r->elite ) {		// the guardian: three times the life
 						r->elite = 1;
-						c->smCharInfo.Life[0] = c->smCharInfo.Life[1] = c->smCharInfo.Life[1]*3;
+						int life = c->smCharInfo.Life[1]*3;		// the field holds 32767: above it the guardian came out weak
+						c->smCharInfo.Life[0] = c->smCharInfo.Life[1] = (short)( life>32000 ? 32000 : life );
 					}
 				}
 			}
@@ -949,6 +1042,7 @@ static void RunStep( sRUN *r , DWORD now )
 void Masmorras_Tick()
 {
 	static DWORD last = 0, run = 0; DWORD now = GetTickCount(); int day = Today;
+	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) if ( r->on && r->phase==3 && r->id>TORRE_ID ) { sMS *m = Find( r->id ); if ( m ) BossBars( r , m ); }
 	if ( now-run<1000 ) return;
 	run = now;
 	CheckLoad();
@@ -973,7 +1067,7 @@ int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( !strncmp( szChatCommand , "/masmorra_desafio " , 18 ) ) { CheckLoad(); Challenge( p , atoi( szChatCommand+18 ) ); return TRUE; }
 	if ( !strncmp( szChatCommand , "/masmorra_desistir" , 18 ) ) {
 		sRUN *r = RunOf( p->smCharInfo.szName );
-		if ( r ) RunOver( r , "Masmorra abandonada." );
+		if ( r ) RunOver( r , r->id>TORRE_ID ? "Andar abandonado." : "Masmorra abandonada." );
 		return TRUE;
 	}
 	if ( !strncmp( szChatCommand , "/masmorra_mural " , 16 ) ) {

@@ -11,7 +11,7 @@
 //   #PTDAILY|TOR|T|floor|text      TOR|L|floor|drops      TOR|M|floor|memory (only after beating it)
 //   #PTDAILY|TOR|H|floor|date|ms|victories|Golpe Final|name:class,...          who opened the next one, for ever
 //   #PTDAILY|TOR|E
-//   #PTDAILY|TOR|A                                          the guardian was clicked: open the window
+//   #PTDAILY|TOR|A                                          the guardian was clicked: open the window      TOR|A|1 the crystal: open it at the names
 //   #PTDAILY|TOR|X|text                                     notice
 //   #PTDAILY|TOR|N|floor|next floor or 0|Golpe Final|names       to everybody: a floor was conquered
 //   #PTDAILY|TOR|W|floor|ms|Golpe Final|Lembrancas|first     to who won: 1 the first time of this account; Lembrancas 0: no prize left
@@ -294,7 +294,7 @@ void Torre_Forget( const char *szName )
 	if ( any ) Save();
 }
 
-void Torre_OnGuardian( rsPLAYINFO *p ) { SendQuickMessage2( p , (char *)"#PTDAILY|TOR|A" ); }
+void Torre_OnGuardian( rsPLAYINFO *p , int wall ) { SendQuickMessage2( p , (char *)( wall ? "#PTDAILY|TOR|A|1" : "#PTDAILY|TOR|A" ) ); }
 
 static void SendAll( rsPLAYINFO *p )
 {

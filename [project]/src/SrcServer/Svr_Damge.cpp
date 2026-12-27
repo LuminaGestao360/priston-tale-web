@@ -716,9 +716,9 @@ if ( lpPlayInfo->AdminMode>2 )
 							extern void Ordem_OnMaster( rsPLAYINFO *p , int cls );		// Ordem.cpp
 							Ordem_OnMaster( lpPlayInfo , lpChar->smMonsterInfo.TelePortNpc-150 );
 						}
-						else if ( lpChar->smMonsterInfo.TelePortNpc == 200 ) {		// the guardian of the tower Aeternum
-							extern void Torre_OnGuardian( rsPLAYINFO *p );			// Torre.cpp
-							Torre_OnGuardian( lpPlayInfo );
+						else if ( lpChar->smMonsterInfo.TelePortNpc == 200 || lpChar->smMonsterInfo.TelePortNpc == 201 ) {	// the tower Aeternum: 200 the guardian, 201 the crystal of the heroes
+							extern void Torre_OnGuardian( rsPLAYINFO *p , int wall );			// Torre.cpp
+							Torre_OnGuardian( lpPlayInfo , lpChar->smMonsterInfo.TelePortNpc == 201 );
 						}
 						else if ( lpChar->smMonsterInfo.TelePortNpc >= 30 ) {	// npc-cidades.md: the page opens the window itself, the game program need not know the NPC
 							extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );

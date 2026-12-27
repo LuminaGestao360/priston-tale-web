@@ -57,12 +57,12 @@ jobs:
           path: pub
           if-no-files-found: error
       # So pelo botao: uma Release de teste, para experimentar o jogo antes de ele ir para site-build/.
-      - name: Publicar para teste (Release client-teste-hkrayd)
+      - name: Publicar para teste (Release client-teste)
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.solo && 'solo-teste' || 'client-teste-hkrayd' }}
+          TAG: ${{ inputs.solo && 'solo-teste' || 'client-teste' }}
         run: |
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" pub/game.js pub/game.wasm pub/version.txt --prerelease --title "Jogo do navegador, de teste" --notes "Compilado do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"

@@ -1,0 +1,47 @@
+//Arakna, a Devoradora - level 57. Aeternum, a Torre do Infinito (torre.md, tools/torre/gerar.py).
+*두목
+*모델크기		1.1
+*속성			적
+*모양파일		"char\monster\MonKingspider\ks.ini"
+*이름		"Arakna, a Devoradora"
+*Name		"Arakna, a Devoradora"
+*레벨		57
+*활동시간		제한없음
+*조직			1 1
+*지능			9
+*품성			Evil
+*시야			370
+*생명력		2804
+*기술공격률		30
+*기술공격거리		120
+*기술공격범위		100
+*기술공격력		97 117
+*공격력		78 96
+*흡수율		17
+*블럭율			19
+*스턴율			15
+*방어력		447
+*공격속도		8
+*명중력		716
+*특수공격률		30
+*크기			중대형
+*공격범위	       120
+*생체			80
+*번개			90
+*얼음			100
+*불			50
+*독			90
+*매직			5
+*몬스터종족		뮤턴트
+*이동속도		4
+*이동타입		0
+*효과음			Monkingspider
+*경험치		25672
+*물약보유수		0
+*물약보유률             0
+*아이템카운터		3
+*아이템		1500	돈	2567	3667
+*아이템		4300	da111 da211 wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 om111 db110 ds110 dg110 oa210 or111 oa111
+*아이템		2000	da112 da212 wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 om112 db111 ds111 dg111 oa211 or112 oa112
+*아이템		500	da113 da213 wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 om113 db112 ds112 dg112 oa212 or113 oa113
+*아이템		900	os106 os107

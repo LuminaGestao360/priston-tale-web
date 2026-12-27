@@ -1220,6 +1220,7 @@ int Marcos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Missoes.cpp
 void Missoes_Tick();
 void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.cpp
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
+int Torre_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Torre.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
 int Beta_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Beta.cpp: the beta event
 int Beta_ExpPercent();
@@ -8745,6 +8746,11 @@ STG_AREA *FindStageField( int x, int z )
 			}
 		}
 	}
+
+	// the lower ground of a few maps is at or under zero (o_De-2, o_forever-fall-03): there nobody was in any map, and no
+	// monster could be called (Masmorras.cpp). -200 is what GetHeight says where there is no floor.
+	for( cnt=0;cnt<STAGE_AREA_MAX;cnt++)
+		if ( StageArea[cnt].lpStage && StageArea[cnt].lpStage->GetHeight( x,z )>-200*fONE ) return &StageArea[cnt];
 
 	return NULL;
 }
@@ -20555,6 +20561,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Contratos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Contratos.cpp
 	if ( Marcos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Missoes.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
+	if ( Torre_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torre.cpp
 	if ( Beta_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Beta.cpp: before the Loja, which sends the gems
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp

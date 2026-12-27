@@ -1,0 +1,46 @@
+//Titanus, Colosso de Ferro - level 87. Aeternum, a Torre do Infinito (torre.md, tools/torre/gerar.py).
+*두목
+*속성			적
+*모양파일		"char\monster\Metalgolem\metalgolem.INI"
+*화면보정		-8	200
+*이름		"Titanus, Colosso de Ferro"
+*Name		"Titanus, Colosso de Ferro"
+*레벨		87
+*활동시간		제한없음
+*조직			1
+*지능			7
+*품성			Neutral
+*시야			380
+*생명력		9073
+*기술공격률		15
+*기술공격거리		80
+*기술공격력		198 248
+*공격력		147 186
+*흡수율		26
+*블럭율			0
+*방어력		769
+*공격속도		7
+*명중력		1326
+*특수공격률		0
+*크기			중대형
+*공격범위		70
+*생체			100
+*번개			100
+*얼음			100
+*불			100
+*독			100
+*매직			100
+*몬스터종족		노멀
+*이동력			3
+*이동타입		0
+*효과음			metalgolem
+*물약보유수		0
+*물약보유률		0
+*경험치		132660
+*모델크기		1.7
+*아이템카운터		3
+*아이템		1500	돈	13266	18951
+*아이템		3000	da115 da215 wa114 wc114 wh115 wm115 wp115 ws116 ws216 wt115 wd115 wv115 wn115 om115 db114 ds114 dg114 oa214 or115 oa115
+*아이템		1200	da116 da216 wa115 wc115 wh116 wm116 wp116 ws117 ws217 wt116 wd116 wv116 wn116 om116 db115 ds115 dg115 oa215 or116 oa116
+*아이템		350	da117 da217 wa116 wc116 wh117 wm117 wp117 ws118 ws218 wt117 wd117 wv117 wn117 om117 db116 ds116 dg116 oa216 or117 oa117
+*아이템		900	os108 os109

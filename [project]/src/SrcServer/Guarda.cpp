@@ -135,6 +135,7 @@ void Elos_Forget( const char *szName );
 void Chama_Forget( const char *szName );
 void Companhia_Forget( const char *szName );
 void Divino_Forget( const char *szName );
+void Torre_Forget( const char *szName );
 
 void Personagem_Apagado( const char *szID , const char *szName )
 {
@@ -150,7 +151,7 @@ void Personagem_Apagado( const char *szID , const char *szName )
 	Asas_Forget( szName ); Pets_Forget( szName ); Ordem_Forget( szName ); Mes_Forget( szName );
 	Contratos_Forget( szName ); Cartas_Forget( szName ); Titulo_Forget( szName ); Novidades_Forget( szName );
 	Elos_Forget( szName ); Chama_Forget( szName ); Companhia_Forget( szName );
-	Divino_Forget( szName );
+	Divino_Forget( szName ); Torre_Forget( szName );
 
 	for ( const char *q=szName; *q && n<32; q++ ) {		// as each of them makes its file's name
 		unsigned char c = (unsigned char)*q;

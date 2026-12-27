@@ -315,16 +315,34 @@ Outros|GP121|40|Cristal Marvel
 Lembrancas|BI104|100|Perg. do Renascimento|limite:5
 Lembrancas|BI108|60|Núcleo de Teleporte|limite:5
 Lembrancas|BI123|40|Rojão|limite:10
-Lembrancas|GP101|150|Cristal Hopy|limite:5
+Lembrancas|BI109|200|Poção do Cabeção (3 horas)|limite:2
 Lembrancas|FO101|150|Força Lucidy|limite:5
+Lembrancas|FO121|150|Força Lucidy Mágica|limite:5
+Lembrancas|FO104|200|Força Sparky|limite:5
+Lembrancas|FO124|200|Força Sparky Mágica|limite:5
+Lembrancas|FO105|250|Força Raident|limite:3
+Lembrancas|FO125|250|Força Raident Mágica|limite:3
+Lembrancas|FO106|300|Força Transparo|limite:3
+Lembrancas|FO126|300|Força Transparo Mágica|limite:3
+Lembrancas|GP101|150|Cristal Hopy|limite:5
+Lembrancas|GP105|200|Cristal HeadCutter|limite:3
+Lembrancas|GP107|250|Cristal KingHopy|limite:3
 Lembrancas|BI182|250|Poção Recarga de Mana (1 hora)|limite:2
+Lembrancas|BI183|350|Poção Redução de Mana (1 hora)|limite:2
 Lembrancas|BI181|300|Presa de Vampiro (1 hora)|limite:2
 Lembrancas|BI107|250|Pergaminho de Desvio (1 hora)|limite:2
 Lembrancas|BI106|250|Lâmina Fatal (1 hora)|limite:2
+Lembrancas|DB134|350|Botas da Velocidade (1 hora)|limite:2
 Lembrancas|BI178|400|Terceiro Olho (1 hora)|limite:2
 Lembrancas|BI179|400|Poção de EXP +30% (1 hora)|limite:2
 Lembrancas|BI177|500|Fênix (1 hora)|limite:2
+Lembrancas|BI201|700|Pacote Bronze (3 horas)|limite:1
 Lembrancas|BI180|1500|Poção de EXP +100% (1 hora)|limite:1
+Lembrancas|BI145|900|Pedra da Força|limite:1
+Lembrancas|BI146|900|Pedra do Espírito|limite:1
+Lembrancas|BI147|900|Pedra do Talento|limite:1
+Lembrancas|BI148|900|Pedra da Agilidade|limite:1
+Lembrancas|BI149|900|Pedra da Saúde|limite:1
 Lembrancas|BI102|2500|Pedra Vermelha|limite:1
 Lembrancas|BI101|3000|Pedra Azul|limite:1
 Lembrancas|BI111|2000|Minério de Cobre|limite:1

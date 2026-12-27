@@ -15,9 +15,9 @@ BK=$DIR/backup-atlas-$(date +%Y%m%d-%H%M%S)
 T=$(mktemp -d /tmp/atlas.XXXXXX)
 TXT=""
 [ -f Atlas.txt ] || TXT="Atlas.txt"
-# o server.exe e um so para tudo o que entrou na main: sem as listas das Plumas (tools/asas/atualizar.sh), elas vem junto
-grep -q '^pena ' Asas.txt 2>/dev/null || TXT="$TXT Asas.txt Montarias.txt Companhia.txt Oferenda.txt Daily.txt Cacadas.txt Cartas.txt Contratos.txt Jornada.txt Ordem.txt Loja.txt Masmorras.txt"
-if pgrep -f '^bash /root/(asas|noite|lembrancas|conjuntos|trajes|telas|npc-teste|masmorras|loja|fundacao|cidades|contratos|aventura|elos|chama|companhia|drops|montarias)\.sh' >/dev/null; then
+# o server.exe e um so para tudo o que entrou na main: as listas que acompanham ele vem junto (Plumas, cromas)
+TXT="$TXT Asas.txt Montarias.txt Companhia.txt Oferenda.txt Daily.txt Cacadas.txt Cartas.txt Contratos.txt Jornada.txt Ordem.txt Loja.txt Masmorras.txt KitNivel.txt"
+if pgrep -af '^bash /root/[a-z-]+\.sh' | grep -v '/root/atlas\.sh' | grep -q .; then
   echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode este comando de novo."; exit 1
 fi
 
@@ -61,6 +61,7 @@ for i in $(seq 1 30); do
 done
 certo || falhou "o programa novo nao ficou pronto em 15 minutos"
 for f in $TXT; do curl -fsSL --retry 3 -o "$T/$f" "$R/$f" || falhou "$f"; done
+grep -q '^pena ' "$T/Asas.txt" && grep -q '^croma 7 ' "$T/Montarias.txt" && grep -q '^limite ' "$T/Masmorras.txt" && grep -q '|PLUMA20|' "$T/Loja.txt" || falhou "a lista veio estranha"
 
 ver_jogadores "$1"		# alguem pode ter entrado durante o download
 echo "2/3 Parando o servidor (backup em $BK)..."

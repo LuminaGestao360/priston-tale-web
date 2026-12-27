@@ -335,3 +335,9 @@ Passe|VIP7|690|Passe do Viajante (7 dias)
 Passe|VIP30|1990|Passe do Viajante (30 dias)
 Passe|ABA2|990|Armazém aba 2 (30 dias)
 Passe|ABA3|990|Armazém aba 3 (30 dias)
+
+# Aba Plumas: vao direto para a asa (Asas.cpp, asas.md). PLUMA<n> = n Plumas; a aba Evoluir asa vende os mesmos pacotes.
+Plumas|PLUMA20|390|20 Plumas
+Plumas|PLUMA60|990|60 Plumas
+Plumas|PLUMA150|2190|150 Plumas
+Plumas|PLUMA400|4990|400 Plumas

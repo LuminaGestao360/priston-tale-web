@@ -4,25 +4,37 @@ Cada personagem tem **uma asa, que evolui em oito formas** com o que ele conquis
 
 ## A asa que evolui
 
-| Forma | Asas (nº) | Nível | Plumas dos capítulos | Troféu do chefe | Engaste | Lembranças | Força |
-|---|---|---|---|---|---|---|---|
-| 1 | Folha (1) | 40 | 8 do 1 | Guilty Gorden | nenhum | 100 | 2% |
-| 2 | Fada (11) | 60 | 10 do 2 | Bloody Rose | Simples | 300 | 3% |
-| 3 | Andorinha (2) | 80 | 8 do 3 | Fury | Simples | 600 | 4% |
-| 4 | Corvo (10) | 100 | 21 do 4 e 5 | Kelvezu | Forte | 1000 | 5% |
-| 5 | Cristal (3) | 120 | 27 do 6 e 7 | Midranda | Forte | 2000 | 6% |
-| 6 | Maré (13) | 145 | 18 do 8 | Samsara | Raro | 4000 | 8% |
-| 7 | Fênix (14) | 170 | 42 do 9 e 10 | Hellbeast | Raro | 8000 | 10% |
-| 8 | Dragão (12) | 200 | 54 do 11 e 12 | Eragon | Lendário | 12000 | 12% |
+Pedido do dono (27/12/2026): as Plumas caem nas masmorras, que têm limite por dia, em eventos e nos mapas 145+, ou se compram com gemas; são elas que fortalecem a asa, e a asa dá atributos próprios além da Força do Mundo.
 
-- **Plumas**: cada Selo da Jornada dá 1 (Bronze), mais 2 (Prata), mais 3 (Ouro). São contadas direto dos Selos, então quem já tinha Selos já tem as plumas. Outras caem nas caçadas dos mapas da Jornada (1 a cada 500 monstros, `pluma_cai`); só essas podem ser dadas a outro jogador do mesmo mapa.
+| Forma | Asas (nº) | Nível | Uma pena custa | Uma pena dá | Troféu do chefe | Engaste | Lembranças | Força |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Folha (1) | 40 | 6 | 10 | Guilty Gorden | nenhum | 100 | 2% |
+| 2 | Fada (11) | 60 | 10 | 15 | Bloody Rose | Simples | 300 | 3% |
+| 3 | Andorinha (2) | 80 | 16 | 20 | Fury | Simples | 600 | 4% |
+| 4 | Corvo (10) | 100 | 24 | 25 | Kelvezu | Forte | 1000 | 5% |
+| 5 | Cristal (3) | 120 | 36 | 30 | Midranda | Forte | 2000 | 6% |
+| 6 | Maré (13) | 145 | 60 | 35 | Samsara | Raro | 4000 | 8% |
+| 7 | Fênix (14) | 170 | 100 | 40 | Hellbeast | Raro | 8000 | 10% |
+| 8 | Dragão (12) | 200 | 200 | 45 | Eragon | Lendário | 12000 | 12% |
+
+- **Penas**: cada forma tem 10 lugares de pena. Pôr uma pena custa Plumas, nunca falha e dá um atributo na hora, na ordem Vida, Defesa, Vida, Precisão, Mana, Vida, Defesa, Precisão, Mana, Absorção (a de absorção dá sempre 1). Com as dez, a próxima forma pode ser pedida (nível, troféu, engaste e Lembranças da tabela). A primeira forma custa 8 Plumas. As 80 penas custam 4520 Plumas e somam +660 vida, +440 defesa, +440 precisão, +440 mana e +8 absorção. Não dão dano: o dano é da Força do Mundo.
+- O atributo das penas vale com qualquer aparência, ou sem nenhuma, e não vale no Torneio nem nos mapas de PvP. Tabela em `sinbaram/sinAsaBonus.h` (`AsaPena_Sum`), somada pelo jogo em `SetItemToChar`.
+- **Plumas**: uma bolsa só por personagem. De onde vêm:
+  - **Masmorras** (`pluma` no `Masmorras.txt`): 4 a 30 por vitória, conforme a masmorra, e metade a mais no tempo rápido. São 3 vitórias por dia e por conta (`masmorras.md`).
+  - **Grandes Caçadas**: nível da faixa dividido por 20, o dobro na primeira do dia.
+  - **Monstros de nível 145 ou mais**: 1 a cada 100. **Onde a Maré subiu**: 1 a cada 250. **Mapas da Jornada**: 1 a cada 500.
+  - **Selos da Jornada**: 1 (Bronze), mais 2 (Prata), mais 3 (Ouro), uma vez cada.
+  - **Loja**: pacotes `PLUMA20`, `PLUMA60`, `PLUMA150`, `PLUMA400` (`loja.md`), também na aba Evoluir asa.
+  - Só as que caíram de monstros podem ser dadas a outro jogador do mesmo mapa.
 - **Troféu**: do chefe que fecha o capítulo, garantido para todos que ajudaram a derrubar (os mesmos que recebem o chefe na Jornada). É do personagem.
 - **Engaste**: encomendado com Lembranças (500, 1000, 2500, 5000) enquanto os Ofícios não existem.
 - Evoluir nunca falha, e a forma nunca se perde. A asa evoluída é vestida na hora só se ele estava com a forma anterior (ou sem asa): quem escolheu outra aparência continua com ela. O brilho passa de forma em forma. Uma conta GM evolui de graça.
-- **Quem já jogava** começa na forma do seu nível na primeira vez que entra (40 Folha, 80 Andorinha, 120 Cristal) e, se já tinha uma asa rara, ela continua contando na Força. As raras caçadas ou compradas depois disso são só aparência.
+- **O desenho cresce com as penas**: a asa fica até 12% maior, brilha mais e ganha uma pena dourada subindo por forma completa. As penas vão no fim da linha `#PTAURA`.
+- **Quem já jogava** começa na forma do seu nível na primeira vez que entra (40 Folha, 80 Andorinha, 120 Cristal) e, se já tinha uma asa rara, ela continua contando na Força. As raras caçadas ou compradas depois disso são só aparência. As plumas que já tinha caçado, e as dos Selos que ainda não gastou, foram para a bolsa.
 - Regras puras, sem o jogo: `SrcServer/AsaConta.h`, com o teste em `tools/asas/teste.cpp`. Números: `Asas.txt`. O resto: `SrcServer/Asas.cpp` (as linhas `#PTDAILY|EVO|` estão descritas no começo).
-- Fica em `DataServer\Asas\NN\<personagem>.evo`: forma, asas raras de antes (bits) e troféus (bits); engastes; plumas da caçada de cada forma.
-- Chat: `/asa_evoluir`, `/asa_engaste`, `/asa_dar_pluma F N NOME` e, para o GM testar, `/asa_forma N` (0 a 8).
+- Fica em `DataServer\Asas\NN\<personagem>.evo`: forma, asas raras de antes (bits) e troféus (bits); engastes; as plumas da caçada de cada forma, de antes da bolsa; e a quarta linha, `2 bolsa as-que-pode-dar penas` e quantas Plumas de Selo já recebeu de cada forma.
+- Chat: `/asa_pena N`, `/asa_evoluir`, `/asa_engaste`, `/asa_comprar_plumas N`, `/asa_dar_pluma N NOME` e, para o GM testar, `/asa_forma N` (0 a 8) e `/asa_plumas N`.
+- Na VPS: `tools/asas/atualizar.sh`.
 
 ## As aparências
 

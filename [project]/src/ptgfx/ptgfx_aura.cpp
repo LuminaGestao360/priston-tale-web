@@ -932,13 +932,14 @@ static void Wings( const PtAura *w, const float *camZ )
 	const float *own = w->Wing==4 ? s_ClassColor[ w->Class>=1 && w->Class<=11 ? w->Class : 0 ] : k.Main;
 	Mix( main, own, k.Accent, 0.07f*lv ); Mix( cover, k.Cover, k.Accent, 0.13f*lv );
 	Mix( shine, w->Wing==10 ? k.Accent : own, k.Accent, 0.12f*lv );
-	float size = 0.88f + 0.03f*lv;
+	const float grown = w->Feathers<=0 ? 0 : w->Feathers>=PTWING_FEATHERS ? 1 : (float)w->Feathers/PTWING_FEATHERS;		// every feather shows a little
+	float size = 0.88f + 0.03f*lv + 0.12f*grown;
 	V3 back = Add( A.Foot, V( w->Back ) );
 	s_Glow = glow[lv];
 	memcpy( s_Light, w->Light, sizeof(s_Light) );
 
 	// the light round them
-	float a = k.Shine + 0.07f*lv;
+	float a = k.Shine + 0.07f*lv + 0.16f*grown;
 	Face( Add( back, Mul( V( w->Behind ), 3*A.S ) ), 46*size, 40*size, FX_MIST, shine, a*( 0.9f + 0.1f*sinf( A.T*2 ) ) );
 	if ( lv>=4 ) {											// a ring of letters behind the shoulders
 		float r = ( 16 + ( lv-4 )*4 )*A.S;
@@ -965,6 +966,15 @@ static void Wings( const PtAura *w, const float *camZ )
 		if ( mote || k.Spark==FX_GLOW ) { float m = mote ? 1.1f + 0.16f*lv : 1.6f; Face( c, m, m, FX_GLOW, shine, f ); }
 		else if ( k.Spark==FX_MIST ) Face( c, 9, 7, FX_MIST, shine, f*0.4f );
 		else FaceTurned( c, 2.4f, 2.4f, sinf( A.T*1.4f + i )*1.2f, k.Spark, main, f );
+	}
+	static const float gold[3] = { 1, 0.84f, 0.4f };		// one golden feather for each form with its ten: they turn as they rise
+	n = A.bLight || w->Feathers<=0 ? 0 : 1 + ( w->Feathers-1 )/10;
+	for ( int i=0; i<n && i<8; i++ ) {
+		float p = A.T*( 0.1f + 0.04f*Rnd( i, 11 ) ) + Rnd( i, 12 ); p -= floorf( p );
+		float turn = p*6.2832f + i*2.4f, r = ( 13 + 9*Rnd( i, 13 ) )*size*A.S;
+		V3 c = Add( back, Add( Mul( V( w->Side ), cosf( turn )*r ), Mul( V( w->Behind ), ( 5 + 5*sinf( turn ) )*A.S ) ) );
+		c.y += ( p*46 - 20 )*A.S;
+		FaceTurned( c, 2.7f, 2.7f, sinf( A.T*1.3f + i*1.7f )*0.8f - 0.4f, FX_FEATHER, gold, sinf( p*3.1416f ) );
 	}
 	s_Glow = 0;
 	s_Light[0] = s_Light[1] = s_Light[2] = 1;

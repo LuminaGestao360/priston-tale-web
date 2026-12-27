@@ -30,7 +30,7 @@
 //
 // Files: DataServer\Auras\candidatos.txt (best seen per class), DataServer\Auras\estrelas.txt (the day's stars).
 // Chat (the game asks, the server answers; the page only draws):
-//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura|wings|strengthening of the wings|of the aura|Bodas|spouse   for the players on the same map
+//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura|wings|strengthening of the wings|of the aura|Bodas|spouse|feathers of his wing (Asas.cpp)   for the players on the same map
 //   /aura          tells the player which aura he wears and the bonus
 //   /aura_gm on, /aura_gm off     GM accounts only; kept in DataServer\Auras\gm-desligada.txt
 #include <windows.h>
@@ -59,6 +59,7 @@ int  Torneio_ChampionUntil( rsPLAYINFO *p );					// Torneio.cpp
 time_t SodLedger_NextClose( int Arena );						// SodScore.cpp
 int  Asa_AuraShow( rsPLAYINFO *p );							// Asas.cpp: 0 the lowest number, -1 none, n that one
 int  Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
+int  Asas_Feathers( rsPLAYINFO *p );
 int  Casamento_Glow( rsPLAYINFO *p , const char **mate );		// Casamento.cpp: a couple together
 int  Casamento_ExpPercent( rsPLAYINFO *p );
 int  Divino_SetDone( rsPLAYINFO *p );							// Divino.cpp
@@ -486,8 +487,9 @@ void Aura_SendMap( rsPLAYINFO *p )
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
 		int wingLevel, auraLevel, aura = Aura_Shown( o ), wing = Asa_Of( o , &wingLevel , &auraLevel );
 		const char *mate = ""; int bodas = Casamento_Glow( o , &mate );
-		if ( aura<=0 && !wing && !bodas ) continue;
-		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d|%d|%s" , o->smCharInfo.szName , aura>0 ? aura : 0 , wing , wingLevel , auraLevel , bodas , mate );		// an older game reads only the first ones
+		int feathers = Asas_Feathers( o );
+		if ( aura<=0 && !wing && !bodas && ( o!=p || !feathers ) ) continue;		// his own count without any wings on: they carry a bonus
+		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d|%d|%s|%d" , o->smCharInfo.szName , aura>0 ? aura : 0 , wing , wingLevel , auraLevel , bodas , mate , feathers );		// an older game reads only the first ones
 		SendQuickMessage2( p , msg );
 		sent++;
 	}

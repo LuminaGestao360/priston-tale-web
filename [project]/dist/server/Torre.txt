@@ -125,11 +125,11 @@ torre 208 | 5 | 3 | 8
 golpe 208 | 10 | WA138 WC137 WS139 WP138 WT138 WS241 WM139 WM139 WD137 WN137 WV132
 final 208 | OS112 OS113 OS114
 
-masmorra 209 | 54 | 142 | 139-144 | -143470 | 140855 | Jardim de Prisma | Prisma, Rainha dos Cristais | 0 | Prisma mostra em cada cristal uma vida que você poderia ter tido. Muitos escolheram ficar olhando.
+masmorra 209 | 54 | 142 | 139-144 | -142198 | 140495 | Jardim de Prisma | Prisma, Rainha dos Cristais | 0 | Prisma mostra em cada cristal uma vida que você poderia ter tido. Muitos escolheram ficar olhando.
 desafio 209 | 67 | 0 | Prisma, Rainha dos Cristais
 drops 209 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +10
 memoria 209 | "Num dos cristais eu nunca tinha subido. Eu parecia feliz. Quebrei esse primeiro."
-etapa 209 | onda | -143470 | 140855 | 20
+etapa 209 | onda | -142198 | 140495 | 20
 etapa 209 | tempo | -141550 | 138839 | 14
 etapa 209 | guardiao | -139342 | 141527 | 14
 etapa 209 | resistir | -137230 | 139415 | 90
@@ -141,12 +141,12 @@ torre 209 | 5 | 4 | 8
 golpe 209 | 10 | WA174 WC174 WS174 WP174 WT174 WS274 WM174 WM174 WD174 WN174 WV174
 final 209 | OS112 OS113 OS114
 
-masmorra 210 | 62 | 160 | 159-163 | -183448 | 120843 | Salão do Infinito | Aeternus, o Infinito | 0 | No topo não há tesouro nem trono. Só Aeternus, que sonha a torre inteira, e que acorda toda vez que alguém chega.
+masmorra 210 | 62 | 160 | 159-163 | -183140 | 120676 | Salão do Infinito | Aeternus, o Infinito | 0 | No topo não há tesouro nem trono. Só Aeternus, que sonha a torre inteira, e que acorda toda vez que alguém chega.
 desafio 210 | 72 | 0 | Aeternus, o Infinito
 drops 210 | No chefe: equipamentos do nível do andar e sheltoms. Baú com poções. Golpe Final: um sheltom, e na conquista a arma da sua classe +15
 memoria 210 | "Ele não caiu. Sorriu, apontou para cima, e o teto se abriu em mais degraus."
-etapa 210 | horda | -183448 | 120843 | 20
-etapa 210 | resistir | -182680 | 116907 | 100
+etapa 210 | horda | -183140 | 120676 | 20
+etapa 210 | resistir | -177184 | 120388 | 100
 etapa 210 | guardiao | -178936 | 115947 | 16
 etapa 210 | tempo | -177016 | 120459 | 14
 etapa 210 | onda | -180184 | 118059 | 21

@@ -8744,6 +8744,11 @@ STG_AREA *FindStageField( int x, int z )
 		}
 	}
 
+	// the lower ground of a few maps is at or under zero (o_De-2, o_forever-fall-03): there nobody was in any map, and no
+	// monster could be called (Masmorras.cpp). -200 is what GetHeight says where there is no floor.
+	for( cnt=0;cnt<STAGE_AREA_MAX;cnt++)
+		if ( StageArea[cnt].lpStage && StageArea[cnt].lpStage->GetHeight( x,z )>-200*fONE ) return &StageArea[cnt];
+
 	return NULL;
 }
 

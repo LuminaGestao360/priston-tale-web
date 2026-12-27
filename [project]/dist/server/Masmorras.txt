@@ -143,3 +143,18 @@ etapa 4 | guardiao | 200458 | 80130 | 14
 etapa 4 | chefe | 200458 | 82434 | 1
 regra 4 | 91 | 2 | 22
 bau 4 | PL104 PM104
+
+// limite N = quantas masmorras cada CONTA pode vencer por dia (vira a meia-noite de Brasilia). Perder nao gasta.
+// Cada vitoria dentro do limite da tudo: itens do chefe, bau, Lembrancas e Plumas. Depois, a porta so abre para ajudar um amigo.
+limite 3
+// pluma ID | PLUMAS para a asa (abaixo do tempo rapido, metade a mais)
+pluma 11 | 4
+pluma 12 | 6
+pluma 13 | 7
+pluma 14 | 8
+pluma 15 | 10
+pluma 16 | 12
+pluma 1 | 16
+pluma 2 | 20
+pluma 3 | 25
+pluma 4 | 30

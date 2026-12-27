@@ -5409,6 +5409,7 @@ static void SetEffect_Resolve()
 #include "sinPetBonus.h"
 #include "..\\Pet.h"
 int PtAura_MyWings( int *lpLevel );		// auravisual.cpp
+int PtAura_MyFeathers();
 
 int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
 {
@@ -5448,14 +5449,15 @@ DWORD sinDom_SpeedUntil = 0;
 void sinCostumeBonus_Frame()
 {
 	if ( sinDom_Speed && (int)( GetTickCount()-sinDom_SpeedUntil )>=0 ) { sinDom_Speed = 0; cInvenTory.SetItemToChar(); }
-	static int Here = TRUE, Wings = 0, Forca = 0;
+	static int Here = TRUE, Wings = 0, Forca = 0, Feathers = 0;
+	int feathers = PtAura_MyFeathers();
 	int now = sinCostumeBonus_Here(), lv, wings = PtAura_MyWings( &lv ), pet = 0;
 	sPETNOW Mine;
 	if ( PtPet_My( &Mine ) ) pet = ( ( ( Mine.Kind*32 + Mine.Level )*4 + Mine.Stage )*8 + Mine.Star )*2 + Mine.Hungry;
 	wings = ( wings*8 + lv )*65536 + pet;
-	if ( now==Here && wings==Wings && sinForca_Life==Forca ) return;
-	int again = sinForca_Life!=Forca || wings!=Wings || wings || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
-	Here = now; Wings = wings; Forca = sinForca_Life;
+	if ( now==Here && wings==Wings && sinForca_Life==Forca && feathers==Feathers ) return;
+	int again = sinForca_Life!=Forca || wings!=Wings || wings || feathers || feathers!=Feathers || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
+	Here = now; Wings = wings; Forca = sinForca_Life; Feathers = feathers;
 	if ( !again ) return;
 	cInvenTory.SetItemToChar();
 	// Less life than before (the Forca do Mundo counts half in a duel and nothing in the Arena): bring the life he has down to
@@ -5814,6 +5816,18 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		if ( b.RegenLife ) sinfRegenLife += b.RegenLife + up;
 		if ( b.RegenMana ) sinfRegenMana += b.RegenMana + up;
 		if ( b.RegenStamina ) sinfRegenStamina += b.RegenStamina + up;
+	}
+
+	// what the feathers of the wing that evolves give, whatever wings he shows (AsaPena_Sum, sinAsaBonus.h)
+	int nFeathers = PtAura_MyFeathers();
+	if ( nFeathers>0 && sinCostumeBonus_Here() ) {
+		int g[AP_KINDS];
+		AsaPena_Sum( nFeathers , g );
+		sinfIncreLife    += (float)g[AP_VIDA];
+		sinfIncreMana    += (float)g[AP_MANA];
+		sinDefense       += g[AP_DEFESA];
+		sinAttack_Rating += g[AP_PRECISAO];
+		sinAbsorption    += (float)g[AP_ABSORCAO];
 	}
 
 	// the companion's (sinPetBonus.h), by its role; it grows with the pet

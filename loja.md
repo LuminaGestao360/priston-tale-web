@@ -2,6 +2,7 @@
 
 Versão de teste, **sem dinheiro de verdade**: as gemas são dadas pelo GM. O Pix entra depois.
 
+- **Plumas** (aba Plumas, a pedido do dono em 27/12/2026): `PLUMA<n>` entrega n Plumas direto na asa do personagem que compra (ou do que recebe o presente), sem passar pelo Distribuidor. 20 por 390, 60 por 990, 150 por 2190 e 400 por 4990 gemas. É o único produto que dá atributo permanente; o que ele faz está em `asas.md`.
 - **Valor da gema: R$ 1 = 100 gemas.** Base: preço da loja oficial brasileira (Zenit, Z$ 1.000 = R$ 1) dividido por 10. Preço de venda = base x 2 (minutos, horas e 1 dia), x 1,5 (7 dias e materiais) ou x 1,3 (30 dias), a pedido do dono (22/12/2026: "tá muito barato"). Preço nosso, sem base oficial: montarias (R$ 25 a 99), trajes permanentes (R$ 39 e 45) e Passe (R$ 6,90 e 19,90). Fontes: https://zenit.games/priston/loja/creditos.php e https://zenit.games/priston/loja/index.php
 - Cada **conta** tem um saldo de gemas (vale para todos os personagens dela).
 - A janela **Loja** abre pela gema ◆ do Hub (site, `loja.js`). As abas e a ordem delas estão em `TABS` do `loja.js`.

@@ -75,7 +75,7 @@ struct PET_INFO {
 	const char	*szModel;
 	float		Tall;				// world units, as read; the size it is seen at comes from Body(). A person is about 60
 	float		Fly;				// how high over the ground it hovers
-	const char	*szTrail;			// behind it when it has awakened (level 30)
+	const char	*szTrail;			// behind it when it has awakened (level 30); an Ultimate's, always
 };
 #define MON( m )	"char\\monster\\" m ".ini"
 static const PET_INFO PetInfo[PET_KINDS+1] = {
@@ -177,6 +177,7 @@ struct PET {
 	int		Act, Hit;				// ACT_
 	DWORD	dwAct;
 	float	Side;					// which way round the monster
+	float	Flank;					// at which side of its owner it walks: 1 right, -1 left
 	// the pose last drawn, and the one it is passing from
 	std::vector<smFMATRIX> Last, From;
 	float	Blend;
@@ -409,6 +410,33 @@ static void Measure( PET_RES *r , int c , float scale )
 	if ( best>0.12f ) r->Stride[c] = best;
 }
 
+// How big it is seen, in the model's own units: the top of it as it stands, and how far to its sides it reaches from the
+// middle, the wings open as it walks too. The size written in the file (SizeHeight, SizeWidth) is of the pose it was made
+// in, and may be half of what is seen, or twice it
+static void SizeSeen( PET_RES *r , float *tall , float *wide )
+{
+	float top = 0, side = 0;
+	for ( int pose=0; pose<=6; pose++ ) {			// 0: standing; 1 to 6: along the walk
+		Pose( r->Bone , pose ? r->Start[CLIP_MOVE] + ( r->End[CLIP_MOVE]-r->Start[CLIP_MOVE] )*( pose-1 )/6 : r->Start[CLIP_STAND] );
+		for ( int i=0; i<r->Mesh->nObj3d; i++ ) {
+			smOBJ3D *o = r->Mesh->obj3d[i];
+			int drawn = !r->Parts.ModelNameCnt;
+			for ( int k=0; k<(int)r->Parts.ModelNameCnt && !drawn; k++ ) drawn = !lstrcmpi( r->Parts.szModelName[k] , o->NodeName );
+			if ( !drawn ) continue;
+			for ( int v=0; v<o->nVertex; v++ ) {
+				const smVERTEX &p = o->Vertex[v];
+				const smMATRIX &m = o->Physique ? o->Physique[v]->mWorld : o->mWorld;
+				float x = ( (float)p.x*m._11 + (float)p.y*m._21 + (float)p.z*m._31 )/fONE + m._41;
+				float y = ( (float)p.x*m._13 + (float)p.y*m._23 + (float)p.z*m._33 )/fONE + m._43;
+				if ( fabsf( x )>side ) side = fabsf( x );
+				if ( !pose && y>top ) top = y;
+			}
+		}
+	}
+	r->Bone->TmLastFrame = -1;
+	*tall = top/fONE; *wide = side/fONE;
+}
+
 static PTMODELLOAD	Loading;			// one at a time
 static int			LoadingKind = 0, LoadingIni = FALSE;
 static smMODELINFO	LoadingInfo;
@@ -493,6 +521,8 @@ static int TakeModel( int n )
 	}
 	// at its table size: Body() says how big it is seen
 	float tall = (float)r->Mesh->SizeHeight/fONE, wide = (float)r->Mesh->SizeWidth/fONE;
+	if ( sinPetBonus[n].Rarity==PET_ULTIMATE ) SizeSeen( r , &tall , &wide );
+	if ( n==48 ) tall *= 0.6f;				// Draxos holds his sword up: the rest is him
 	if ( tall<8 ) tall = 8;
 	float scale = PetInfo[n].Tall/tall;
 	r->Scale = (int)( scale*fONE );
@@ -502,17 +532,23 @@ static int TakeModel( int n )
 	return TRUE;
 }
 
+// smCHAR::OnStageFieldState is only written when he walks from one map into another: after a teleport it is the old one's
+static int InTown( smCHAR *c )	{ return c->OnStageField>=0 && StageField[c->OnStageField]->State==FIELD_STATE_VILLAGE; }
+
 // How big it is seen, as times its table size. The young one fits in his lap; the jovem comes to his waist, the adulto
 // over his shoulder, and the desperto is bigger than he is. Between two phases it grows a little with every level. In a
 // town, in a crowd and on a phone the big ones shrink, or nobody would see the picture.
+// An Ultimate is a boss: in the same phase it is far bigger than any other pet, wherever they are seen.
 static float Body( PET_RES *r , const sPETNOW &n , int town )
 {
-	static const float High[4][2] = { { 26 , 32 } , { 36 , 45 } , { 54 , 62 } , { 76 , 76 } };
-	static const float Wide[4] = { 26 , 36 , 48 , 62 };
+	struct SIZES { float High[4][2], Wide[4], Crowd, Town, Phone; };
+	static const SIZES Common = { { { 26 , 32 } , { 36 , 45 } , { 54 , 62 } , { 76 , 76 } } , { 26 , 36 , 48 , 62 } , 34 , 46 , 58 };
+	static const SIZES Ultimate = { { { 84 , 90 } , { 96 , 106 } , { 114 , 124 } , { 140 , 140 } } , { 76 , 86 , 103 , 126 } , 66 , 96 , 96 };
+	const SIZES &s = sinPetBonus[n.Kind].Rarity==PET_ULTIMATE ? Ultimate : Common;
 	int stage = n.Stage;
-	float high = High[stage][0] + ( High[stage][1]-High[stage][0] )*( n.Level%10 )/9.0f;
-	float wide = Wide[stage]*( sinPetBonus[n.Kind].Rarity==PET_ULTIMATE ? 1.15f : 1 );
-	float most = DispCharLimitMode || ( town && Phone() ) ? 34.0f : town ? 46.0f : Phone() ? 58.0f : 99.0f;
+	float high = s.High[stage][0] + ( s.High[stage][1]-s.High[stage][0] )*( n.Level%10 )/9.0f;
+	float wide = s.Wide[stage];
+	float most = DispCharLimitMode || ( town && Phone() ) ? s.Crowd : town ? s.Town : Phone() ? s.Phone : 999.0f;
 	if ( high>most ) { wide *= most/high; high = most; }
 	float k = high/( r->High>1 ? r->High : 1 );
 	return r->Wide*k>wide ? wide/r->Wide : k;
@@ -657,12 +693,20 @@ static smCHAR *Foe( PET *q , smCHAR *c , int state , DWORD now )
 static void Walk( PET *q , smCHAR *c , PET_RES *r , float dt , float tall , float wide , int flies , DWORD now )
 {
 	float ox = (float)c->pX/fONE, oy = (float)c->pY/fONE, oz = (float)c->pZ/fONE, face = Rad( c->Angle.y & ANGCLIP );
-	float near_ = PET_NEAR + ( wide<60 ? wide : 60 )*0.6f;		// the big ones a little farther
+	int huge_ = sinPetBonus[q->Kind].Rarity==PET_ULTIMATE;
+	float near_ = PET_NEAR + ( huge_ ? ( wide<110 ? wide : 110 )*0.85f : ( wide<60 ? wide : 60 )*0.6f );		// the big ones farther
+	float behind = huge_ ? 0.1f : 0.45f;
+	if ( !q->Flank ) q->Flank = 1;
+	if ( huge_ ) {					// it would hide him: it walks at the side of his that is away from the camera
+		float look = any*6.2831853f/ANGLE_360, away = cosf( q->Here ? q->Head : face )*sinf( look ) - sinf( q->Here ? q->Head : face )*cosf( look );
+		if ( away*q->Flank<-0.35f ) q->Flank = -q->Flank;
+	}
+	else q->Flank = 1;
 	if ( c==lpCurPlayer ? Mount_Riding()>=0 : c->MountIdx>0 ) near_ += 20;
 	float dx = ox-q->x, dz = oz-q->z, far_ = sqrtf( dx*dx + dz*dz );
 	if ( !q->Here || far_>( q->Fetch ? PET_LOST*2 : PET_LOST ) || fabsf( oy-q->y )>220 ) {
 		q->Head = q->Turn = q->Look = face;
-		q->x = ox + cosf( face )*near_ - sinf( face )*near_*0.45f; q->z = oz - sinf( face )*near_ - cosf( face )*near_*0.45f; q->y = oy;
+		q->x = ox + cosf( face )*near_*q->Flank - sinf( face )*near_*behind; q->z = oz - sinf( face )*near_*q->Flank - cosf( face )*near_*behind; q->y = oy;
 		q->vx = q->vz = q->ovx = q->ovz = q->Bank = q->Pitch = 0;
 		q->ox = ox; q->oz = oz;
 		q->Here = TRUE; q->Moving = FALSE; q->Act = ACT_NONE; q->Foe = NULL; q->dwStill = now;
@@ -677,9 +721,9 @@ static void Walk( PET *q , smCHAR *c , PET_RES *r , float dt , float tall , floa
 	int going = state==CHRMOTION_STATE_WALK || state==CHRMOTION_STATE_RUN;
 	if ( going || Striking( state ) ) { q->dwStill = now; q->StrollX = q->StrollZ = 0; q->dwStroll = 0; }
 
-	// where to: at his right, half a step behind
+	// where to: at his side (the right one, but for the huge), half a step behind
 	float s = sinf( q->Head ), h = cosf( q->Head );
-	float tx = ox + h*near_ - s*near_*0.45f, tz = oz - s*near_ - h*near_*0.45f, look = q->Head;
+	float tx = ox + h*near_*q->Flank - s*near_*behind, tz = oz - s*near_*q->Flank - h*near_*behind, look = q->Head;
 	float gain = 2.6f, top = sqrtf( q->ovx*q->ovx + q->ovz*q->ovz )*1.5f + 90 + far_*0.7f, quick = 0.18f, ax = 0, az = 0;
 	int looking = FALSE;
 	float ix, iz;
@@ -851,7 +895,7 @@ void PtPet_Draw( smCHAR *c )
 {
 	if ( c==lpCurPlayer && GameMode==2 ) WildDraw( GetCurrentTime() );
 	if ( !nPet || !lpCurPlayer || GameMode!=2 || !c->MotionInfo || c->MotionInfo->State==CHRMOTION_STATE_DEAD ) return;
-	if ( c!=lpCurPlayer && ( DispCharLimitMode || Drawn>=( Phone() ? PET_DRAWN_PHONE : c->OnStageFieldState==FIELD_STATE_VILLAGE ? PET_DRAWN_TOWN : PET_DRAWN ) || c->PlayVanish>0 ) ) return;
+	if ( c!=lpCurPlayer && ( DispCharLimitMode || Drawn>=( Phone() ? PET_DRAWN_PHONE : InTown( c ) ? PET_DRAWN_TOWN : PET_DRAWN ) || c->PlayVanish>0 ) ) return;
 	PET *q = NULL;
 	for ( int i=0; i<nPet && !q; i++ ) if ( !lstrcmpi( Pet[i].Owner , c->smCharInfo.szName ) ) q = &Pet[i];
 	if ( !q ) return;
@@ -872,7 +916,7 @@ void PtPet_Draw( smCHAR *c )
 	q->dwLast = now;
 	if ( dt>0.1f ) dt = 0.1f;
 	int stage = q->Now.Stage;
-	float want = Body( r , q->Now , c->OnStageFieldState==FIELD_STATE_VILLAGE );
+	float want = Body( r , q->Now , InTown( c ) );
 	if ( fresh || q->Grown<=0 || !q->Here ) q->Grown = want;
 	else q->Grown += ( want-q->Grown )*Near( dt , 0.5f );
 	float grown = q->Grown, tall = r->High*grown;
@@ -906,7 +950,7 @@ void PtPet_Draw( smCHAR *c )
 
 	if ( !Show( q , r , dt , grown*( pop>0.05f ? pop : 0.05f ) , &cam , &camAngle , &pos , &angle ) ) return;
 
-	if ( stage>=3 && q->Moving ) Mount_DrawTrail( q , p->szTrail , pos );
+	if ( ( stage>=3 || sinPetBonus[q->Kind].Rarity==PET_ULTIMATE ) && q->Moving ) Mount_DrawTrail( q , p->szTrail , pos );
 	if ( q->Name[0] || c==lpCurPlayer ) {
 		RECT rect; POINT at;
 		smRender.SetCameraPosi( cam.x , cam.y , cam.z , camAngle.x , camAngle.y , camAngle.z );

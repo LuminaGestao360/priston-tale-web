@@ -1903,6 +1903,7 @@ extern int TelePort_FieldNum[][3];	// HaPremiumItem.cpp
 extern const int TelePort_FieldCount;
 static int  AtlasTown( int i );
 static int  AtlasWhyNot( int i );
+static int  AtlasWhyWalk( int i );
 static void AtlasTrip( int row );
 #endif
 
@@ -1953,7 +1954,7 @@ static void GoSearch( int from, int to, int level )
 #ifdef PT_WEB
 		if ( f==from && !GoSeek && !GoTouch && !GoNoTrip )
 			for ( int i=0; i<TelePort_FieldCount; i++ )
-				if ( AtlasTown( i ) && !AtlasWhyNot( i ) ) GoRelax( f, &sField[ TelePort_FieldNum[i][1] ], GO_COST_TRIP, 1000+i, level );
+				if ( AtlasTown( i ) && !AtlasWhyWalk( i ) ) GoRelax( f, &sField[ TelePort_FieldNum[i][1] ], GO_COST_TRIP, 1000+i, level );
 #endif
 	}
 }
@@ -1970,7 +1971,7 @@ static int GoRoute( int from, int to, int *lpX, int *lpZ )
 		int best = -1, bestCost = 0x3FFFFFFF, keep = GoNoTrip;
 		GoNoTrip = TRUE;
 		for ( int i=0; i<TelePort_FieldCount; i++ ) {
-			if ( !AtlasTown( i ) || AtlasWhyNot( i ) ) continue;
+			if ( !AtlasTown( i ) || AtlasWhyWalk( i ) ) continue;
 			GoSearch( TelePort_FieldNum[i][1], to, lpCurPlayer->smCharInfo.Level );
 			if ( GoCostTo[to]<bestCost ) { best = i; bestCost = GoCostTo[to]; }
 		}
@@ -2688,6 +2689,8 @@ static int AtlasGo = -1;			// row of TelePort_FieldNum to travel to in the next 
 static DWORD dwAtlasHurt = 0;
 static int AtlasLife = 0;
 static int AtlasOfWalk = FALSE;		// the trip is a part of the walk of now, which goes on after it
+static int AtlasTowns = -1;			// free trips to a town left today, as the server told the page (Atlas.cpp); -1: no limit
+static int AtlasHunts = 0;			// trips to a hunting map left today that spend no Teleport Core (the Passe)
 
 int PtAtlas_Town( int field );		// HaPremiumItem.cpp
 static int AtlasTown( int i ) { return PtAtlas_Town( TelePort_FieldNum[i][1] ); }
@@ -2700,7 +2703,7 @@ static int AtlasCore( sITEM *lpItems )
 }
 
 // 0: may go. 1 level, 2 no Teleport Core, 3 it is in the other half of the bag, 4 a window or an item in the hand is in the
-// way, 5 in a fight, 6 not from this place, 7 already there
+// way, 5 in a fight, 6 not from this place, 7 already there, 8 no free trip left today
 static int AtlasWhyNot( int i )
 {
 	if ( TouchHere( TelePort_FieldNum[i][1] ) ) return 7;
@@ -2712,10 +2715,25 @@ static int AtlasWhyNot( int i )
 		if ( n>=TelePort_FieldCount ) return 6;		// the castle, Bellatra, the arenas and the Masmorras have their own way out
 		if ( dwAtlasHurt && dwPlayTime-dwAtlasHurt<ATLAS_CALM ) return 5;
 	}
-	else if ( AtlasCore( cInvenTory.InvenItem )<0 ) return AtlasCore( cInvenTory.InvenItemTemp )>=0 ? 3 : 2;
+	else if ( AtlasHunts<=0 && AtlasCore( cInvenTory.InvenItem )<0 ) return AtlasCore( cInvenTory.InvenItemTemp )>=0 ? 3 : 2;
 	if ( MouseItem.Flag || sinMessageBoxShowFlag || cShop.OpenFlag || cMyShop.OpenFlag || cCharShop.OpenFlag || MyShopSendButton ||
 		!chaPremiumitem.CheckWindowOpen() ) return 4;
-	return 0;
+	return AtlasTown( i ) && !AtlasTowns ? 8 : 0;
+}
+
+// The same for a walk: who is where no way on foot leaves (GoTripOnly) may take the trip even with none left, or he
+// would be shut in there
+static int AtlasWhyWalk( int i )
+{
+	int why = AtlasWhyNot( i );
+	return why==8 && GoTripOnly ? 0 : why;
+}
+
+// The page tells what the server answered (atlas.js)
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AtlasLeft( int towns , int hunts )
+{
+	AtlasTowns = towns<0 ? -1 : towns;
+	AtlasHunts = hunts<0 ? 0 : hunts;
 }
 
 // HaPremiumItem.cpp: the item was used. TRUE when the page opened its window.
@@ -2802,7 +2820,7 @@ static void FirstTrip_Frame()
 
 static void AtlasTrip( int row )
 {
-	if ( AtlasWhyNot( row ) ) return;
+	if ( AtlasWhyWalk( row ) ) return;
 	AtlasGo = row; AtlasOfWalk = TRUE;
 }
 
@@ -2815,10 +2833,17 @@ static void Atlas_Frame()
 	int i = AtlasGo;
 	int walk = AtlasOfWalk;
 	AtlasGo = -1; AtlasOfWalk = FALSE;
-	if ( AtlasWhyNot( i ) ) return;
+	if ( walk ? AtlasWhyWalk( i ) : AtlasWhyNot( i ) ) return;
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
 	if ( GoTarget>=0 && !walk ) GoStop( "stopped" );
-	if ( !AtlasTown( i ) ) chaPremiumitem.TelePortCore.ItemIndex = AtlasCore( cInvenTory.InvenItem );
+	int town = AtlasTown( i ) , spare = AtlasHunts>0;
+	if ( town || spare ) {		// counted: the page tells the server, whose answer corrects these
+		if ( town && AtlasTowns>0 ) AtlasTowns--;
+		if ( !town ) AtlasHunts--;
+		EM_ASM( { if ( Module['ptAtlasTrip'] ) Module['ptAtlasTrip']( $0 ); } , town );
+	}
+	if ( !town && spare ) { WarpField2( TelePort_FieldNum[i][1] ); return; }
+	if ( !town ) chaPremiumitem.TelePortCore.ItemIndex = AtlasCore( cInvenTory.InvenItem );
 	chaPremiumitem.TelePortCore.FieldIndex[1] = TelePort_FieldNum[i][0]+1;
 	chaPremiumitem.UseTeleportScrollItem( chaPremiumitem.TelePortCore.ItemIndex );
 	chaPremiumitem.TelePortCore.FieldIndex[1] = 0;

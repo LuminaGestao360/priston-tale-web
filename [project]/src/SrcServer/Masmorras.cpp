@@ -10,6 +10,8 @@
 //                                  once), guardiao (with an elite), resistir (QTD = seconds), tempo (90 s), chefe (last)
 //   regra ID | FIELD OF THE MONSTERS | LIVES | MINUTES
 //   bau ID | ITEM CODES               goes to the Distribuidor with the day's boss prizes
+//   pluma ID | N                      Plumas for the wing (Asas.cpp), half as many more under the fast time
+//   limite N                          dungeons an account may win in a day; after that the door stays shut until midnight
 //   premio 30 20 10              Lembrancas of the day's first three in points of each band (solo and party)
 //   bonus 10 7 5                 and their extra EXP in percent, during the whole next day
 //   titulo ID | TEXT             title of yesterday's fastest there (no accents: the game draws it)
@@ -23,8 +25,8 @@
 //   #PTDAILY|D|T|id|text      D|L|id|drops      D|H|id|memory
 //   #PTDAILY|D|N|id|lives|minutes|type,type,...                        the rooms
 //   #PTDAILY|D|J|id|band|highest level
-//   #PTDAILY|D|P|id|times finished|kills|fast minutes
-//   #PTDAILY|D|E|boss prizes left today|party size                     end of the list
+//   #PTDAILY|D|P|id|times finished|kills|fast minutes|Plumas
+//   #PTDAILY|D|E|dungeons left today|party size|how many a day         end of the list
 //   #PTDAILY|D|M|text                                                  notice
 //   #PTDAILY|D|G|id                                                    on the way (the page closes the window)
 //   #PTDAILY|D|C|state|id|mode|kills|goal|elapsed ms|points|record     state 0 over, 1 getting ready, 2 fighting, 3 boss, 4 finished
@@ -69,6 +71,7 @@ int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
 int Pvp_IsField( int field );		// Pvp.cpp
 void Ordem_OnDungeon( rsPLAYINFO *p , int level , int right );	// Ordem.cpp
 void Divino_OnDungeon( rsPLAYINFO *p , int low , int right );	// Divino.cpp
+int Asas_GivePlumes( rsPLAYINFO *p , int n , int loose , const char *why );	// Asas.cpp
 
 #define MS_MAX 16			// highest number of a dungeon; the floors of the tower (Torre.cpp) are 201, 202...
 #define MS_LIST ( MS_MAX+TORRE_FLOORS )
@@ -79,10 +82,11 @@ struct sET { int type, x, z, n; };
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
 	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; char title[48];
 	int band, maxLevel, points;		// over maxLevel: training only (no board, no prizes)
-	int steps; sET et[ET_MAX]; int mobField, lives, minutes; char chest[120]; sTORRE torre; };
+	int steps; sET et[ET_MAX]; int mobField, lives, minutes; char chest[120]; int plumes; sTORRE torre; };
 #define BANDS 4
 static sMS Ms[MS_LIST]; static int MsCount = 0;
 static int Prize[3], Bonus[3];
+static int Limit = 3;			// dungeons won in a day ("limite"), by account: each with its boss's items, chest, Lembrancas and Plumas
 static DWORD dwLoaded = 0; static int Loaded = 0;
 
 static char *Trim( char *s )
@@ -107,6 +111,7 @@ static void ReadFile( FILE *fp , int tower )
 		if ( tower ) Torre_Line( line );
 		if ( !strncmp( line , "premio " , 7 ) ) { sscanf( line+7 , "%d %d %d" , &Prize[0] , &Prize[1] , &Prize[2] ); continue; }
 		if ( !strncmp( line , "bonus " , 6 ) ) { sscanf( line+6 , "%d %d %d" , &Bonus[0] , &Bonus[1] , &Bonus[2] ); continue; }
+		if ( !strncmp( line , "limite " , 7 ) ) { if ( atoi( line+7 )>0 ) Limit = atoi( line+7 ); continue; }
 		char *body = strchr( line , ' ' );
 		if ( !body || !strchr( line , '|' ) || line[0]=='/' ) continue;
 		*body++ = 0;
@@ -145,6 +150,7 @@ static void ReadFile( FILE *fp , int tower )
 			for ( char *q=strtok( f[2] , " " ); q && k<TORRE_CLASSES; q=strtok( NULL , " " ) ) lstrcpyn( m->torre.relic[k++] , q , sizeof(m->torre.relic[0]) );
 		}
 		if ( !lstrcmp( line , "bau" ) ) lstrcpyn( m->chest , f[1] , sizeof(m->chest) );
+		if ( !lstrcmp( line , "pluma" ) ) m->plumes = atoi( f[1] );
 		if ( !lstrcmp( line , "drops" ) ) lstrcpyn( m->drops , f[1] , sizeof(m->drops) );
 		if ( !lstrcmp( line , "titulo" ) ) lstrcpyn( m->title , f[1] , sizeof(m->title) );
 		if ( !lstrcmp( line , "memoria" ) ) lstrcpyn( m->memory , f[1] , sizeof(m->memory) );
@@ -308,7 +314,6 @@ static int NewRecord( int d , int mode , int ms , int cls , const char *name )
 }
 
 // ---- the character: boss prizes used today, last day paid, times finished ----
-#define BOSS_PRIZES 3			// Desafios a day whose boss drops items (and that give Lembrancas)
 #define RUN_LEMB 10
 struct sMC { int day, used, paid; int done[MS_MAX+1]; };
 
@@ -355,6 +360,16 @@ static void CharSave( const char *name , sMC *c )
 
 // Lembrancas belong to the account, so their limits do too (else a new character would earn them again)
 static void AccountName( rsPLAYINFO *p , char *out ) { out[0] = '@'; lstrcpyn( out+1 , p->szID , 32 ); }
+
+// Dungeons he may still win today: the account's count, or this character's own if it is ahead
+static int LeftToday( rsPLAYINFO *p )
+{
+	sMC c, acc; char id[40];
+	CharLoad( p->smCharInfo.szName , &c );
+	AccountName( p , id ); CharLoad( id , &acc );
+	int used = c.used>acc.used ? c.used : acc.used;
+	return used<Limit ? Limit-used : 0;
+}
 
 // The page reads UTF-8. A text with accents needs u8"": the server is compiled with the Korean charset (.949), which turns them into "?".
 static void Notice( rsPLAYINFO *p , const char *text )
@@ -450,7 +465,7 @@ static void SendList( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|D|J|%d|%d|%d" , m->id , m->band , m->maxLevel );
 		SendQuickMessage2( p , msg );
-		wsprintf( msg , "#PTDAILY|D|P|%d|%d|%d|%d" , m->id , done , m->goal , m->fast );
+		wsprintf( msg , "#PTDAILY|D|P|%d|%d|%d|%d|%d" , m->id , done , m->goal , m->fast , m->plumes );
 		SendQuickMessage2( p , msg );
 		if ( m->steps ) {			// the rooms: D|N|id|lives|minutes|type,type,...
 			wsprintf( msg , "#PTDAILY|D|N|%d|%d|%d|" , m->id , m->lives , m->minutes );
@@ -471,7 +486,7 @@ static void SendList( rsPLAYINFO *p )
 	Masmorras_Title( p , title , sizeof(title) );
 	wsprintf( msg , "#PTDAILY|D|Y|%d|%s" , Masmorras_ExpPercent( p ) , title );
 	SendQuickMessage2( p , msg );
-	wsprintf( msg , "#PTDAILY|D|E|%d|%d" , BOSS_PRIZES-c.used , PartySize( p ) );
+	wsprintf( msg , "#PTDAILY|D|E|%d|%d|%d" , LeftToday( p ) , PartySize( p ) , Limit );
 	SendQuickMessage2( p , msg );
 	PayDay( p , &c );
 }
@@ -689,7 +704,7 @@ static void Overlevel( sRUN *r , sMS *m , rsPLAYINFO *p )
 
 static void Challenge( rsPLAYINFO *p , int id )
 {
-	sMS *m = Find( id ); sRUN *r; sMC c;
+	sMS *m = Find( id ); sRUN *r;
 	int team = PartySize( p )>1;
 	if ( !m || m->steps<1 || !m->runBoss[0] ) { Notice( p , u8"Este lugar está fechado agora." ); return; }
 	r = RunOf( p->smCharInfo.szName );
@@ -717,13 +732,20 @@ static void Challenge( rsPLAYINFO *p , int id )
 		RunState( &Runs[i] , 1 , 0 , 0 , 0 );
 		return;
 	}
+	// the day's limit. Going in with a party that is already open (above) stays free: he helps, and gets no prizes
+	int left = LeftToday( p );
+	if ( id<=TORRE_ID && !left && !Aura_IsGm( p ) ) {		// the tower has its own count (Torre_Prize)
+		char t[200];
+		wsprintf( t , u8"Você já venceu as %d masmorras de hoje. As portas abrem de novo à meia-noite. Para ajudar um amigo, entre na masmorra que ele abrir." , Limit );
+		Notice( p , t );
+		return;
+	}
 	for ( r=Runs; r<Runs+RUN_MAX; r++ ) if ( !r->on ) break;
 	if ( r==Runs+RUN_MAX ) { Notice( p , u8"Há masmorras abertas demais agora. Tente em alguns minutos." ); return; }
 	if ( !Enter( p , id , m->et[0].x , m->et[0].z ) ) return;
-	CharLoad( p->smCharInfo.szName , &c );
 	ZeroMemory( r , sizeof(sRUN) );
 	r->on = 1; r->id = id; r->mode = team; r->phase = 1; r->sala = ++LastSala;
-	r->lives = m->lives; r->prize = id>TORRE_ID ? Torre_Prize( p , id-TORRE_ID ) : c.used<BOSS_PRIZES;
+	r->lives = m->lives; r->prize = id>TORRE_ID ? Torre_Prize( p , id-TORRE_ID ) : left>0;
 	r->opened = r->seen = GetTickCount();
 	lstrcpyn( r->name[r->n++] , p->smCharInfo.szName , 32 );
 	Room( p , r->sala );
@@ -858,20 +880,22 @@ static void Finish( sRUN *r )
 		rsPLAYINFO *p = FindUserFromName( r->name[k] ); sMC c, acc; char id[40];
 		if ( !p || !Inside( p , r->id ) ) continue;			// only who is there at the end
 		cls = p->smCharInfo.JOB_CODE;
-		e = r->over ? NULL : Entry( r->id , r->mode , KIND_CHAR , r->name[k] );
+		int counts = !r->over && LeftToday( p )>0;			// past the day's limit he only helped: no points nor prizes for him
+		e = !counts ? NULL : Entry( r->id , r->mode , KIND_CHAR , r->name[k] );
 		if ( e ) { e->runs++; e->cls = cls; if ( !e->best || ms<e->best ) e->best = ms; }
-		e = r->over ? NULL : Entry( BandKey( m->band ) , r->mode , KIND_CHAR , r->name[k] );
+		e = !counts ? NULL : Entry( BandKey( m->band ) , r->mode , KIND_CHAR , r->name[k] );
 		if ( e ) { e->runs += points; e->cls = cls; }
 		CharLoad( r->name[k] , &c );
 		if ( m->id>0 && m->id<=MS_MAX ) c.done[m->id]++;
-		if ( !r->over && c.used<BOSS_PRIZES ) {
+		if ( counts ) {
 			c.used++;
 			AccountName( p , id ); CharLoad( id , &acc );
-			if ( acc.used<BOSS_PRIZES ) {
+			{
 				acc.used++; CharSave( id , &acc ); Oferenda_AddLemb( p->szID , RUN_LEMB );
 				Aventura_Prize( p , AV_DUNGEON , XpLevel( m ) , "Desafio da masmorra" );
 				char codes[120]; lstrcpyn( codes , m->chest , sizeof(codes) );
 				for ( char *q=strtok( codes , " " ); q; q=strtok( NULL , " " ) ) Premio_Dar( p , q , "Bau da masmorra" );
+				Asas_GivePlumes( p , m->fast && ms<=m->fast*60000 ? m->plumes+m->plumes/2 : m->plumes , FALSE , "masmorra vencida" );
 			}
 		}
 		CharSave( r->name[k] , &c );

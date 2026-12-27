@@ -55,8 +55,16 @@ int Oferenda_GetLemb( const char *szID );		// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
 void Oferenda_AddLemb( const char *szID , int add );
 int Vip_ProductDays( const char *szCode , int *which );		// Vip.cpp
+int Asas_GivePlumes( rsPLAYINFO *p , int n , int loose , const char *why );		// Asas.cpp
 int Vip_Buy( rsPLAYINFO *lpTo , const char *szCode );
 void Vip_SendData( rsPLAYINFO *p );
+
+// "PLUMA60": 60 Plumas for the wing (Asas.cpp), not an item. 0: another code
+static int LojaPlumes( const char *szCode )
+{
+	int n = _strnicmp( szCode , "PLUMA" , 5 ) ? 0 : atoi( szCode+5 );
+	return n>0 && n<=100000 ? n : 0;
+}
 
 // Items whose tab is "lembrancas" are paid with Lembrancas (free currency from hunting), not gems.
 static int LojaIsLemb( sLOJA_ITEM *it ) { return lstrcmpi( it->szTab , "lembrancas" )==0; }
@@ -194,7 +202,7 @@ static int LojaLoad( sLOJA_ITEM *list )
 		it->Price = atoi( f[2] );
 		if ( k>3 ) lstrcpyn( it->szName , f[3] , sizeof(it->szName) );
 		if ( k>4 ) LojaExtras( it , f[4] );
-		it->dwCode = Vip_ProductDays( it->szCode , NULL ) ? 1 : LojaItemCode( it->KitN ? it->Kit[0] : it->szCode );		// 1: a Passe product (Vip.cpp), not an item
+		it->dwCode = Vip_ProductDays( it->szCode , NULL ) || LojaPlumes( it->szCode ) ? 1 : LojaItemCode( it->KitN ? it->Kit[0] : it->szCode );		// 1: a Passe product (Vip.cpp), not an item
 		if ( !it->szTab[0] || it->Price<=0 || !it->dwCode ) continue;
 		{	// every kit member must be a known item
 			int bad = 0;
@@ -205,6 +213,15 @@ static int LojaLoad( sLOJA_ITEM *list )
 	}
 	fclose( fp );
 	return n;
+}
+
+// The packs of Plumas for sale, for the window of the wings (Asas.cpp); returns how many
+int Loja_PlumePacks( int *count , int *price , int max )
+{
+	static sLOJA_ITEM list[LOJA_MAX_ITEMS];
+	int n = LojaLoad( list ), k = 0;
+	for ( int i=0; i<n && k<max; i++ ) if ( LojaPlumes( list[i].szCode ) && !LojaIsLemb( &list[i] ) ) { count[k] = LojaPlumes( list[i].szCode ); price[k++] = list[i].Price; }
+	return k;
 }
 
 // Purchases today per item: DataServer\Loja\dia\<account>.txt, first line the date, then "CODE count" lines.
@@ -327,11 +344,14 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	}
 	// paid first: a balance that cannot be written gives nothing. What is not delivered is paid back
 	wsprintf( doc , szGift && szGift[0] ? "Presente da Loja de %s" : "Compra na Loja (%s)" , szGift && szGift[0] ? lpPlayInfo->smCharInfo.szName : it->szCode );		// plain letters: the game's font shows no UTF-8
-	int vipProduct = Vip_ProductDays( it->szCode , NULL );
+	int vipProduct = Vip_ProductDays( it->szCode , NULL ), plumes = LojaPlumes( it->szCode );
 	if ( vipProduct ) {		// the Passe: no item, the server keeps the expiry date (Vip.cpp)
 		if ( lemb ) { LojaError( lpPlayInfo , "o Passe so se compra com gemas." ); return; }
 		if ( !LojaCharge( lpPlayInfo , lemb , it->Price ) ) { LojaError( lpPlayInfo , "nao consegui cobrar. Nada mudou." ); return; }
 		if ( !Vip_Buy( lpTo , it->szCode ) ) { LojaRefund( lpPlayInfo , lemb , it->Price ); LojaError( lpPlayInfo , "nao consegui ativar o Passe." ); return; }
+	} else if ( plumes ) {	// Plumas: straight into the purse of the wing
+		if ( !LojaCharge( lpPlayInfo , lemb , it->Price ) ) { LojaError( lpPlayInfo , "nao consegui cobrar. Nada mudou." ); return; }
+		if ( !Asas_GivePlumes( lpTo , plumes , FALSE , lpTo!=lpPlayInfo ? "presente da Loja" : "compra na Loja" ) ) { LojaRefund( lpPlayInfo , lemb , it->Price ); LojaError( lpPlayInfo , "nao consegui entregar as Plumas. Nada foi cobrado." ); return; }
 	} else if ( it->KitN ) {
 		int total = 0;
 		for ( int k=0; k<it->KitN; k++ ) total += it->KitQty[k];
@@ -349,7 +369,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 		}
 	}
 	if ( it->DayLimit ) LojaDayAdd( lpPlayInfo->szID , it->szCode );
-	if ( lpTo!=lpPlayInfo ) {
+	if ( lpTo!=lpPlayInfo && !plumes ) {
 		char gm[160];
 		wsprintf( gm , "> Loja: %s lhe deu um presente! Veja o Distribuidor de Itens." , lpPlayInfo->smCharInfo.szName );
 		SendQuickMessage2( lpTo , gm );
@@ -360,6 +380,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	wsprintf( msg , "#PTDAILY|L|OK|%d|%d" , id , gems );
 	SendQuickMessage2( lpPlayInfo , msg );
 	if ( vipProduct ) SendQuickMessage2( lpPlayInfo , "> Loja: Passe ativado! Digite /vip para ver os dias." );
+	else if ( plumes ) SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! As Plumas ja estao com a asa." );
 	else SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! Retire o item no Distribuidor de Itens da cidade." );
 }
 

@@ -545,6 +545,11 @@ data/image/GuideMap/town_PLX-40Y-36.bmp
 data/image/GuideMap/town_RicaX-88Y-77.bmp
 data/image/GuideMap/yuraX15Y-22.bmp
 [project]/dist/server/Masmorras.txt
+[project]/dist/server/Montarias.txt
+[project]/dist/server/Companhia.txt
+[project]/dist/server/Oferenda.txt
+[project]/dist/server/Daily.txt
+[project]/dist/server/Cacadas.txt
 # Bloco unico (tools/bloco/atualizar.sh): asa que evolui, pets que crescem, Forca do Mundo e equilibrio das classes
 marca #PTDAILY|EVO|
 marca #PTDAILY|PET|H|

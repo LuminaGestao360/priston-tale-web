@@ -4,7 +4,7 @@ Pedido do dono (27/12/2026): uma torre inspirada em Sword Art Online, com nome, 
 
 ## Como o jogador vê
 
-- Uma torre de dez andares flutua no céu a leste de Ricarten. Embaixo dela, na beirada, ficam o Mural dos Heróis em pedra e o **Elyon, Vigia da Torre**, que abre a janela. A janela também está no Menu (Aeternum, a partir do nível 20).
+- Uma torre de dez andares flutua no céu a leste de Ricarten. Embaixo dela, diante da pérgola do leste, ficam o Mural dos Heróis em pedra e o **Elyon, Vigia da Torre**, que abre a janela. A janela também está no Menu (Aeternum, a partir do nível 20).
 - No começo só o 1º andar está aberto. Qualquer um com o nível mínimo sobe, sozinho ou em grupo de até 6. Cada andar tem salas e um chefe no fim, só para aquele grupo.
 - O chefe tem barras de vida. Quando uma está para acabar (menos de 15%), ele passa para a próxima, fica mais forte e chama guardas. Grupo de 3 ou 4 pessoas enfrenta uma barra a mais; de 5 ou 6, duas.
 - **Conquista** é a primeira vitória do servidor em um andar: abre o próximo para todos, avisa todo mundo, põe os nomes no Mural para sempre e dá o título "Herói do Nº Andar" (no último, "Conquistador da Aeternum"). Quem deu o Golpe Final ganha a arma da própria classe já melhorada (+10, e +15 no décimo) e o título "Golpe Final do Nº Andar".

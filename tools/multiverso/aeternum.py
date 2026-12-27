@@ -1,4 +1,4 @@
-"""Aeternum, a Torre do Infinito (torre.md), no ceu a leste de Ricarten, entre os dois pieres, e o Mural dos Herois na beirada, embaixo dela.
+"""Aeternum, a Torre do Infinito (torre.md), no ceu a leste de Ricarten, entre os dois pieres, e o Mural dos Herois diante da pergola do leste, embaixo dela.
 Vai dentro do mv_ilha_gelo.smd, que o jogo ja carrega: nao pede programa novo. Dez andares que flutuam um sobre o outro, cada um com a cor
 do seu mundo, presos por uma coluna de luz fraca. Pedra gasta, cores queimadas, poucas faces. Chamado por multiverso.py.
 """
@@ -7,8 +7,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from modelo import DATA, Malha, Mat, Objeto, malha_grade
 
-TORRE, MURAL = Mat('field\\ricarten\\mv_torre.bmp', aceso=.45), Mat('field\\ricarten\\mv_mural.bmp', aceso=.25)
-LUGAR, LUGAR_MURAL = (5150, 230, -17900), (3592, 176, -17900)
+TORRE, MURAL = Mat('field\\ricarten\\mv_torre.bmp', aceso=.45), Mat('field\\ricarten\\mv_mural.bmp', aceso=.4)
+LUGAR, LUGAR_MURAL = (5150, 230, -17900), (3092, 233, -17760)
 # a pedra de cada andar, de baixo para cima: outono, vila, ninho, deserto, ferro, neve, mar, brasa, cristal, templo
 CORES = [(150, 116, 82), (122, 126, 112), (112, 102, 118), (176, 150, 108), (122, 104, 94), (158, 168, 178), (98, 128, 128), (128, 88, 74), (134, 122, 158), (186, 176, 148)]
 LINHA = 48                                                  # altura de cada andar na pintura; as ultimas 32 linhas sao da rocha de baixo
@@ -52,7 +52,7 @@ def texturas(pasta):
         while u < x + 400:                                  # nomes gastos: riscos que lembram letras
             w = int(g.integers(34, 78)); d.line([(u, y + 12), (u + w, y + 12)], 130, 13); [d.line([(u + s, y + 3), (u + s, y + 22)], 0, 3) for s in range(8, w, 11)]; u += w + 16
     s = np.array(d0.resize((l, a), Image.LANCZOS)) / 255.; r = _ruido(g, a, l); luzes = np.roll(s, (1, 1), (0, 1)) * (1 - s)
-    im = (.66 + .5 * r)[..., None] * np.array([134, 128, 118]) * (1 - .62 * s[..., None]) + luzes[..., None] * 34 + s[..., None] * np.array([52, 40, 20])
+    im = (.72 + .42 * r)[..., None] * np.array([158, 148, 128]) * (1 - .8 * s[..., None]) + luzes[..., None] * 46 + s[..., None] * np.array([84, 58, 20])   # letra funda, com resto de ouro velho
     Image.fromarray(np.clip(im, 0, 255).astype('u1')).save(os.path.join(pasta, 'mv_mural.bmp'))
 
 
@@ -94,7 +94,7 @@ def torre(ilha, cristal, halo, anel, luz, ouro):
 
 def mural():
     """Laje de pedra virada para a cidade (x menor), com base e cimalha."""
-    l, a, e = 330., 165., 26.; o = Malha()
+    l, a, e = 270., 140., 24.; o = Malha()
     def caixa(x0, x1, y0, y1, z0, z1, uv):
         c = (np.array([x0, y0, z0]) + [x1, y1, z1]) / 2
         for i, j, k, f in ((2, 1, 0, x0), (2, 1, 0, x1), (0, 1, 2, z0), (0, 1, 2, z1), (0, 2, 1, y1), (0, 2, 1, y0)):

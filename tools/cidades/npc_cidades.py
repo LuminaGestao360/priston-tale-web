@@ -57,8 +57,8 @@ NOVOS = [
     ("village-2.ase.spc", "veterano-guardiao.npc", "Guardião de Gelo", r"char\monster\Sabertooth\Sabertooth.ini", (2830, -15580, 155), 0),
     ("village-2.ase.spc", "veterano-quimera.npc", "Quimera de Brasa", r"char\monster\Chimera\kimera_A.ini", (2385, -16315, 164.5), 2048),
     ("village-2.ase.spc", "veterano-loba.npc", "Loba das Sombras", r"char\monster\Wolverin\Wolverin_A.ini", (95, -17115, 205.5), 0),
-    # ao lado do Mural dos Herois da Aeternum, na beirada do leste (torre.md)
-    ("village-2.ase.spc", "vigia-torre.npc", "Elyon, Vigia da Torre", r"char\npc\Hermit\Hermit.INI", (3500, -17690, 181), 1024),
+    # ao lado do Mural dos Herois da Aeternum, diante da pergola do leste (torre.md)
+    ("village-2.ase.spc", "vigia-torre.npc", "Elyon, Vigia da Torre", r"char\npc\Hermit\Hermit.INI", (3035, -17575, 236), 1024),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
 # Refugio dos Companheiros (pets.md), no canto de pedra ao sul de Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)

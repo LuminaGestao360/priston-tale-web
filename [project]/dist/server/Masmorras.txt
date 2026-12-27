@@ -5,11 +5,11 @@ masmorra 2 | 93 | 153 | 158-170 | 200555 | 137501 | Covil das Feras | Hellbeast 
 masmorra 3 | 90 | 166 | 171-184 | 203977 | 46310 | Salões dos Heróis Esquecidos | Bruxa do Esquecimento | 4 12 20 | Heróis de todas as classes vieram deter a Maré. Perderam os nomes, e hoje a Bruxa do Esquecimento os comanda.
 masmorra 4 | 91 | 180 | 185-200 | 203977 | 79973 | Trono de Eragon | Eragon | 0 12 | Eragon guarda a última memória do continente. Samsara quer apagá-la, e o dragão já não sabe quem é amigo.
 // Do 20 ao 139: mapas que ja existiam. O Mural e separado por faixa (linhas "faixa").
-masmorra 11 | 15 | 20 | 20-39 | -2088 | -27518 | Catacumbas de Ruinen | Grave Shakins | 1 13 19 22 | Ruinen foi a primeira vila que a Maré levou. Os moradores ainda andam pelas ruas, sem saber que morreram.
+masmorra 11 | 15 | 20 | 20-39 | -1512 | -24926 | Catacumbas de Ruinen | Grave Shakins | 1 13 19 22 | Ruinen foi a primeira vila que a Maré levou. Os moradores ainda andam pelas ruas, sem saber que morreram.
 masmorra 12 | 13 | 40 | 40-59 | -15990 | -25293 | Prisão Antiga | Vega Demitri | 2 14 15 16 17 19 | Aqui os reis trancavam quem falava da névoa. A Maré abriu as celas, mas ninguém lembrou o caminho de casa.
 masmorra 13 | 26 | 60 | 60-79 | 158814 | 20070 | Santuário Sombrio | Espreitador Sombrio | 0 3 6 9 12 15 18 21 | Os monges apagaram as velas para se esconder da Maré. Ela aprendeu a caçar no escuro.
 masmorra 14 | 23 | 80 | 80-99 | -2934 | -35881 | Templo dos Caídos | Omicronos | 0 3 6 9 12 15 18 21 | Oito heróis, um de cada classe, vieram deter a Maré antes de você. Foram os primeiros. Não os últimos.
-masmorra 15 | 22 | 100 | 100-119 | -15228 | -39877 | Santuário Congelado | Dragão Tartaruga | 0 2 4 6 8 10 12 14 16 18 20 22 | O gelo guarda memórias melhor que os livros. Por isso a Maré mandou um dragão quebrá-lo.
+masmorra 15 | 22 | 100 | 100-119 | -13788 | -43813 | Santuário Congelado | Dragão Tartaruga | 0 2 4 6 8 10 12 14 16 18 20 22 | O gelo guarda memórias melhor que os livros. Por isso a Maré mandou um dragão quebrá-lo.
 masmorra 16 | 72 | 120 | 120-139 | 18006 | -34740 | Mina de Gelo | Tulla | 3 8 13 18 23 | Os mineiros cavaram fundo atrás de cristal e acharam o mar embaixo da terra. Era a Maré, subindo.
 
 // desafio ID | MONSTROS (em grupo, o dobro) | TEMPO RAPIDO EM MINUTOS (abaixo dele: +50% pontos) | CHEFE (nome igual ao *Name do .inf)
@@ -82,10 +82,10 @@ drops 16 | No chefe: equipamentos de 80 a 105, sheltoms Mirage e Inferna
 // As salas saem de tools/masmorras/salas.py.
 // regra ID | CAMPO DOS MONSTROS | VIDAS DO GRUPO | MINUTOS
 // bau ID | ITENS (com o premio do chefe, 3 por dia)
-etapa 11 | onda | -2088 | -27518 | 12
-etapa 11 | horda | -1992 | -25790 | 14
-etapa 11 | guardiao | -648 | -28670 | 8
-etapa 11 | chefe | 311 | -28766 | 1
+etapa 11 | onda | -1512 | -24926 | 12
+etapa 11 | horda | 215 | -26174 | 14
+etapa 11 | guardiao | 983 | -24926 | 8
+etapa 11 | chefe | 1463 | -27614 | 1
 regra 11 | 6 | 4 | 12
 bau 11 | PL102 PL102 PM102 PM102
 etapa 12 | onda | -15386 | -25278 | 14
@@ -106,10 +106,10 @@ etapa 14 | tempo | -4866 | -40080 | 12
 etapa 14 | chefe | 221 | -41328 | 1
 regra 14 | 23 | 3 | 14
 bau 14 | PL103 PM103
-etapa 15 | horda | -15228 | -39877 | 16
-etapa 15 | resistir | -13308 | -38053 | 90
-etapa 15 | guardiao | -11388 | -39589 | 12
-etapa 15 | chefe | -10908 | -38053 | 1
+etapa 15 | horda | -13788 | -43813 | 16
+etapa 15 | resistir | -11004 | -42181 | 90
+etapa 15 | guardiao | -13884 | -39781 | 12
+etapa 15 | chefe | -10332 | -43717 | 1
 regra 15 | 35 | 3 | 15
 bau 15 | PL104 PM104
 etapa 16 | tempo | 18895 | -36004 | 12

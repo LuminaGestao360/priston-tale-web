@@ -32,6 +32,7 @@ vizinhos de mapa. Os modelos são os dos "Cursed" do castelo, que não apareciam
   tem os seus campeões, com os mesmos prêmios.
 - Quem entra acima do nível máximo da masmorra faz o desafio como treino, e o grupo dele também: sem pontos, sem
   recorde, sem Lembranças e sem itens do chefe. Conta o nível na entrada, para ninguém perder o desafio por subir de nível.
+- **Onde ficam as salas**: `tools/masmorras/salas.py` acha os lugares. Alguns mapas têm um chão escondido no vazio entre os corredores (`dun-3`, `dun-4`), e uma sala ali deixa o jogador no escuro: use `--skip` e olhe cada sala no jogo.
 - **Limite do dia**: 3 vitórias por conta (`limite` no `Masmorras.txt`). As três dão tudo: itens do chefe, baú, Lembranças, pontos e **Plumas** para a asa (linha `pluma`, metade a mais no tempo rápido; `asas.md`). Perder não gasta. Depois delas a porta fica fechada até a meia-noite, menos para entrar na masmorra que o grupo dele já abriu: aí ele só ajuda, sem pontos nem prêmios. Conta GM entra sempre.
 - As Lembranças são da conta. Por isso o limite de 3 desafios premiados por dia e o prêmio de campeão também são por conta:
   criar personagens baixos não rende mais.

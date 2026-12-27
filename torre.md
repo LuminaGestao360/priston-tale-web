@@ -37,7 +37,7 @@ Pedido do dono (27/12/2026): uma torre inspirada em Sword Art Online, com nome, 
 
 `DataServer\Torre\torre.txt` guarda o andar aberto e os heróis; `DataServer\Torre\contas\` guarda, por conta, os andares vencidos e os prêmios do dia. Personagem apagado continua no Mural com um `*` no nome, para o próximo dono do nome não herdar o título.
 
-GM: `/torre_abrir N` deixa os andares abertos até o N (sem mexer no Mural). Um GM entra em qualquer andar para treinar.
+GM: `/torre_abrir N` deixa os andares abertos até o N (sem mexer no Mural). Um GM entra em qualquer andar para treinar. `/masmorra_pular` dá a sala por vencida, para um GM treinar a seguinte (vale também nas Masmorras).
 
 ## Um andar novo
 

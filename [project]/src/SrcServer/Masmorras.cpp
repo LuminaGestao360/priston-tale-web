@@ -975,12 +975,13 @@ static void RunStep( sRUN *r , DWORD now )
 		if ( fell ) { r->killed++; r->lastKill = now; }		// a lost one (not fallen) comes again
 		r->ntrack--; r->track[i] = r->track[r->ntrack]; r->serial[i] = r->serial[r->ntrack]; i--;
 	}
-	if ( e->type==ET_TEMPO && r->killed<r->quota && now-r->stepStart>90000 ) {
+	if ( e->type==ET_TEMPO && r->killed<r->quota && (int)( now-r->stepStart )>90000 ) {
 		if ( --r->lives<0 ) { RunOver( r , r->id>TORRE_ID ? u8"O tempo da sala acabou e não há mais vidas. A torre os devolveu ao chão." : u8"O tempo da sala acabou e não há mais vidas. A masmorra fechou." ); return; }
 		Tell( r , u8"O tempo da sala acabou: perderam uma vida e a sala recomeça." );
 		Clear( r ); BeginStep( r , m , r->step );
 	}
-	int done = e->type==ET_RESISTIR ? now-r->stepStart>(DWORD)e->n*1000 : r->killed>=r->quota;
+	// stepStart is 3 s ahead when a room begins: signed, or the survival room would end (and the timed one take a life) at once
+	int done = e->type==ET_RESISTIR ? (int)( now-r->stepStart )>e->n*1000 : r->killed>=r->quota;
 	if ( done && !r->nextAt ) {
 		Clear( r );
 		if ( r->step+1>=m->steps || e->type==ET_CHEFE ) { Finish( r ); return; }
@@ -1065,6 +1066,11 @@ int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		return TRUE;
 	}
 	if ( !strncmp( szChatCommand , "/masmorra_desafio " , 18 ) ) { CheckLoad(); Challenge( p , atoi( szChatCommand+18 ) ); return TRUE; }
+	if ( !lstrcmpi( szChatCommand , "/masmorra_pular" ) && Aura_IsGm( p ) ) {		// a GM's training: the room is done, on to the next
+		sRUN *r = RunOf( p->smCharInfo.szName );
+		if ( r && r->phase==2 ) { r->killed = r->quota; r->stepStart = GetTickCount()-600000; }
+		return TRUE;
+	}
 	if ( !strncmp( szChatCommand , "/masmorra_desistir" , 18 ) ) {
 		sRUN *r = RunOf( p->smCharInfo.szName );
 		if ( r ) RunOver( r , r->id>TORRE_ID ? "Andar abandonado." : "Masmorra abandonada." );

@@ -9,18 +9,28 @@ gemas 490 990 1900 2900 4900
 gemas_aura 90 190 290 390 490
 //
 // A asa que evolui: forma N nivel plumas lembrancas (1 Folha, 2 Fada, 3 Andorinha, 4 Corvo, 5 Cristal, 6 Mare, 7 Fenix, 8 Dragao)
+// plumas = o que a propria troca de forma custa: so a primeira, que ainda nao tem penas. As outras pedem as 10 penas da forma de antes
 // A forca de cada forma esta no Forca.txt; os capitulos e o chefe do trofeu, em SrcServer/AsaConta.h
 forma 1 40 8 100
-forma 2 60 10 300
-forma 3 80 8 600
-forma 4 100 21 1000
-forma 5 120 27 2000
-forma 6 145 18 4000
-forma 7 170 42 8000
-forma 8 200 54 12000
+forma 2 60 0 300
+forma 3 80 0 600
+forma 4 100 0 1000
+forma 5 120 0 2000
+forma 6 145 0 4000
+forma 7 170 0 8000
+forma 8 200 0 12000
+// pena = Plumas para colocar UMA pena em cada forma, da 1 a 8 (sao 10 penas por forma; cada uma da um atributo)
+pena 6 10 16 24 36 60 100 200
 // engaste = Lembrancas do Simples (formas 2 e 3), Forte (4 e 5), Raro (6 e 7) e Lendario (8)
 engaste 500 1000 2500 5000
-// pluma_cai N = 1 pluma a cada N monstros dos mapas da Jornada (0 desliga). Os Selos dao as outras: Bronze 1, Prata +2, Ouro +3
+// DE ONDE VEM AS PLUMAS (as das masmorras estao no Masmorras.txt, e os pacotes a venda no Loja.txt, codigos PLUMA<n>)
+// pluma_nivel L N = 1 pluma a cada N monstros de nivel L para cima, em qualquer mapa (N 0 desliga)
+pluma_nivel 145 100
+// pluma_mare N = 1 a cada N monstros nos mapas onde a Mare subiu
+pluma_mare 250
+// pluma_cacada N = cada Grande Cacada da (nivel maximo da faixa / N) plumas, e o dobro na primeira do dia
+pluma_cacada 20
+// pluma_cai N = 1 a cada N monstros dos mapas da Jornada. Os Selos dao mais: Bronze 1, Prata +2, Ouro +3
 pluma_cai 500
 //
 // As linhas abaixo sao so aparencia: nao mudam a forma nem a Forca do Mundo

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Finds the rooms of the closed dungeons (lines "sala" of Masmorras.txt; see masmorras.md).
 
-usage: salas.py STAGE.smd [--n 6] [--near X,Z] [--png out.png]
+usage: salas.py STAGE.smd [--n 6] [--near X,Z] [--skip Y,Y] [--png out.png]
 
 Reads the walkable floor of a stage file and prints open, connected, single-floor spots, as "x z radius".
 The server only needs a centre and a radius: the group is warped there and kept inside.
+Some maps have a flat walkable plane under the void between the corridors (dun-3 at 213, dun-4 at 126 and 132):
+leave it out with --skip, or a room falls in the dark outside the map. Look at each room in the game.
 """
 import argparse
 import struct
@@ -94,9 +96,11 @@ def reach(top, good, c, r):
     return seen
 
 
-def rooms(path, want, radius, near=None, gap=2.2):
+def rooms(path, want, radius, near=None, gap=2.2, skip=()):
     ox, oz, top, low, wall = floor(load(path))
     good = (top > -1e8) & (top - low < 40) & ~wall
+    for y in skip:
+        good &= abs(top - y) > 3
     # clearance: how many cells to the nearest bad one (city block, two passes are plenty)
     d = np.where(good, 9999, 0)
     for _ in range(int(radius / CELL) + 2):
@@ -130,10 +134,11 @@ def main():
     a.add_argument('--n', type=int, default=8)
     a.add_argument('--radius', type=int, default=420)
     a.add_argument('--near', help='x,z,distance')
+    a.add_argument('--skip', help='heights of a plane under the void')
     a.add_argument('--png')
     a = a.parse_args()
     near = tuple(float(v) for v in a.near.split(',')) if a.near else None
-    ox, oz, top, good, out = rooms(a.stage, a.n, a.radius, near)
+    ox, oz, top, good, out = rooms(a.stage, a.n, a.radius, near, skip=[float(v) for v in a.skip.split(',')] if a.skip else ())
     for fill, clear, x, z in out:
         print(f'{int(ox + (x + .5) * CELL)} {int(oz + (z + .5) * CELL)} floor {fill:.0%} clear {clear * CELL} y {top[x, z]:.0f}')
     if a.png:

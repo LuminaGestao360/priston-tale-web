@@ -31,3 +31,18 @@ static const sASABONUS sinAsaBonus[ASA_KINDS+1] = {
 	{ 0, 1, 1, 0,			0, 0,			0, 1, 0 },		// 13 Mare
 	{ 1, 0, 0, 0,			0, 1,			1, 0, 0 },		// 14 Fenix
 };
+
+// What the feathers of the wing that evolves give (asas.md, "As penas"): each form has ten, always in this order, and each gives
+// ASA_PENA_VALUE( form ) of its own kind, or 1 of absorption. They add up through the eight forms and count with any wings on
+// the back, or none. No damage: that is the Forca do Mundo's. The server tells the page the same numbers (EvoSend).
+#define ASA_PENAS		10
+#define ASA_FORMAS		8
+enum { AP_VIDA , AP_DEFESA , AP_PRECISAO , AP_MANA , AP_ABSORCAO , AP_KINDS };
+static const int sinAsaPena[ASA_PENAS] = { AP_VIDA , AP_DEFESA , AP_VIDA , AP_PRECISAO , AP_MANA , AP_VIDA , AP_DEFESA , AP_PRECISAO , AP_MANA , AP_ABSORCAO };
+#define ASA_PENA_VALUE( form )	( 5+5*( form ) )
+inline void AsaPena_Sum( int total , int *out )		// total: 0 to 80 feathers; out[AP_KINDS]
+{
+	for ( int k=0; k<AP_KINDS; k++ ) out[k] = 0;
+	if ( total>ASA_PENAS*ASA_FORMAS ) total = ASA_PENAS*ASA_FORMAS;
+	for ( int i=0; i<total; i++ ) { int k = sinAsaPena[i%ASA_PENAS]; out[k] += k==AP_ABSORCAO ? 1 : ASA_PENA_VALUE( i/ASA_PENAS+1 ); }
+}

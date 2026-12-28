@@ -12,7 +12,8 @@ Das 40 contas criadas no beta, 2 ou 3 continuaram. Jogando do zero, no celular, 
 | Momento | Agora | Onde |
 | --- | --- | --- |
 | Nascer | arma, armadura, botas, luvas e poções no corpo e no cinto | `KitNivel.txt` (linhas `0`), `Boas.cpp` `GiveStart` |
-| Depois do dragão | uma viagem direta para o meio dos monstros fáceis do reino dele, com vida e mana cheias | `PtWeb_FirstTrip` (`AutoHunt.cpp`), `guia.js` |
+| Criar o personagem | um filme de 18 s enquanto o mundo carrega | `filme.js` |
+| Depois do dragão | a pé até os monstros fáceis, por uma trilha dourada no chão; "Me leve" anda por ele e "Pular" tira tudo (2026-12-28; antes era uma viagem direta) | `trilha.md`, `passos.js` |
 | Os dois primeiros mapas | sem os goblins de nível 14 | `fore-1.ase.spm`, `Forever-Fall-01.ase.spm` |
 | Cair até o nível 14 | levanta no lugar em 4 s, com a vida cheia, sem menu e sem perder EXP (fora dos mapas de PVP, do castelo e das salas) | `PtBeginnerRises` (`netplay.cpp`), `character.cpp` |
 | Subir de nível | aviso grande com o próximo equipamento, até o 20 | `descobertas.js` (`GEAR`, igual ao `KitNivel.txt`) |
@@ -24,7 +25,7 @@ Das 40 contas criadas no beta, 2 ou 3 continuaram. Jogando do zero, no celular, 
 A fila de envio do servidor (`smwsock.cpp`) é uma só para todos os jogadores e, cheia, apaga o pacote mais antigo, mesmo sendo um item.
 Cada entrada no jogo gera perto de 300 linhas de uma vez: com 1024 lugares, quatro entradas juntas já podiam perder prêmio. Agora são 8192.
 
-A primeira viagem só vale na cidade e até o nível 3. O lugar onde ela chega é um ponto onde os monstros nascem (`.spp`).
+A viagem direta (`PtWeb_FirstTrip`, só para páginas antigas) vale na cidade e até o nível 3. O lugar onde ela chega é um ponto onde os monstros nascem (`.spp`).
 
 ## Na VPS
 `tools/primeira-hora/atualizar.sh`: `server.exe`, os dois mapas, `KitNivel.txt` e as listas do pacote `lembrancas`. O `tools/noite` o chama no fim.

@@ -3418,6 +3418,7 @@ static void PtLerp_Restore()
 struct PtLerpGuard { ~PtLerpGuard() { PtLerp_Restore(); } };	// every return out of PlayD3D
 BOOL g_PtExtraFrame = FALSE;		// drawing without a game tick since the last frame (smooth motion)
 
+#include "Trilha.h"
 #include "PhotoMode.h"				// photo mode (modofoto.md)
 
 // The settings that used to need a restart, applied while the game runs (PtWeb_PollOptions).
@@ -6375,6 +6376,7 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	DrawPat2D( x, y, z, ax, ay, az );
 #ifdef PT_WEB
 	{ extern void PtWeb_BlowDraw( int x , int y , int z , int ax , int ay , int az ); PtWeb_BlowDraw( x , y , z , ax , ay , az ); }		// AutoHunt.cpp: the blows a boss announces
+	PtTrail_Draw( x , y , z , ax , ay , az );		// Trilha.h: the way of the first walk
 #endif
 
 

@@ -145,6 +145,7 @@ public:
 	int		Init();
 	void	Relayout();			// widescreen.md: the game size changed while running
 	int		Load();
+	int		LoadStage();
 	void	Close();
 	
 	int		Main();

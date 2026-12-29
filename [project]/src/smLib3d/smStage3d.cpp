@@ -56,6 +56,8 @@ static int IsLLStageFile( const char *szFile )
 	return strstr( low, "\\ll\\" )!=NULL || strncmp( low, "ll\\", 3 )==0;
 }
 
+int smSTAGE3D::IsCeiling( smSTAGE_FACE *face ) { return IsLLStage( this ) && face->VectNormal[1]>LL_CEILING_NY; }
+
 // in the height functions: noCeil = IsLLStage( this )
 #define IS_CEILING( face )	( noCeil && (face)->VectNormal[1]>LL_CEILING_NY )
 

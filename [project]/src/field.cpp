@@ -3381,9 +3381,22 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 
 int FieldCheckCount = 0;
 
+int PtGo_NextField();
+
 int FieldMain( int x, int y, int z )
 {
 	FieldCheckCount++;
+
+	// The auto travel keeps loaded the map that it goes to next (AutoHunt.cpp)
+	static int Asked = -1;
+	int Next = PtGo_NextField();
+	if ( Next<0 ) Asked = -1;
+	else if ( lpCurPlayer->OnStageField>=0 ) {
+		if ( StageField[0]!=&sField[Next] && StageField[1]!=&sField[Next] && ( Asked!=Next || (FieldCheckCount&0xFF)==0 ) )
+			LoadStageFromField( &sField[Next] , StageField[ lpCurPlayer->OnStageField ] );
+		Asked = Next;
+		return TRUE;
+	}
 
 	//return	TRUE;
 	if ( (FieldCheckCount&0x3F)==0 )

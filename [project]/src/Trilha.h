@@ -67,10 +67,14 @@ static int PtTrail_Turn( int any )
 	double at = 0, go = 170;
 	int i = TrailNear( &at );
 	if ( i<0 ) return 0;
+	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
+	{	// far from it he has gone his own way, and the camera is behind him, not behind the trail
+		double t = TrailLen( i ), ex = TrailX[i]+( TrailX[i+1]-TrailX[i] )*at/t-px, ez = TrailZ[i]+( TrailZ[i+1]-TrailZ[i] )*at/t-pz;
+		if ( ex*ex+ez*ez>300.0*300.0 ) return 0;
+	}
 	for ( ; i+2<TrailN && TrailLen( i )-at<go && TrailLen( i+1 )<=TRAIL_GAP; i++ ) { go -= TrailLen( i )-at; at = 0; }
 	double len = TrailLen( i ), k = ( at+go )/len;
 	if ( k>1 ) k = 1;
-	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
 	int x = (int)( TrailX[i]+( TrailX[i+1]-TrailX[i] )*k ), z = (int)( TrailZ[i]+( TrailZ[i+1]-TrailZ[i] )*k );
 	if ( abs( x-px )+abs( z-pz )<40 ) return 0;
 	int left = ( GetRadian2D( px , pz , x , z )-any )&ANGCLIP;

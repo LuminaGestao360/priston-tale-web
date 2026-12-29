@@ -29,6 +29,7 @@
 #include "..\\effectsnd.h"
 #include "onserver.h"
 #include "Ordem.h"
+#include "ChefesTamanho.h"
 
 #define CH_STAY		60		// minutes that a boss waits with nobody near
 
@@ -138,6 +139,43 @@ static void FellLoad()
 	fclose( fp );
 }
 
+// ---------- how big they are seen ----------
+static int GpSize = 100;		// "tamanho" in Golpes.txt: % of the growth below, 0 = as in the .inf
+static void GpLoad();
+
+// A boss of the whole map is seen from far and stands over everybody: its height follows its level, whatever the size of
+// its model, and never comes down. Call right after it is born: whoever comes near is told its size then. Its strength
+// does not change; it only strikes from the edge of its body instead of walking into who it fights.
+void Chefes_Grand( smCHAR *c )
+{
+	if ( !c ) return;
+	GpLoad();
+	if ( GpSize<=0 ) return;
+	smCHAR_INFO *m = &c->smCharInfo;
+	const char *ini = m->szModelName;
+	for ( const char *p=ini; *p; p++ ) if ( *p=='\\' || *p=='/' ) ini = p+1;
+	float scale = m->wPlayClass[1] ? (float)m->wPlayClass[1]/fONE : 1, k = 1.35f, tall = 0;
+	int color = 0;
+	for ( int i=0; i<(int)( sizeof(ChefeSeen)/sizeof(ChefeSeen[0]) ); i++ ) {
+		if ( lstrcmpi( ChefeSeen[i].szIni , ini ) ) continue;
+		float wide = ChefeSeen[i].Wide*scale;
+		int level = m->Level>200 ? 200 : m->Level;
+		tall = ChefeSeen[i].Tall*scale;
+		k = ( 105+0.8f*level )/tall;
+		if ( k<1.25f ) k = tall<240 ? 1.25f : 1;				// already as big as it should be: a little more, but for the giants
+		if ( wide*k>200 ) k = 200/wide;							// a wide one would not leave room to see anything else
+		if ( k<1 ) k = 1;
+		color = ChefeSeen[i].Color;
+		break;
+	}
+	k = 1+( k-1 )*GpSize/100;
+	m->wPlayClass[1] = (WORD)( scale*k*fONE );
+	m->dwTemp[9] = rsWORLD_BOSS | color;
+	int edge = (int)( tall*k*0.3f );
+	if ( edge>80 ) edge = 80;
+	if ( m->Shooting_Range>0 && m->Shooting_Range<( 50+edge )*fONE ) m->Shooting_Range = ( 50+edge )*fONE;
+}
+
 static void Tell( STG_AREA *a )
 {
 	for ( int i=0; i<CONNECTMAX; i++ ) if ( Seen[i].area==a->lpField->FieldCode ) Seen[i].serial = 0;
@@ -150,6 +188,7 @@ void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c )
 	p->gone = FALSE;
 	p->boss = c; p->serial = c->dwObjectSerial; p->born = dwPlayServTime;
 	p->set = FALSE;
+	Chefes_Grand( c );
 	Tell( a );
 }
 
@@ -304,6 +343,7 @@ static void GpLoad()
 			if ( v[6]>=1 && v[6]<=100 ) GpMost = v[6];
 			continue;
 		}
+		if ( sscanf( line , "tamanho %d" , &v[0] )==1 ) { if ( v[0]>=0 && v[0]<=200 ) GpSize = v[0]; continue; }
 		if ( strncmp( line , "chefe " , 6 ) || GpCount>=GP_MAX ) continue;
 		char *f[6]; int n = 0;
 		f[n++] = line+6;

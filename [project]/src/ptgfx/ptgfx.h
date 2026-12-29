@@ -152,6 +152,7 @@ void PtGfx_WeatherMap( BOOL bOn );
 
 // Auras round the players (ptgfx_aura.cpp), after the world. Which of them, and where: auravisual.cpp.
 #define PTAURA_GRID		5			// points a side of the ground under one
+#define PTAURA_BOSS		9			// PtAura.Kind of a boss of a whole map; Class: its colour
 #define PTAURA_GROUND	34.0f		// half its size, world units
 struct PtAura {
 	int		Kind;					// 1..8, as SrcServer\Aura.cpp; 0: only wings

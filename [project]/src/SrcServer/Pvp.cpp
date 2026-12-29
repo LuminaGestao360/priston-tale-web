@@ -46,6 +46,7 @@
 
 extern STG_AREA *FindStageField( int x, int z );		// OnSever.cpp
 extern rsPLAYINFO *FindUserFromName( char *szName );
+void Chefes_Grand( smCHAR *c );			// Chefes.cpp: as big as a boss of the whole map
 extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lpPlayInfo );
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 int rsSetNoticeMessage( char *szMessage );
@@ -1206,6 +1207,7 @@ static void BossCall( int z )
 	smCHAR *c = OpenMonsterFromName( (char *)Zone[z].boss , x , a->lpStage->GetHeight( x , zz ) , zz , NULL );
 	if ( !c ) return;
 	b->boss = c; b->serial = c->dwObjectSerial;
+	Chefes_Grand( c );
 	c->dwUpdateCharInfoTime = 0; c->ReopenCount = 1000;
 	if ( !c->lpAttackDamageList ) {		// the server keeps who hit it and how much
 		c->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];

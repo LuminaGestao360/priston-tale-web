@@ -353,6 +353,7 @@ static void SendOne( rsPLAYINFO *p , sCTCHAR *c , sCT *ct , int npc , int active
 	int worth = Aventura_Worth( p , ct->exp , ct->lvB );		// what it is really worth to this character
 	if ( worth>=100 ) wsprintf( msg+lstrlen( msg ) , u8" + %d%% do seu nível em EXP" , worth/100 );
 	else if ( worth>0 ) lstrcat( msg , u8" + um pouco de EXP" );
+	else if ( ct->exp>0 && st!=2 && Aventura_NeedsClass( p ) ) lstrcat( msg , u8". Sem EXP até a 3ª mudança de classe" );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|K|S|%d|%s" , ct->id , ct->story );
 	SendQuickMessage2( p , msg );
@@ -474,13 +475,13 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		sCTCHAR *c = Contratos_Get( p );
 		int kills, left;
 		if ( !ct ) return TRUE;
-		if ( Locked( c , ct ) || StateOf( c , ct , &kills , &left )!=0 ) Contratos_Notice( p , "Este contrato nao esta disponivel agora." );
-		else if ( p->smCharInfo.Level<ct->minLevel ) { char t[100]; wsprintf( t , "Este contrato pede nivel %d." , ct->minLevel ); Contratos_Notice( p , t ); }
-		else if ( ActiveCount( c )>=CT_ACTIVE_MAX ) Contratos_Notice( p , "Voce ja carrega 3 contratos. Entregue um antes de aceitar outro." );
+		if ( Locked( c , ct ) || StateOf( c , ct , &kills , &left )!=0 ) Contratos_Notice( p , u8"Este contrato não está disponível agora." );
+		else if ( p->smCharInfo.Level<ct->minLevel ) { char t[100]; wsprintf( t , u8"Este contrato pede nível %d." , ct->minLevel ); Contratos_Notice( p , t ); }
+		else if ( ActiveCount( c )>=CT_ACTIVE_MAX ) Contratos_Notice( p , u8"Você já carrega 3 contratos. Entregue um antes de aceitar outro." );
 		else {
 			int s = Slot( c , ct->id , 1 );
 			static const char *say[] = { "Contrato aceito. Cace para cumprir." , "Aceito. Siga o sinal no mapa e procure o lugar." , "Aceito. Os monstros guardam as pistas." ,
-				"Aceito. Leve com cuidado a quem espera." , "Aceito. Va ate o lugar marcado e nao saia dele." , "Aceito. Ele espera no lugar marcado. Va preparado." };
+				"Aceito. Leve com cuidado a quem espera." , u8"Aceito. Vá até o lugar marcado e não saia dele." , u8"Aceito. Ele espera no lugar marcado. Vá preparado." };
 			if ( s>=0 ) { c->state[s] = 1; c->kills[s] = ct->kind==CT_CARRY ? ct->goal : 0; Contratos_Save( c ); Contratos_Notice( p , say[ct->kind] ); }
 		}
 		SendNpc( p , ct->npc );
@@ -514,9 +515,9 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		sCTCHAR *c = Contratos_Get( p );
 		if ( !ct ) return TRUE;
 		int s = Slot( c , ct->id , 0 );
-		if ( s<0 || c->state[s]!=1 ) Contratos_Notice( p , "Voce nao tem este contrato." );
-		else if ( c->kills[s]<ct->goal ) Contratos_Notice( p , ct->kind ? "Este contrato ainda nao esta pronto." : "Ainda faltam monstros para este contrato." );
-		else if ( ct->kind==CT_CARRY && !AtNpc( p , ct->arg ) ) Contratos_Notice( p , "Isto se entrega em maos. Va ate quem espera." );
+		if ( s<0 || c->state[s]!=1 ) Contratos_Notice( p , u8"Você não tem este contrato." );
+		else if ( c->kills[s]<ct->goal ) Contratos_Notice( p , ct->kind ? u8"Este contrato ainda não está pronto." : "Ainda faltam monstros para este contrato." );
+		else if ( ct->kind==CT_CARRY && !AtNpc( p , ct->arg ) ) Contratos_Notice( p , u8"Isto se entrega em mãos. Vá até quem espera." );
 		else if ( ct->choice && pick!=1 && pick!=2 ) Contratos_Notice( p , "Escolha um dos dois caminhos." );
 		else {
 			char doc[100], codes[100], note[160], *tok; int q;

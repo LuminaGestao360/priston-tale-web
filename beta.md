@@ -4,7 +4,7 @@ Fica ligado até o GM encerrar. Só o servidor muda: o programa do jogo é o mes
 
 | O quê | Quanto |
 |---|---|
-| EXP dos monstros | 150% (metade a mais), sozinho ou em grupo, por cima do ritmo normal, que já é o triplo (`aventura.md`). Poção de EXP, pets e eventos da semana continuam somando |
+| EXP dos monstros | sem bônus desde 29/12/2026 (`exp 100`): fica só o ritmo normal (`aventura.md`). EXP a mais por horário, só na Hora da EXP (`fixedevents.md`) |
 | Drop dos monstros | 300%: o triplo de sorteios (no máximo 20 a mais por monstro), e o triplo da chance dos itens extras, trajes e especialidades do mapa. O ouro que cai entra junto |
 | Ouro | 10.000.000, uma vez por conta, no Distribuidor de Itens. Antes do nível 20 a bolsa não comporta tudo: o saco espera lá |
 | Gemas | 30.000 por conta, direto no saldo. Quem já tinha recebido os 10.000 do começo ganha os 20.000 que faltam, uma vez, ao entrar no jogo |

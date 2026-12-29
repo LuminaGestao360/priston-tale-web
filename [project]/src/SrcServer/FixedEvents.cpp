@@ -1,12 +1,11 @@
 // FixedEvents.cpp - weekly fixed EXP / drop events with a notice 10 minutes before. See fixedevents.md.
-// Schedule (server clock), editable below:
-//   Hora da EXP    mon-sat 20:00-21:00  EXP +50%
-//   Domingao       sun     20:00-22:00  EXP +100%
-//   Tarde do Drop  sat     15:00-17:00  Drop +50%
-// *FIXED_EVENTS in server.ini turns it on.
+// Schedule (Brasilia time, whatever the clock of the machine), editable below:
+//   Hora da EXP    every day 12:00-13:00 and 20:00-21:00  EXP +50%: always on
+//   Tarde do Drop  sat       15:00-17:00                  Drop +50%: only with *FIXED_EVENTS in server.ini
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include "..\\smwsock.h"
 #include "..\\smlib3d\\smd3d.h"
 #include "..\\character.h"
@@ -27,26 +26,36 @@ struct sFIXED_EVENT {
 };
 
 static const sFIXED_EVENT Events[] = {
-	{ "Hora da EXP",   0x7E, 20*60, 21*60, 50, 0 },
-	{ "Domingao da EXP", 0x01, 20*60, 22*60, 100, 0 },
+	{ "Hora da EXP",   0x7F, 12*60, 13*60, 50, 0 },
+	{ "Hora da EXP",   0x7F, 20*60, 21*60, 50, 0 },
 	{ "Tarde do Drop", 0x40, 15*60, 17*60, 0, 50 },
 };
 #define EVENT_COUNT ((int)(sizeof(Events)/sizeof(Events[0])))
 
-static int InEvent( const sFIXED_EVENT *e , const SYSTEMTIME *st , int minute )
+// Minutes since midnight and the day of the week (0 = sunday) in Brasilia, UTC-3
+static int Clock( int *day )
 {
-	return ( e->dayMask & (1<<st->wDayOfWeek) ) && minute>=e->from && minute<e->to;
+	__int64 t = (__int64)time( NULL )-10800;
+	*day = (int)( ( t/86400+4 )%7 );		// 1970-01-01 was a thursday
+	return (int)( t%86400/60 );
+}
+
+static int Listed( const sFIXED_EVENT *e , int day )
+{
+	return ( e->exp || rsServerConfig.FixedEvents ) && ( e->dayMask & (1<<day) );
+}
+
+static int InEvent( const sFIXED_EVENT *e , int day , int minute )
+{
+	return Listed( e , day ) && minute>=e->from && minute<e->to;
 }
 
 // Total bonus now (percent). Several events add up.
 static int BonusNow( int forDrop )
 {
-	SYSTEMTIME st; int i, total = 0, minute;
-	if ( !rsServerConfig.FixedEvents ) return 0;
-	GetLocalTime( &st );
-	minute = st.wHour*60 + st.wMinute;
+	int i, total = 0, day, minute = Clock( &day );
 	for ( i=0; i<EVENT_COUNT; i++ )
-		if ( InEvent( &Events[i] , &st , minute ) ) total += forDrop ? Events[i].drop : Events[i].exp;
+		if ( InEvent( &Events[i] , day , minute ) ) total += forDrop ? Events[i].drop : Events[i].exp;
 	return total;
 }
 
@@ -58,14 +67,13 @@ void FixedEvents_Tick()
 {
 	static DWORD dwLast = 0;
 	static int lastMinute = -1;
-	SYSTEMTIME st; int i, minute; char msg[160];
+	static const char *volatile szMark = "EVENTO-UP-2"; (void)szMark;		// tools/testes/atualizar.sh looks for it in server.exe
+	int i, day, minute; char msg[160];
 
-	if ( !rsServerConfig.FixedEvents ) return;
 	if ( (dwPlayServTime-dwLast)<5000 ) return;
 	dwLast = dwPlayServTime;
 
-	GetLocalTime( &st );
-	minute = st.wHour*60 + st.wMinute;
+	minute = Clock( &day );
 	if ( minute==lastMinute ) return;
 	lastMinute = minute;
 
@@ -73,11 +81,11 @@ void FixedEvents_Tick()
 		const sFIXED_EVENT *e = &Events[i];
 		const char *what = e->exp ? "EXP" : "Drop";
 		int pct = e->exp ? e->exp : e->drop;
-		if ( (e->dayMask & (1<<st.wDayOfWeek)) && minute==e->from-10 ) {
+		if ( Listed( e , day ) && minute==e->from-10 ) {
 			wsprintf( msg , "%s comeca em 10 minutos! %s +%d%%." , e->name , what , pct );
 			rsSetNoticeMessage( msg );
 		}
-		if ( InEvent( e , &st , minute ) && minute==e->from ) {
+		if ( InEvent( e , day , minute ) && minute==e->from ) {
 			wsprintf( msg , "%s comecou! %s +%d%%." , e->name , what , pct );
 			rsSetNoticeMessage( msg );
 		}

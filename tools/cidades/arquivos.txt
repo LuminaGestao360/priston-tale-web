@@ -566,6 +566,7 @@ marca CONTAS-1
 marca voce voltou para a frente da fila.
 # Elos, Chama do Cla e Livro do Cla (elos.md, chama.md). O Forca.txt novo ja esta na lista
 marca ELOS-1
+marca EVENTO-UP-2
 marca CHAMA-1
 [project]/dist/server/Elos.txt
 [project]/dist/server/Chama.txt

@@ -51,7 +51,7 @@ valem os números da base, sem `peso`.
   75% no 80, 65% no 90, 25% no 100 e nada a partir do 110.
 
 Eventos, poções, pets e a bênção das ajudantes multiplicam por cima. Por isso o evento do beta passou de 300% para 150% na EXP. O
-drop dele segue 300%. O arquivo é relido sem reiniciar: `tools/curva/ritmo.sh` troca só ele na VPS.
+drop dele segue 300%. Em 29/12/2026 a EXP do beta foi para 100% (sem bônus); as colunas "com o beta" abaixo são de antes. O arquivo é relido sem reiniciar: `tools/curva/ritmo.sh` troca só ele na VPS.
 
 **24/12/2026:** o extra começava em 500% (18 vezes com o triplo) e era fácil demais. O PR 213 baixou para 50% e ficou difícil demais.
 Este é o meio termo entre os dois. Do 110 em diante os três são iguais.

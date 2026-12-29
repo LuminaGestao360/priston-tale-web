@@ -1193,6 +1193,7 @@ int rsUserInfoExists( char *szID );									// record.cpp
 void Personagem_Apagado( const char *szID , const char *szName );	// Guarda.cpp
 int Novidades_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Novidades.cpp
 void Novidades_Tick();
+void Convite_Tick();												// Convite.cpp
 int Torneio_GoldPercent( rsPLAYINFO *p );
 int Pvp_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Pvp.cpp
 int Pvp_Targets( rsPLAYINFO *p , int *field , int *who );
@@ -28539,6 +28540,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Chama_Tick();
 			Companhia_Tick();
 			Novidades_Tick();
+			Convite_Tick();
 			Missoes_Tick();
 			Oferenda_Tick();
 

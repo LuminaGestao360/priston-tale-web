@@ -13,4 +13,6 @@ int  PtPet_Dragon();						// the first of the four little dragons he had (1 to 4
 int  PtPet_Brings();						// what is arriving now was picked up by the companion
 int  PtPet_HidesGuide();					// the beginner's guide is not to be drawn: his own companion is here
 int  PtPet_WillFetch( scITEM *lpItem );		// this one is for his pet to pick up (AutoHunt.cpp leaves it)
+int  PtLoot_Wants( int code , int mask );	// is it in this choice (LOOT_, sinPetBonus.h)?
+int  PtLoot_WasThrown( scITEM *lpItem );	// he threw it away himself: neither the pet nor the hunt picks it up again
 void PtPet_Thrown();						// he throws an item away himself: it does not bring it back

@@ -37,8 +37,8 @@
 #include "AreaServer.h"
 
 #include "srcserver\onserver.h"
-#ifdef PT_GFX_GL
 #include "auravisual.h"
+#ifdef PT_GFX_GL
 #include "weather.h"			// rain, storms, fog, snow
 #endif
 
@@ -2332,6 +2332,13 @@ int PlayPat3D()
 				else
 					AttackRange = 50*fONE;							//맨속 공격 거리 
 
+				// a great boss is struck from the edge of its body, not from inside it (Chefes_Grand does the same for it)
+				if ( rsIS_WORLD_BOSS( lpCharMsTrace->smCharInfo ) ) {
+					int edge = (int)( (__int64)lpCharMsTrace->PatHeight*( lpCharMsTrace->smCharInfo.wPlayClass[1] ? lpCharMsTrace->smCharInfo.wPlayClass[1] : fONE )/fONE*3/10 );
+					if ( edge>80*fONE ) edge = 80*fONE;
+					if ( AttackRange<50*fONE+edge ) AttackRange = 50*fONE+edge;
+				}
+
 				if ( lpCurPlayer->dwActionItemCode ) {
 					AttackRange += lpCurPlayer->AttackToolRange;	//무기 길이 더함
 				}
@@ -3712,7 +3719,7 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 
 					}
 
-					if ( !chrOtherPlayer[cnt].RenderLatter && chrOtherPlayer[cnt].AttackIce==0 && chrOtherPlayer[cnt].RendAlpha==0 && chrOtherPlayer[cnt].PlayVanish<=0 )  {
+					if ( !PtBoss_Glass( &chrOtherPlayer[cnt], TRUE ) && !chrOtherPlayer[cnt].RenderLatter && chrOtherPlayer[cnt].AttackIce==0 && chrOtherPlayer[cnt].RendAlpha==0 && chrOtherPlayer[cnt].PlayVanish<=0 )  {
 						//( chrOtherPlayer[cnt].RendAlpha==0 || chrOtherPlayer[cnt].MotionInfo->State>=0x100 ))  {
 
 						if ( chrOtherPlayer[cnt].PlayInvincible && (chrOtherPlayer[cnt].PlayInvincible&0x10)==0 ) {		//무적 카운트
@@ -3914,7 +3921,7 @@ int DrawPat3D_Alpha()
 	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) {
 		if ( chrOtherPlayer[cnt].Flag ) {
 			RendFalg = 0;
-			if ( chrOtherPlayer[cnt].DisplayAlpha!=0 || chrOtherPlayer[cnt].RendAlpha!=0 || chrOtherPlayer[cnt].AttackIce!=0 || chrOtherPlayer[cnt].RenderLatter || chrOtherPlayer[cnt].PlayVanish )  {
+			if ( PtBoss_Glass( &chrOtherPlayer[cnt] ) || chrOtherPlayer[cnt].DisplayAlpha!=0 || chrOtherPlayer[cnt].RendAlpha!=0 || chrOtherPlayer[cnt].AttackIce!=0 || chrOtherPlayer[cnt].RenderLatter || chrOtherPlayer[cnt].PlayVanish )  {
 				DispFlag = TRUE;
 
 				if ( DispCharLimitMode && chrOtherPlayer[cnt].AttackIce==0 ) {
@@ -4736,7 +4743,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 			ObjSizeBack = chrEachMaster->smCharInfo.wPlayClass[1];			//과장 크기 임시 저장
 			chrEachMaster->smCharInfo.wPlayClass[1] = 0;
 
-			chrEachMaster->Draw();
+			{ extern int PtBoss_Portrait; PtBoss_Portrait = 1; chrEachMaster->Draw(); PtBoss_Portrait = 0; }
 
 			chrEachMaster->smCharInfo.wPlayClass[1] = ObjSizeBack;			//과장 크기 복구
 

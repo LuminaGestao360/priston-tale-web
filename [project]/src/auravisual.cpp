@@ -20,6 +20,8 @@
 #include "auravisual.h"
 #include "Veteranos.h"
 
+int PtBoss_Portrait = 0;		// character.cpp: while it draws the small picture of the target, always solid
+
 #if defined(PT_WEB) && defined(PT_GFX_GL)
 #include <emscripten.h>
 #include "ptgfx\\ptgfx.h"
@@ -322,7 +324,7 @@ static void LookGround( float *out, smSTAGE3D *g0, smSTAGE3D *g1, int x, int y, 
 	for ( int iz=0; iz<G; iz++ )
 		for ( int ix=0; ix<G; ix++ ) {
 			int px = x + (int)( ( ix*2.0f/(G-1) - 1 )*half*fONE ), pz = z + (int)( ( iz*2.0f/(G-1) - 1 )*half*fONE );
-			float best = 0, d = 16;
+			float best = 0, d = half>60 ? half*0.4f : 16;
 			for ( int k=0; k<2; k++ ) {
 				smSTAGE3D *g = k ? g1 : g0;
 				if ( !g ) continue;
@@ -331,6 +333,93 @@ static void LookGround( float *out, smSTAGE3D *g0, smSTAGE3D *g1, int x, int y, 
 			}
 			out[iz*G + ix] = best;
 		}
+}
+
+// ---------- the bosses of a whole map (Chefes_Grand in SrcServer/Chefes.cpp) ----------
+#define BOSS_DRAWN	2
+
+static int BossesHere( smCHAR **out )
+{
+	int n = 0;
+	for ( int k=0; k<OTHER_PLAYER_MAX && n<BOSS_DRAWN; k++ ) {
+		smCHAR *c = &chrOtherPlayer[k];
+		if ( !c->Flag || c->smCharInfo.State!=smCHAR_STATE_ENEMY || !rsIS_WORLD_BOSS( c->smCharInfo ) || !Standing( c ) ) continue;
+		float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE;
+		if ( dx*dx + dz*dz<AURA_FAR*AURA_FAR ) out[n++] = c;
+	}
+	return n;
+}
+
+// The ground burnt and cracked under it, mist round its feet and embers rising
+static void BossAura( PtAura *a, smCHAR *c, smSTAGE3D *g0, smSTAGE3D *g1 )
+{
+	float tall = (float)c->PatHeight/fONE*( c->smCharInfo.wPlayClass[1] ? (float)c->smCharInfo.wPlayClass[1]/fONE : 1 );
+	float half = tall*0.5f;
+	if ( half<60 ) half = 60;
+	if ( half>120 ) half = 120;
+	float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE, d = sqrtf( dx*dx + dz*dz );
+	memset( a, 0, sizeof(*a) );
+	a->Kind = PTAURA_BOSS;
+	a->Class = c->smCharInfo.dwTemp[9]&0xFF;
+	a->Pos[0] = (double)c->pX/fONE; a->Pos[1] = (double)c->pY/fONE; a->Pos[2] = (double)c->pZ/fONE;
+	a->Scale = half/PTAURA_GROUND;
+	a->Wide = 1;
+	a->Height = tall>260 ? 260 : tall;
+	a->Alpha = d>AURA_FAR*0.75f ? ( AURA_FAR-d )/( AURA_FAR*0.25f ) : 1;
+	a->bLight = PtAura_Setting==1;
+	LookGround( a->Heights, g0, g1, c->pX, c->pY, c->pZ, half );
+}
+
+static DWORD	dwQuake = 0;
+static float	QuakePower = 0;
+
+void PtBoss_Quake( smCHAR *c, int power )
+{
+	if ( !lpCurPlayer || c->smCharInfo.State!=smCHAR_STATE_ENEMY || !rsIS_WORLD_BOSS( c->smCharInfo ) ) return;
+	float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE, k = 1 - sqrtf( dx*dx + dz*dz )/700;
+	DWORD now = GetCurrentTime();
+	if ( k<=0 || ( now-dwQuake<600 && power*k<=QuakePower ) ) return;		// one at a time, unless a stronger one comes
+	dwQuake = now; QuakePower = power*k;
+}
+
+// Between the camera and the player such a body would hide the whole fight, more so on a phone
+int PtBoss_Glass( smCHAR *c, int step )
+{
+	extern int smCHAR_CameraX, smCHAR_CameraY, smCHAR_CameraZ;		// character.cpp
+	static struct { DWORD serial, dwLast; float glass; } seen[BOSS_DRAWN];
+	static int next = 0;
+	if ( PtBoss_Portrait || !lpCurPlayer || c->smCharInfo.State!=smCHAR_STATE_ENEMY || !rsIS_WORLD_BOSS( c->smCharInfo ) ) return 0;
+	int i = 0;
+	while ( i<BOSS_DRAWN && seen[i].serial!=c->dwObjectSerial ) i++;
+	if ( !step ) return i<BOSS_DRAWN ? -(int)( 150*seen[i].glass ) : 0;
+	float tall = (float)c->PatHeight/fONE*( c->smCharInfo.wPlayClass[1] ? (float)c->smCharInfo.wPlayClass[1]/fONE : 1 ), round = tall*0.75f;		// the wings too
+	float px = (float)( lpCurPlayer->pX-smCHAR_CameraX )/fONE, pz = (float)( lpCurPlayer->pZ-smCHAR_CameraZ )/fONE;
+	float bx = (float)( c->pX-smCHAR_CameraX )/fONE, bz = (float)( c->pZ-smCHAR_CameraZ )/fONE;
+	float l = px*px + pz*pz, t = l>1 ? ( bx*px + bz*pz )/l : 0;
+	float want = bx*bx + bz*bz<round*round ? 1.0f : 0;				// the camera is inside it
+	if ( t>0 && t<1.3f ) {
+		float ax = bx-px*t, az = bz-pz*t;
+		float eye = ( smCHAR_CameraY + ( lpCurPlayer->pY+30*fONE-smCHAR_CameraY )*t - c->pY )/fONE;		// how high the look passes there
+		if ( ax*ax + az*az<round*round && eye<tall && want<1 ) want = t<0.97f ? 1.0f : 0.4f;		// beside or just behind him only the wings are in the way
+	}
+	DWORD now = GetCurrentTime();
+	if ( i==BOSS_DRAWN ) { i = next; next = ( next+1 )%BOSS_DRAWN; seen[i].serial = c->dwObjectSerial; seen[i].glass = 0; seen[i].dwLast = now; }
+	float turn = ( now-seen[i].dwLast )/300.0f;
+	seen[i].dwLast = now;
+	if ( seen[i].glass<want ) { seen[i].glass += turn; if ( seen[i].glass>want ) seen[i].glass = want; }
+	else { seen[i].glass -= turn; if ( seen[i].glass<want ) seen[i].glass = want; }
+	return -(int)( 150*seen[i].glass );
+}
+
+// Added to the picture only: the camera's own angles stay as the player left them
+void PtBoss_Shake( int *turn, int *tilt )
+{
+	extern int WaveCameraMode;				// the game's own setting for a camera that shakes
+	float t = ( GetCurrentTime()-dwQuake )/1000.0f;
+	if ( !WaveCameraMode || QuakePower<=0 || t>=0.6f ) return;
+	float k = QuakePower*( 1 - t/0.6f )*( 1 - t/0.6f );
+	*tilt += (int)( k*sinf( t*62 ) );
+	*turn += (int)( k*0.5f*sinf( t*47 + 1 ) );
 }
 
 void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
@@ -346,7 +435,9 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 	int veterans = 0;
 	for ( int k=0; k<bodies; k++ )
 		if ( const VETERANO *v = Veterano_Of( Body[k].c ) ) { veteran[Veterano_Index( v )] = Body[k].c; veterans = VETERANOS; }
-	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview && !veterans ) ) return;
+	smCHAR *boss[BOSS_DRAWN];
+	int bosses = lpCurPlayer && PtAura_Setting>0 ? BossesHere( boss ) : 0;
+	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview && !veterans && !bosses ) ) return;
 
 	// who is here and seen, nearest first
 	struct SEEN { WEARER *w; smCHAR *c; float d; } seen[AURA_DRAWN];
@@ -383,9 +474,9 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		for ( int i=n-1; i>0; i-- ) seen[i] = seen[i-1];
 		seen[0].w = &Self; seen[0].c = lpCurPlayer; seen[0].d = 0;
 	}
-	if ( !n ) return;
+	if ( !n && !bosses ) return;
 
-	static PtAura auras[AURA_DRAWN];
+	static PtAura auras[AURA_DRAWN+BOSS_DRAWN];
 	for ( int i=0; i<n; i++ ) {
 		WEARER *w = seen[i].w; smCHAR *c = seen[i].c; PtAura *a = &auras[i];
 		int lift = Mount_Lift( c );
@@ -437,12 +528,13 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		}
 		memcpy( a->Heights, w->Heights, sizeof(a->Heights) );
 	}
+	for ( int i=0; i<bosses; i++ ) BossAura( &auras[n+i], boss[i], ground0, ground1 );
 
 	PtWeatherScene s;
 	memset( &s, 0, sizeof(s) );
 	smRender_GetWeatherCamera( &s );
 	s.Time = AuraTime();
-	PtGfx_AuraDraw( &s, auras, n );
+	PtGfx_AuraDraw( &s, auras, n+bosses );
 }
 
 void PtAura_DrawTest( smSTAGE3D *ground )
@@ -482,4 +574,7 @@ void PtAura_Frame() {}
 void PtAura_Draw( smSTAGE3D *, smSTAGE3D * ) {}
 void PtAura_Body( smCHAR *, smPAT3D * ) {}
 void PtAura_DrawTest( smSTAGE3D * ) {}
+void PtBoss_Quake( smCHAR *, int ) {}
+void PtBoss_Shake( int *, int * ) {}
+int PtBoss_Glass( smCHAR *, int ) { return 0; }
 #endif

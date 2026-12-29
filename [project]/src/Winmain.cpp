@@ -3690,6 +3690,7 @@ void PlayD3D()
 		PtLerp_Apply( fLerpT );
 		PtLerp_Camera( fLerpT, &camAny, &camAnx, &camDist );
 	}
+	if ( !DebugPlayer ) PtBoss_Shake( &camAny, &camAnx );		// a great boss struck near him (auravisual.cpp)
 	PtPhotoGuard photoGuard;			// the real ones back at every return
 	PtPhoto_Apply();
 #endif

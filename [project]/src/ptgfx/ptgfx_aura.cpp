@@ -151,6 +151,13 @@ static const char *s_AuraFS =
 	"		float a = fract( atan( p.y, p.x )/TAU*14.0 + t*0.45 );\n"
 	"		return lit( c, ring( r, 0.8, 0.014 )*smoothstep( 0.0, 0.08, a )*smoothstep( 0.62, 0.54, a )*0.8, 0.4 ) + lit( c, glow*0.7, 0.1 );\n"
 	"	}\n"
+	"	if ( k==9 ) {\n"								// a boss: burnt ground, and what is under it glowing in the cracks. No circle, no signs
+	"		float n = fbm( p*3.1 + vSeed ), m = fbm( p*6.3 + vSeed + 7.0 ), out_ = smoothstep( 1.0, 0.25, r + ( n - 0.5 )*0.7 );\n"
+	"		float crack = exp( -abs( n - 0.5 )*34.0 ) + 0.55*exp( -abs( m - 0.5 )*26.0 );\n"
+	"		float beat = 0.62 + 0.38*sin( t*1.7 - r*5.0 );\n"
+	"		vec4 o = vec4( 0.0, 0.0, 0.0, 0.5*out_ );\n"
+	"		return o + lit( mix( c, vec3( 1.0, 0.95, 0.85 ), 0.3*crack*beat ), crack*out_*beat*0.95, 0.0 ) + lit( c, glow*0.35, 0.1 );\n"
+	"	}\n"
 	"	float a = atan( p.y, p.x ), n = 0.5 + 0.5*sin( a*3.0 + r*7.0 - t*0.9 )*sin( a*2.0 - r*5.0 + t*0.6 );\n"		// Fulgor das Masmorras
 	"	return lit( c, smoothstep( 1.0, 0.2, r )*( 0.35 + 0.5*n ), 0.25 ) + lit( c, ring( r, 0.86, 0.008 )*0.35, 0.2 );\n"
 	"}\n"
@@ -179,7 +186,7 @@ static const char *s_AuraFS =
 	// the drawing lies on the ground as worn chalk and light do: lines not quite straight, thin in places, grainy, gone softly at the rim
 	"	if ( vKind>=40 ) {\n"
 	"		vec2 w = p + 0.02*vec2( fbm( p*5.0 + 1.0 ) - 0.5, fbm( p*5.0 + 9.0 ) - 0.5 );\n"
-	"		o = floorDrawing( vKind - 40, w, c ) + floorMore( w, c, vE );\n"
+	"		o = floorDrawing( vKind - 40, w, c ); if ( vKind!=49 ) o += floorMore( w, c, vE );\n"
 	"		o *= mix( 0.3, 1.0, smoothstep( 0.3, 0.62, fbm( p*4.5 + vec2( t*0.07, 3.0 ) ) ) )*( 0.62 + 0.6*fbm( p*24.0 ) )*smoothstep( 1.0, 0.9, r );\n"
 	"	}\n"
 	"	else if ( vKind==0 ) { float g = max( 0.0, 1.0 - r ); o = lit( mix( c, vec3( 1.0, 0.97, 0.9 ), smoothstep( 0.55, 0.95, g ) ), g*g*1.5, 0.25 ); }\n"
@@ -626,6 +633,18 @@ static void Build( const PtAura *w )
 		Flames( 9, 18, 13, ember, 0.6f, 0.9f );
 		Rise( 22, 0.28f, 20, body*0.78f, 1.7f, FX_GLOW, orange, 0.95f, 0.3f );
 		break;
+	case PTAURA_BOSS: {								// a boss of a whole map
+		static const float own[5][3] = { { 1, 0.36f, 0.08f }, { 0.36f, 0.72f, 1 }, { 0.45f, 0.9f, 0.2f }, { 0.62f, 0.3f, 1 }, { 1, 0.68f, 0.2f } };
+		const float *c = own[ w->Class>=0 && w->Class<5 ? w->Class : 0 ];
+		Ground( w, 34, c, (float)w->Class*3.7f );
+		int n = N( 12 );
+		for ( int i=0; i<n; i++ ) {
+			float a = i*6.2832f/n + t*0.12f;
+			Face( At( a, 22 + 5*sinf( t*0.5f + i*2 ), 3 ), 11, 6, FX_MIST, c, 0.34f );
+		}
+		Rise( 26, 0.2f, 27, body*0.85f, 0.9f, FX_GLOW, c, 1, 0.25f );
+		break;
+	}
 	case 6: {										// Fulgor das Masmorras
 		Ground( w, 36, green, 0 );
 		Curtain( 30, body*0.3f*more, green, 0.75f, 0 );
@@ -641,7 +660,7 @@ static void Build( const PtAura *w )
 		break;
 	}
 	}
-	if ( lv<=0 || w->Kind<=0 ) return;
+	if ( lv<=0 || w->Kind<=0 || w->Kind==PTAURA_BOSS ) return;
 	// what the strengthening adds to any of them
 	static const float *const own[9] = { gold, gold, NULL, sky, ember, orange, mint, violet, gold };
 	const float *c = w->Kind==2 ? s_ClassColor[ w->Class>=1 && w->Class<=11 ? w->Class : 0 ] : own[w->Kind<=8 ? w->Kind : 0];

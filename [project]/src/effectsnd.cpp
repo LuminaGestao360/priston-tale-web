@@ -1372,7 +1372,7 @@ int	CharPlaySound( smCHAR *lpChar )
 		if ( lpChar->smCharInfo.wPlayClass[1] && lpChar->smCharInfo.Brood!=smCHAR_MONSTER_USER ) {
 			if ( lpChar->smCharInfo.wPlayClass[1]<fONE )
 				Feq = 3600;
-			if ( lpChar->smCharInfo.wPlayClass[1]>fONE*2 )
+			if ( lpChar->smCharInfo.wPlayClass[1]>fONE*2 || rsIS_WORLD_BOSS( lpChar->smCharInfo ) )
 				Feq = 1400;
 		}
 		if ( lpChar->smCharInfo.State==smCHAR_STATE_USER && lpChar->smCharInfo.SizeLevel>=0x1000 )

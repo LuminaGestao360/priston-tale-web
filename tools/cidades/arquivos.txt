@@ -586,3 +586,5 @@ marca #PTDAILY|TOR|A|1
 [project]/dist/server/GameServer/Monster/TA_08_Ignarok.inf
 [project]/dist/server/GameServer/Monster/TA_09_Prisma.inf
 [project]/dist/server/GameServer/Monster/TA_10_Aeternus.inf
+# World Boss maiores (cacadas.md): o tamanho sai do proprio server.exe, sem arquivo novo
+marca tamanho %d

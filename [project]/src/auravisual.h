@@ -14,4 +14,8 @@ void PtAura_Line( const char *szLine );		// "#PTAURA|name|aura|wings|wings level
 void PtAura_Frame();						// once a frame in the game: asks the server now and then
 void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 );		// after the world
 void PtAura_Body( smCHAR *c, smPAT3D *skel );	// smCHAR::Draw, the body just drawn: where its back is, for the wings
+// the bosses of a whole map (rsIS_WORLD_BOSS): their aura is drawn by PtAura_Draw
+void PtBoss_Quake( smCHAR *c, int power );		// it struck or fell: the ground shakes for who is near
+int  PtBoss_Glass( smCHAR *c, int step=0 );		// added to its Color_A: it turns to glass while it hides the player. step: once a frame, before it is drawn
+void PtBoss_Shake( int *turn, int *tilt );		// Winmain.cpp, every picture: what the shaking adds to the camera's angles
 void PtAura_DrawTest( smSTAGE3D *ground );	// login screen, only with ?auratest: all of them in a row

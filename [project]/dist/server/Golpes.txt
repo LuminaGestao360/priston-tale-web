@@ -4,6 +4,8 @@
 //   Cada letra e um golpe, na ordem, e volta ao comeco:
 //   A = circulo no chao embaixo de um dos que lutam     B = um circulo embaixo de cada um (ate 4)
 //   C = tudo em volta do chefe: afaste-se               L = so ao lado do chefe e seguro: corra para perto
+// tamanho : quanto os chefes de mapa, das Grandes Cacadas e da Zona de Guerra crescem, em % (100 = normal, 0 = como na ficha deles). So a aparencia; vale para o proximo que nascer
+tamanho 100
 ajuste 170 | 3 | 14 | 11 | 8 | 200 | 60
 chefe ruin-1 | 43 | A AC ACA | Eu pedi perdão a todo mundo. Falta você. | Não abra o portão! Não abra! | Eu fechei por dentro. Eu lembro. Eu lembro!
 chefe De-4 | 73 | A AC CAC | Ninguém sai destas terras. É a ordem. | Quem arrancou o meu nome das pedras? | Então ninguém entra, ninguém sai, e ninguém lembra!

@@ -257,7 +257,7 @@ void DrawTalkZoom( smCHAR *lpChar, smPAT3D *lpPattern, float fx, float fy )
 	ObjSizeBack = lpChar->smCharInfo.wPlayClass[1];
 	lpChar->smCharInfo.wPlayClass[1] = 0;
 	
-	lpChar->Draw();
+	{ extern int PtBoss_Portrait; PtBoss_Portrait = 1; lpChar->Draw(); PtBoss_Portrait = 0; }
 
 	lpChar->smCharInfo.wPlayClass[1] = ObjSizeBack;
 
@@ -3448,6 +3448,7 @@ int smCHAR::EventAttack( int Flag )
 					}
 				}
 
+				PtBoss_Quake( this , 14 );
 				if ( EventSkill()==TRUE )
 					return TRUE;
 			}
@@ -3474,6 +3475,7 @@ int smCHAR::EventAttack( int Flag )
 
 				if ( smCharInfo.State==smCHAR_STATE_ENEMY ) {
 					CharPlaySound( this );
+					PtBoss_Quake( this , 14 );
 				}
 				else {
 					WeaponPlaySound( this );
@@ -7227,6 +7229,7 @@ Skip_5:
 
 						case CHRMOTION_STATE_DEAD:			//캐릭 죽음동작 시작
 							FrameCounter = 0;
+							PtBoss_Quake( this , 34 );
 							switch( smCharInfo.dwCharSoundCode ) 
 							{
 							case snCHAR_SOUND_DEADZONE:
@@ -8078,7 +8081,7 @@ int smCHAR::Draw()
 	smRender.Color_R = cr+AttackAnger+sR;
 	smRender.Color_G = cg-(AttackAnger>>1)+sG+abs(DispPoison);
 	smRender.Color_B = cb+abs(AttackIce)+sB;
-	smRender.Color_A = ca+DisplayAlpha-(abs(AttackIce)>>1)+sA;
+	smRender.Color_A = ca+DisplayAlpha-(abs(AttackIce)>>1)+sA+PtBoss_Glass( this );
 
 	if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_LORDHOPY && MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
 		//HP phases: a violet glow that pulses harder as he weakens
@@ -8770,7 +8773,9 @@ int smCHAR::DrawShadow()
 		    lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, FALSE );
 			smRender.SetMaterialGroup( smMaterialGroup );
 			PatShadow[PatSizeLevel]->SetPosi( &pos, &angle );
+			if ( rsIS_WORLD_BOSS( smCharInfo ) ) smRender.ObjectVertexScale = smCharInfo.wPlayClass[1];		// as big as he is
 			PatShadow[PatSizeLevel]->RenderD3D( &CameraPosi, &CameraAngle );
+			smRender.ObjectVertexScale = 0;
 		    lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, TRUE );
 		}
 

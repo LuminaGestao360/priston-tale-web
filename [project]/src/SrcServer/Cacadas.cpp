@@ -69,6 +69,7 @@ static int RunSlot = 0;			// yyyymmddhh of the open hunt, 0 = none
 static int TestStart = -1;		// a GM's rehearsal: minute of the day it began
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+void Chefes_Grand( smCHAR *c );			// Chefes.cpp: as big as a boss of the whole map
 extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lpPlayInfo );	// OnSever.cpp
 int rsSetNoticeMessage( char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
@@ -269,6 +270,7 @@ static void CallBoss( int b )
 	smCHAR *c = OpenMonsterFromName( h->boss , x , a->lpStage->GetHeight( x , z ) , z , NULL );
 	if ( !c ) return;
 	r->boss = c; r->serial = c->dwObjectSerial; r->hunters = 0;
+	Chefes_Grand( c );
 	c->dwUpdateCharInfoTime = 0; c->ReopenCount = 1000;
 	if ( !c->lpAttackDamageList ) {		// the server keeps who hit it and how much (rsRecordCharDamage)
 		c->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];

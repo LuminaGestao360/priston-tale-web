@@ -40,3 +40,12 @@ Os chefes dos 12 capítulos avisam o golpe no chão antes de bater, e quem sai a
 - **Página**: `#PTDAILY|H|G|tipo;ms;raio;x;z...` é o aviso e `#PTDAILY|H|F|fase;fala` é a mudança de fase.
 
 Ensaio, para o GM: `/chefe_gm` traz o chefe do mapa em que ele está.
+
+## Tamanho e presença dos chefes
+
+Só o visual muda: vida, dano e prêmio continuam os mesmos.
+
+- **Tamanho**: ao nascer, todo World Boss (mapas, Grandes Caçadas, Zona de Guerra) cresce conforme o nível (`Chefes_Grand`, `Chefes.cpp`): altura vista de 105 + 0,8 por nível, sendo 60 a de um jogador. Nunca encolhe e a largura tem teto. O alcance do golpe acompanha o corpo. Não mexa no `*모델크기` dos `.inf` para isso. A Torre e as masmorras não passam por aqui.
+- **Tabela** `ChefesTamanho.h`: altura e meia largura de cada modelo, medidas dentro do jogo com o corpo em pose, e a cor da aura (0 brasa, 1 gelo, 2 veneno, 3 sombra, 4 ouro). A altura escrita no modelo não serve: não conta asas nem pose. Chefe novo sem linha na tabela cresce 1,35 vez.
+- **Ajuste**: `tamanho` em `[project]/dist/server/Golpes.txt` (100 = normal, 0 = tamanho antigo, até 200). Vale para os próximos a nascer.
+- **No cliente** (`rsIS_WORLD_BOSS`, `smPacket.h`; o servidor marca em `dwTemp[9]`): chão queimado e brasas (`PTAURA_BOSS`, segue a opção de auras), sombra maior, voz mais grave, tremor leve da câmera nos golpes e na queda (`PtBoss_Quake`). Quando o chefe tampa o personagem, ele fica transparente (`PtBoss_Glass`, `auravisual.cpp`).

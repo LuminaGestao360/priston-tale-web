@@ -37,8 +37,8 @@
 #include "AreaServer.h"
 
 #include "srcserver\onserver.h"
-#ifdef PT_GFX_GL
 #include "auravisual.h"
+#ifdef PT_GFX_GL
 #include "weather.h"			// rain, storms, fog, snow
 #endif
 

@@ -106,11 +106,14 @@ static INT64 PrizeExp( int percent , int level , int maxLevel )
 	return LevelSize( level )/100*ShareOf( percent , level )/100;		// divided first: the last levels times 20000 pass 64 bits
 }
 
+// from level 100 on, the client keeps no EXP before the 3rd class change (AddExp64)
+int Aventura_NeedsClass( rsPLAYINFO *p ) { return p->smCharInfo.Level>=100 && p->smCharInfo.ChangeJob<3; }
+
 int Aventura_Worth( rsPLAYINFO *p , int percent , int maxLevel )
 {
 	int level = p->smCharInfo.Level;
 	CheckLoad();
-	if ( percent<=0 || level<1 || level>=CHAR_LEVEL_MAX ) return 0;
+	if ( percent<=0 || level<1 || level>=CHAR_LEVEL_MAX || Aventura_NeedsClass( p ) ) return 0;
 	return (int)( PrizeExp( percent , level , maxLevel )*100/( LevelSize( level )/100 ) );
 }
 
@@ -123,7 +126,7 @@ int Aventura_Give( rsPLAYINFO *p , int percent , int maxLevel , const char *what
 	CheckLoad();
 	level = p->smCharInfo.Level;
 	if ( level<1 || level>=CHAR_LEVEL_MAX ) return FALSE;		// the last level has nothing more to fill
-	if ( level>=100 && p->smCharInfo.ChangeJob<3 ) {			// the client keeps no EXP before that quest (AddExp)
+	if ( Aventura_NeedsClass( p ) ) {
 		SendQuickMessage2( p , "> Aventura: sem EXP. Faca antes a missao da 3a mudanca de classe." );
 		return FALSE;
 	}
@@ -145,6 +148,8 @@ int Aventura_Give( rsPLAYINFO *p , int percent , int maxLevel , const char *what
 	if ( cent>=100 ) wsprintf( msg , "> Aventura: +%d%% do seu nivel em EXP (%s)" , cent/100 , what );
 	else wsprintf( msg , "> Aventura: +0,%02d%% do seu nivel em EXP (%s)" , cent , what );
 	SendQuickMessage2( p , msg );
+	if ( level==99 && p->smCharInfo.ChangeJob<3 )
+		SendQuickMessage2( p , "> Aventura: a barra para no fim do nivel 99. Faca a missao da 3a mudanca de classe para passar." );
 	return TRUE;
 }
 

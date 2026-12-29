@@ -2,6 +2,7 @@
 # [project]/dist/server/X vai para /opt/priston/X e data/X vai para /opt/priston/data/X (a pagina baixa de la).
 # marca TEXTO: o server.exe so entra se tiver este texto dentro (prova de que a versao nova ja ficou pronta).
 # Outra frente que precise entrar no mesmo reinicio acrescenta as suas linhas aqui, no proprio PR.
+marca > Aventura: a barra para no fim do nivel 99
 marca de EXP por %d minutos
 marca #PTDAILY|K|A|
 marca /segredos_dados

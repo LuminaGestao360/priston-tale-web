@@ -2182,9 +2182,14 @@ int AddExp64( INT64 Exp )
 	}
 
 	//나중에 퀘스트 추가 ( 퀘스트를 수행하지 못했을 경우 경험치 증가 못함 )
-	if ( exp64>ExpLevelTable[99] && lpCurPlayer->smCharInfo.ChangeJob<3 ) {
-		CodeXorCharInfo_Exp();
-		return TRUE;
+	// Without the 3rd class change the bar stops at the end of level 99. What would pass it fills the bar up to there:
+	// before 2026-12-29 the whole kill or prize was thrown away.
+	if ( exp64>=ExpLevelTable[99] && lpCurPlayer->smCharInfo.ChangeJob<3 ) {
+		if ( exp64-Exp>=ExpLevelTable[99]-1 ) {
+			CodeXorCharInfo_Exp();
+			return TRUE;
+		}
+		exp64 = ExpLevelTable[99]-1;
 	}
 
 

@@ -86,3 +86,7 @@ poção, bênção nem grupo. O tempo de cada missão é suposição, e selos, c
 | 200 | 338 h | 345 h | 232 h |
 
 Antes, quem fazia missão subia mais devagar do que quem só caçava. Do 60 em diante, mais da metade da EXP de quem faz missões vem delas.
+
+## Nível 99 e a 3ª mudança de classe
+
+Sem a 3ª mudança de classe, a barra para no fim do nível 99. O que passaria do limite enche a barra até ali (`AddExp64`, playsub.cpp): antes de 29/12/2026 a caça ou o prêmio inteiro se perdia. No 99 o servidor avisa isso junto do prêmio. Do 100 em diante sem ela, nada dá EXP (`Aventura_NeedsClass`), e o contrato diz "Sem EXP até a 3ª mudança de classe" antes da entrega.

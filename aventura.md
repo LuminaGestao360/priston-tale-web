@@ -89,4 +89,4 @@ Antes, quem fazia missão subia mais devagar do que quem só caçava. Do 60 em d
 
 ## Nível 99 e a 3ª mudança de classe
 
-Sem a 3ª mudança de classe (missão do nível 60 em diante), a barra para no fim do nível 99. O que passaria do limite enche a barra até ali (`AddExp64`, playsub.cpp): antes de 29/12/2026 a caça ou o prêmio inteiro se perdia. No 99 o servidor avisa isso junto do prêmio. Do 100 em diante sem ela, nada dá EXP (`Aventura_NeedsClass`), e o contrato diz "Sem EXP até a 3ª mudança de classe" antes da entrega.
+Sem a 3ª mudança de classe, a barra para no fim do nível 99. O que passaria do limite enche a barra até ali (`AddExp64`, playsub.cpp): antes de 29/12/2026 a caça ou o prêmio inteiro se perdia. No 99 o servidor avisa isso junto do prêmio. Do 100 em diante sem ela, nada dá EXP (`Aventura_NeedsClass`), e o contrato diz "Sem EXP até a 3ª mudança de classe" antes da entrega.

@@ -87,7 +87,7 @@ jobs:
           gh release create server64-latest pub/server.exe pub/SDL2.dll --title "server.exe 64 bits mais recente" --notes "Compilado automaticamente (x64) do commit ${GITHUB_SHA}." --target "${GITHUB_SHA}"
       # Pelo botao, num ramo que nao e o main: fica numa Release de teste, que a VPS nunca usa.
       - name: Publicar para teste (Release server64-teste)
-        if: false
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

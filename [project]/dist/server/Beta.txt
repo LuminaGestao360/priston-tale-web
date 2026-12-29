@@ -1,9 +1,9 @@
 // Evento do beta (beta.md). Vale em ate 1 minuto, sem reiniciar. Quem liga e encerra e o GM, no Painel GM > Eventos.
-// exp e drop: porcentagem do normal (300 = o triplo). ouro: uma vez por conta.
+// exp e drop: porcentagem do normal (100 = sem bonus, 300 = o triplo). A EXP a mais agora so vem da Hora da EXP (fixedevents.md). ouro: uma vez por conta.
 // gemas_conta: total de gemas por conta. Aumentar o numero da a diferenca a quem ja recebeu menos.
 // vida e mana: quanto soma no maximo (fixo + por nivel). restaura: porcentagem e de quantos em quantos segundos.
 ligado 1
-exp 150
+exp 100
 drop 300
 ouro 10000000
 gemas_conta 30000

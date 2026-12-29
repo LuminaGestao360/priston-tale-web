@@ -2,6 +2,7 @@
 import {start} from './run.mjs'; import {spp,fields} from './lib.mjs';
 const [k,n,ns,only,verbose]=[+process.argv[2],+process.argv[3],+(process.argv[4]||3),process.argv[5],+(process.argv[6]||0)];
 const M=await start(process.env.JS,1); const F=fields(M.lines); M.lines.length=0;
+const E=process.env; if(E.SP) M._SimSpeed(+E.SP,+E.W*256,+E.H*256);
 const list=Object.values(F).filter(f=>f.st!=='b00'&&f.i!==16&&(f.g.length||f.w.some(w=>w[4]!==2)));
 let ok=0,bad=0;const t0=Date.now();
 const out=l=>{ for(const x of l) if(!/ OK /.test(x)||verbose) console.log(x.slice(0,330)) };

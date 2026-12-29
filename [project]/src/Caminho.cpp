@@ -569,10 +569,16 @@ int Cam_Step( double dMs )
 				// (and out of the place where it is now, any way will do)
 				int first = CamNode[c].Parent<0;
 				if ( !slide && !first ) continue;
+				// on the far side the ground goes on at about this height: a seam to get over, with some patience, not a wall
+				int seam = gate || first;
+				for ( int i=0; i<2 && !seam; i++ ) {
+					int y = Floor( i, tx*fONE, P.y+CAM_FLOOR, tz*fONE );
+					seam = y!=CLIP_OUT && abs( y-P.y )<CAM_FLOOR;
+				}
 				Q = P; s = stage;
 				edge[d] = first;
 				CamDrop = EdgeFor( first );
-				int ok = Run( &Q, tx, tz, CAM_REACH, &s, gate ? 2 : first, first || gate );
+				int ok = Run( &Q, tx, tz, CAM_REACH, &s, gate ? 2 : seam, seam );
 				CamDrop = CAM_DROP;
 				if ( !ok || Forbidden( &Q ) ) continue;
 			}

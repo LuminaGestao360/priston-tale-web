@@ -80,6 +80,12 @@ quadros (`Module.ptFpsCap`: 30, 60 padrão, 0 = monitor) vale no `PtWeb_WaitFram
 | `/auto skill on` / `off` | usa a skill do botão direito / só ataque normal |
 | `/auto coleta ouro` / `tudo` / `off` | pega só ouro (padrão) / ouro e itens / nada do chão |
 
+## O que o personagem pega
+
+- `AutoHunt.LootMask`: um bit por tipo (`LOOT_` em `sinPetBonus.h`), o mesmo número do pet. A página manda com `_PtWeb_AutoHuntOpt(11, N)` (aba "O que pegar").
+- `AutoHunt.Hands` (opção 12, ligada): o que cair até 170 passos dele, e estiver marcado, ele pega sem clique, com a caça ligada ou não (`HandsTick`, `Pet.cpp`). Antes a escolha só valia com a auto-caça ligada, e parecia não funcionar.
+- O que o pet vai buscar fica para o pet. O que o jogador jogou fora ninguém pega de volta (`PtLoot_WasThrown`), e o que não cabe na bolsa fica no chão.
+
 ## Na página
 
 - `Module._PtWeb_AutoHunt(n)`: 1 liga, 0 desliga, -1 alterna (para botões da página).

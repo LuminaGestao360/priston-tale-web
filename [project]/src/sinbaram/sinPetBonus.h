@@ -9,7 +9,20 @@
 #define PET_LEVELS		30
 #define PET_STARTERS	4			// 1 to 4: the little dragons; the first of them is free
 #define PET_HEAL_MS		10000
-enum { PET_FETCH_NONE, PET_FETCH_RARE, PET_FETCH_ALL };		// what its owner lets it pick up
+enum { PET_FETCH_NONE, PET_FETCH_RARE, PET_FETCH_ALL };		// what its owner lets it pick up, as it was before LOOT_
+
+// What is picked up from the ground, a bit for each kind of thing: the pet has its own choice (Pet.cpp) and so has the
+// character (AutoHunt.cpp). The page has the same numbers (src/game-page-site/coleta.js)
+#define LOOT_GOLD		1
+#define LOOT_POTION		2
+#define LOOT_SHELTOM	4
+#define LOOT_WEAPON		8
+#define LOOT_ARMOR		16			// armours, shields, boots, gloves and bracelets
+#define LOOT_JEWEL		32			// rings, amulets and orbs
+#define LOOT_OTHER		64			// crystals, forces, keys, quest and event things
+#define LOOT_GOOD		128			// of sheltoms, weapons, armours and jewels, only what is good for his level
+#define LOOT_ALL		127
+#define LOOT_RARE		( LOOT_ALL-LOOT_GOLD-LOOT_POTION+LOOT_GOOD )
 
 enum { PET_COMUM = 1, PET_RARO, PET_PRIME, PET_BOSS, PET_ULTIMATE };
 enum { PET_ATAQUE = 1, PET_CURA, PET_DEFESA, PET_BUFF, PET_SORTE };

@@ -138,6 +138,8 @@ public:
 
 	//바닥 폴리곤 면에 y==height 와 일치하는지 확인
 	int CheckFloorFaceHeight( int x, int y, int z , int hSize );
+	// a roof seen from below, never a floor (Laxe maps only)
+	int IsCeiling( smSTAGE_FACE *face );
 
 
 	// StageArea를 0 으로 초기화

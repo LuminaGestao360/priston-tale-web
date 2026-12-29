@@ -11,7 +11,8 @@
 //
 // What falls to the ground: it runs there, picks it up for its owner and comes back (the part "fetching"). It asks the
 // server for the item exactly as his own click does (playmain.cpp), so the rules of the bag, the gold and the party are
-// the same. What it can carry grows with its phase; what it may touch is his choice ("/pet_buscar").
+// the same. How far it goes grows with its phase; what it may touch is his choice ("/pet_pega", LOOT_ in sinPetBonus.h).
+// The character has a choice of his own, and what of it falls at his feet he picks up without a click (HandsTick).
 //
 // It talks (the part "talking"): one balloon at a time, over its head, on this screen only.
 //
@@ -34,6 +35,7 @@
 #include "drawsub.h"
 #include "Mount.h"
 #include "Pet.h"
+#include "AutoHunt.h"
 #include "modelload.h"
 #include "sinbaram\\sinLinkHeader.h"
 #include "sinbaram\\sinPetBonus.h"
@@ -68,7 +70,9 @@ extern "C" int PtFs_ProbeEnd();
 #define PET_NEAR		24.0f		// world units: from him to its side
 #define PET_CHASE		430.0f		// it goes after his monster no farther from him than this
 #define PET_LOST		520.0f		// farther than this, it is simply there again
-#define PET_REACH		260.0f		// it goes for an item no farther from him than this; an awakened one, twice
+#define PET_REACH		260.0f		// it goes for an item no farther from him than this; more with each phase, an awakened one twice
+#define PET_TRIES		5			// how many times it is asked for
+#define HANDS_REACH		170			// he picks up by himself what is this near
 
 // Clips: from the monster's own table (szModel is its .ini), or written here (dragons: x160 later)
 struct PET_INFO {
@@ -198,8 +202,9 @@ static int		Known = FALSE, Tries = 0;		// Known: the server has answered since h
 static sPETNOW	Mine;				// Kind 0: none
 static DWORD	dwMyWait = 0;
 
-// What it may pick up, and which dragon he met first ("#PTPET|=|fetch;dragon")
-static int		FetchMode = PET_FETCH_ALL, MyDragon = 0;
+// What it may pick up (LOOT_), and which dragon he met first ("#PTPET|=|fetch;dragon;mask"). A server from before the mask
+// knows only three choices: then the page keeps the player's (PtWeb_PetLoot)
+static int		FetchMask = LOOT_ALL, PageMask = -1, MyDragon = 0;
 static int		NoDragon = FALSE, Met = FALSE;		// "#PTPET|*|0": he has none yet; Met: the server was told so
 static DWORD	dwEntered = 0;
 
@@ -252,9 +257,9 @@ void PtPet_Line( const char *szLine )
 	if ( name[0]=='-' && !name[1] ) { Known = TRUE; Round++; dwMyWait = GetCurrentTime() | 1; return; }
 	if ( name[0]=='+' && !name[1] ) { WildLine( bar+1 ); return; }
 	if ( !name[1] && ( name[0]=='=' || name[0]=='*' || name[0]=='!' ) ) {
-		int a = 0, b = 0;
-		sscanf( bar+1 , "%d;%d" , &a , &b );
-		if ( name[0]=='=' ) { FetchMode = a<PET_FETCH_NONE || a>PET_FETCH_ALL ? PET_FETCH_ALL : a; MyDragon = b<0 || b>PET_STARTERS ? 0 : b; NoDragon = FALSE; if ( MyDragon && cHelpPet.PetKind ) cHelpPet.PetKind = MyDragon; }
+		int a = 0, b = 0, m = -1;
+		sscanf( bar+1 , "%d;%d;%d" , &a , &b , &m );
+		if ( name[0]=='=' ) { FetchMask = m>=0 ? m : PageMask>=0 ? PageMask : a==PET_FETCH_NONE ? 0 : a==PET_FETCH_RARE ? LOOT_RARE : LOOT_ALL; MyDragon = b<0 || b>PET_STARTERS ? 0 : b; NoDragon = FALSE; if ( MyDragon && cHelpPet.PetKind ) cHelpPet.PetKind = MyDragon; }
 		else if ( name[0]=='*' ) NoDragon = TRUE;
 		else Smell( a );
 		return;
@@ -282,6 +287,7 @@ void PtPet_Line( const char *szLine )
 }
 
 static void FetchTick( DWORD now , int dead );
+static void HandsTick( DWORD now , int dead );
 static void TalkTick( DWORD now );
 
 static int Phone()			// the page's phone mode (mobile.js in the site)
@@ -320,6 +326,7 @@ void PtPet_Frame()
 	}
 	Fallen = dead;
 	FetchTick( now , dead );
+	HandsTick( now , dead );
 	TalkTick( now );
 	WildTick( now );
 	// one that heals does so by itself, when it is needed
@@ -1132,10 +1139,10 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Wild( int step , int trust )
 
 // ---- fetching ----
 // Everything on the ground here, as this game saw it come
-struct PET_SEEN { int Code, X, Z, Tries; DWORD dwSince, dwNot; };	// dwNot: it leaves it alone until then
+struct PET_SEEN { int Code, X, Z, Tries, Thrown; DWORD dwSince, dwNot; };	// dwNot: it leaves it alone until then
 static PET_SEEN	Seen[DISP_ITEM_MAX];
 static int		WantItem = -1;		// the one it goes for, in scItems
-static DWORD	dwWant = 0, dwThere = 0, dwThrown = 0, dwNoRoom = 0;
+static DWORD	dwWant = 0, dwThere = 0, dwThrown = 0;
 
 void PtPet_Thrown()	{ dwThrown = GetCurrentTime()|1; }		// he threw something away himself (netplay.cpp)
 
@@ -1146,7 +1153,7 @@ static int ItemLevel( int n )
 	return n<39 ? Level[n] : 150;
 }
 
-enum { THING_GOLD, THING_SMALL, THING_GEAR, THING_OTHER };		// each phase carries one more of them
+enum { THING_GOLD, THING_SMALL, THING_GEAR, THING_OTHER };
 static int Thing( int code )
 {
 	DWORD two = (DWORD)code & sinITEM_MASK2, one = (DWORD)code & sinITEM_MASK1;
@@ -1165,30 +1172,54 @@ static int Rare( int code )
 	return ItemLevel( n )>=( mine+5>135 ? 135 : mine+5 );
 }
 
+int PtLoot_Wants( int code , int mask )
+{
+	DWORD two = (DWORD)code & sinITEM_MASK2, one = (DWORD)code & sinITEM_MASK1;
+	int what = Thing( code );
+	if ( what==THING_GOLD ) return mask & LOOT_GOLD;
+	if ( one==( sinPM1&sinITEM_MASK1 ) ) return mask & LOOT_POTION;
+	if ( what==THING_OTHER || two==sinFO1 || two==sinSE1 || two==sinPR1 ) return mask & LOOT_OTHER;
+	int bit = two==sinOS1 ? LOOT_SHELTOM : one==( sinWA1&sinITEM_MASK1 ) ? LOOT_WEAPON : one==( sinDA1&sinITEM_MASK1 ) ? LOOT_ARMOR : LOOT_JEWEL;
+	return ( mask & bit ) && ( !( mask & LOOT_GOOD ) || Rare( code ) );
+}
+
 static int Gold( scITEM *lpItem )	{ return atoi( lpItem->szName ); }
 
 // Would it go for this one? (AutoHunt.cpp asks too, to leave it to the pet)
 static int Takes( int i , DWORD now )
 {
 	scITEM *t = &scItems[i]; PET_SEEN *e = &Seen[i];
-	if ( !t->Flag || !t->ItemCode || e->Code!=t->ItemCode || e->X!=t->pX || e->Z!=t->pZ || e->Tries>=2 || ( e->dwNot && (int)( e->dwNot-now )>0 ) ) return FALSE;
-	int what = Thing( t->ItemCode );
-	if ( what>Mine.Stage || ( FetchMode==PET_FETCH_RARE && !Rare( t->ItemCode ) ) ) return FALSE;
-	float dx = (float)( t->pX-lpCurPlayer->pX )/fONE, dz = (float)( t->pZ-lpCurPlayer->pZ )/fONE, reach = PET_REACH*( Mine.Stage>=3 ? 2 : 1 );
+	if ( !t->Flag || !t->ItemCode || e->Code!=t->ItemCode || e->X!=t->pX || e->Z!=t->pZ || e->Thrown || e->Tries>=PET_TRIES || ( e->dwNot && (int)( e->dwNot-now )>0 ) ) return FALSE;
+	if ( !PtLoot_Wants( t->ItemCode , FetchMask ) ) return FALSE;
+	float dx = (float)( t->pX-lpCurPlayer->pX )/fONE, dz = (float)( t->pZ-lpCurPlayer->pZ )/fONE, reach = PET_REACH*( 3+Mine.Stage )/3;
 	if ( dx*dx + dz*dz>reach*reach || abs( t->pY-lpCurPlayer->pY )>110*fONE ) return FALSE;
-	if ( what==THING_GOLD ) return sinChar->Money<=sinMoneyLimit()-Gold( t );
-	return !dwNoRoom || now-dwNoRoom>15000;
+	return Thing( t->ItemCode )!=THING_GOLD || sinChar->Money<=sinMoneyLimit()-Gold( t );
 }
 
 static int Working()		// the one beside him is up to it, and he lets it
 {
-	return Mine.Kind && FetchMode!=PET_FETCH_NONE && lpCurPlayer->OnStageFieldState!=FIELD_STATE_VILLAGE;
+	return Mine.Kind && FetchMask && !InTown( lpCurPlayer );
 }
 
 int PtPet_WillFetch( scITEM *lpItem )
 {
 	int i = (int)( lpItem-scItems );
 	return GameMode==2 && i>=0 && i<DISP_ITEM_MAX && Working() && Takes( i , GetCurrentTime() );
+}
+
+int PtLoot_WasThrown( scITEM *lpItem )
+{
+	int i = (int)( lpItem-scItems );
+	return i>=0 && i<DISP_ITEM_MAX && Seen[i].Code==lpItem->ItemCode && Seen[i].X==lpItem->pX && Seen[i].Z==lpItem->pZ && Seen[i].Thrown;
+}
+
+// Room and strength for it. When there is none it is left alone for 15 seconds; the others are not
+static int Room( int i , DWORD now )
+{
+	if ( Thing( scItems[i].ItemCode )==THING_GOLD ) return TRUE;
+	if ( sinChar->Weight[0]<sinChar->Weight[1] && PtWeb_BagRoom( (DWORD)scItems[i].ItemCode )==1 ) return TRUE;
+	Seen[i].dwNot = ( now+15000 )|1;
+	return FALSE;
 }
 
 static PET *MyPet()
@@ -1224,7 +1255,6 @@ int PtPet_Brings()		{ return dwBrings && GetCurrentTime()-dwBrings<3000; }
 
 static void PickUp( int i )
 {
-	dwBrings = GetCurrentTime()|1;
 	scITEM *t = &scItems[i];
 	smTRANS_ACITON_ITEM a;
 	a.code = smTRANSCODE_PUTITEM; a.size = sizeof(a);
@@ -1232,7 +1262,28 @@ static void PickUp( int i )
 	a.lpStgArea = t->lpStgArea;
 	smWINSOCK *lpsmSock = GetServerSock( t->ServerCode );
 	if ( lpsmSock ) lpsmSock->Send2( (char *)&a , a.size , TRUE );
-	Seen[i].Tries++; Seen[i].dwNot = ( GetCurrentTime()+6000 )|1;		// still there after that: once more, and then his own hands
+	Seen[i].Tries++; Seen[i].dwNot = ( GetCurrentTime()+( Seen[i].Tries<2 ? 4000 : 15000 ) )|1;		// still there after that (two things lie on one spot, the bag was busy): again, and then his own click
+}
+
+// The character's own choice (AutoHunt.LootMask), with the hunt on or off: what of it lies at his feet he picks up standing
+// or walking, one at a time. What the pet goes for is the pet's, and what he throws away stays there
+static void HandsTick( DWORD now , int dead )
+{
+	static DWORD dwLook = 0;
+	if ( !AutoHunt.Hands || !AutoHunt.LootMask || dead || now-dwLook<300 || now-dwEntered<3000 ) return;
+	dwLook = now;
+	if ( InTown( lpCurPlayer ) || cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag || CheckRecvTrnsItemQue()!=TRUE ) return;
+	int best = -1; __int64 near_ = (__int64)HANDS_REACH*HANDS_REACH;
+	for ( int i=0; i<DISP_ITEM_MAX; i++ ) {
+		scITEM *t = &scItems[i]; PET_SEEN *e = &Seen[i];
+		if ( !t->Flag || !t->ItemCode || e->Code!=t->ItemCode || e->X!=t->pX || e->Z!=t->pZ || e->Thrown || ( e->Tries>=PET_TRIES && e->Tries<9 ) || e->Tries>11 || ( e->dwNot && (int)( e->dwNot-now )>0 ) ) continue;		// 9: the pet could not get there
+		if ( t==lpMsTraceItem || i==WantItem || !PtLoot_Wants( t->ItemCode , AutoHunt.LootMask ) || abs( t->pY-lpCurPlayer->pY )>110*fONE ) continue;
+		__int64 dx = ( t->pX-lpCurPlayer->pX )>>FLOATNS, dz = ( t->pZ-lpCurPlayer->pZ )>>FLOATNS, d = dx*dx+dz*dz;
+		if ( d>=near_ || PtPet_WillFetch( t ) || OthersOwn( t , now-e->dwSince ) ) continue;
+		if ( Thing( t->ItemCode )==THING_GOLD && sinChar->Money>sinMoneyLimit()-Gold( t ) ) continue;
+		near_ = d; best = i;
+	}
+	if ( best>=0 && Room( best , now ) ) PickUp( best );
 }
 
 static void FetchTick( DWORD now , int dead )
@@ -1245,10 +1296,10 @@ static void FetchTick( DWORD now , int dead )
 			scITEM *t = &scItems[i]; PET_SEEN *e = &Seen[i];
 			if ( !t->Flag || !t->ItemCode ) { e->Code = 0; continue; }
 			if ( e->Code==t->ItemCode && e->X==t->pX && e->Z==t->pZ ) continue;
-			e->Code = t->ItemCode; e->X = t->pX; e->Z = t->pZ; e->Tries = 0; e->dwSince = now; e->dwNot = 0;
+			e->Code = t->ItemCode; e->X = t->pX; e->Z = t->pZ; e->Tries = e->Thrown = 0; e->dwSince = now; e->dwNot = 0;
 			__int64 dx = ( t->pX-lpCurPlayer->pX )>>FLOATNS, dz = ( t->pZ-lpCurPlayer->pZ )>>FLOATNS;
-			if ( dwThrown && now-dwThrown<4000 && dx*dx+dz*dz<110*110 ) e->Tries = 9;		// he does not want it: it stays there
-			else if ( Mine.Kind && now-dwEntered>8000 && lpCurPlayer->OnStageFieldState!=FIELD_STATE_VILLAGE && dx*dx+dz*dz<500*500 && Rare( t->ItemCode ) && !OthersOwn( t , 0 ) ) {
+			if ( dwThrown && now-dwThrown<4000 && dx*dx+dz*dz<110*110 ) e->Thrown = TRUE;		// he does not want it: it stays there
+			else if ( Mine.Kind && now-dwEntered>8000 && !InTown( lpCurPlayer ) && dx*dx+dz*dz<500*500 && Rare( t->ItemCode ) && !OthersOwn( t , 0 ) ) {
 				static DWORD dwRare = 0;
 				if ( !dwRare || now-dwRare>20000 ) { dwRare = now|1; SayRare( t->szName ); }
 			}
@@ -1272,12 +1323,11 @@ static void FetchTick( DWORD now , int dead )
 		if ( WantItem<0 ) return;
 		dwWant = now; dwThere = 0;
 		// one look in the bag, when it sets out
-		if ( Thing( scItems[WantItem].ItemCode )!=THING_GOLD && ( sinChar->Weight[0]>=sinChar->Weight[1] || PtWeb_BagRoom( (DWORD)scItems[WantItem].ItemCode )!=1 ) ) {
-			dwNoRoom = now|1; WantItem = -1;
+		if ( !Room( WantItem , now ) ) {
+			WantItem = -1;
 			if ( !dwTold || now-dwTold>180000 ) { dwTold = now|1; SayFull(); }
 			return;
 		}
-		dwNoRoom = 0;
 	}
 	if ( q ) q->Fetch = TRUE;
 	scITEM *t = &scItems[WantItem];
@@ -1287,8 +1337,16 @@ static void FetchTick( DWORD now , int dead )
 	if ( !there ) return;
 	if ( !dwThere ) dwThere = now|1;
 	if ( now-dwThere<160 || CheckRecvTrnsItemQue()!=TRUE ) return;		// it bends down; and one at a time
+	dwBrings = now|1;
 	PickUp( WantItem );
 	WantItem = -1;
+}
+
+// The page's choice for the pet, when the server does not keep it (an older one)
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_PetLoot( int mask )
+{
+	PageMask = mask<0 ? -1 : mask & 255;
+	if ( mask>=0 ) FetchMask = PageMask;
 }
 
 // ---- talking ----
@@ -1549,5 +1607,7 @@ int  PtPet_Brings()				{ return 0; }
 int  PtPet_HidesGuide()			{ return 0; }
 int  PtPet_Calling()				{ return 0; }
 int  PtPet_WillFetch( scITEM * )	{ return 0; }
+int  PtLoot_Wants( int , int )	{ return 1; }
+int  PtLoot_WasThrown( scITEM * )	{ return 0; }
 void PtPet_Thrown()				{}
 #endif

@@ -7,7 +7,7 @@ mouse. Só o cliente muda (`game.wasm`); o `server.exe` não precisa ser atualiz
 Código: fim de `[project]/src/AutoHunt.cpp` (`GoTo_Frame`, chamado no começo de `AutoHunt_Frame`).
 
 - A rota é a mais barata entre portões, portais (`WarpGate`, os das masmorras e cavernas) e, a partir do mapa de
-  agora, a viagem grátis do Atlas para as cidades, quando ela poupa mais de dois mapas (`GoSearch`). É refeita a cada segundo a partir do mapa onde o
+  agora, a viagem grátis do Atlas para as cidades, quando a pé seria bem mais longe (`GoSearch`: o custo é a distância). É refeita a cada segundo a partir do mapa onde o
   personagem está. Anda até o portão do próximo mapa; ao entrar no mapa de destino para e, em
   "Ir e caçar", liga a auto caça (nunca em cidade).
   Se os monstros nascem longe do portão, a própria caça vai até eles (`SeekNext`, `autohunt.md`), venha a viagem de
@@ -18,17 +18,21 @@ Código: fim de `[project]/src/AutoHunt.cpp` (`GoTo_Frame`, chamado no começo d
 - No portal, para em cima dele e espera (o jogo só deixa usar outro 3 s depois). No portão de um mapa que ainda está
   carregando, espera o chão aparecer, em vez de contar como preso.
 - No caminho ele toma as poções do cinto, com os limites da auto caça.
-- Dentro do mapa o caminho até o portão é calculado (A* numa grade de 32 unidades, testando cada
-  passo com o próprio teste de movimento do jogo, `CheckNextMove`), então ele contorna muros,
-  cercas e prédios. A busca roda alguns ms por quadro; enquanto isso ele anda reto. Chegando ao
-  portão, segue reto além dele, ao longo do parapeito se bater em um, e depois
-  de volta ao portão e em outros ângulos (`GoCrossBack`), até sair de cima do mapa antigo; só
-  depois de dez batidas procura o caminho até onde nascem monstros do mapa vizinho (`GoCross`). A divisa nem sempre fica no portão: na ponte do Jardim da Liberdade ela está a mais de 160, e o personagem
-  ia e voltava ali até desistir.
-- A busca vê 8192 unidades em volta. Se não chega perto do portão, é refeita com células do dobro (`GpCell`), que cobrem
-  o mapa inteiro: na Vila Ruinen o caminho dá a volta por fora dessa caixa, e o personagem parava num beco sem saída.
-- Sem avanço por 3 s ele recalcula o caminho; sem caminho, dá um passo para o lado. Depois de
-  6 tentativas usa uma vez a viagem grátis para uma cidade e segue dali (`GoGiveUp`); sem ela, desiste (`stuck`). Morrer também para a caminhada.
+- Dentro do mapa o caminho é procurado por `Caminho.cpp` (A*), com o próprio teste de movimento do jogo e com a altura: em cima
+  e embaixo de uma ponte são lugares diferentes. A busca olha os dois mapas carregados ao mesmo tempo e só termina com o
+  personagem pisando no mapa vizinho, fora do antigo. Roda alguns ms por quadro, e ele espera parado: andar às cegas o punha
+  em becos e barrancos.
+- São três tentativas: passos longos em quadrados de 32 (acha quase tudo, em menos de 1 s), passos de verdade, e quadrados de
+  14 para passagens estreitas.
+- O caminho achado é andado na memória com os passos do personagem antes de ele sair do lugar. Trecho que falha é fechado e a
+  busca recomeça. Degraus altos demais para voltar custam caro: alguns levam a fendas sem saída.
+- Na divisa há quase sempre uma soleira que só se passa escorregando de lado; `Cam_Steer` escolhe para onde virar.
+- `PtGo_NextField` diz a `FieldMain` (`field.cpp`) qual mapa a viagem precisa, e ele não é trocado no meio do caminho.
+- "Ir até" não para na divisa: segue até o ponto de chegada mais perto do mapa de destino.
+- Sem caminho por uma passagem, ela fica fechada até o fim daquela viagem e a rota é refeita (`GoShutWay`). Por último usa uma
+  vez a viagem grátis para uma cidade; sem ela, desiste (`stuck`). Morrer também para a caminhada.
+- Bellatra (30) e a volta da Ancient Weapon (71) ao Secret Laboratory (74) estão em `field.cpp`, mas não têm chão entre elas:
+  `GoRelax` as deixa de fora.
 - Qualquer clique novo do jogador no jogo para a caminhada (no próprio jogo, venha de onde vier o
   "Ir até": Guia, Maré, Torneio), e a página também chama `PtWeb_GoToStop`.
 - `PtWeb_GoDebug()` põe em `Module.ptGoDebug` a posição, o portão e o estado da busca.
@@ -58,8 +62,12 @@ A janela é `livro.js` no site; o texto das missões fica nela, escrito a partir
 
 ## A walk that gets jammed
 
-A path found is first walked in memory with the steps of a real character (`GpCheckPath`): a spot where it would jam is marked and the search starts again, before anyone moves. Why: the search tries longer steps, and some stairs and posts pass only those. A character that is jammed anyway leaves by the nearest turn that really leads somewhere (`GoFreeTurn`).
+`GoTo_Frame` (`AutoHunt.cpp`) measures the place itself: 2.5 seconds within 40 units is a jam. A new path is searched from there; from the second jam on, the spot ahead is avoided (`Cam_Ban`) and the character first steps aside by the turn that leads farthest (`Cam_FreeTurn`). After 8 jams near one place that way out is given up (`GoShutWay`).
 
-`GoTo_Frame` (`AutoHunt.cpp`) measures the place itself, not only the progress along the path: 4 seconds within 110 units is a jam. The spot ahead goes on a list the path search avoids (`GpBadX`), the character steps back and aside, and a new path is searched. After 10 jams on the same map the walk stops with "stuck". Why: the walk test and the real movement disagree at some posts and fences, and measuring only along the path made it search the same path for ever.
+`Cam_Steer` turns a little when the next step straight on is refused. Why: on many seams between two floors a character that stops at the wrong hair's breadth can go neither straight on nor sliding.
 
 Monsters and people do not stop the walk: `GoTo_Frame` sets `OverLapPosi`, the game's own state of two characters that already overlap. Why: they are walls for a character, and the search does not know them, so one standing on a narrow way held the whole trip.
+
+## Testing the travel
+
+`tools/viagem` runs the real `AutoHunt.cpp` and `Caminho.cpp` over the real maps in node, without a screen: every passage between two maps, random long trips, and the comparison of `Caminho.cpp`'s fast movement test with the game's own. See its README.

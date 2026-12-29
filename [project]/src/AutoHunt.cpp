@@ -11,6 +11,10 @@
 #include "Wardrobe.h"
 
 #include "Pet.h"
+#include "sinbaram\\sinPetBonus.h"
+#ifdef PT_WEB
+int PtWeb_BagRoom( DWORD dwCode );
+#endif
 #ifdef PT_WEB
 #include <emscripten.h>
 #include <string>
@@ -21,7 +25,7 @@ extern int	AutoCameraFlag;				// Winmain.cpp: the camera follows the walk
 extern int	rsCompString( char *src1 , char *src2 );
 extern char *rsGetWord( char *q , char *p );
 
-sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, AH_LOOT_GOLD, 1500, 0, 10, 0, FALSE, TRUE, TRUE, 3, 60, FALSE };
+sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, 1500, 0, 10, 0, FALSE, TRUE, TRUE, 3, 60, FALSE, LOOT_GOLD, TRUE };
 
 static DWORD dwNextPotionTime = 0;
 
@@ -329,7 +333,7 @@ static void WatchThreats()
 // drop of one of the hunt's kills (up to twice the reach). Its kill stops waiting for a drop.
 static scITEM *NearestLoot()
 {
-	if ( AutoHunt.Loot==AH_LOOT_OFF ) return 0;
+	if ( !AutoHunt.LootMask ) return 0;
 	scITEM *lpBest = 0;
 	int bestDist = 0;
 	int range = AutoHunt.Range;
@@ -337,7 +341,7 @@ static scITEM *NearestLoot()
 	for ( int cnt=0; cnt<DISP_ITEM_MAX; cnt++ ) {
 		scITEM *lpItem = &scItems[cnt];
 		if ( !lpItem->Flag || !lpItem->ItemCode ) continue;
-		if ( AutoHunt.Loot==AH_LOOT_GOLD && ( (DWORD)lpItem->ItemCode & sinITEM_MASK2 )!=sinGG1 ) continue;
+		if ( !PtLoot_Wants( lpItem->ItemCode, AutoHunt.LootMask ) || PtLoot_WasThrown( lpItem ) ) continue;
 		if ( IsIgnored( lpItem, (DWORD)lpItem->ItemCode ) ) continue;
 		int dx = ( lpItem->pX - lpCurPlayer->pX )>>FLOATNS;
 		int dz = ( lpItem->pZ - lpCurPlayer->pZ )>>FLOATNS;
@@ -354,6 +358,13 @@ static scITEM *NearestLoot()
 			bestDist = dist;
 		}
 	}
+#ifdef PT_WEB
+	if ( lpBest && ( (DWORD)lpBest->ItemCode & sinITEM_MASK2 )!=sinGG1 &&			// no room for it: it stays there, and he goes on
+		( sinChar->Weight[0]>=sinChar->Weight[1] || PtWeb_BagRoom( (DWORD)lpBest->ItemCode )==-1 ) ) {
+		Ignore( lpBest, (DWORD)lpBest->ItemCode, 15000 );
+		return 0;
+	}
+#endif
 	return lpBest;
 }
 
@@ -925,7 +936,7 @@ void AutoHunt_Frame()
 			return;
 		}
 		// a monster just died: stay a moment for its drop before going for the next one
-		if ( AutoHunt.Loot!=AH_LOOT_OFF && WaitingForDrop() ) return;
+		if ( AutoHunt.LootMask && WaitingForDrop() ) return;
 		lpTarget = NearestMonster( FALSE );
 	}
 	if ( !lpTarget ) { SeekNext(); return; }
@@ -987,12 +998,12 @@ int AutoHunt_ChatCommand( char *szMessage )
 		Say( onOff ? "> Auto ca\xE7" "a: usa a skill do bot\xE3o direito" : "> Auto ca\xE7" "a: s\xF3 ataque normal" );
 	}
 	else if ( !lstrcmpi( szWord, "coleta" ) && szValue[0] ) {
-		if ( !lstrcmpi( szValue, "ouro" ) ) AutoHunt.Loot = AH_LOOT_GOLD;
-		else if ( !lstrcmpi( szValue, "tudo" ) ) AutoHunt.Loot = AH_LOOT_ALL;
-		else if ( ReadOnOff( szValue, &onOff ) && !onOff ) AutoHunt.Loot = AH_LOOT_OFF;
+		if ( !lstrcmpi( szValue, "ouro" ) ) AutoHunt.LootMask = LOOT_GOLD;
+		else if ( !lstrcmpi( szValue, "tudo" ) ) AutoHunt.LootMask = LOOT_ALL;
+		else if ( ReadOnOff( szValue, &onOff ) && !onOff ) AutoHunt.LootMask = 0;
 		else { Say( AH_MSG_HELP ); return TRUE; }
-		Say( AutoHunt.Loot==AH_LOOT_ALL ? "> Auto ca\xE7" "a: pega ouro e itens" :
-			 AutoHunt.Loot==AH_LOOT_GOLD ? "> Auto ca\xE7" "a: pega s\xF3 ouro" : "> Auto ca\xE7" "a: n\xE3o pega nada do ch\xE3o" );
+		Say( AutoHunt.LootMask==LOOT_ALL ? "> Auto ca\xE7" "a: pega ouro e itens" :
+			 AutoHunt.LootMask ? "> Auto ca\xE7" "a: pega s\xF3 ouro" : "> Auto ca\xE7" "a: n\xE3o pega nada do ch\xE3o" );
 	}
 	else Say( AH_MSG_HELP );
 	return TRUE;
@@ -1020,7 +1031,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntConfig( int range, int lifePc
 	AutoHunt.LifePct = lifePct<0 ? 0 : lifePct>95 ? 95 : lifePct;
 	AutoHunt.ManaPct = manaPct<0 ? 0 : manaPct>95 ? 95 : manaPct;
 	AutoHunt.UseSkill = useSkill ? TRUE : FALSE;
-	AutoHunt.Loot = loot==AH_LOOT_ALL ? AH_LOOT_ALL : loot==AH_LOOT_OFF ? AH_LOOT_OFF : AH_LOOT_GOLD;
+	AutoHunt.LootMask = loot==AH_LOOT_ALL ? LOOT_ALL : loot==AH_LOOT_OFF ? 0 : LOOT_GOLD;
 }
 
 // What it is doing, for the window: 0 off, 1 in a town (nothing to hunt), 2 fighting, 3 picking up, 4 going to the monsters,
@@ -1042,7 +1053,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntState()
 	int inGame = lpCurPlayer && GameMode==2 ? 1 : 0;
 	EM_ASM( { var o = {}; o.on = $0; o.range = $1; o.life = $2; o.mana = $3; o.skill = $4; o.loot = $5; o.inGame = $6; o.paused = $7;
 		o.name = $8 ? UTF8ToString( $8 ) : ''; o.doing = $9; Module['ptAutoHuntInfo'] = o; },
-		AutoHunt.On ? 1 : 0, AutoHunt.Range, AutoHunt.LifePct, AutoHunt.ManaPct, AutoHunt.UseSkill ? 1 : 0, AutoHunt.Loot, inGame,
+		AutoHunt.On ? 1 : 0, AutoHunt.Range, AutoHunt.LifePct, AutoHunt.ManaPct, AutoHunt.UseSkill ? 1 : 0, AutoHunt.LootMask, inGame,
 		AutoHunt.On && AhPaused ? 1 : 0, inGame ? lpCurPlayer->smCharInfo.szName : 0, inGame ? Doing() : 0 );
 }
 
@@ -1059,6 +1070,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntOpt( int id, int value )
 	case AH_OPT_HITMEFIRST:	AutoHunt.HitMeFirst = value ? TRUE : FALSE; break;
 	case AH_OPT_AREAMIN:	AutoHunt.AreaMin = value<1 ? 1 : value>10 ? 10 : value; break;
 	case AH_OPT_COMBO:		AutoHunt.Combo = value ? TRUE : FALSE; AhComboPos = 0; AhComboPick = -1; break;
+	case AH_OPT_LOOTMASK:	AutoHunt.LootMask = value & 255; break;
+	case AH_OPT_HANDS:		AutoHunt.Hands = value ? TRUE : FALSE; break;
 	case AH_OPT_HEAL:		AutoHunt.HealPct = value<10 ? 10 : value>95 ? 95 : value; break;
 	}
 }

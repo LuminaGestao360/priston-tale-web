@@ -20,8 +20,10 @@ Boss e Ultimate só contam do chefe de verdade (o que o horário do mapa, a masm
   - Quem já passou do 10 e não tem dragão recebe a cena "eu demorei, mas voltei" e escolhe um.
   - Os outros três: 1900 gemas ou 6000 Lembranças.
   - A última forma (Desperto) de um dragão espera o nível 163 do personagem (`despertar`, capítulo 11 da história). Quem já despertou continua.
-- **Buscar do chão** (só fora das cidades; vale para qualquer pet). Cada fase carrega mais: filhote, ouro; jovem, também poções e sheltoms; adulto, também equipamento; desperto, tudo e com o dobro do alcance. O jogador escolhe na janela: tudo, só raros ou nada.
-  - É o mesmo pedido do clique do jogador, com as mesmas regras de grupo, ouro e mochila. Com a mochila cheia ele avisa e para; não deixa nada cair.
+- **Buscar do chão** (só fora das cidades; vale para qualquer pet). Todo pet pega tudo o que o jogador marcar, desde filhote; cada fase busca mais longe, e o desperto, com o dobro do alcance. O jogador marca por tipo na janela "Meu pet" (ouro, poções, sheltoms, armas, defesa, joias, outros) e pode pedir só o que é bom para o seu nível. Antes o filhote só carregava ouro, e "só raros" não trazia nada: parecia defeito.
+  - Os tipos são os `LOOT_` de `sinPetBonus.h`, um número só: `/pet_pega N`, guardado na linha `G N` do personagem. Um servidor antigo não conhece o comando: aí a página guarda no navegador e entrega ao jogo com `_PtWeb_PetLoot(N)`. `/pet_buscar` continua para uma página antiga.
+  - A cidade é lida de `StageField[OnStageField]->State` (`InTown`). `OnStageFieldState` fica com o valor do mapa anterior depois de um teleporte, e o pet passava a caçada sem pegar nada.
+  - É o mesmo pedido do clique do jogador, com as mesmas regras de grupo, ouro e mochila. O que não cabe na mochila fica no chão por 15 segundos antes de outra tentativa, e o resto ele continua pegando; ele avisa quando falta espaço.
   - Não traz de volta o que o próprio dono jogou fora, e espera 8 segundos pelo que caiu perto de outro jogador.
   - A auto-caça deixa para ele o que ele vai buscar, e o personagem não para de lutar.
 - **Fala** (um balão por vez, só na tela do dono): ao entrar, ao sair, em certos níveis, quando cai algo raro, com a mochila cheia e perto de um segredo ainda não achado (para e olha para o lado; não diz mais nada). Só os dragões falam; os outros se fazem entender.
@@ -69,7 +71,7 @@ A Maré do Esquecimento fez os donos esquecerem os seus animais, mas os animais 
   - `_PtWeb_PetSceneView(giro, inclinação, distância, altura, mira)`: quanto do caminho da câmera até os dois está livre (0 a 1), pelas paredes e árvores desenhadas no mapa.
   - `_PtWeb_PetHop(vezes)`: pulinhos no lugar. `_PtWeb_PhotoAim(parte)` (`PhotoMode.h`): a câmera olha o personagem (0), o dragão (1) ou entre os dois.
 - `_PtWeb_PetSay(ms)`: o dragão diz `Module.ptPetSays` (até 90 letras) no balão, no mundo; 0 se ele não está ali. O site usa nos primeiros passos, na primeira visita a cada mapa e no primeiro Selo (`dragao-historia.js`).
-- Site: `pets.js` (janela), `encontro.js` (o encontro), `dragao.js` (a volta, a escolha do nível 10 e as lembranças), `dragao-historia.js` (o que ele diz), `pets-historia.js` (nomes, como conseguir, histórias e as mesmas fórmulas), `pets-artes.js` (retratos).
+- Site: `pets.js` (janelas "Meu pet" e "Coleção de pets"), `coleta.js` (os tipos), `encontro.js` (o encontro), `dragao.js` (a volta, a escolha do nível 10 e as lembranças), `dragao-historia.js` (o que ele diz), `pets-historia.js` (nomes, como conseguir, histórias e as mesmas fórmulas), `pets-artes.js` (retratos).
 - `tools/pets/arquivos.txt`: modelos que a VPS precisa ter em `data/`.
 
 **Pet novo**: uma linha no fim de cada tabela, na mesma ordem: `sinPetBonus`, `Kind` (Pets.cpp), `PetInfo` (Pet.cpp), `PETS` (pets-historia.js) e o retrato. O número é gravado no personagem: nunca mudar a ordem nem tirar um.

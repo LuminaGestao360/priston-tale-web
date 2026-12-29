@@ -59,12 +59,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_TrailLeft()
 }
 
 // How much the camera turns in this tick (Winmain.cpp PlayMain) so that the way goes up the picture: a new trail is always
-// seen, and while he walks the camera comes round behind him. Only the fixed camera, the one of every new character: who
+// seen, and in the bends the camera comes round behind him. Only the fixed camera, the one of every new character: who
 // takes it with a finger frees it, and who turns it by the keys has it for himself for a while.
 static int PtTrail_Turn( int any )
 {
 	if ( TrailN<2 || GameMode!=2 || !lpCurPlayer ) return 0;
-	double at = 0, go = 170;
+	double at = 0, go = 340;		// looks well ahead: at a corner a nearer point fell behind him
 	int i = TrailNear( &at );
 	if ( i<0 ) return 0;
 	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
@@ -81,12 +81,12 @@ static int PtTrail_Turn( int any )
 	if ( left>=ANGLE_180 ) left -= ANGLE_360;
 	if ( TrailAny>=0 && any!=TrailAny && !TrailTurn ) dwTrailQuiet = dwPlayTime+8000;
 	TrailAny = any;
-	if ( !TrailTurn && lpCurPlayer->MoveFlag && abs( left )>ANGLE_45 && dwPlayTime>=dwTrailQuiet ) TrailTurn = 1;
+	if ( !TrailTurn && abs( left )>110 && dwPlayTime>=dwTrailQuiet ) TrailTurn = 1;
 	if ( abs( left )<64 ) TrailTurn = 0;
 	if ( !TrailTurn ) return 0;
-	int step = left/24;
-	if ( step>14 ) step = 14;
-	if ( step<-14 ) step = -14;
+	int step = left/16;
+	if ( step>26 ) step = 26;
+	if ( step<-26 ) step = -26;
 	if ( abs( step )<3 ) step = left<0 ? -3 : 3;
 	TrailAny = ( any+step )&ANGCLIP;
 	return step;

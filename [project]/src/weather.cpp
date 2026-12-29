@@ -45,6 +45,10 @@ extern BOOL StopWav( int i );
 extern void smRender_GetWeatherCamera( PtWeatherScene *s );		// smRend3d.cpp
 extern int DarkLevel;
 
+// the Novo Jogo+ maps have a climate of their own (field.cpp, NovoMapas.h)
+#include "NovoMapas.h"
+extern const NovoClima *NovoClimaDe( int Campo );
+
 int PtWeather_Setting = 0;
 int PtWeather_NoFlakes = 0;
 
@@ -99,6 +103,7 @@ static const WxLook s_Looks[WX_KINDS] = {
 #define WX_GROUND_TILE	3200.0f
 #define WX_STILL_TILE	900.0f
 
+static const NovoClima *s_Ar;					// what floats in the air here instead of snow (embers, ash, petals)
 static WxLook s_Cur = s_Looks[WX_CLEAR];		// eases towards the weather picked
 static double s_BankOfs[2], s_Bank2Ofs[2], s_GroundOfs[2];	// how far the wind has carried the fog (world units)
 static float s_FogNow[3] = { 0.7f, 0.72f, 0.75f };			// the fog's colour this frame (day, lightning)
@@ -119,7 +124,7 @@ static float Rand01()
 
 // 12.5 game hours (10 minutes) of each weather. The kinds come from a bag of 10 periods
 // (100 minutes), shuffled anew for each round by a hash of its number: every round has
-// sun, rain, a storm, fog and snow, never the same kind twice running. A hash of the
+// sun, rain, a storm and fog, every other one snow, and (snow swapped for fog apart) never the same kind twice running. A hash of the
 // single period (as it was) could give an hour of sun or of rain.
 #define WX_PERIOD		750			// game minutes: 10 real ones. Not a share of the day (1440), so a round's
 									// kinds do not always fall on the same hours
@@ -128,7 +133,7 @@ static DWORD Mix( DWORD h ) { h ^= h>>15; h *= 2246822519u; h ^= h>>13; h *= 326
 
 static int ChangingKind()
 {
-	static const BYTE s_Bag[WX_ROUND] = { WX_CLEAR, WX_RAIN, WX_CLEAR, WX_SNOW, WX_CLOUDY, WX_STORM, WX_CLEAR, WX_FOG, WX_RAIN, WX_SNOW };
+	static const BYTE s_Bag[WX_ROUND] = { WX_CLEAR, WX_RAIN, WX_CLEAR, WX_SNOW, WX_CLOUDY, WX_STORM, WX_CLEAR, WX_FOG, WX_RAIN, WX_CLOUDY };
 	static BYTE s_Order[WX_ROUND];
 	static DWORD s_Round = 0xFFFFFFFF;
 	DWORD period = dwGameWorldTime/WX_PERIOD, round = period/WX_ROUND;
@@ -146,7 +151,11 @@ static int ChangingKind()
 		}
 		if ( !good ) memcpy( s_Order, s_Bag, sizeof(s_Bag) );
 	}
-	return s_Order[period%WX_ROUND];
+	int kind = s_Order[period%WX_ROUND];
+	// the snow lies on the map and takes over the sight: it comes the least of all,
+	// once every other round (1 period in 20); the other rounds have fog there
+	if ( kind==WX_SNOW && ( round&1 ) ) kind = WX_FOG;
+	return kind;
 }
 
 // How hard it snows (the Snow weather, picked by the server or in the settings): each snowy period (WX_PERIOD)
@@ -175,10 +184,18 @@ static BOOL Indoors()
 	return f->State==FIELD_STATE_DUNGEON || f->State==FIELD_STATE_ROOM || rsIsSodField(f->FieldCode);
 }
 
+static const NovoClima *ClimaAqui()
+{
+	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || !StageField[lpCurPlayer->OnStageField] ) return NULL;
+	return NovoClimaDe( StageField[lpCurPlayer->OnStageField]->FieldCode );
+}
+
 // The server's weather where the player is (-1: indoors / not in the world)
 static int ServerKind()
 {
 	if ( Indoors() ) return -1;
+	const NovoClima *nc = ClimaAqui();
+	if ( nc ) return nc->Chuva>0 ? WX_STORM : nc->ArQueda>60 ? WX_SNOW : WX_FOG;
 	int k = ChangingKind();
 	int state = StageField[lpCurPlayer->OnStageField]->State;
 	if ( state==FIELD_STATE_ICE ) {						// it snows there instead
@@ -411,7 +428,22 @@ void PtWeather_Frame( BOOL bIntro )
 	int kind = PickKind( bIntro );
 	WxLook t = s_Looks[kind];
 	if ( kind==WX_SNOW ) SnowFallAmount( t );
-	if ( kind==WX_CLEAR && !bIntro && Indoors() ) s_Cur = t;
+	const NovoClima *nc = bIntro ? NULL : ClimaAqui();
+	static const NovoClima *s_Antes;
+	BOOL bTroca = nc!=s_Antes;
+	s_Antes = nc;
+	s_Ar = nc;
+	if ( nc ) {
+		t = s_Looks[WX_CLEAR];
+		for ( int i=0; i<3; i++ ) { t.Tint[i] = nc->Tinta[i]; t.Fog[i] = nc->Nevoa[i]; }
+		t.Density = nc->Dens;
+		t.Bank = nc->Banco; t.BankTop = 260.0f; t.BankCover = 0.42f;
+		t.Ground = nc->Chao; t.GroundDepth = 17.0f; t.GroundCover = 0.45f;
+		t.Rain = nc->Chuva; t.Storm = nc->Raio; t.Wind = nc->Vento;
+		t.Sun = nc->Sol; t.Overcast = nc->Ceu;
+		t.Snow = nc->Ar;
+	}
+	if ( bTroca || ( kind==WX_CLEAR && !bIntro && Indoors() ) ) s_Cur = t;		// a map with its own climate: at once, both ways
 	else {
 		float k = s_Dt/( PtWeather_Setting==0 ? 25.0f : 3.0f );
 		if ( k>1 ) k = 1;
@@ -431,7 +463,7 @@ void PtWeather_Frame( BOOL bIntro )
 		Ease( s_Cur.Still, t.Still, k );
 		Ease( s_Cur.StillDepth, t.StillDepth, k );
 		Ease( s_Cur.StillCover, t.StillCover, k );
-		Ease( s_Cur.Lying, t.Lying, k );
+		Ease( s_Cur.Lying, t.Lying, t.Lying<s_Cur.Lying ? 1.0f-( 1.0f-k )*( 1.0f-k )*( 1.0f-k )*( 1.0f-k ) : k );	// snow melts 4 times as fast as it lies down
 		Ease( s_Cur.Overcast, t.Overcast, k );
 	}
 	SunAndMoon();
@@ -477,7 +509,7 @@ void PtWeather_Frame( BOOL bIntro )
 	PtGfx_WeatherOpenAir( !bIntro && !Indoors() );
 
 	// the world's look
-	float day = Daylight();
+	float day = nc ? 1.0f : Daylight();			// their colours are right as they are, day and night
 	float tint[3], fog[3];
 	static const float flashCol[3] = { 0.85f, 0.9f, 1.05f };
 	for ( int i=0; i<3; i++ ) {
@@ -567,6 +599,12 @@ void PtWeather_Draw( BOOL bIntro, smSTAGE3D *ground0, smSTAGE3D *ground1 )
 	s.Wind[0] = cosf( a )*s_Cur.Wind;
 	s.Wind[1] = sinf( a )*s_Cur.Wind;
 	s.Light = 0.4f + 0.6f*Daylight() + 0.5f*FlashAt( s_Time - s_BoltTime )*s_BoltPower;
+	if ( s_Ar ) {
+		for ( int i=0; i<3; i++ ) s.AirColor[i] = s_Ar->ArCor[i];
+		s.AirColor[3] = s_Ar->ArAlfa;
+		s.AirFall = s_Ar->ArQueda;
+		s.AirSize = s_Ar->ArTam;
+	}
 	PtGfx_WeatherDraw( &s );
 }
 

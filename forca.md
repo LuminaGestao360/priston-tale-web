@@ -11,7 +11,8 @@ O percentual de dano e de vida que o personagem ganha por tudo o que conquistou 
 | Casamento | 10% | Bodas 2, 2, 4, 8, 10, com o par no mesmo mapa | ligada |
 | Álbum de pets | 8% | +1 a cada 7 espécies | ligada |
 | Marcos do Mundo | 4% | +0,5 a cada 8 achados, `contratos.md` | ligada |
-| Ofício, Clã | 5, 4% | | esperam as obras delas |
+| Clã | 4% | semanas da Chama do Clã: 2, 6, 12 e 24 dão 1 cada, `chama.md` | ligada |
+| Ofício | 5% | | espera a obra dele |
 
 - **Onde vale:** inteira contra monstros. Metade entre jogadores (Zona de Guerra, castelo, duelo). Nada na Arena e no Torneio, nem dano nem vida. O dano não entra no castelo nem no SOD contra monstros, porque lá os pontos vêm do dano.
 - A aparência é livre: a Força usa a forma que a asa dele alcançou, não a que está vestida. As asas de conquista (Estrela a Glória), e as raras caçadas ou compradas depois que a asa passou a evoluir, são só aparência.

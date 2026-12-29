@@ -1,14 +1,14 @@
 //De-3 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		120
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Furia Maior de Skeleton Ranger"		15
-*출연자		"Furia Maior de Cyclops Knight"		25
-*출연자		"Furia de Greven"		20
-*출연자		"Furia Maior de Titan"		15
-*출연자		"Furia de Avelisk-S"		10
-*출연자		"Furia Maior de Head Cutter"		15
+*출연자		"Chama Faminta"		34
+*출연자		"Arqueiro de Lava"		18
+*출연자		"Golem de Magma"		18
+*출연자		"Donzela das Chamas"		13
+*출연자		"Besta Infernal"		9
+*출연자		"Colosso de Magma"		3
 
-*출연자두목	"Furia de Hellsing"		"Furia Maior de Head Cutter"		3		13 21 5
+*출연자두목	"Yagditha, a Fornalha"		"Besta Infernal"		3		13 21 5

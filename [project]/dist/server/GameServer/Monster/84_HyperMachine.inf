@@ -91,22 +91,33 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템	4310000	돈	2650	3200
-*아이템	3000000	pl104 ps104 pm104 pl104 pm104
-*아이템	900000	da110 da210 wa109 wc109 wh110 wm110 wp110 ws111 ws211 wt110 wd110 wv110 wn110 db109 ds109 om110 dg109 oa209 or111 oa111
-*아이템	391000	da111 da211 wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 db110 ds110 om111 dg110 oa210 or112 oa112 os107 os107 ec102
-*아이템	192000	da112 da212 wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 db111 ds111 om112 dg111 oa211 or113 oa113 os107 os108 ec102 gp110
-*아이템	50000	da113 da213 wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 db112 ds112 om113 dg112 oa212 or113 oa113 os107 os108 ec102 gp113 os127
-*아이템	40000	wr103 dr103 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104 pm104
-*아이템	20000	pr105
-*아이템	70000	pr501 pr504 pr507 pr510 pr513
 
 *추가아이템	1000	pm104
 
 *연결파일	"name\Hypermachine.zhoon"
 
-//PESOS-VEZES-MIL
-*아이템	27000	없음
-//EQUIPAMENTO-80
-*아이템	60004	wa117 wc117 wh117 wm117 wn117 wp117 ws117 wt117 wv117 wd117 da117 ds117 db117 dg117
-//FIM-EQUIPAMENTO-80
+*아이템 	1108743	없음
+*아이템 	4757172	돈 2650 3200
+*아이템 	1324502	pl104
+*아이템 	662251	ps104
+*아이템 	1364228	pm104
+*아이템 	48563	os107
+*아이템 	29800	ec102
+*아이템 	11037	os108
+*아이템 	8830	gp110
+*아이템 	8828	gp113 os127 wr103 dr103
+*아이템 	22075	pr105
+*아이템 	77260	pr501 pr504 pr507 pr510 pr513
+//TAXAS-DE-DROP
+*아이템 	254225	wa113 wa114 wa115 wc113 wc114 wc115 wd114 wd115 wd116 wh114 wh115 wh116 wm114 wm115 wm116 wn114 wn115 wn116 wp114 wp115 wp116 ws115 ws116 ws117 ws216
+*아이템 	81352	ws217 ws218 wt114 wt115 wt116 wv114 wv115 wv116
+*아이템 	127125	da115 da116 da117 da215 da216 da217 db113 db114 db115 dg113 dg114 dg115 ds113 ds114 ds115 oa117 oa118 oa119 oa213 oa214 oa215 om114 om115 om116 or117
+*아이템 	10170	or118 or119
+*아이템 	36960	wa117 wc117 wd118 wh118 wm118 wn118 wp118 ws119 ws220 wt118 wv118
+*아이템 	21285	wa116 wc116 wd117 wh117 wm117 wn117 wp117 ws118 ws219 wt117 wv117
+*아이템 	3394	oa121 or121
+*아이템 	11760	da119 da219 db117 dg117 ds117 oa217 om118
+*아이템 	15400	wa118 wc118 wd119 wh119 wm119 wn119 wp119 ws120 ws221 wt119 wv119
+*아이템 	8712	da118 da218 db116 dg116 ds116 oa120 oa216 om117 or120
+*아이템 	1428	oa122 or122
+*아이템 	4900	da120 da220 db118 dg118 ds118 oa218 om119

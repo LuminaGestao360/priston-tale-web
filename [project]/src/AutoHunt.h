@@ -16,7 +16,6 @@ struct sAUTOHUNT {
 	int		LifePct;		// drink a life potion below this % of max life (0 = never)
 	int		ManaPct;		// drink a mana potion below this % of max mana (0 = never)
 	int		UseSkill;		// attack with the right-button skill when one is set
-	int		Loot;			// pick up from the ground: AH_LOOT_OFF / _GOLD / _ALL
 	// options of the page's window (site autohunt.js, PtWeb_AutoHuntOpt)
 	int		PauseMs;		// a click of the player pauses the hunt; it comes back after this long standing still
 	int		StaminaPct;		// drink a stamina potion below this % (0 = never)
@@ -27,6 +26,9 @@ struct sAUTOHUNT {
 	int		HitMeFirst;		// a monster hitting the character goes first
 	int		AreaMin;		// use an area skill with at least this many monsters around its centre
 	int		HealPct;		// use a chosen healing skill below this % of life
+	int		Combo;			// the chosen attack skills follow each other, instead of always the first that is ready
+	int		LootMask;		// what he picks up, by kind: LOOT_ in sinPetBonus.h
+	int		Hands;			// what of it falls at his feet he picks up even without the hunt (HandsTick, Pet.cpp)
 };
 
 #define AH_OPT_PAUSE		1
@@ -38,7 +40,11 @@ struct sAUTOHUNT {
 #define AH_OPT_HITMEFIRST	7
 #define AH_OPT_AREAMIN		8
 #define AH_OPT_HEAL			9
+#define AH_OPT_COMBO		10
+#define AH_OPT_LOOTMASK	11
+#define AH_OPT_HANDS		12
 
+// the three choices of the chat command, and of a page from before the kinds
 #define AH_LOOT_OFF		0
 #define AH_LOOT_GOLD	1
 #define AH_LOOT_ALL		2
@@ -57,6 +63,7 @@ void DrawMapMark( int cx, int cy, int kind, int r );	// playsub.cpp
 #define AH_SKILL_AREA	2		// several monsters at once
 #define AH_SKILL_HIT	3		// the target alone
 #define AH_SKILL_HEAL	4
+#define AH_SKILL_PASSIVE	5		// always at work: only shown
 struct sSKILL;
 int  AutoHunt_OwnSkills();						// any attack skill chosen, and the hunt on?
 sSKILL *AutoHunt_AttackSkill( smCHAR *lpTarget );	// the chosen one to strike this monster with now (0: the normal attack)

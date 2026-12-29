@@ -1,15 +1,14 @@
 //De-1 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		130
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Furia de Ghoul"		15
-*출연자		"Furia de Cyclops"		15
-*출연자		"Furia de Armored Bettle"		10
-*출연자		"Furia de Buma"		15
-*출연자		"Furia de Skeleton Archer"		13
-*출연자		"Furia de Crypt"		12
-*출연자		"Furia de Bagon"		20
+*출연자		"Escorpiao Rubro"		34
+*출연자		"Espreitador da Areia"		18
+*출연자		"Guardiao Runico"		18
+*출연자		"Mumia Blasfema"		13
+*출연자		"Golem Soterrado"		9
+*출연자		"Ciclope Titanico"		3
 
-*출연자두목	"Furia de Apostasy"		"Furia de Bagon"		3		11 19 3
+*출연자두목	"Farao de Sangue"		"Golem Soterrado"		3		11 19 3

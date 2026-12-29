@@ -15,11 +15,11 @@
 //
 // DataServer\Pets\<hash>\<character>.txt:  the one that walks with him, day and number of treats; then a line
 // "kind level points stage star life food minutes since name" for each. Then lines that begin with a letter, which an older
-// server skips: "B fetch" (PET_FETCH_), "D form kind" (his first dragon; form: PET_FORM_) and "C kind count" (hunted so far
+// server skips: "B fetch" (PET_FETCH_), "G mask" (what it picks up, LOOT_), "D form kind" (his first dragon; form: PET_FORM_) and "C kind count" (hunted so far
 // without one). Nothing goes in the character's save. Pets.txt (server folder, read again every 5 minutes) has the odds and
 // the prices.
 //   /pets_dados            answers (what is inside a field is parted by ;)
-//      #PTDAILY|PET|S|active;character's level;lembrancas;gems;treats left today;1 when he is at the refuge;fetch;form;first dragon;level to awaken a dragon
+//      #PTDAILY|PET|S|active;character's level;lembrancas;gems;treats left today;1 when he is at the refuge;fetch;form;first dragon;level to awaken a dragon;what it picks up (LOOT_)
 //      #PTDAILY|PET|C|food;food in gems;bandage;revive;revive in gems|kind:gems:lembrancas,..|3 evolutions lembrancas:gems,..|5 stars, the same
 //      #PTDAILY|PET|P|kind;level;points;points to the next;stage;star;life;food;minutes;minutes till it gets up;name    (one for each)
 //      #PTDAILY|PET|H|kind:hunted:guaranteed at,..                       (every species he still can win; in pieces)
@@ -28,7 +28,7 @@
 //   /pet_usar N            calls (0: sends home)
 //   /pet_escolher N        the first little dragon, free; at level 10, once, another in its place (or the same: he keeps it)
 //   /pet_conhecer N        the game: he has no dragon, and N is the one of the beginner's guide (0: none)
-//   /pet_buscar N          what it picks up: PET_FETCH_
+//   /pet_pega N            what it picks up, by kind: LOOT_ (sinPetBonus.h). /pet_buscar N, with PET_FETCH_, is the page's from before
 //   /pet_comprar N         a dragon                 (these three, and the next four: _gemas after the word pays with gems)
 //   /pet_petisco           food for the one walking with him; the first ones of the day make it grow too
 //   /pet_evoluir N, /pet_forca N, /pet_reviver N
@@ -41,9 +41,10 @@
 //                          #PTDAILY|PET|D|kind  (it fell)      #PTDAILY|PET|E|kind;stage  (it evolved)      #PTDAILY|PET|A|kind;hearts
 //                          #PTDAILY|PET|M|kind  (the first level: they have just met)      #PTDAILY|PET|V|kind  (it came back: choose)
 //                          #PTDAILY|PET|K|kind  (level 10: keep it, or another?)
-//   /pets_mapa             answers  #PTPET|-|  ,  #PTPET|=|fetch;first dragon  ,  #PTPET|*|0  (when he has no dragon)  and
+//   /pets_mapa             answers  #PTPET|-|  ,  #PTPET|=|fetch;first dragon;what it picks up  ,  #PTPET|*|0  (when he has no dragon)  and
 //                          #PTPET|player|kind|level;stage;star;hearts;hungry|name  for each on the map
 //                          #PTPET|!|degrees  by itself: a secret near, and to which side
+//                          #PTPET|+|part;kind;x;z  a lost animal on this map (Captura.cpp)
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -73,6 +74,8 @@ int Cacadas_WasBoss( smCHAR *lpChar );					// Cacadas.cpp
 int Masmorras_IsBoss( smCHAR *lpChar );					// Masmorras.cpp
 int rsSetNoticeMessage( char *szMessage );
 int Segredos_Near( rsPLAYINFO *p , int *degrees );		// Segredos.cpp
+void Captura_SendMap( rsPLAYINFO *p );					// Captura.cpp
+void Captura_OnRefuge( rsPLAYINFO *p );
 
 #define PET_FADA		19			// from the bosses of the maps...
 #define PET_LOBO		20			// ...of the dungeons...
@@ -155,7 +158,7 @@ struct sPET {
 	int since;						// time(): when it went home, or fell (0: walking with him)
 	char name[16];
 };
-struct sPETS { int active, day, treats, dirty; DWORD dwSaved, dwMinute, dwFell; int foodKills, lifeKills; int refuge, refugeX, refugeZ; int fetch, form, first, told, saidNear; DWORD dwNear; int hunted[PET_KINDS+1]; sPET pet[PET_KINDS+1]; };		// told: the page knows that he may choose. refuge: the tick of his last word with a keeper, and where
+struct sPETS { int active, day, treats, dirty; DWORD dwSaved, dwMinute, dwFell; int foodKills, lifeKills; int refuge, refugeX, refugeZ; int fetch, mask, form, first, told, saidNear; DWORD dwNear; int hunted[PET_KINDS+1]; sPET pet[PET_KINDS+1]; };		// told: the page knows that he may choose. refuge: the tick of his last word with a keeper, and where
 static sPETS Pets[CONNECTMAX];
 static char PetsFor[CONNECTMAX][32];		// the character Pets[] was read for
 
@@ -261,7 +264,7 @@ static int PetSave( int slot )
 			sPET *q = &w->pet[i];
 			fprintf( fp , "%d %d %d %d %d %d %d %d %d %s\n" , i , q->level , q->xp , q->stage , q->star , q->life , q->food , q->minutes , q->since , q->name );
 		}
-	fprintf( fp , "B %d\nD %d %d\n" , w->fetch , w->form , w->first );
+	fprintf( fp , "B %d\nG %d\nD %d %d\n" , w->fetch , w->mask , w->form , w->first );
 	for ( int i=1; i<=PET_KINDS; i++ ) if ( w->hunted[i]>0 ) fprintf( fp , "C %d %d\n" , i , w->hunted[i] );
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
@@ -298,6 +301,8 @@ static sPETS *PetGmAll( rsPLAYINFO *p , sPETS *w )
 	return w;
 }
 
+static int PetMask( int fetch )	{ return fetch==PET_FETCH_NONE ? 0 : fetch==PET_FETCH_RARE ? LOOT_RARE : LOOT_ALL; }
+
 static sPETS *PetGet( rsPLAYINFO *p )
 {
 	int slot = p && p->smCharInfo.szName[0] ? PetSlot( p ) : -1;
@@ -309,7 +314,7 @@ static sPETS *PetGet( rsPLAYINFO *p )
 		if ( PetsFor[i][0] && !lstrcmpi( PetsFor[i] , p->smCharInfo.szName ) ) { if ( Pets[i].dirty ) PetSave( i ); PetsFor[i][0] = 0; }
 	ZeroMemory( w , sizeof(*w) );
 	lstrcpyn( PetsFor[slot] , p->smCharInfo.szName , sizeof(PetsFor[slot]) );
-	w->dwSaved = GetTickCount(); w->fetch = PET_FETCH_ALL;
+	w->dwSaved = GetTickCount(); w->fetch = PET_FETCH_ALL; w->mask = LOOT_ALL;
 	char szFile[128], line[120]; FILE *fp;
 	PetFile( PetsFor[slot] , szFile );
 	fp = fopen( szFile , "r" );
@@ -317,7 +322,8 @@ static sPETS *PetGet( rsPLAYINFO *p )
 	if ( fgets( line , sizeof(line) , fp ) ) sscanf( line , "%d %d %d" , &w->active , &w->day , &w->treats );
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		int kind, count; sPET q;
-		if ( sscanf( line , "B %d" , &kind )==1 ) { w->fetch = Between( kind , PET_FETCH_NONE , PET_FETCH_ALL ); continue; }
+		if ( sscanf( line , "B %d" , &kind )==1 ) { w->fetch = Between( kind , PET_FETCH_NONE , PET_FETCH_ALL ); w->mask = PetMask( w->fetch ); continue; }
+		if ( sscanf( line , "G %d" , &kind )==1 ) { w->mask = Between( kind , 0 , 255 ); continue; }
 		if ( sscanf( line , "D %d %d" , &kind , &count )==2 ) { w->form = Between( kind , PET_FORM_NONE , PET_FORM_KEPT ); w->first = Between( count , 0 , PET_STARTERS ); continue; }
 		if ( sscanf( line , "C %d %d" , &kind , &count )==2 ) { if ( kind>=1 && kind<=PET_KINDS && count>0 ) w->hunted[kind] = count; continue; }
 		ZeroMemory( &q , sizeof(q) );
@@ -385,7 +391,7 @@ void Pets_SendMap( rsPLAYINFO *p )
 	char msg[120]; int sent = 0; sPETS *mine = PetGet( p );
 	SendQuickMessage2( p , "#PTPET|-|" );
 	if ( mine ) {
-		wsprintf( msg , "#PTPET|=|%d;%d" , mine->fetch , mine->first );
+		wsprintf( msg , "#PTPET|=|%d;%d;%d" , mine->fetch , mine->first , mine->mask );
 		SendQuickMessage2( p , msg );
 		if ( !HasDragon( mine ) ) SendQuickMessage2( p , "#PTPET|*|0" );
 		else if ( mine->form==PET_FORM_MET && p->smCharInfo.Level>=PET_FIRST_LEVEL && !mine->told ) {
@@ -406,6 +412,7 @@ void Pets_SendMap( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 		sent++;
 	}
+	Captura_SendMap( p );		// and the lost animals that are here
 }
 
 static int TreatsLeft( sPETS *w )
@@ -459,8 +466,8 @@ static void PetSend( rsPLAYINFO *p , sPETS *w )
 {
 	char msg[256], name[50]; sPET_CFG *c = PetConfig(); int i;
 	PetRest( w );
-	wsprintf( msg , "#PTDAILY|PET|S|%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" , w->active , p->smCharInfo.Level , Oferenda_GetLemb( p->szID ) , Loja_GetGems( p->szID ) , TreatsLeft( w ) , AtRefuge( p , w ) ,
-		w->fetch , w->form , w->first , c->awaken );
+	wsprintf( msg , "#PTDAILY|PET|S|%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" , w->active , p->smCharInfo.Level , Oferenda_GetLemb( p->szID ) , Loja_GetGems( p->szID ) , TreatsLeft( w ) , AtRefuge( p , w ) ,
+		w->fetch , w->form , w->first , c->awaken , w->mask );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|PET|C|%d;%d;%d;%d;%d|" , c->treatLemb , c->treatGems , c->bandage , c->reviveLemb , c->reviveGems );
 	for ( i=1; i<=PET_STARTERS; i++ )
@@ -659,6 +666,37 @@ static void PetRoll( rsPLAYINFO *p , sPETS *w , int n )
 		wsprintf( msg , "%s conquistou um filhote de %s!" , p->smCharInfo.szName , Kind[n].name );
 		rsSetNoticeMessage( msg );
 	}
+}
+
+// The lost animals (Captura.cpp): may he win one of the species, and he has won it: 1 a new one, 2 a star for his, 0 not written
+const char *Pets_KindName( int n )	{ return n>=1 && n<=PET_KINDS ? Kind[n].name : ""; }
+
+int Pets_CanWin( rsPLAYINFO *p , int n )
+{
+	sPETS *w = PetGet( p );
+	return w && n>PET_STARTERS && n<=PET_KINDS && w->pet[n].star<PET_STARS;
+}
+
+int Pets_Win( rsPLAYINFO *p , int n )
+{
+	char msg[200]; sPETS *w = PetGet( p );
+	if ( !Pets_CanWin( p , n ) ) return 0;
+	sPET *q = &w->pet[n];
+	if ( q->level ) {
+		q->star++;
+		if ( !PetSave( PetSlot( p ) ) ) { q->star--; return 0; }
+		wsprintf( msg , "> Outro %s! A forca dele passou para %s: agora com %d de 5 estrelas." , Kind[n].name , NameOf( w , n ) , q->star );
+		SendQuickMessage2( p , msg );
+		return 2;
+	}
+	if ( !PetGive( p , w , n ) ) return 0;
+	wsprintf( msg , "> %s confia em voc\352 e agora \351 seu! Veja em Pets, no Menu." , Kind[n].name );
+	SendQuickMessage2( p , msg );
+	if ( sinPetBonus[n].Rarity>=PET_PRIME && !Aura_IsGm( p ) ) {
+		wsprintf( msg , "%s ganhou a confian\347a de um animal perdido: %s!" , p->smCharInfo.szName , Kind[n].name );
+		rsSetNoticeMessage( msg );
+	}
+	return 1;
 }
 
 void Pets_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
@@ -932,6 +970,7 @@ void Pets_OnRefuge( rsPLAYINFO *p )
 	sPETS *w = PetGet( p );
 	if ( !w ) return;
 	w->refuge = (int)( GetTickCount()|1 ); w->refugeX = p->Position.x; w->refugeZ = p->Position.z;
+	Captura_OnRefuge( p );
 	PetSend( p , w );
 	SendQuickMessage2( p , "#PTDAILY|PET|G|" );
 }
@@ -945,7 +984,13 @@ int Pets_ChatCommand( rsPLAYINFO *p , char *s )
 	else if ( Word( s , "/pet_escolher" , &n , &gems ) ) PetChoose( p , w , n );
 	else if ( Word( s , "/pet_conhecer" , &n , &gems ) ) { PetMeet( p , w , n ); return TRUE; }
 	else if ( Word( s , "/pet_buscar" , &n , &gems ) ) {
-		w->fetch = Between( n , PET_FETCH_NONE , PET_FETCH_ALL );
+		w->fetch = Between( n , PET_FETCH_NONE , PET_FETCH_ALL ); w->mask = PetMask( w->fetch );
+		if ( !PetSave( PetSlot( p ) ) ) w->dirty = 1;
+		Pets_SendMap( p );
+	}
+	else if ( Word( s , "/pet_pega" , &n , &gems ) ) {
+		w->mask = Between( n , 0 , 255 );
+		w->fetch = !w->mask ? PET_FETCH_NONE : w->mask & LOOT_GOOD ? PET_FETCH_RARE : PET_FETCH_ALL;		// for a game from before the mask
 		if ( !PetSave( PetSlot( p ) ) ) w->dirty = 1;
 		Pets_SendMap( p );
 	}

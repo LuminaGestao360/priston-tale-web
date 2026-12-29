@@ -15,6 +15,7 @@ int sinGear200Tier( DWORD CODE )
 	static const DWORD Kinds[] = { sinWA1,sinWC1,sinWD1,sinWH1,sinWM1,sinWN1,sinWP1,sinWS1,sinWS2,sinWT1,sinWV1,
 		sinDA1,sinDA2,sinDS1,sinDB1,sinDG1,sinOA1,sinOA2,sinOR1,sinOM1,0 };
 	int Num = (int)((CODE & sinITEM_MASK3)>>8)-0x49;
+	if ( sinDivino_Is( CODE ) ) return 6;		// the divine items grow as the Eternal ones (divinos.md)
 	if ( Num<1 || Num>6 ) return 0;
 	for ( int i=0; Kinds[i]; i++ )
 		if ( (CODE & sinITEM_MASK2)==Kinds[i] ) return Num;

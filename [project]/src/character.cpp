@@ -257,7 +257,7 @@ void DrawTalkZoom( smCHAR *lpChar, smPAT3D *lpPattern, float fx, float fy )
 	ObjSizeBack = lpChar->smCharInfo.wPlayClass[1];
 	lpChar->smCharInfo.wPlayClass[1] = 0;
 	
-	lpChar->Draw();
+	{ extern int PtBoss_Portrait; PtBoss_Portrait = 1; lpChar->Draw(); PtBoss_Portrait = 0; }
 
 	lpChar->smCharInfo.wPlayClass[1] = ObjSizeBack;
 
@@ -1573,7 +1573,7 @@ smCHAR::~smCHAR()
 
 void smCHAR::Init()
 {
-	MountIdx = MountFrame = RiderFrame = 0; MountRunning = -1; MountLastTick = 0;
+	MountIdx = MountFrame = RiderFrame = MountCroma = 0; MountRunning = -1; MountLastTick = 0;
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -2472,6 +2472,9 @@ int smCHAR::MoveAngle2( int step )
 				}
 
 			}
+			// no ground of the first map there: any height of the second one is higher. It was 0, and a character stood
+			// still for ever where the second map lies below that.
+			if ( OnStageField!=0 ) he = CLIP_OUT;
 			if ( smGameStage[1] && (MovLevel[1]=smGameStage[1]->CheckNextMove( &Posi, &Angle , &MovePosi, step , Pattern->SizeWidth , Pattern->SizeHeight,OverLapPosi2 )>0) ) {
 
 				if ( smStage_WaterChk!=CLIP_OUT ) 
@@ -3445,6 +3448,7 @@ int smCHAR::EventAttack( int Flag )
 					}
 				}
 
+				PtBoss_Quake( this , 14 );
 				if ( EventSkill()==TRUE )
 					return TRUE;
 			}
@@ -3471,6 +3475,7 @@ int smCHAR::EventAttack( int Flag )
 
 				if ( smCharInfo.State==smCHAR_STATE_ENEMY ) {
 					CharPlaySound( this );
+					PtBoss_Quake( this , 14 );
 				}
 				else {
 					WeaponPlaySound( this );
@@ -5306,7 +5311,8 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 				}
 
 				// pluto 부활주문서 있어도 마을로 가는 버그 FrameCounter== 이렇게 있던거 >= 요걸로 땜빵 ㅋㅋㅋ
-				if ( FrameCounter>=70*10 && lpCurPlayer->OnStageField>=0 ) {
+				int Beginner = PtBeginnerRises();		// below level 15 a fall costs nothing: up again on the spot
+				if ( FrameCounter>=( Beginner ? 70*4 : 70*10 ) && lpCurPlayer->OnStageField>=0 ) {
 					//인벤토리의 지정한 아이템을 찾아 검색하여 찾는다
 					sITEMINFO *lpItemInfo = 0;
 
@@ -5316,7 +5322,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 //					if ( !lpItemInfo ) 
 //						lpItemInfo = FindItemFromCode(sinBI1|sin04);		//부활 주문서
 
-					if ( lpItemInfo || PlayUsed_Resurrection ) {
+					if ( lpItemInfo || PlayUsed_Resurrection || Beginner ) {
 						if ( lpItemInfo ) {
 							SendUseItemCodeToServer( lpItemInfo );
 							cInvenTory.DeleteInvenItemToServer(lpItemInfo->CODE  , lpItemInfo->ItemHeader.Head , lpItemInfo->ItemHeader.dwChkSum );
@@ -5327,7 +5333,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 						SetDynLight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ, 100, 100,100,0, 200 );
 						CharPlaySound( lpCurPlayer );
 
-						sinSetLife( lpCurPlayer->smCharInfo.Life[1]/2 );
+						sinSetLife( Beginner ? lpCurPlayer->smCharInfo.Life[1] : lpCurPlayer->smCharInfo.Life[1]/2 );
 						ResetEnergyGraph( 4 );								//에너지 그래프 첵크 초기화
 						lpCurPlayer->MoveFlag = FALSE;
 						RestartPlayCount = 350;								//5초 동안 무적
@@ -7223,6 +7229,7 @@ Skip_5:
 
 						case CHRMOTION_STATE_DEAD:			//캐릭 죽음동작 시작
 							FrameCounter = 0;
+							PtBoss_Quake( this , 34 );
 							switch( smCharInfo.dwCharSoundCode ) 
 							{
 							case snCHAR_SOUND_DEADZONE:
@@ -7982,6 +7989,9 @@ int smCHAR::Draw()
 		}
 	}
 
+	extern int PtPet_Calling();		// Pet.cpp: he is ringing the bell for a lost animal, the monsters are out of the picture
+	if ( smCharInfo.State==smCHAR_STATE_ENEMY && this!=lpCurPlayer && PtPet_Calling() ) return TRUE;
+
 	FlagShow = TRUE;
 
 	dx = (smCHAR_CameraX - pX)>>FLOATNS;
@@ -8071,7 +8081,7 @@ int smCHAR::Draw()
 	smRender.Color_R = cr+AttackAnger+sR;
 	smRender.Color_G = cg-(AttackAnger>>1)+sG+abs(DispPoison);
 	smRender.Color_B = cb+abs(AttackIce)+sB;
-	smRender.Color_A = ca+DisplayAlpha-(abs(AttackIce)>>1)+sA;
+	smRender.Color_A = ca+DisplayAlpha-(abs(AttackIce)>>1)+sA+PtBoss_Glass( this );
 
 	if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_LORDHOPY && MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
 		//HP phases: a violet glow that pulses harder as he weakens
@@ -8359,7 +8369,8 @@ int smCHAR::Draw()
   Veterano_Arm( this );
   if ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER || Veterano_Of( this ) ) {
 
-	if ( dwItemSetting==0 || PtLook_Future || (OnStageField>=0 && StageField[OnStageField]->State!=FIELD_STATE_VILLAGE && MotionInfo->State!=CHRMOTION_STATE_YAHOO ) ) {
+	// riding, the weapon is put away as in town (Mount.cpp)
+	if ( dwItemSetting==0 || PtLook_Future || (OnStageField>=0 && StageField[OnStageField]->State!=FIELD_STATE_VILLAGE && MotionInfo->State!=CHRMOTION_STATE_YAHOO && Mount_HeadFrame( this )<0 ) ) {
 		if ( HvLeftHand.PatTool ) { //&& !HideWeapon ) {
 			pat = HvLeftHand.PatTool;
 
@@ -8762,7 +8773,9 @@ int smCHAR::DrawShadow()
 		    lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, FALSE );
 			smRender.SetMaterialGroup( smMaterialGroup );
 			PatShadow[PatSizeLevel]->SetPosi( &pos, &angle );
+			if ( rsIS_WORLD_BOSS( smCharInfo ) ) smRender.ObjectVertexScale = smCharInfo.wPlayClass[1];		// as big as he is
 			PatShadow[PatSizeLevel]->RenderD3D( &CameraPosi, &CameraAngle );
+			smRender.ObjectVertexScale = 0;
 		    lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, TRUE );
 		}
 
@@ -10767,7 +10780,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 		lpTransPlayBuff = (smTRANS_PLAYBUFF *)(lpData + sizeof(smTRANS_PLAYDATA) );
 
 		LastBuffPosi_End = PlayBuffPosi_End;
-		if ( smCharInfo.State==smCHAR_STATE_USER && this!=lpCurPlayer ) MountIdx = lpTransPlayData->bUpdateInfo[2];	// montaria
+		if ( smCharInfo.State==smCHAR_STATE_USER && this!=lpCurPlayer ) { MountIdx = lpTransPlayData->bUpdateInfo[2]; MountCroma = lpTransPlayData->bUpdateInfo[3]; }	// montaria
 
 		smCharInfo.Life[0] = lpTransPlayData->Hp[0];		//체력
 		smCharInfo.Life[1] = lpTransPlayData->Hp[1];	//체력최대치
@@ -11249,7 +11262,7 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 		lpTransPlayBuff = (smTRANS_PLAYBUFF *)(pData->Buff + sizeof(smTRANS_PLAYDATA) );
 
 		LastBuffPosi_End = PlayBuffPosi_End;
-		if ( smCharInfo.State==smCHAR_STATE_USER && this!=lpCurPlayer ) MountIdx = lpTransPlayData->bUpdateInfo[2];	// montaria
+		if ( smCharInfo.State==smCHAR_STATE_USER && this!=lpCurPlayer ) { MountIdx = lpTransPlayData->bUpdateInfo[2]; MountCroma = lpTransPlayData->bUpdateInfo[3]; }	// montaria
 
 		smCharInfo.Life[0] = lpTransPlayData->Hp[0];		//체력
 
@@ -11557,7 +11570,7 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 	lpTransPlayData->bUpdateInfo[0] = smCharInfo.bUpdateInfo[0];
 	lpTransPlayData->bUpdateInfo[1] = smCharInfo.bUpdateInfo[1];
 	lpTransPlayData->bUpdateInfo[2] = ( this==lpCurPlayer ) ? (BYTE)(Mount_Riding()+1) : 0;	// montaria: who sees me knows the mount
-	lpTransPlayData->bUpdateInfo[3] = 0;
+	lpTransPlayData->bUpdateInfo[3] = ( this==lpCurPlayer ) ? (BYTE)Mount_Croma() : 0;		// and its colour
 
 
 	int	MainArea , SubArea;

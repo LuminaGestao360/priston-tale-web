@@ -11,6 +11,7 @@ O jogo é um multiverso, então as duas cidades mostram os outros mundos. Pedido
 | Ricarten | Seis cristais de luz | Acima dos vasos da ponte |
 | Ricarten | Círculos de runas no chão | Praça oeste (-305, -17413) e leste (2532, -17900) |
 | Ricarten | Ilhas de Gelo, Fogo, Outono (com cachoeira) e Mar | No céu, em volta da cidade |
+| Ricarten | Aeternum, a torre de dez andares, e o Mural dos Heróis (`aeternum.py`, a torre dentro do `mv_ilha_gelo`, o pedestal do Mural é o `mv_ilha_fogo` (a ilha do fogo foi para o `mv_portal_fogo`); ver `torre.md`) | Céu entre os píeres do leste (5150, -17900) e diante da pérgola (3092, -17680) |
 | Pillai | Aros e planetas em volta da coluna de luz, runas no chão | Praça central (2149, 75713) |
 | Pillai | Portal roxo saindo do buraco | Buraco ao lado da ponte, onde ninguém anda (2254, 74610) |
 | Pillai | Portal verde | Céu atrás do portão das asas (2245, 78760) |

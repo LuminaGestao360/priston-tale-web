@@ -4,19 +4,14 @@
 // Nada de forca permanente (Aging Master, Super Aging, sheltoms de topo), montarias ou asas.
 //
 // Bau do dia (fechar 3 de 4 missoes): 1 h de EXP extra e 1 Teleport Core
-dia BI179
-dia BI108
+dia LEMBRANCAS 40
 // Bau da semana (5 dias fechados): 1 h de EXP, 1 h de Third Eye, 3 h de Mana Recharging e 1 Aging Stone
+semana LEMBRANCAS 200
 semana BI179
-semana BI178
-semana BI110
-semana BI121
 // Bau do mes (20 dias fechados): Phoenix 3 h, EXP +100% por 1 h, 1 Mixture Reset Stone, 1 Copper Ore
 // Regra do Paulo: nenhum premio de tempo passa de 3 horas.
-mes BI134
+mes LEMBRANCAS 800
 mes BI180
-mes BI189
-mes BI111
 //
 // Niveis 10 a 29 (fechar 2 de 4 missoes, metas menores): premio de quem esta comecando.
 // 3 pocoes Mystic de vida, 3 de mana e 1 Teleport Core para voltar a cidade
@@ -26,26 +21,22 @@ dia10 PL104
 dia10 PM104
 dia10 PM104
 dia10 PM104
-dia10 BI108
+dia10 LEMBRANCAS 40
 // Bau da semana: 1 h de EXP, 1 h de Third Eye e 1 Teleport Core
+semana10 LEMBRANCAS 200
 semana10 BI179
-semana10 BI178
-semana10 BI108
 // Niveis 30 a 59 (3 de 4): 1 h de EXP, 2 pocoes Mystic de cada e 1 Teleport Core
-dia30 BI179
+dia30 LEMBRANCAS 40
 dia30 PL104
 dia30 PL104
 dia30 PM104
 dia30 PM104
-dia30 BI108
 // Bau da semana: 1 h de EXP, 1 h de Third Eye, 3 h de Mana Recharging e 1 Teleport Core
+semana30 LEMBRANCAS 200
 semana30 BI179
-semana30 BI178
-semana30 BI121
-semana30 BI108
 // Bau do mes ate o nivel 59: 1 h de EXP 100% e Phoenix 3 h
+mes10 LEMBRANCAS 800
 mes10 BI180
-mes10 BI134
 //
 // Mapa do dia: mapa NIVEL-NIVEL | arquivo do mapa | Nome [ | arquivo | Nome ]   (dois mapas = um de cada reino, vale qualquer um)
 // Cada nivel sorteia pelo dia um dos mapas da sua faixa. O primeiro nivel nunca pode ser menor que o de entrada no mapa.

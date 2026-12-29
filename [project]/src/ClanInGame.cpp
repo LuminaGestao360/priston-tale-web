@@ -2345,6 +2345,18 @@ int rsClan_Info( int ClanID , char *szName , char *szNote , char *szFounder , DW
 	return c ? TRUE : FALSE;
 }
 
+// how many characters of the clan were in the game since then (Chama.cpp)
+int rsClan_Active( int ClanID , DWORD since )
+{
+	int n = 0;
+	ClanLoad();
+	EnterCriticalSection( &csClans );
+	CLAN_DATA *c = ClanID>0 ? FindClanByNum( (DWORD)ClanID ) : NULL;
+	if ( c ) for ( size_t i=0; i<c->Members.size(); i++ ) if ( c->Members[i].dwLast>=since ) n++;
+	LeaveCriticalSection( &csClans );
+	return n;
+}
+
 // adds (or with a negative Amount takes) clan money; returns the new balance, or -1 when there is
 // no such clan or not enough money
 int rsClan_AddMoney( int ClanID , int Amount )
@@ -2432,6 +2444,8 @@ void rsClan_Paid( rsPLAYINFO *lpPlayInfo , int Gold )
 	LeaveCriticalSection( &csClans );
 }
 
+void Chama_Note( int clan , char kind , const char *a , const char *b );		// SrcServer\Chama.cpp: the book of the clan
+
 // a monster fell to a clan member: points for the clan's level
 void rsClan_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
@@ -2451,6 +2465,8 @@ void rsClan_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 			wsprintf( szMsg , "> O cl\343 [%s] chegou ao n\355vel %d!" , c->szName , ClanLevel( c->Exp ) );
 			ClanTellAll( c , szMsg );
 			ClanUpdateLine( c , FALSE );
+			wsprintf( szMsg , "%d" , ClanLevel( c->Exp ) );
+			Chama_Note( c->ClanID , 'L' , szMsg , "" );
 		}
 	}
 	LeaveCriticalSection( &csClans );

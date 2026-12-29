@@ -1,14 +1,14 @@
 //ruin-2 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Sombra Antiga de Zombi"		25
-*출연자		"Sombra Maior de Cokris"		20
-*출연자		"Sombra Maior de Mephit"		15
-*출연자		"Sombra Antiga de Plantlord"		30
-*출연자		"Sombra de Decoy"		5
-*출연자		"Sombra Maior de Cyclops"		5
+*출연자		"Recruta Enlouquecido"		34
+*출연자		"Bombardeiro"		18
+*출연자		"Ciclope de Assalto"		18
+*출연자		"Maquina de Guerra"		13
+*출연자		"Quimera de Cerco"		9
+*출연자		"Colosso de Ferro"		3
 
-*출연자두목	"Sombra de Bauton"		"Sombra Maior de Cyclops"		3		9 17 1
+*출연자두목	"General Tulla"		"Quimera de Cerco"		3		9 17 1

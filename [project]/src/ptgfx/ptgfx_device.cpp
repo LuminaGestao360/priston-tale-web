@@ -144,6 +144,8 @@ static const char *s_FS =
 	"	if ( o==14 ) return mix( a2, a1, uTFactor.a );\n"
 	"	if ( o==15 ) return clamp( a1 + a2*(1.0-t.a), 0.0, 1.0 );\n"
 	"	if ( o==16 ) return mix( a2, a1, cur.a );\n"
+	// 17: ground of two layers (tools/novojogo/mapas): the second picture over the first by the vertex alpha
+	"	if ( o==17 ) return vec4( mix( a2.rgb, a1.rgb*vDiffuse.rgb, vDiffuse.a ), 1.0 );\n"
 	"	return a1*a2;\n"
 	"}\n"
 	"bool alphaPass( float a ) {\n"			// D3DCMP_*
@@ -340,6 +342,7 @@ static const char *s_FS =
 	"			op( uAOp[i], arg( uAA1[i], cur, t ), arg( uAA2[i], cur, t ), cur, t ).a;\n"
 	"		cur = vec4( rgb, al );\n"
 	"	}\n"
+	"	if ( uCOp[1]==17 ) cur.a = 1.0;\n"
 	"	if ( uSpecular!=0 ) cur.rgb = clamp( cur.rgb + vSpecular.rgb, 0.0, 1.0 );\n"
 	"	if ( !alphaPass( cur.a ) ) discard;\n"
 	// Lying snow (the snow weathers, the map's own draws): it settles on faces that look

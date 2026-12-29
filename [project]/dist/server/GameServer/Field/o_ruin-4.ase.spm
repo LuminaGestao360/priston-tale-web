@@ -1,15 +1,14 @@
 //ruin-4 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Sombra de Ghost"		5
-*출연자		"Sombra de Minig"		15
-*출연자		"Sombra de Hobgoblin"		7
-*출연자		"Sombra de Skeleton"		25
-*출연자		"Sombra de Zombi"		23
-*출연자		"Sombra de Scorpion"		5
-*출연자		"Sombra de Plantlord"		20
+*출연자		"Arraia Voraz"		34
+*출연자		"Soldado Afogado"		18
+*출연자		"Tartaruga Canhao"		18
+*출연자		"Verme das Profundezas"		13
+*출연자		"Tartaruga Dragao"		9
+*출연자		"Colosso do Fundo"		3
 
-*출연자두목	"Sombra de Slayer"		"Sombra de Plantlord"		3		6 14 22
+*출연자두목	"Seto, o Rei Afundado"		"Tartaruga Dragao"		3		6 14 22

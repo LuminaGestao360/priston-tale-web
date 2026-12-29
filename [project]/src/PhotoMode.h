@@ -7,6 +7,7 @@
 //   PtWeb_PhotoCam(yaw,pitch,dist,height,side,zoom)	degrees round the player, degrees up, world units;
 //							height: of the point looked at, over the feet; side: that point to the
 //							right; zoom: 1 = the game's lens, 3 the closest
+//   PtWeb_PhotoAim(part)	0: the camera is about the player; 1: about his companion; between: the ground between them
 //   PtWeb_PhotoLook(hide,sky,cells)	hide: 1 players, 2 monsters, 4 NPCs (bits); sky: 0 the world's,
 //							1 day, 2 sunset, 3 night; cells: draw distance at least this (0 = the setting's)
 //   PtWeb_PhotoFreeze(on)	everybody stands still as in this instant (only in the picture)
@@ -29,6 +30,7 @@
 struct PtPhotoState {
 	BOOL	bOn , bLens;			// bLens: the lens was changed, to be put back
 	double	Yaw , Pitch , Dist , Height , Side , Zoom;
+	double	Aim;					// 0: looks at the character, 1: at his companion, or anywhere between them
 	int		Hide , Sky , Cells;
 	BOOL	bFreeze , bSnap;		// bSnap: the frozen instant was taken
 	double	Turn , PoseAt;
@@ -45,6 +47,7 @@ static int s_PhotoDark, s_PhotoR, s_PhotoG, s_PhotoB;
 static POINT s_PhotoCursor;
 
 extern WORD GetMotionItemIndexOfCode( DWORD dwCode );		// character.cpp
+int PtPet_Spot( int *x , int *y , int *z );					// Pet.cpp
 
 static void PtPhoto_Get( smCHAR *c, PtPhotoChar &s )
 {
@@ -98,7 +101,9 @@ static void PtPhoto_Apply()
 	if ( !s_Photo.bOn ) { PtPhoto_LensBack(); return; }
 	if ( GameMode!=2 || !lpCurPlayer || DisconnectFlag || quit ) { PtPhoto_End( 2 ); PtPhoto_LensBack(); return; }
 	int life = sinGetLife(), full = sinChar->Life[1];		// the character's own Life[0] is not the real one (kept scrambled)
-	if ( ( lpCurPlayer->MotionInfo && lpCurPlayer->MotionInfo->State==CHRMOTION_STATE_DEAD ) || ( full>0 && life<full/3 ) ) {
+	// (in a town nothing attacks, and a new character begins with little life)
+	BOOL town = lpCurPlayer->OnStageField>=0 && StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_VILLAGE;
+	if ( ( lpCurPlayer->MotionInfo && lpCurPlayer->MotionInfo->State==CHRMOTION_STATE_DEAD ) || ( !town && full>0 && life<full/3 ) ) {
 		PtPhoto_End( 1 );
 		PtPhoto_LensBack();
 		return;
@@ -122,9 +127,9 @@ static void PtPhoto_Apply()
 
 	BOOL snap = s_Photo.bFreeze && !s_Photo.bSnap;
 	for ( int i=0; i<=OTHER_PLAYER_MAX; i++ ) {
-		smCHAR *c = PtLerp_Char( i );
+		smCHAR *c = PtLerp_Char( i );				// (his own character has no Flag: without him here, Turn was added again at every picture)
 		s_PhotoLive[i].c = NULL;
-		if ( !c || !c->Flag ) { if ( snap ) s_PhotoSnap[i].c = NULL; continue; }
+		if ( !c || ( !c->Flag && c!=lpCurPlayer ) ) { if ( snap ) s_PhotoSnap[i].c = NULL; continue; }
 		PtPhoto_Get( c, s_PhotoLive[i] );
 		if ( snap ) PtPhoto_Get( c, s_PhotoSnap[i] );
 		if ( s_Photo.bFreeze && s_PhotoSnap[i].c==c && s_PhotoSnap[i].serial==c->dwObjectSerial ) PtPhoto_Put( c, s_PhotoSnap[i] );
@@ -150,9 +155,13 @@ static BOOL PtPhoto_Camera( int *px, int *py, int *pz, int *tx, int *ty, int *tz
 {
 	if ( !s_Photo.bOn || !s_PhotoApplied ) return FALSE;
 	double yaw = s_Photo.Yaw*g_PI/180, up = s_Photo.Pitch*g_PI/180;
-	*tx = lpCurPlayer->pX + (int)( cos( yaw )*s_Photo.Side*fONE );
-	*tz = lpCurPlayer->pZ - (int)( sin( yaw )*s_Photo.Side*fONE );
-	*ty = lpCurPlayer->pY + (int)( s_Photo.Height*fONE );
+	int mx = lpCurPlayer->pX, my = lpCurPlayer->pY, mz = lpCurPlayer->pZ, ox, oy, oz;
+	if ( s_Photo.Aim>0 && PtPet_Spot( &ox, &oy, &oz ) ) {
+		mx += (int)( ( ox-mx )*s_Photo.Aim ); my += (int)( ( oy-my )*s_Photo.Aim ); mz += (int)( ( oz-mz )*s_Photo.Aim );
+	}
+	*tx = mx + (int)( cos( yaw )*s_Photo.Side*fONE );
+	*tz = mz - (int)( sin( yaw )*s_Photo.Side*fONE );
+	*ty = my + (int)( s_Photo.Height*fONE );
 	*px = *tx - (int)( sin( yaw )*cos( up )*s_Photo.Dist*fONE );
 	*pz = *tz - (int)( cos( yaw )*cos( up )*s_Photo.Dist*fONE );
 	*py = *ty + (int)( sin( up )*s_Photo.Dist*fONE );
@@ -179,6 +188,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Photo( int on )
 	if ( s_Photo.bOn ) return 1;
 	s_Photo.Yaw = (double)( any&ANGCLIP )*360/ANGLE_360;
 	s_Photo.Pitch = 12; s_Photo.Dist = 150; s_Photo.Height = 34; s_Photo.Side = 0; s_Photo.Zoom = 1;
+	s_Photo.Aim = 0;
 	s_Photo.Hide = s_Photo.Sky = s_Photo.Cells = 0;
 	s_Photo.bFreeze = s_Photo.bSnap = FALSE;
 	s_Photo.Turn = 0; s_Photo.Pose = -1; s_Photo.PoseAt = 0; s_Photo.nPose = 0;
@@ -194,6 +204,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_PhotoCam( double yaw, double pitch, d
 	s_Photo.Side = PtPhoto_Range( side, -160, 160 );
 	s_Photo.Zoom = PtPhoto_Range( zoom, 1, 3 );		// under 1 the game's clipping leaves a black border
 }
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_PhotoAim( double part ) { s_Photo.Aim = PtPhoto_Range( part, 0, 1 ); }
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_PhotoLook( int hide, int sky, int cells )
 {
 	s_Photo.Hide = hide & 7;

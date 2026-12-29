@@ -127,8 +127,10 @@ static rsPLAYINFO *KS_GroupHead( rsPLAYINFO *lpPlayInfo )
 	return lpPlayInfo;
 }
 
+int Companhia_Is( smCHAR *lpChar );		// Companhia.cpp
 int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar );		// Cacadas.cpp
 int Cacadas_Damage( smCHAR *lpChar , int damage );
+int Masmorras_Damage( smCHAR *lpChar , int damage );		// Masmorras.cpp: the boss of a floor of the tower
 int rsKS_CanHit( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
 	if ( !Cacadas_CanHit( lpPlayInfo , lpChar ) ) return FALSE;
@@ -713,6 +715,10 @@ if ( lpPlayInfo->AdminMode>2 )
 						else if ( lpChar->smMonsterInfo.TelePortNpc>150 && lpChar->smMonsterInfo.TelePortNpc<=191 ) {	// the Ordens: 150 + class the Master, 180 + class the statue
 							extern void Ordem_OnMaster( rsPLAYINFO *p , int cls );		// Ordem.cpp
 							Ordem_OnMaster( lpPlayInfo , lpChar->smMonsterInfo.TelePortNpc-150 );
+						}
+						else if ( lpChar->smMonsterInfo.TelePortNpc == 200 || lpChar->smMonsterInfo.TelePortNpc == 201 ) {	// the tower Aeternum: 200 the guardian, 201 the crystal of the heroes
+							extern void Torre_OnGuardian( rsPLAYINFO *p , int wall );			// Torre.cpp
+							Torre_OnGuardian( lpPlayInfo , lpChar->smMonsterInfo.TelePortNpc == 201 );
 						}
 						else if ( lpChar->smMonsterInfo.TelePortNpc >= 30 ) {	// npc-cidades.md: the page opens the window itself, the game program need not know the NPC
 							extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -1831,7 +1837,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 						if ( !lpPlayInfo->lpChrTarget ) lpPlayInfo->lpChrTarget = lpChar;		//우선 목표 캐릭으로 설정
 
 						if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_USER && 
-							lpChar->HoSkillCode && 
+							( lpChar->HoSkillCode || Companhia_Is( lpChar ) ) && 
 							lpChar->lpMasterPlayInfo==lpPlayInfo ) {
 								continue;	//본인 소환몹은 데미지 없음
 							}
@@ -2681,7 +2687,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							lpChar->smCharInfo.Life[0] -= pow;
+							lpChar->smCharInfo.Life[0] -= Masmorras_Damage( lpChar , pow );
 
 							if ( StunFlag && lpChar->smCharInfo.Life[0] && (rand()%100)<lpChar->smMonsterInfo.DamageStunPers ) {
 								//맞으면 뒤로 물러나게 함
@@ -2760,7 +2766,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
-							lpChar->smCharInfo.Life[0] -= pow;
+							lpChar->smCharInfo.Life[0] -= Masmorras_Damage( lpChar , pow );
 						}
 
 						if ( lpChar->smCharInfo.Life[0]<=0 ) {
@@ -2808,7 +2814,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 							pow = lpTransSkilAttackData->Power-pow;
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								lpChar->smCharInfo.Life[0] -= Masmorras_Damage( lpChar , pow );
 							}
 							lpChar->PlayStunCount = 16*10;			//중립상태 10초
 							lpChar->PlayStunCount = ( lpChar->PlayStunCount * rs )/100;
@@ -2893,7 +2899,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
-								lpChar->smCharInfo.Life[0] -= pow;
+								lpChar->smCharInfo.Life[0] -= Masmorras_Damage( lpChar , pow );
 
 								if ( lpChar->smCharInfo.Life[0] ) {
 									//맞으면 뒤로 물러나게 함
@@ -2954,7 +2960,7 @@ int RecvRangeAttack( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA *lpTransSkil
 						if ( pow>0 ) {
 							//명중 ( 공격 성공 )
 							life = (lpChar->smCharInfo.Life[1]*pow)/100;
-							lpChar->smCharInfo.Life[0] -= life;
+							life = Masmorras_Damage( lpChar , life ); lpChar->smCharInfo.Life[0] -= life;
 							if ( lpChar->smCharInfo.Life[0]<0 ) life+=lpChar->smCharInfo.Life[0];
 							TotalLife += life;
 

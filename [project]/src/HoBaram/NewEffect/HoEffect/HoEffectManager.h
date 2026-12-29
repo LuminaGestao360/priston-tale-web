@@ -367,6 +367,23 @@ public:
 	void	OnEvent(int curState, int curEvent);
 };
 
+// one of the four gods behind a character for some seconds (Divino.cpp in SrcServer). It only looks: no blow, no guard.
+class HoEffectType_Deus : public HoEffectTypeInterface
+{
+private:
+	DWORD		m_dwSerial;
+	smPAT3D	   *m_pMesh;
+	float		m_fElapsedTime, m_fCurrentFrame, m_Alpha;
+	int			m_Side;				// 0 behind the character, 1 to 4 one of the four round it
+	point3		m_Pos;
+	int			m_Angle;
+public:
+	HoEffectType_Deus() : m_dwSerial(0), m_pMesh(NULL), m_fElapsedTime(0.f), m_fCurrentFrame(0.f), m_Alpha(0.f), m_Side(0), m_Angle(0) {};
+	void	UpdateView(int x, int y, int z, int ax, int ay, int az);
+	void	Main(float elapsedTime);
+	void	Init(smCHAR *pChar, int god, float seconds, int four);
+};
+
 class HoEffectType_RegenerationField : public HoEffectTypeInterface
 {
 private:

@@ -32,6 +32,7 @@ void Jornada_Chapters( const char *szName , int *silver , int *gold );	// Jornad
 int Pets_Forca( rsPLAYINFO *p , int *side , int *species );				// Pets.cpp
 int Ordem_Rank( rsPLAYINFO *p );										// Ordem.cpp
 int Casamento_Bodas( rsPLAYINFO *p );									// Casamento.cpp
+int Chama_Weeks( rsPLAYINFO *p );										// Chama.cpp
 int Marcos_Count( rsPLAYINFO *p );										// Missoes.cpp
 int Pvp_InDuel( rsPLAYINFO *p );										// Pvp.cpp
 void Novidades_OnHit( rsPLAYINFO *p );									// Novidades.cpp
@@ -83,6 +84,7 @@ static void Config()
 			else if ( !lstrcmpi( line , "ordem" ) ) Numbers( v , c.order , FM_ORDERS );
 			else if ( !lstrcmpi( line , "bodas" ) ) Numbers( v , c.bodas , FM_BODAS );
 			else if ( !lstrcmpi( line , "marcos" ) ) { n[0] = c.marks; n[1] = c.marksEach; Numbers( v , n , 2 ); c.marks = n[0]; c.marksEach = n[1]; }
+			else if ( !lstrcmpi( line , "cla" ) ) Numbers( v , c.clan , FM_CLANS );
 			else if ( !lstrcmpi( line , "guerra" ) ) { Numbers( v , &c.war , 1 ); if ( c.war>100 ) c.war = 100; }
 		}
 		fclose( fp );
@@ -120,6 +122,7 @@ static void Work( rsPLAYINFO *p , sFORCA *w )
 	n = Ordem_Rank( p );
 	if ( n>=0 && n<FM_ORDERS ) w->part[FM_ORDEM][0] = w->part[FM_ORDEM][1] = Cfg.order[n];
 	w->part[FM_MARCOS][0] = w->part[FM_MARCOS][1] = Forca_Marks( Cfg , Marcos_Count( p ) );
+	w->part[FM_CLA][0] = w->part[FM_CLA][1] = Forca_Clan( Cfg , Chama_Weeks( p ) , NULL );
 	n = Casamento_Bodas( p );
 	if ( n>=1 && n<=FM_BODAS ) w->part[FM_CASAMENTO][0] = w->part[FM_CASAMENTO][1] = Cfg.bodas[n-1];
 }
@@ -150,6 +153,9 @@ int Forca_WingNow( rsPLAYINFO *p , int n , int *most )
 	n = Asa_Owned( p , &glow );
 	return Forca_Wing( Cfg , n , glow );
 }
+
+// For the window of the clan (Chama.cpp)
+int Forca_ClanWeeks( int weeks , int *next ) { Config(); return Forca_Clan( Cfg , weeks , next ); }
 
 // a new seal (Jornada.cpp)
 void Forca_Seals( rsPLAYINFO *p )

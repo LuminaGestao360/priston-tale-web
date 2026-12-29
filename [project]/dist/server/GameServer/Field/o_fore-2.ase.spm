@@ -1,13 +1,14 @@
 //fore-2 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Eco Maior de Arma"		5
-*출연자		"Eco de Ghost"		30
-*출연자		"Eco de Minig"		35
-*출연자		"Eco de Doral"		5
-*출연자		"Eco de Haunting Plant"		5
+*출연자		"Aranha do Lodo"		34
+*출연자		"Serpente do Brejo"		18
+*출연자		"Lagarto do Pantano"		18
+*출연자		"Olho Toxico"		13
+*출연자		"Brutamontes Escamoso"		9
+*출연자		"Colosso de Veneno"		3
 
-*출연자두목	"Eco de Eed"		"Eco de Haunting Plant"		3		2 10 18
+*출연자두목	"Gorgona do Pantano"		"Brutamontes Escamoso"		3		2 10 18

@@ -1,0 +1,13 @@
+// Caminho dos Deuses (ver divinos.md): a unica forma de ganhar os Itens Divinos. O servidor le de novo a cada 5 minutos.
+// Cada deus pede tres juramentos. Um juramento ja cumprido nunca se perde, mesmo que o numero aumente depois.
+
+abre 12              // capitulo da Jornada que, concluido, abre o caminho
+desde 9              // os chefes de Migal e a caca de Muspell contam deste capitulo em diante
+
+chefes 5 15 40       // Migal: chefes que ajudou a derrubar
+ouro 3 6 10          // Midranda: capitulos da Jornada dominados com Ouro (os que ja tinha valem)
+vigilias 5 12 25     // Muspell: dias de vigilia, um por dia
+caca 300             //          monstros por vigilia
+ajuda 5 20 50        // Ramiel: pontos nos Desafios das masmorras. Um Desafio vale 1
+abaixo 20            //         com alguem pelo menos estes niveis abaixo no grupo,
+vale 3               //         vale isto

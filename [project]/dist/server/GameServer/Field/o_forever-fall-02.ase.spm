@@ -1,14 +1,14 @@
 //forever-fall-02 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Eco de Sen"		35
-*출연자		"Eco de Egan"		20
-*출연자		"Eco de Mutant Plant"		25
-*출연자		"Eco Maior de Doral"		10
-*출연자		"Eco de Mutant Tree"		5
-*출연자		"Eco de Haunting Maple"		5
+*출연자		"Vespa de Sangue"		34
+*출연자		"Dente de Sabre Rubro"		18
+*출연자		"Folha Assassina"		18
+*출연자		"Bruxa Escarlate"		13
+*출연자		"Domina de Espinhos"		9
+*출연자		"Colosso de Sangue"		3
 
-*출연자두목	"Senhor de Haunting Maple"		"Eco de Haunting Maple"		3		3 11 19
+*출연자두목	"Raiz de Sangue"		"Domina de Espinhos"		3		3 11 19

@@ -69,6 +69,7 @@ static int RunSlot = 0;			// yyyymmddhh of the open hunt, 0 = none
 static int TestStart = -1;		// a GM's rehearsal: minute of the day it began
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+void Chefes_Grand( smCHAR *c );			// Chefes.cpp: as big as a boss of the whole map
 extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lpPlayInfo );	// OnSever.cpp
 int rsSetNoticeMessage( char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
@@ -269,6 +270,7 @@ static void CallBoss( int b )
 	smCHAR *c = OpenMonsterFromName( h->boss , x , a->lpStage->GetHeight( x , z ) , z , NULL );
 	if ( !c ) return;
 	r->boss = c; r->serial = c->dwObjectSerial; r->hunters = 0;
+	Chefes_Grand( c );
 	c->dwUpdateCharInfoTime = 0; c->ReopenCount = 1000;
 	if ( !c->lpAttackDamageList ) {		// the server keeps who hit it and how much (rsRecordCharDamage)
 		c->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];
@@ -371,6 +373,7 @@ int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 
 int Pvp_IsBoss( smCHAR *lpChar );		// Pvp.cpp
 int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *lpChar );		// Masmorras.cpp
+int Masmorras_Damage( smCHAR *lpChar , int damage );
 
 // The damage a hit really does (Aura_Damage, Aura.cpp, and Svr_Damge.cpp). Life is a short, so a boss for a crowd can not
 // simply have more of it: each hunter after the first makes the hits weaker, and no single hit takes much, so that the
@@ -382,7 +385,7 @@ int Cacadas_Damage( smCHAR *lpChar , int damage )
 		most = lpChar->smCharInfo.Life[1]*CA_MAXHIT/1000;
 		return damage>most ? most : damage;
 	}
-	if ( !r || damage<=0 ) return Segredos_Damage( lpChar , damage );
+	if ( !r || damage<=0 ) return Masmorras_Damage( lpChar , Segredos_Damage( lpChar , damage ) );
 	most = lpChar->smCharInfo.Life[1]*CA_MAXHIT/1000;
 	if ( damage>most ) damage = most;
 	if ( r->hunters>1 ) damage = damage*100/( 100+CA_CROWD*( r->hunters-1 ) );
@@ -394,7 +397,7 @@ int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage )
 {
 	int b; rsPLAYINFO *p = lpPet->lpMasterPlayInfo;
 	if ( !Masmorras_CanHit( p , lpChar ) ) return 0;
-	if ( damage<=0 || !RunOf( lpChar , &b ) ) return Segredos_Damage( lpChar , damage );
+	if ( damage<=0 || !RunOf( lpChar , &b ) ) return Masmorras_Damage( lpChar , Segredos_Damage( lpChar , damage ) );
 	if ( !p || !p->lpsmSock || !Cacadas_CanHit( p , lpChar ) ) return 0;
 	damage = Cacadas_Damage( lpChar , damage );
 	rsRecordCharDamage( p , lpChar , damage );
@@ -442,6 +445,8 @@ static void AccRead( rsPLAYINFO *p , char *szFile , int *slot , int *day , int *
 	if ( fp ) { fscanf( fp , "%d %d %d" , slot , day , won ); fclose( fp ); }
 }
 
+void Asas_OnHunt( rsPLAYINFO *p , int level , int first );		// Asas.cpp
+
 static int Reward( rsPLAYINFO *p , int band , const char *name )
 {
 	char file[128], msg[200]; int slot, day, won, today = RunSlot/100; FILE *fp;
@@ -459,7 +464,8 @@ static int Reward( rsPLAYINFO *p , int band , const char *name )
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "> Grande Cacada: +%d Lembrancas e itens no Distribuidor de Itens." , Cfg.lemb );
 	SendQuickMessage2( p , msg );
-	if ( first ) Aventura_Prize( p , AV_HUNT , 0 , "Grande Cacada" );
+	Asas_OnHunt( p , Cfg.band[band].max , first );
+	if ( first ) Aventura_Prize( p , AV_HUNT , Cfg.band[band].max , "Grande Cacada" );
 	Cartas_On( p , "cacada" , 0 );
 	return TRUE;
 }

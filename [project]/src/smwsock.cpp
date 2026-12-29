@@ -51,7 +51,9 @@ static char szIP[16];
 #define TRANS_WAIT_QUE_MAX			1024
 #define TRANS_WAIT_QUE_MASK			1023
 //// 보내기 패킷 저장 큐 ////
-#define PACKET_SEND_QUE_MAX			1024
+// One queue for every player, and a full one drops the oldest packet, an item on its way included. The page asks for
+// everything at the entrance and gets about 300 lines at once: 1024 were four players.
+#define PACKET_SEND_QUE_MAX			8192
 #define PACKET_SEND_QUE_MASK		(PACKET_SEND_QUE_MAX-1)
 
 #elif defined(PT_WEB)
@@ -60,7 +62,7 @@ static char szIP[16];
 #define TRANS_THREAD_RECV_MAX		4
 #define TRANS_WAIT_QUE_MAX			512
 #define TRANS_WAIT_QUE_MASK			511
-#define PACKET_SEND_QUE_MAX			256
+#define PACKET_SEND_QUE_MAX			1024		// 256 lost the first items of a new character
 #define PACKET_SEND_QUE_MASK		(PACKET_SEND_QUE_MAX-1)
 
 #else
@@ -123,6 +125,15 @@ struct PACKET_SEND_QUE {
 PACKET_SEND_QUE	PacketSendQue[PACKET_SEND_QUE_MAX];
 
 int	PacketSendQuePush;
+static int	PacketSendQueFirst = 0;		// nothing waits before this one
+
+// Where to start looking: called with the queue locked
+static int FirstPacketSendQue()
+{
+	if ( PacketSendQueFirst<PacketSendQuePush-PACKET_SEND_QUE_MAX ) PacketSendQueFirst = PacketSendQuePush-PACKET_SEND_QUE_MAX;
+	while ( PacketSendQueFirst<PacketSendQuePush && !PacketSendQue[ PacketSendQueFirst&PACKET_SEND_QUE_MASK ].lpsmSock ) PacketSendQueFirst++;
+	return PacketSendQueFirst;
+}
 
 //보내기 패킷 큐를 초기화
 int	InitPacketSendQue()
@@ -132,7 +143,7 @@ int	InitPacketSendQue()
 	//크리티칼 섹션 초기화
 	InitializeCriticalSection( &cPacketQueSection );
 
-	PacketSendQuePush = 0;
+	PacketSendQuePush = PacketSendQueFirst = 0;
 
 	for( cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++) 
 		PacketSendQue[cnt].lpsmSock = 0;
@@ -185,8 +196,7 @@ int ClearPacketSendQue( smWINSOCK *lpsmSock )
 
 	EnterCriticalSection( &cPacketQueSection );	//크리티칼 섹션 선언
 
-	StartQuePos=PacketSendQuePush-PACKET_SEND_QUE_MAX;
-	if ( StartQuePos<0 ) StartQuePos=0;
+	StartQuePos=FirstPacketSendQue();
 
 	for( cnt=StartQuePos;cnt<PacketSendQuePush;cnt++) {
 		QuePos = cnt & PACKET_SEND_QUE_MASK;
@@ -210,8 +220,7 @@ int PopSendPacketQue( smWINSOCK *lpsmSock )
 
 	EnterCriticalSection( &cPacketQueSection );	//크리티칼 섹션 선언
 
-	StartQuePos=PacketSendQuePush-PACKET_SEND_QUE_MAX;
-	if ( StartQuePos<0 ) StartQuePos=0;
+	StartQuePos=FirstPacketSendQue();
 
 	for( cnt=StartQuePos;cnt<PacketSendQuePush;cnt++) {
 		QuePos = cnt & PACKET_SEND_QUE_MASK;

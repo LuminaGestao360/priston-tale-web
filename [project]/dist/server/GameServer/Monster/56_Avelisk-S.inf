@@ -91,13 +91,35 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		4350	돈	1500	1800
-*아이템		2000	pl103 ps103 pl103 pl103 pm102
-*아이템		1000	wa108 wc108 wh109 wm109 wp109 ws110 ws210 wt109 wd109 wv109 wn109 da109 da209 db108 ds108 om108 dg108 oa208 pl102 or110 oa110
-*아이템		500	wa109 wc109 wh110 wm110 wp110 ws111 ws211 wt110 wd110 wv110 wn110 da110 da210 db109 ds109 om109 dg109 oa209 pl103 os105 os105 os106 or111 oa111 ec105
-*아이템		150	wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 da111 da211 db110 ds110 om110 dg110 oa210 pl104 os106 os106 pm103 or112 oa112 os107 gp110 os125 ec106
 
 *추가아이템	200	pr101
 
 *연결파일	"name\Avelisk-S.zhoon"
 
+*아이템 	266911	없음
+*아이템 	5437500	돈 1500 1800
+*아이템 	1525000	pl103
+*아이템 	1000000	ps103 pm102
+*아이템 	58750	pl102
+*아이템 	50000	os105
+*아이템 	37500	os106
+*아이템 	25000	ec105
+*아이템 	37500	pl104 pm103 os107 gp110 os125 ec106
+//TAXAS-DE-DROP
+*아이템 	603025	wa107 wa108 wa109 wc107 wc108 wc109 wd108 wd109 wd110 wh108 wh109 wh110 wm108 wm109 wm110 wn108 wn109 wn110 wp108 wp109 wp110 ws109 ws110 ws111 ws209
+*아이템 	192968	ws210 ws211 wt108 wt109 wt110 wv108 wv109 wv110
+*아이템 	29318	ws113 ws213
+*아이템 	14200	wh112
+*아이템 	110040	wa111 wc111 wd112 wm112 wn112 wp112 wt112 wv112
+*아이템 	301525	da109 da110 da111 da209 da210 da211 db107 db108 db109 dg107 dg108 dg109 ds107 ds108 ds109 oa111 oa112 oa113 oa207 oa208 oa209 om108 om109 om110 or111
+*아이템 	24122	or112 or113
+*아이템 	10347	ws112
+*아이템 	20238	wh111 ws212
+*아이템 	77416	wa110 wc110 wd111 wm111 wn111 wp111 wt111 wv111
+*아이템 	61893	da113 da213 db111 dg111 ds111 oa115 oa211 om112 or115
+*아이템 	5162	ws214
+*아이템 	9688	wh113 ws114
+*아이템 	33873	db110 dg110 ds110 oa114 oa210 om111 or114
+*아이템 	37536	wa112 wc112 wd113 wm113 wn113 wp113 wt113 wv113
+*아이템 	9374	da112 da212
+*아이템 	21114	da114 da214 db112 dg112 ds112 oa116 oa212 om113 or116

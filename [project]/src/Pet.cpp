@@ -11,7 +11,8 @@
 //
 // What falls to the ground: it runs there, picks it up for its owner and comes back (the part "fetching"). It asks the
 // server for the item exactly as his own click does (playmain.cpp), so the rules of the bag, the gold and the party are
-// the same. What it can carry grows with its phase; what it may touch is his choice ("/pet_buscar").
+// the same. How far it goes grows with its phase; what it may touch is his choice ("/pet_pega", LOOT_ in sinPetBonus.h).
+// The character has a choice of his own, and what of it falls at his feet he picks up without a click (HandsTick).
 //
 // It talks (the part "talking"): one balloon at a time, over its head, on this screen only.
 //
@@ -34,6 +35,7 @@
 #include "drawsub.h"
 #include "Mount.h"
 #include "Pet.h"
+#include "AutoHunt.h"
 #include "modelload.h"
 #include "sinbaram\\sinLinkHeader.h"
 #include "sinbaram\\sinPetBonus.h"
@@ -52,6 +54,7 @@ int PtWeb_BagRoom( DWORD dwCode );								// AutoHunt.cpp
 int sinMoneyLimit();											// sinInvenTory.cpp
 extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near ones are drawn
 extern HFONT hFont;
+extern int any;												// Winmain.cpp: to which side the camera of the game looks
 extern int smCHAR_CameraAngX, smCHAR_CameraAngY, smCHAR_CameraAngZ;
 
 extern "C" void PtFs_ProbeBegin();								// web\ptwin\src\ptwin_fs.cpp
@@ -67,14 +70,16 @@ extern "C" int PtFs_ProbeEnd();
 #define PET_NEAR		24.0f		// world units: from him to its side
 #define PET_CHASE		430.0f		// it goes after his monster no farther from him than this
 #define PET_LOST		520.0f		// farther than this, it is simply there again
-#define PET_REACH		260.0f		// it goes for an item no farther from him than this; an awakened one, twice
+#define PET_REACH		260.0f		// it goes for an item no farther from him than this; more with each phase, an awakened one twice
+#define PET_TRIES		5			// how many times it is asked for
+#define HANDS_REACH		170			// he picks up by himself what is this near
 
 // Clips: from the monster's own table (szModel is its .ini), or written here (dragons: x160 later)
 struct PET_INFO {
 	const char	*szModel;
 	float		Tall;				// world units, as read; the size it is seen at comes from Body(). A person is about 60
 	float		Fly;				// how high over the ground it hovers
-	const char	*szTrail;			// behind it when it has awakened (level 30)
+	const char	*szTrail;			// behind it when it has awakened (level 30); an Ultimate's, always
 };
 #define MON( m )	"char\\monster\\" m ".ini"
 static const PET_INFO PetInfo[PET_KINDS+1] = {
@@ -176,6 +181,7 @@ struct PET {
 	int		Act, Hit;				// ACT_
 	DWORD	dwAct;
 	float	Side;					// which way round the monster
+	float	Flank;					// at which side of its owner it walks: 1 right, -1 left
 	// the pose last drawn, and the one it is passing from
 	std::vector<smFMATRIX> Last, From;
 	float	Blend;
@@ -196,13 +202,27 @@ static int		Known = FALSE, Tries = 0;		// Known: the server has answered since h
 static sPETNOW	Mine;				// Kind 0: none
 static DWORD	dwMyWait = 0;
 
-// What it may pick up, and which dragon he met first ("#PTPET|=|fetch;dragon")
-static int		FetchMode = PET_FETCH_ALL, MyDragon = 0;
+// What it may pick up (LOOT_), and which dragon he met first ("#PTPET|=|fetch;dragon;mask"). A server from before the mask
+// knows only three choices: then the page keeps the player's (PtWeb_PetLoot)
+static int		FetchMask = LOOT_ALL, PageMask = -1, MyDragon = 0;
 static int		NoDragon = FALSE, Met = FALSE;		// "#PTPET|*|0": he has none yet; Met: the server was told so
 static DWORD	dwEntered = 0;
 
+// ---- the scene of the meeting ----
+// The page tells it (dragao.js in the site) with the camera of the photo mode; here his own dragon takes its places in it.
+// Only on this screen: nobody else sees it, and nothing goes to the server.
+enum { SCENE_OFF, SCENE_HIDDEN, SCENE_PEEK, SCENE_NEAR, SCENE_HERE, SCENE_JOY, SCENE_BACK };
+static int		Scene = SCENE_OFF;
+static float	SceneTo = 0, SceneFar = 150, SceneRound = 0;		// to which side of him it comes from, how far, and how much of the round of joy is done
+static float	SceneLift = 0, SceneBody = 26;		// it flies up to his height where the ground is lower; the middle of its body, over q->y
+static DWORD	dwHop = 0; static int Hops = 0;
+
 static void Say( const char *szUtf8 , int ms );
 static void Smell( int degrees );
+static void WildLine( const char *sz );
+static void WildTick( DWORD now );
+static void WildForget();
+static void WildDraw( DWORD now );
 int PtPet_Dragon()	{ return MyDragon; }
 int PtPet_HidesGuide()	{ return Mine.Kind && sinChar->Level<10 && cHelpPet.PetShow; }
 
@@ -235,10 +255,11 @@ void PtPet_Line( const char *szLine )
 	if ( !bar || bar==p || bar-p>=(int)sizeof(name) ) return;
 	memcpy( name , p , bar-p ); name[bar-p] = 0;
 	if ( name[0]=='-' && !name[1] ) { Known = TRUE; Round++; dwMyWait = GetCurrentTime() | 1; return; }
+	if ( name[0]=='+' && !name[1] ) { WildLine( bar+1 ); return; }
 	if ( !name[1] && ( name[0]=='=' || name[0]=='*' || name[0]=='!' ) ) {
-		int a = 0, b = 0;
-		sscanf( bar+1 , "%d;%d" , &a , &b );
-		if ( name[0]=='=' ) { FetchMode = a<PET_FETCH_NONE || a>PET_FETCH_ALL ? PET_FETCH_ALL : a; MyDragon = b<0 || b>PET_STARTERS ? 0 : b; NoDragon = FALSE; if ( MyDragon && cHelpPet.PetKind ) cHelpPet.PetKind = MyDragon; }
+		int a = 0, b = 0, m = -1;
+		sscanf( bar+1 , "%d;%d;%d" , &a , &b , &m );
+		if ( name[0]=='=' ) { FetchMask = m>=0 ? m : PageMask>=0 ? PageMask : a==PET_FETCH_NONE ? 0 : a==PET_FETCH_RARE ? LOOT_RARE : LOOT_ALL; MyDragon = b<0 || b>PET_STARTERS ? 0 : b; NoDragon = FALSE; if ( MyDragon && cHelpPet.PetKind ) cHelpPet.PetKind = MyDragon; }
 		else if ( name[0]=='*' ) NoDragon = TRUE;
 		else Smell( a );
 		return;
@@ -266,6 +287,7 @@ void PtPet_Line( const char *szLine )
 }
 
 static void FetchTick( DWORD now , int dead );
+static void HandsTick( DWORD now , int dead );
 static void TalkTick( DWORD now );
 
 static int Phone()			// the page's phone mode (mobile.js in the site)
@@ -281,7 +303,7 @@ void PtPet_Frame()
 {
 	static int lastField = -2;
 	Drawn = 0;
-	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nPet = 0; Known = FALSE; Tries = 0; Mine.Kind = 0; dwMyWait = 0; NoDragon = Met = FALSE; MyDragon = 0; dwEntered = 0; return; }
+	if ( !lpCurPlayer || GameMode!=2 ) { Scene = SCENE_OFF; Hops = 0; lastField = -2; nPet = 0; Known = FALSE; Tries = 0; Mine.Kind = 0; dwMyWait = 0; NoDragon = Met = FALSE; MyDragon = 0; dwEntered = 0; WildForget(); return; }
 	DWORD now = GetCurrentTime();
 	if ( !dwEntered ) dwEntered = now|1;
 	if ( NoDragon && !Met && now-dwEntered>3000 ) {			// one comes to him: the one of the beginner's guide, when he had it
@@ -304,7 +326,9 @@ void PtPet_Frame()
 	}
 	Fallen = dead;
 	FetchTick( now , dead );
+	HandsTick( now , dead );
 	TalkTick( now );
+	WildTick( now );
 	// one that heals does so by itself, when it is needed
 	static DWORD dwHealed = 0;
 	if ( Mine.Kind && sinPetBonus[Mine.Kind].Role==PET_CURA && now-dwHealed>=PET_HEAL_MS && sinCostumeBonus_Here() && !dead ) {
@@ -393,6 +417,33 @@ static void Measure( PET_RES *r , int c , float scale )
 	if ( best>0.12f ) r->Stride[c] = best;
 }
 
+// How big it is seen, in the model's own units: the top of it as it stands, and how far to its sides it reaches from the
+// middle, the wings open as it walks too. The size written in the file (SizeHeight, SizeWidth) is of the pose it was made
+// in, and may be half of what is seen, or twice it
+static void SizeSeen( PET_RES *r , float *tall , float *wide )
+{
+	float top = 0, side = 0;
+	for ( int pose=0; pose<=6; pose++ ) {			// 0: standing; 1 to 6: along the walk
+		Pose( r->Bone , pose ? r->Start[CLIP_MOVE] + ( r->End[CLIP_MOVE]-r->Start[CLIP_MOVE] )*( pose-1 )/6 : r->Start[CLIP_STAND] );
+		for ( int i=0; i<r->Mesh->nObj3d; i++ ) {
+			smOBJ3D *o = r->Mesh->obj3d[i];
+			int drawn = !r->Parts.ModelNameCnt;
+			for ( int k=0; k<(int)r->Parts.ModelNameCnt && !drawn; k++ ) drawn = !lstrcmpi( r->Parts.szModelName[k] , o->NodeName );
+			if ( !drawn ) continue;
+			for ( int v=0; v<o->nVertex; v++ ) {
+				const smVERTEX &p = o->Vertex[v];
+				const smMATRIX &m = o->Physique ? o->Physique[v]->mWorld : o->mWorld;
+				float x = ( (float)p.x*m._11 + (float)p.y*m._21 + (float)p.z*m._31 )/fONE + m._41;
+				float y = ( (float)p.x*m._13 + (float)p.y*m._23 + (float)p.z*m._33 )/fONE + m._43;
+				if ( fabsf( x )>side ) side = fabsf( x );
+				if ( !pose && y>top ) top = y;
+			}
+		}
+	}
+	r->Bone->TmLastFrame = -1;
+	*tall = top/fONE; *wide = side/fONE;
+}
+
 static PTMODELLOAD	Loading;			// one at a time
 static int			LoadingKind = 0, LoadingIni = FALSE;
 static smMODELINFO	LoadingInfo;
@@ -477,6 +528,8 @@ static int TakeModel( int n )
 	}
 	// at its table size: Body() says how big it is seen
 	float tall = (float)r->Mesh->SizeHeight/fONE, wide = (float)r->Mesh->SizeWidth/fONE;
+	if ( sinPetBonus[n].Rarity==PET_ULTIMATE ) SizeSeen( r , &tall , &wide );
+	if ( n==48 ) tall *= 0.6f;				// Draxos holds his sword up: the rest is him
 	if ( tall<8 ) tall = 8;
 	float scale = PetInfo[n].Tall/tall;
 	r->Scale = (int)( scale*fONE );
@@ -486,17 +539,23 @@ static int TakeModel( int n )
 	return TRUE;
 }
 
+// smCHAR::OnStageFieldState is only written when he walks from one map into another: after a teleport it is the old one's
+static int InTown( smCHAR *c )	{ return c->OnStageField>=0 && StageField[c->OnStageField]->State==FIELD_STATE_VILLAGE; }
+
 // How big it is seen, as times its table size. The young one fits in his lap; the jovem comes to his waist, the adulto
 // over his shoulder, and the desperto is bigger than he is. Between two phases it grows a little with every level. In a
 // town, in a crowd and on a phone the big ones shrink, or nobody would see the picture.
+// An Ultimate is a boss: in the same phase it is far bigger than any other pet, wherever they are seen.
 static float Body( PET_RES *r , const sPETNOW &n , int town )
 {
-	static const float High[4][2] = { { 26 , 32 } , { 36 , 45 } , { 54 , 62 } , { 76 , 76 } };
-	static const float Wide[4] = { 26 , 36 , 48 , 62 };
+	struct SIZES { float High[4][2], Wide[4], Crowd, Town, Phone; };
+	static const SIZES Common = { { { 26 , 32 } , { 36 , 45 } , { 54 , 62 } , { 76 , 76 } } , { 26 , 36 , 48 , 62 } , 34 , 46 , 58 };
+	static const SIZES Ultimate = { { { 84 , 90 } , { 96 , 106 } , { 114 , 124 } , { 140 , 140 } } , { 76 , 86 , 103 , 126 } , 66 , 96 , 96 };
+	const SIZES &s = sinPetBonus[n.Kind].Rarity==PET_ULTIMATE ? Ultimate : Common;
 	int stage = n.Stage;
-	float high = High[stage][0] + ( High[stage][1]-High[stage][0] )*( n.Level%10 )/9.0f;
-	float wide = Wide[stage]*( sinPetBonus[n.Kind].Rarity==PET_ULTIMATE ? 1.15f : 1 );
-	float most = DispCharLimitMode || ( town && Phone() ) ? 34.0f : town ? 46.0f : Phone() ? 58.0f : 99.0f;
+	float high = s.High[stage][0] + ( s.High[stage][1]-s.High[stage][0] )*( n.Level%10 )/9.0f;
+	float wide = s.Wide[stage];
+	float most = DispCharLimitMode || ( town && Phone() ) ? s.Crowd : town ? s.Town : Phone() ? s.Phone : 999.0f;
 	if ( high>most ) { wide *= most/high; high = most; }
 	float k = high/( r->High>1 ? r->High : 1 );
 	return r->Wide*k>wide ? wide/r->Wide : k;
@@ -530,6 +589,93 @@ static float Between( float a )
 }
 static float Limit( float v , float most )	{ return v>most ? most : v<-most ? -most : v; }
 
+// (the scene of the meeting)
+#define HOP_MS	420
+
+// How far one can walk from him to that side, world units
+static float Clear( float side )
+{
+	POINT3D at, angle, next;
+	at.x = lpCurPlayer->pX; at.y = lpCurPlayer->pY; at.z = lpCurPlayer->pZ;
+	angle.x = angle.z = 0; angle.y = (int)( side*ANGLE_360/6.2831853f ) & ANGCLIP;
+	float far_ = 0;
+	while ( lpCurPlayer->Pattern && far_<160 ) {
+		int ok = FALSE;
+		for ( int k=0; k<2 && !ok; k++ )
+			if ( smGameStage[k] && smGameStage[k]->CheckNextMove( &at , &angle , &next , 8*fONE , lpCurPlayer->Pattern->SizeWidth , lpCurPlayer->Pattern->SizeHeight )==1 ) ok = TRUE;
+		if ( !ok || abs( next.y-at.y )>9*fONE ) break;
+		float dx = (float)( next.x-lpCurPlayer->pX )/fONE, dz = (float)( next.z-lpCurPlayer->pZ )/fONE, now = sqrtf( dx*dx + dz*dz );
+		if ( now<far_+4 ) break;			// it slides along a wall
+		far_ = now; at = next;
+	}
+	return far_;
+}
+
+// How much of the way from one point to another is free of walls, trees and ground as they are drawn: 1 all of it.
+// Things that move on the map (smSTAGE_OBJECT) are not asked for.
+static float Open( float ax , float ay , float az , float bx , float by , float bz )
+{
+	double o[3] = { ax*fONE , ay*fONE , az*fONE }, d[3] = { ( bx-ax )*fONE , ( by-ay )*fONE , ( bz-az )*fONE }, first = 1;
+	for ( int k=0; k<2; k++ ) {
+		smSTAGE3D *st = smGameStage[k];
+		if ( !st || !st->Head ) continue;
+		int x0 = (int)min( o[0] , o[0]+d[0] )>>(6+FLOATNS), x1 = (int)max( o[0] , o[0]+d[0] )>>(6+FLOATNS);
+		int z0 = (int)min( o[2] , o[2]+d[2] )>>(6+FLOATNS), z1 = (int)max( o[2] , o[2]+d[2] )>>(6+FLOATNS);
+		for ( int x=x0; x<=x1; x++ ) for ( int z=z0; z<=z1; z++ ) {
+			smAREA_INDEX *list = st->StageArea[x&0xFF][z&0xFF];
+			for ( DWORD i=1; list && i<=list[0]; i++ ) {
+				smSTAGE_FACE *f = &st->Face[ list[i] ];
+				smMATERIAL &m = st->smMaterial[ f->Vertex[3] ];
+				if ( ( !m.TextureCounter && !m.AnimTexCounter ) || m.Transparency>0.5f ) continue;		// not seen, or seen through
+				smSTAGE_VERTEX &a = st->Vertex[ f->Vertex[0] ], &b = st->Vertex[ f->Vertex[1] ], &c = st->Vertex[ f->Vertex[2] ];
+				double u[3] = { (double)b.x-a.x , (double)b.y-a.y , (double)b.z-a.z }, v[3] = { (double)c.x-a.x , (double)c.y-a.y , (double)c.z-a.z };
+				double p[3] = { d[1]*v[2]-d[2]*v[1] , d[2]*v[0]-d[0]*v[2] , d[0]*v[1]-d[1]*v[0] };
+				double det = u[0]*p[0] + u[1]*p[1] + u[2]*p[2];
+				if ( det==0 ) continue;
+				double t[3] = { o[0]-a.x , o[1]-a.y , o[2]-a.z }, g = ( t[0]*p[0] + t[1]*p[1] + t[2]*p[2] )/det;
+				if ( g<0 || g>1 ) continue;
+				double q[3] = { t[1]*u[2]-t[2]*u[1] , t[2]*u[0]-t[0]*u[2] , t[0]*u[1]-t[1]*u[0] };
+				double h = ( d[0]*q[0] + d[1]*q[1] + d[2]*q[2] )/det, at = ( v[0]*q[0] + v[1]*q[1] + v[2]*q[2] )/det;
+				if ( h>=0 && g+h<=1 && at>0 && at<first ) first = at;
+			}
+		}
+	}
+	return (float)first;
+}
+
+static float SceneDistance( int step )
+{
+	return step==SCENE_HIDDEN ? SceneFar : step==SCENE_PEEK ? SceneFar*0.72f : step==SCENE_NEAR ? 58.0f : step==SCENE_BACK ? 74.0f : 34.0f;
+}
+
+// How well a camera of the photo mode (PtWeb_PhotoCam, PtWeb_PhotoAim) placed so would see him and it, at the place it goes to: 0 to 1
+static float SceneView( float yaw , float pitch , float dist , float height , float aim )
+{
+	float hx = (float)lpCurPlayer->pX/fONE, hy = (float)lpCurPlayer->pY/fONE, hz = (float)lpCurPlayer->pZ/fONE, far_ = SceneDistance( Scene );
+	float px = hx + sinf( SceneTo )*far_, pz = hz + cosf( SceneTo )*far_, py = Ground( px , hy , pz );
+	float cx = hx + ( px-hx )*aim - sinf( yaw )*cosf( pitch )*dist, cz = hz + ( pz-hz )*aim - cosf( yaw )*cosf( pitch )*dist;
+	float body = ( py<hy ? hy : py ) + SceneBody - SceneLift;
+	float cy = hy + ( body-24-hy )*aim + height + sinf( pitch )*dist, sx = cosf( yaw )*11, sz = -sinf( yaw )*11, worst = 1, v;
+	for ( int i=-1; i<=1; i++ ) {
+		if ( aim<0.85f && ( v = Open( hx+sx*i , hy+30 , hz+sz*i , cx+sx*i*0.6f , cy , cz+sz*i*0.6f ) )<worst ) worst = v;
+		if ( aim>0.15f && ( v = Open( px+sx*i , body , pz+sz*i , cx+sx*i*0.6f , cy , cz+sz*i*0.6f ) )<worst ) worst = v;
+	}
+	return worst;
+}
+
+// Where it goes in the scene, and how fast
+static void ScenePlace( PET *q , float ox , float oz , float dt , float *tx , float *tz , float *look , float *top )
+{
+	float far_ = SceneDistance( Scene ), to = SceneTo;
+	*top = Scene==SCENE_NEAR ? 95.0f : Scene==SCENE_HERE ? 60.0f : Scene==SCENE_JOY ? 170.0f : 45.0f;
+	if ( Scene==SCENE_JOY ) {				// twice round him, and back to its place before him
+		SceneRound += dt*3.6f;
+		if ( SceneRound<12.566371f ) { to += SceneRound; far_ = 42; }
+	}
+	*tx = ox + sinf( to )*far_; *tz = oz + cosf( to )*far_;
+	*look = atan2f( ox-q->x , oz-q->z );
+}
+
 // The monster its owner fights, NULL: none for it to go to
 static smCHAR *Foe( PET *q , smCHAR *c , int state , DWORD now )
 {
@@ -554,12 +700,20 @@ static smCHAR *Foe( PET *q , smCHAR *c , int state , DWORD now )
 static void Walk( PET *q , smCHAR *c , PET_RES *r , float dt , float tall , float wide , int flies , DWORD now )
 {
 	float ox = (float)c->pX/fONE, oy = (float)c->pY/fONE, oz = (float)c->pZ/fONE, face = Rad( c->Angle.y & ANGCLIP );
-	float near_ = PET_NEAR + ( wide<60 ? wide : 60 )*0.6f;		// the big ones a little farther
+	int huge_ = sinPetBonus[q->Kind].Rarity==PET_ULTIMATE;
+	float near_ = PET_NEAR + ( huge_ ? ( wide<110 ? wide : 110 )*0.85f : ( wide<60 ? wide : 60 )*0.6f );		// the big ones farther
+	float behind = huge_ ? 0.1f : 0.45f;
+	if ( !q->Flank ) q->Flank = 1;
+	if ( huge_ ) {					// it would hide him: it walks at the side of his that is away from the camera
+		float look = any*6.2831853f/ANGLE_360, away = cosf( q->Here ? q->Head : face )*sinf( look ) - sinf( q->Here ? q->Head : face )*cosf( look );
+		if ( away*q->Flank<-0.35f ) q->Flank = -q->Flank;
+	}
+	else q->Flank = 1;
 	if ( c==lpCurPlayer ? Mount_Riding()>=0 : c->MountIdx>0 ) near_ += 20;
 	float dx = ox-q->x, dz = oz-q->z, far_ = sqrtf( dx*dx + dz*dz );
 	if ( !q->Here || far_>( q->Fetch ? PET_LOST*2 : PET_LOST ) || fabsf( oy-q->y )>220 ) {
 		q->Head = q->Turn = q->Look = face;
-		q->x = ox + cosf( face )*near_ - sinf( face )*near_*0.45f; q->z = oz - sinf( face )*near_ - cosf( face )*near_*0.45f; q->y = oy;
+		q->x = ox + cosf( face )*near_*q->Flank - sinf( face )*near_*behind; q->z = oz - sinf( face )*near_*q->Flank - cosf( face )*near_*behind; q->y = oy;
 		q->vx = q->vz = q->ovx = q->ovz = q->Bank = q->Pitch = 0;
 		q->ox = ox; q->oz = oz;
 		q->Here = TRUE; q->Moving = FALSE; q->Act = ACT_NONE; q->Foe = NULL; q->dwStill = now;
@@ -574,17 +728,22 @@ static void Walk( PET *q , smCHAR *c , PET_RES *r , float dt , float tall , floa
 	int going = state==CHRMOTION_STATE_WALK || state==CHRMOTION_STATE_RUN;
 	if ( going || Striking( state ) ) { q->dwStill = now; q->StrollX = q->StrollZ = 0; q->dwStroll = 0; }
 
-	// where to: at his right, half a step behind
+	// where to: at his side (the right one, but for the huge), half a step behind
 	float s = sinf( q->Head ), h = cosf( q->Head );
-	float tx = ox + h*near_ - s*near_*0.45f, tz = oz - s*near_ - h*near_*0.45f, look = q->Head;
+	float tx = ox + h*near_*q->Flank - s*near_*behind, tz = oz - s*near_*q->Flank - h*near_*behind, look = q->Head;
 	float gain = 2.6f, top = sqrtf( q->ovx*q->ovx + q->ovz*q->ovz )*1.5f + 90 + far_*0.7f, quick = 0.18f, ax = 0, az = 0;
 	int looking = FALSE;
 	float ix, iz;
-	int fetching = Fetching( q , &ix , &iz );
-	smCHAR *foe = Foe( q , c , state , now );
+	int scene = Scene && c==lpCurPlayer;
+	int fetching = !scene && Fetching( q , &ix , &iz );
+	smCHAR *foe = scene ? NULL : Foe( q , c , state , now );
 	if ( fetching ) { foe = NULL; q->dwSmell = 0; }
 	if ( !foe ) q->Act = ACT_NONE;
-	if ( fetching ) {								// something on the ground, for its owner
+	if ( scene ) {
+		ScenePlace( q , ox , oz , dt , &tx , &tz , &look , &top );
+		gain = 3; quick = 0.12f;
+	}
+	else if ( fetching ) {								// something on the ground, for its owner
 		tx = ix; tz = iz;
 		look = atan2f( ix-q->x , iz-q->z );
 		gain = 6; top = q->Now.Stage>=3 ? 560 : 380; quick = 0.09f;
@@ -624,7 +783,7 @@ static void Walk( PET *q , smCHAR *c , PET_RES *r , float dt , float tall , floa
 	// it speeds up and slows down
 	float ex = tx-q->x, ez = tz-q->z, d = sqrtf( ex*ex + ez*ez );
 	float wx = ax + ex*gain, wz = az + ez*gain;
-	if ( !foe && !fetching && far_<near_*0.6f && far_>0.1f ) { wx -= dx/far_*60; wz -= dz/far_*60; }		// not through him
+	if ( !scene && !foe && !fetching && far_<near_*0.6f && far_>0.1f ) { wx -= dx/far_*60; wz -= dz/far_*60; }		// not through him
 	float w = sqrtf( wx*wx + wz*wz );
 	if ( w>top ) { wx *= top/w; wz *= top/w; }
 	if ( !going && !foe && d<3 ) wx = wz = 0;
@@ -722,10 +881,28 @@ static void Passing( PET *q , PET_RES *r , float dt )
 	for ( int i=0; i<n; i++ ) q->Last[i] = b->obj3d[i]->TmResult;
 }
 
+// Draws the body in the pose of now. FALSE: out of the picture
+static int Show( PET *q , PET_RES *r , float dt , float size , POINT3D *cam , POINT3D *camAngle , POINT3D *pos , POINT3D *angle )
+{
+	r->Mesh->Frame = q->Frame;
+	r->Mesh->SetPosi( pos , angle );
+	Passing( q , r , dt );
+	int oldScale = smRender.ObjectVertexScale, seen;
+	smRender.ObjectVertexScale = (int)( r->Scale*size );
+	if ( r->Parts.ModelNameCnt>0 ) {
+		char *names[4] = { r->Parts.szModelName[0] , r->Parts.szModelName[1] , r->Parts.szModelName[2] , r->Parts.szModelName[3] };
+		seen = r->Mesh->ChoiseRenderD3D( cam , camAngle , names , r->Parts.ModelNameCnt );
+	}
+	else seen = r->Mesh->RenderD3D( cam , camAngle );
+	smRender.ObjectVertexScale = oldScale;
+	return seen;
+}
+
 void PtPet_Draw( smCHAR *c )
 {
+	if ( c==lpCurPlayer && GameMode==2 ) WildDraw( GetCurrentTime() );
 	if ( !nPet || !lpCurPlayer || GameMode!=2 || !c->MotionInfo || c->MotionInfo->State==CHRMOTION_STATE_DEAD ) return;
-	if ( c!=lpCurPlayer && ( DispCharLimitMode || Drawn>=( Phone() ? PET_DRAWN_PHONE : c->OnStageFieldState==FIELD_STATE_VILLAGE ? PET_DRAWN_TOWN : PET_DRAWN ) || c->PlayVanish>0 ) ) return;
+	if ( c!=lpCurPlayer && ( DispCharLimitMode || Drawn>=( Phone() ? PET_DRAWN_PHONE : InTown( c ) ? PET_DRAWN_TOWN : PET_DRAWN ) || c->PlayVanish>0 ) ) return;
 	PET *q = NULL;
 	for ( int i=0; i<nPet && !q; i++ ) if ( !lstrcmpi( Pet[i].Owner , c->smCharInfo.szName ) ) q = &Pet[i];
 	if ( !q ) return;
@@ -746,12 +923,13 @@ void PtPet_Draw( smCHAR *c )
 	q->dwLast = now;
 	if ( dt>0.1f ) dt = 0.1f;
 	int stage = q->Now.Stage;
-	float want = Body( r , q->Now , c->OnStageFieldState==FIELD_STATE_VILLAGE );
+	float want = Body( r , q->Now , InTown( c ) );
 	if ( fresh || q->Grown<=0 || !q->Here ) q->Grown = want;
 	else q->Grown += ( want-q->Grown )*Near( dt , 0.5f );
 	float grown = q->Grown, tall = r->High*grown;
 	int flies = p->Fly>0;
 	Walk( q , c , r , dt , tall , r->Wide*grown , flies , now );
+	if ( Scene==SCENE_HIDDEN && c==lpCurPlayer ) return;
 	if ( fresh ) Light( q );
 	Play( q , r , dt , grown );
 	if ( q->Pop<1 ) { q->Pop += dt/0.45f; if ( q->Pop>1 ) q->Pop = 1; }
@@ -762,25 +940,24 @@ void PtPet_Draw( smCHAR *c )
 	camAngle.x = smCHAR_CameraAngX; camAngle.y = smCHAR_CameraAngY; camAngle.z = smCHAR_CameraAngZ;
 	pos.x = (int)( q->x*fONE ); pos.y = (int)( q->y*fONE ); pos.z = (int)( q->z*fONE );
 	if ( flies ) pos.y += (int)( ( p->Fly*( tall>50 ? 0.55f : 0.8f ) + 2.2f*sinf( (float)( now%4189 )*0.0015f ) + 1.1f*sinf( (float)( now%2731 )*0.0023f ) )*fONE );
+	if ( c==lpCurPlayer ) {
+		float up = Scene ? (float)lpCurPlayer->pY/fONE - q->y : 0;
+		SceneLift += ( ( up<0 ? 0 : up>60 ? 60 : up ) - SceneLift )*( dt<0.35f ? dt/0.35f : 1 );
+		pos.y += (int)( SceneLift*fONE );
+		SceneBody = (float)pos.y/fONE - q->y + tall*0.5f;
+	}
+	if ( Hops && c==lpCurPlayer ) {					// it jumps on the spot
+		float t = ( now-dwHop )/(float)HOP_MS;
+		if ( t>=Hops ) Hops = 0;
+		else { t -= (int)t; pos.y += (int)( 4*t*( 1-t )*tall*0.45f*fONE ); }
+	}
 	angle.x = (int)( q->Pitch*ANGLE_360/6.2831853f ) & ANGCLIP;
 	angle.z = (int)( q->Bank*ANGLE_360/6.2831853f ) & ANGCLIP;
 	angle.y = ( ANGLE_180 - (int)( q->Turn*ANGLE_360/6.2831853f ) ) & ANGCLIP;
 
-	r->Mesh->Frame = q->Frame;
-	r->Mesh->SetPosi( &pos , &angle );
-	Passing( q , r , dt );
-	int oldScale = smRender.ObjectVertexScale;
-	smRender.ObjectVertexScale = (int)( r->Scale*grown*( pop>0.05f ? pop : 0.05f ) );
-	int seen;
-	if ( r->Parts.ModelNameCnt>0 ) {
-		char *names[4] = { r->Parts.szModelName[0] , r->Parts.szModelName[1] , r->Parts.szModelName[2] , r->Parts.szModelName[3] };
-		seen = r->Mesh->ChoiseRenderD3D( &cam , &camAngle , names , r->Parts.ModelNameCnt );
-	}
-	else seen = r->Mesh->RenderD3D( &cam , &camAngle );
-	smRender.ObjectVertexScale = oldScale;
-	if ( !seen ) return;
+	if ( !Show( q , r , dt , grown*( pop>0.05f ? pop : 0.05f ) , &cam , &camAngle , &pos , &angle ) ) return;
 
-	if ( stage>=3 && q->Moving ) Mount_DrawTrail( q , p->szTrail , pos );
+	if ( ( stage>=3 || sinPetBonus[q->Kind].Rarity==PET_ULTIMATE ) && q->Moving ) Mount_DrawTrail( q , p->szTrail , pos );
 	if ( q->Name[0] || c==lpCurPlayer ) {
 		RECT rect; POINT at;
 		smRender.SetCameraPosi( cam.x , cam.y , cam.z , camAngle.x , camAngle.y , camAngle.z );
@@ -789,12 +966,183 @@ void PtPet_Draw( smCHAR *c )
 	}
 }
 
+// ---- the lost ones ----
+// Animals that the server puts on the map at fixed hours for each player to win the trust of ("#PTPET|+|part;kind;x;z",
+// SrcServer\Captura.cpp, captura.md). They are only a picture here too: no monster, nobody can hit them. The page plays the
+// try (captura.js in the site) and says how it goes with PtWeb_Wild; the animal comes nearer or backs off with it.
+#define WILD_MAX	3
+#define WILD_SEEN	1500.0f			// drawn no farther than this from him
+#define WILD_BELL	240.0f			// it hears the bell from here (CP_NEAR in the server is a little more)
+enum { WILD_IDLE, WILD_CALLED, WILD_SHY, WILD_WON, WILD_AWAY, WILD_GONE };
+struct WILD { int Kind, Round, Act; float X, Z, Trust, Side; DWORD dwAct, dwLight; PET q; };
+static WILD Wild[WILD_MAX];
+
+static DWORD dwCalled = 0;			// a try is on since then: no blow takes his life meanwhile (sinSetLife), and the camera is behind him
+int PtPet_Calling()	{ return dwCalled && GetCurrentTime()-dwCalled<90000; }
+static void WildForget()	{ dwCalled = 0; for ( int i=0; i<WILD_MAX; i++ ) Wild[i].Kind = 0; }
+static void WildSet( WILD *w , int act )	{ w->Act = act; w->dwAct = GetCurrentTime(); }
+
+static void WildLine( const char *sz )
+{
+	int part, kind, x, z;
+	if ( sscanf( sz , "%d;%d;%d;%d" , &part , &kind , &x , &z )!=4 || part<0 || part>=WILD_MAX || kind<=PET_STARTERS || kind>PET_KINDS ) return;
+	WILD *w = &Wild[part];
+	if ( w->Kind!=kind || w->X!=(float)x || w->Z!=(float)z ) {
+		*w = WILD();
+		w->Kind = kind; w->X = (float)x; w->Z = (float)z;
+		w->q.Kind = kind; w->q.Clip = -1;
+		w->q.Now.Kind = kind; w->q.Now.Level = 20; w->q.Now.Stage = 2;
+		PetRes[kind].Asked = TRUE;
+	}
+	w->Round = Round;
+}
+
+// Those the last answer did not bring have left. One in the middle of a try stays until it is over
+static void WildTick( DWORD now )
+{
+	if ( dwMyWait || now-dwAsked<3000 ) return;
+	for ( int i=0; i<WILD_MAX; i++ ) {
+		WILD *w = &Wild[i];
+		if ( w->Kind && w->Round!=Round && ( w->Act==WILD_IDLE || w->Act==WILD_GONE ) ) w->Kind = 0;
+	}
+}
+
+static float WildFar( WILD *w )
+{
+	float dx = w->q.x-(float)lpCurPlayer->pX/fONE, dz = w->q.z-(float)lpCurPlayer->pZ/fONE;
+	return sqrtf( dx*dx + dz*dz );
+}
+
+static void WildWalk( WILD *w , float dt , int flies , DWORD now )
+{
+	PET *q = &w->q;
+	float ox = (float)lpCurPlayer->pX/fONE, oz = (float)lpCurPlayer->pZ/fONE, him = atan2f( ox-q->x , oz-q->z ), far_ = WildFar( w );
+	float tx = q->x, tz = q->z, top = 45, look = q->Look;
+	DWORD age = now-w->dwAct;
+	if ( w->Act==WILD_IDLE ) {
+		if ( far_<300 ) look = him;					// it has seen him, and waits
+		else {
+			if ( (int)( now-q->dwStroll )>=0 ) {
+				float a = ( rand()%628 )/100.0f, r = 15 + rand()%55;
+				q->StrollX = sinf( a )*r; q->StrollZ = cosf( a )*r; q->Look = a;
+				q->dwStroll = now + 4000 + rand()%5000;
+			}
+			tx = w->X+q->StrollX; tz = w->Z+q->StrollZ;
+		}
+	}
+	else if ( w->Act==WILD_AWAY ) { tx = q->x-sinf( w->Side )*200; tz = q->z-cosf( w->Side )*200; top = 260; }
+	else {										// it comes, as near as it trusts him
+		float near_ = w->Act==WILD_WON ? 34 : 135 - w->Trust*0.85f + ( w->Act==WILD_SHY ? 60 : 0 );
+		tx = ox - sinf( him )*near_; tz = oz - cosf( him )*near_;
+		look = him; top = w->Act==WILD_SHY ? 230 : w->Act==WILD_WON ? 160 : 80;
+		if ( w->Act==WILD_SHY && age>900 ) WildSet( w , WILD_CALLED );
+		if ( PtPet_Calling() ) {				// he looks at it, and the camera over his shoulder
+			float away = atan2f( q->x-ox , q->z-oz );
+			lpCurPlayer->Angle.y = (int)( away*ANGLE_360/6.2831853f ) & ANGCLIP;
+			any = ( any + (int)( Between( away-any*6.2831853f/ANGLE_360 )*Near( dt , 0.12f )*ANGLE_360/6.2831853f ) ) & ANGCLIP;
+		}
+	}
+	float ex = tx-q->x, ez = tz-q->z, d = sqrtf( ex*ex + ez*ez ), wx = ex*3, wz = ez*3, v = sqrtf( wx*wx + wz*wz );
+	if ( v>top ) { wx *= top/v; wz *= top/v; }
+	if ( d<5 ) wx = wz = 0;
+	float k = Near( dt , 0.15f );
+	q->vx += ( wx-q->vx )*k; q->vz += ( wz-q->vz )*k;
+	q->x += q->vx*dt; q->z += q->vz*dt;
+	v = sqrtf( q->vx*q->vx + q->vz*q->vz );
+	q->Moving = v>( q->Moving ? 7 : 15 );
+	int back = w->Act==WILD_SHY || w->Act==WILD_CALLED;		// it does not take its eyes off him
+	float turn = Limit( Between( ( q->Moving && !back ? atan2f( q->vx , q->vz ) : look )-q->Turn )*Near( dt , 0.18f ) , 7*dt );
+	q->Turn = Between( q->Turn+turn );
+	q->y += ( Ground( q->x , q->y , q->z )-q->y )*Near( dt , flies ? 0.18f : 0.07f );
+}
+
+static void WildDraw( DWORD now )
+{
+	for ( int i=0; i<WILD_MAX; i++ ) {
+		WILD *w = &Wild[i]; PET *q = &w->q;
+		if ( !w->Kind || w->Act==WILD_GONE || PetRes[w->Kind].Loaded<=0 ) continue;
+		PET_RES *r = &PetRes[w->Kind]; const PET_INFO *p = &PetInfo[w->Kind];
+		int stage = lpCurPlayer->OnStageField;
+		if ( !q->Here ) {
+			if ( stage<0 || !smGameStage[stage] ) continue;
+			q->x = w->X; q->z = w->Z;
+			q->y = (float)smGameStage[stage]->GetHeight( (int)( w->X*fONE ) , (int)( w->Z*fONE ) )/fONE;
+			q->Here = TRUE; q->dwLast = now; q->Turn = q->Look = ( rand()%628 )/100.0f;
+			q->Grown = Body( r , q->Now , FALSE );
+		}
+		float dt = ( now-q->dwLast )/1000.0f, far_ = WildFar( w );
+		q->dwLast = now;
+		if ( dt>0.1f ) dt = 0.1f;
+		if ( far_>WILD_SEEN ) continue;
+		int flies = p->Fly>0; DWORD age = now-w->dwAct;
+		WildWalk( w , dt , flies , now );
+		Play( q , r , dt , q->Grown );
+		if ( w->Act==WILD_WON && age>2600 ) { Light( q ); WildSet( w , WILD_GONE ); continue; }		// it is his now: the one beside him comes from the server
+		if ( w->Act==WILD_AWAY && age>2600 ) {
+			q->Pop -= dt/0.5f;
+			if ( q->Pop<=0 ) {				// for a new try it is back at its place
+				q->Pop = 0; q->Here = FALSE;
+				if ( w->Round==Round ) WildSet( w , WILD_IDLE ); else w->Kind = 0;
+				continue;
+			}
+		}
+		else if ( q->Pop<1 ) { q->Pop += dt/0.45f; if ( q->Pop>1 ) q->Pop = 1; }
+		if ( w->Act==WILD_IDLE && now-w->dwLight>5000 ) { w->dwLight = now; Light( q ); }		// seen from afar
+		float tall = r->High*q->Grown;
+		POINT3D cam, camAngle, pos, angle;
+		cam.x = smCHAR_CameraX; cam.y = smCHAR_CameraY; cam.z = smCHAR_CameraZ;
+		camAngle.x = smCHAR_CameraAngX; camAngle.y = smCHAR_CameraAngY; camAngle.z = smCHAR_CameraAngZ;
+		pos.x = (int)( q->x*fONE ); pos.y = (int)( q->y*fONE ); pos.z = (int)( q->z*fONE );
+		if ( q->ovx>0 ) {					// (ovx: hops still to give, ovz: how far in this one)
+			q->ovz += dt/0.36f;
+			if ( q->ovz>=1 ) { q->ovz = 0; q->ovx -= 1; }
+			pos.y += (int)( 4*q->ovz*( 1-q->ovz )*tall*0.4f*fONE );
+		}
+		angle.x = angle.z = 0;
+		angle.y = ( ANGLE_180 - (int)( q->Turn*ANGLE_360/6.2831853f ) ) & ANGCLIP;
+		if ( !Show( q , r , dt , q->Grown*( q->Pop>0.05f ? q->Pop : 0.05f ) , &cam , &camAngle , &pos , &angle ) ) continue;
+		RECT rect; POINT at;
+		smRender.SetCameraPosi( cam.x , cam.y , cam.z , camAngle.x , camAngle.y , camAngle.z );
+		int z = smRender.GetRect2D( pos.x , pos.y+(int)( ( tall+10 )*fONE ) , pos.z , 16*fONE , 16*fONE , &rect , &at );
+		if ( w->Act==WILD_IDLE && z>=32*fONE && z<18*64*fONE ) { q->LabelX = at.x; q->LabelY = at.y; q->dwLabel = now; }
+	}
+}
+
+// The page. step 0 only asks; 1 he rang the bell; 2 a hit; 3 a miss; 4 it is his; 5 it ran off; 6 the page is done with it. trust: 0 to 100.
+// Answers with the part (0 to 2) of the one near enough to hear the bell, or of the one in a try; -1 none.
+// Module.ptWildFar: how far the nearest one is, -1 none here
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Wild( int step , int trust )
+{
+	int best = -1; float d = 1e9f;
+	if ( step==6 ) dwCalled = 0;
+	if ( lpCurPlayer && GameMode==2 )
+		for ( int i=0; i<WILD_MAX; i++ ) {
+			WILD *w = &Wild[i];
+			if ( !w->Kind || !w->q.Here || w->Act==WILD_GONE || w->Act==WILD_AWAY ) continue;
+			float f = w->Act!=WILD_IDLE ? 0 : WildFar( w );
+			if ( f<d ) { d = f; best = i; }
+		}
+	EM_ASM( { Module['ptWildFar'] = $0; } , best<0 ? -1 : (int)d );
+	if ( best<0 ) return -1;
+	WILD *w = &Wild[best];
+	if ( step>=1 && step<=5 ) {
+		w->Trust = (float)( trust<0 ? 0 : trust>100 ? 100 : trust );
+		if ( step==1 ) dwCalled = GetCurrentTime()|1;
+		if ( step<=2 ) { w->q.ovx = 1; w->q.ovz = 0; }
+		if ( step==4 ) { w->q.ovx = 5; w->q.ovz = 0; }
+		if ( step==5 ) { w->Side = atan2f( (float)lpCurPlayer->pX/fONE-w->q.x , (float)lpCurPlayer->pZ/fONE-w->q.z ); w->q.ovx = 0; }
+		static const int Act[6] = { 0 , WILD_CALLED , WILD_CALLED , WILD_SHY , WILD_WON , WILD_AWAY };
+		WildSet( w , Act[step] );
+	}
+	return w->Act!=WILD_IDLE || d<WILD_BELL ? best : -1;
+}
+
 // ---- fetching ----
 // Everything on the ground here, as this game saw it come
-struct PET_SEEN { int Code, X, Z, Tries; DWORD dwSince, dwNot; };	// dwNot: it leaves it alone until then
+struct PET_SEEN { int Code, X, Z, Tries, Thrown; DWORD dwSince, dwNot; };	// dwNot: it leaves it alone until then
 static PET_SEEN	Seen[DISP_ITEM_MAX];
 static int		WantItem = -1;		// the one it goes for, in scItems
-static DWORD	dwWant = 0, dwThere = 0, dwThrown = 0, dwNoRoom = 0;
+static DWORD	dwWant = 0, dwThere = 0, dwThrown = 0;
 
 void PtPet_Thrown()	{ dwThrown = GetCurrentTime()|1; }		// he threw something away himself (netplay.cpp)
 
@@ -805,7 +1153,7 @@ static int ItemLevel( int n )
 	return n<39 ? Level[n] : 150;
 }
 
-enum { THING_GOLD, THING_SMALL, THING_GEAR, THING_OTHER };		// each phase carries one more of them
+enum { THING_GOLD, THING_SMALL, THING_GEAR, THING_OTHER };
 static int Thing( int code )
 {
 	DWORD two = (DWORD)code & sinITEM_MASK2, one = (DWORD)code & sinITEM_MASK1;
@@ -824,30 +1172,54 @@ static int Rare( int code )
 	return ItemLevel( n )>=( mine+5>135 ? 135 : mine+5 );
 }
 
+int PtLoot_Wants( int code , int mask )
+{
+	DWORD two = (DWORD)code & sinITEM_MASK2, one = (DWORD)code & sinITEM_MASK1;
+	int what = Thing( code );
+	if ( what==THING_GOLD ) return mask & LOOT_GOLD;
+	if ( one==( sinPM1&sinITEM_MASK1 ) ) return mask & LOOT_POTION;
+	if ( what==THING_OTHER || two==sinFO1 || two==sinSE1 || two==sinPR1 ) return mask & LOOT_OTHER;
+	int bit = two==sinOS1 ? LOOT_SHELTOM : one==( sinWA1&sinITEM_MASK1 ) ? LOOT_WEAPON : one==( sinDA1&sinITEM_MASK1 ) ? LOOT_ARMOR : LOOT_JEWEL;
+	return ( mask & bit ) && ( !( mask & LOOT_GOOD ) || Rare( code ) );
+}
+
 static int Gold( scITEM *lpItem )	{ return atoi( lpItem->szName ); }
 
 // Would it go for this one? (AutoHunt.cpp asks too, to leave it to the pet)
 static int Takes( int i , DWORD now )
 {
 	scITEM *t = &scItems[i]; PET_SEEN *e = &Seen[i];
-	if ( !t->Flag || !t->ItemCode || e->Code!=t->ItemCode || e->X!=t->pX || e->Z!=t->pZ || e->Tries>=2 || ( e->dwNot && (int)( e->dwNot-now )>0 ) ) return FALSE;
-	int what = Thing( t->ItemCode );
-	if ( what>Mine.Stage || ( FetchMode==PET_FETCH_RARE && !Rare( t->ItemCode ) ) ) return FALSE;
-	float dx = (float)( t->pX-lpCurPlayer->pX )/fONE, dz = (float)( t->pZ-lpCurPlayer->pZ )/fONE, reach = PET_REACH*( Mine.Stage>=3 ? 2 : 1 );
+	if ( !t->Flag || !t->ItemCode || e->Code!=t->ItemCode || e->X!=t->pX || e->Z!=t->pZ || e->Thrown || e->Tries>=PET_TRIES || ( e->dwNot && (int)( e->dwNot-now )>0 ) ) return FALSE;
+	if ( !PtLoot_Wants( t->ItemCode , FetchMask ) ) return FALSE;
+	float dx = (float)( t->pX-lpCurPlayer->pX )/fONE, dz = (float)( t->pZ-lpCurPlayer->pZ )/fONE, reach = PET_REACH*( 3+Mine.Stage )/3;
 	if ( dx*dx + dz*dz>reach*reach || abs( t->pY-lpCurPlayer->pY )>110*fONE ) return FALSE;
-	if ( what==THING_GOLD ) return sinChar->Money<=sinMoneyLimit()-Gold( t );
-	return !dwNoRoom || now-dwNoRoom>15000;
+	return Thing( t->ItemCode )!=THING_GOLD || sinChar->Money<=sinMoneyLimit()-Gold( t );
 }
 
 static int Working()		// the one beside him is up to it, and he lets it
 {
-	return Mine.Kind && FetchMode!=PET_FETCH_NONE && lpCurPlayer->OnStageFieldState!=FIELD_STATE_VILLAGE;
+	return Mine.Kind && FetchMask && !InTown( lpCurPlayer );
 }
 
 int PtPet_WillFetch( scITEM *lpItem )
 {
 	int i = (int)( lpItem-scItems );
 	return GameMode==2 && i>=0 && i<DISP_ITEM_MAX && Working() && Takes( i , GetCurrentTime() );
+}
+
+int PtLoot_WasThrown( scITEM *lpItem )
+{
+	int i = (int)( lpItem-scItems );
+	return i>=0 && i<DISP_ITEM_MAX && Seen[i].Code==lpItem->ItemCode && Seen[i].X==lpItem->pX && Seen[i].Z==lpItem->pZ && Seen[i].Thrown;
+}
+
+// Room and strength for it. When there is none it is left alone for 15 seconds; the others are not
+static int Room( int i , DWORD now )
+{
+	if ( Thing( scItems[i].ItemCode )==THING_GOLD ) return TRUE;
+	if ( sinChar->Weight[0]<sinChar->Weight[1] && PtWeb_BagRoom( (DWORD)scItems[i].ItemCode )==1 ) return TRUE;
+	Seen[i].dwNot = ( now+15000 )|1;
+	return FALSE;
 }
 
 static PET *MyPet()
@@ -883,7 +1255,6 @@ int PtPet_Brings()		{ return dwBrings && GetCurrentTime()-dwBrings<3000; }
 
 static void PickUp( int i )
 {
-	dwBrings = GetCurrentTime()|1;
 	scITEM *t = &scItems[i];
 	smTRANS_ACITON_ITEM a;
 	a.code = smTRANSCODE_PUTITEM; a.size = sizeof(a);
@@ -891,7 +1262,28 @@ static void PickUp( int i )
 	a.lpStgArea = t->lpStgArea;
 	smWINSOCK *lpsmSock = GetServerSock( t->ServerCode );
 	if ( lpsmSock ) lpsmSock->Send2( (char *)&a , a.size , TRUE );
-	Seen[i].Tries++; Seen[i].dwNot = ( GetCurrentTime()+6000 )|1;		// still there after that: once more, and then his own hands
+	Seen[i].Tries++; Seen[i].dwNot = ( GetCurrentTime()+( Seen[i].Tries<2 ? 4000 : 15000 ) )|1;		// still there after that (two things lie on one spot, the bag was busy): again, and then his own click
+}
+
+// The character's own choice (AutoHunt.LootMask), with the hunt on or off: what of it lies at his feet he picks up standing
+// or walking, one at a time. What the pet goes for is the pet's, and what he throws away stays there
+static void HandsTick( DWORD now , int dead )
+{
+	static DWORD dwLook = 0;
+	if ( !AutoHunt.Hands || !AutoHunt.LootMask || dead || now-dwLook<300 || now-dwEntered<3000 ) return;
+	dwLook = now;
+	if ( InTown( lpCurPlayer ) || cTrade.OpenFlag || cWareHouse.OpenFlag || cShop.OpenFlag || CheckRecvTrnsItemQue()!=TRUE ) return;
+	int best = -1; __int64 near_ = (__int64)HANDS_REACH*HANDS_REACH;
+	for ( int i=0; i<DISP_ITEM_MAX; i++ ) {
+		scITEM *t = &scItems[i]; PET_SEEN *e = &Seen[i];
+		if ( !t->Flag || !t->ItemCode || e->Code!=t->ItemCode || e->X!=t->pX || e->Z!=t->pZ || e->Thrown || ( e->Tries>=PET_TRIES && e->Tries<9 ) || e->Tries>11 || ( e->dwNot && (int)( e->dwNot-now )>0 ) ) continue;		// 9: the pet could not get there
+		if ( t==lpMsTraceItem || i==WantItem || !PtLoot_Wants( t->ItemCode , AutoHunt.LootMask ) || abs( t->pY-lpCurPlayer->pY )>110*fONE ) continue;
+		__int64 dx = ( t->pX-lpCurPlayer->pX )>>FLOATNS, dz = ( t->pZ-lpCurPlayer->pZ )>>FLOATNS, d = dx*dx+dz*dz;
+		if ( d>=near_ || PtPet_WillFetch( t ) || OthersOwn( t , now-e->dwSince ) ) continue;
+		if ( Thing( t->ItemCode )==THING_GOLD && sinChar->Money>sinMoneyLimit()-Gold( t ) ) continue;
+		near_ = d; best = i;
+	}
+	if ( best>=0 && Room( best , now ) ) PickUp( best );
 }
 
 static void FetchTick( DWORD now , int dead )
@@ -904,10 +1296,10 @@ static void FetchTick( DWORD now , int dead )
 			scITEM *t = &scItems[i]; PET_SEEN *e = &Seen[i];
 			if ( !t->Flag || !t->ItemCode ) { e->Code = 0; continue; }
 			if ( e->Code==t->ItemCode && e->X==t->pX && e->Z==t->pZ ) continue;
-			e->Code = t->ItemCode; e->X = t->pX; e->Z = t->pZ; e->Tries = 0; e->dwSince = now; e->dwNot = 0;
+			e->Code = t->ItemCode; e->X = t->pX; e->Z = t->pZ; e->Tries = e->Thrown = 0; e->dwSince = now; e->dwNot = 0;
 			__int64 dx = ( t->pX-lpCurPlayer->pX )>>FLOATNS, dz = ( t->pZ-lpCurPlayer->pZ )>>FLOATNS;
-			if ( dwThrown && now-dwThrown<4000 && dx*dx+dz*dz<110*110 ) e->Tries = 9;		// he does not want it: it stays there
-			else if ( Mine.Kind && now-dwEntered>8000 && lpCurPlayer->OnStageFieldState!=FIELD_STATE_VILLAGE && dx*dx+dz*dz<500*500 && Rare( t->ItemCode ) && !OthersOwn( t , 0 ) ) {
+			if ( dwThrown && now-dwThrown<4000 && dx*dx+dz*dz<110*110 ) e->Thrown = TRUE;		// he does not want it: it stays there
+			else if ( Mine.Kind && now-dwEntered>8000 && !InTown( lpCurPlayer ) && dx*dx+dz*dz<500*500 && Rare( t->ItemCode ) && !OthersOwn( t , 0 ) ) {
 				static DWORD dwRare = 0;
 				if ( !dwRare || now-dwRare>20000 ) { dwRare = now|1; SayRare( t->szName ); }
 			}
@@ -931,12 +1323,11 @@ static void FetchTick( DWORD now , int dead )
 		if ( WantItem<0 ) return;
 		dwWant = now; dwThere = 0;
 		// one look in the bag, when it sets out
-		if ( Thing( scItems[WantItem].ItemCode )!=THING_GOLD && ( sinChar->Weight[0]>=sinChar->Weight[1] || PtWeb_BagRoom( (DWORD)scItems[WantItem].ItemCode )!=1 ) ) {
-			dwNoRoom = now|1; WantItem = -1;
+		if ( !Room( WantItem , now ) ) {
+			WantItem = -1;
 			if ( !dwTold || now-dwTold>180000 ) { dwTold = now|1; SayFull(); }
 			return;
 		}
-		dwNoRoom = 0;
 	}
 	if ( q ) q->Fetch = TRUE;
 	scITEM *t = &scItems[WantItem];
@@ -946,8 +1337,16 @@ static void FetchTick( DWORD now , int dead )
 	if ( !there ) return;
 	if ( !dwThere ) dwThere = now|1;
 	if ( now-dwThere<160 || CheckRecvTrnsItemQue()!=TRUE ) return;		// it bends down; and one at a time
+	dwBrings = now|1;
 	PickUp( WantItem );
 	WantItem = -1;
+}
+
+// The page's choice for the pet, when the server does not keep it (an older one)
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_PetLoot( int mask )
+{
+	PageMask = mask<0 ? -1 : mask & 255;
+	if ( mask>=0 ) FetchMask = PageMask;
 }
 
 // ---- talking ----
@@ -1023,7 +1422,7 @@ static void TalkTick( DWORD now )
 	static DWORD entered = 0;
 	if ( entered!=dwEntered ) { entered = dwEntered; level = 0; greeted = FALSE; szSay[0][0] = 0; dwSay = 0; }		// another character, or in again
 	int is = lpCurPlayer->smCharInfo.Level;
-	if ( Mine.Kind && !greeted && now-dwEntered>7000 ) {
+	if ( Mine.Kind && !greeted && !Scene && now-dwEntered>7000 ) {
 		static const char *hi[] = { "Você voltou! Eu esperei aqui.", "Que bom que você voltou!", "Senti a sua falta. Vamos?", "Pronto para mais um dia?" };
 		greeted = TRUE;
 		if ( Dragon() ) Say( is==1 ? "Vamos marcar o nosso primeiro lugar?" : hi[rand()%4] , 6000 );
@@ -1035,6 +1434,87 @@ static void TalkTick( DWORD now )
 		lstrcpy( szSay[1] , szSay[0] ); szSay[0][0] = 0;
 		dwSay = ( now+SayMs )|1;
 	}
+}
+
+// The scene of the meeting, a step at a time (SCENE_). The first one looks for the side with the most room to come from and
+// answers with it, in degrees; -1: there is no dragon to be seen yet. SCENE_OFF gives everything back.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_PetScene( int step )
+{
+	PET *q = lpCurPlayer && GameMode==2 ? MyPet() : NULL;
+	if ( step<=SCENE_OFF || step>SCENE_BACK || !q || !Dragon() || PetRes[q->Now.Kind].Loaded<=0 ) {
+		if ( Scene && q ) { q->dwStill = GetCurrentTime(); q->StrollX = q->StrollZ = 0; }
+		if ( Scene && lpCurPlayer ) {
+			// the game's own camera begins on a side with nothing before it, and he looks that way: the automatic camera
+			// goes behind him
+			float x = (float)lpCurPlayer->pX/fONE, y = (float)lpCurPlayer->pY/fONE + 30, z = (float)lpCurPlayer->pZ/fONE, best = -1;
+			for ( int i=0; i<8; i++ ) {
+				float to = SceneTo + ( i&1 ? -1 : 1 )*( ( i+1 )/2 )*0.7853982f, open = 0;
+				for ( int k=0; k<3; k++ ) open += Open( x , y , z , x-sinf( to )*90*( k+1 ) , y+75*( k+1 )+( k==2 )*60 , z-cosf( to )*90*( k+1 ) );
+				if ( open>best+0.05f ) { best = open; any = (int)( to*ANGLE_360/6.2831853f ) & ANGCLIP; }
+			}
+			lpCurPlayer->Angle.y = any;
+		}
+		Scene = SCENE_OFF; Hops = 0;
+		return -1;
+	}
+	if ( !Scene ) {
+		float face = Rad( lpCurPlayer->Angle.y & ANGCLIP ), best = -1000, to = face, away = 60;
+		Scene = SCENE_NEAR;
+		for ( int i=0; i<16; i++ ) {			// before him first, then more and more to his sides; where the camera sees them both
+			float room = Clear( SceneTo = face + ( i&1 ? -1 : 1 )*( ( i+1 )/2 )*0.3926991f );
+			SceneFar = room-10>140 ? 140 : room-10<60 ? 60 : room-10;
+			float left = SceneView( SceneTo+1.19f , 0.14f , 108 , 24 , 0.5f ), right = SceneView( SceneTo-1.19f , 0.14f , 108 , 24 , 0.5f );
+			float worth = ( room<100 ? room : 100 )*0.8f + SceneView( SceneTo+0.25f , 0.23f , 118 , 30 , 0.3f )*70 + ( left>right ? left : right )*90 - i*2;
+			if ( worth>best ) { best = worth; to = SceneTo; away = SceneFar; }
+		}
+		SceneTo = to; SceneFar = away;
+	}
+	if ( step==SCENE_HIDDEN ) {
+		q->Here = TRUE;
+		q->x = (float)lpCurPlayer->pX/fONE + sinf( SceneTo )*SceneFar; q->z = (float)lpCurPlayer->pZ/fONE + cosf( SceneTo )*SceneFar;
+		q->y = Ground( q->x , (float)lpCurPlayer->pY/fONE , q->z );
+		q->vx = q->vz = 0; q->Turn = SceneTo+3.14159265f;
+		q->dwSmell = 0;
+	}
+	SceneRound = 0;
+	Scene = step;
+	int degrees = (int)( SceneTo*57.29578f )%360;
+	return degrees<0 ? degrees+360 : degrees;
+}
+
+// During the scene, before the camera goes to a place: how much of the way from there to them is free, 0 to 1 (the page tries
+// another side, or comes nearer)
+extern "C" EMSCRIPTEN_KEEPALIVE double PtWeb_PetSceneView( double yaw , double pitch , double dist , double height , double aim )
+{
+	if ( !Scene || !lpCurPlayer || GameMode!=2 ) return 1;
+	return SceneView( (float)( yaw*0.017453293 ) , (float)( pitch*0.017453293 ) , (float)dist , (float)height , (float)aim );
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_PetHop( int times )
+{
+	Hops = times<0 ? 0 : times>9 ? 9 : times;
+	dwHop = GetCurrentTime();
+}
+
+// For the camera of the photo mode: where his companion is, fONE, so that the middle of its body is 24 over it, as his chest over his feet. FALSE: it has none on the screen
+int PtPet_Spot( int *x , int *y , int *z )
+{
+	PET *q = MyPet();
+	if ( !q || !q->Here ) return FALSE;
+	*x = (int)( q->x*fONE ); *y = (int)( ( q->y+SceneBody-24 )*fONE ); *z = (int)( q->z*fONE );
+	return TRUE;
+}
+
+// What the page wants the dragon to say in the world: Module.ptPetSays, up to 90 letters. 0: it is not a dragon, or not here
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_PetSay( int ms )
+{
+	char text[400];
+	if ( !lpCurPlayer || GameMode!=2 || !Dragon() ) return 0;
+	text[0] = 0;
+	EM_ASM( { stringToUTF8( String( Module['ptPetSays'] || "" ).slice( 0 , 90 ) , $0 , $1 ); } , text , (int)sizeof(text) );
+	if ( !text[0] ) return 0;
+	Say( text , ms<1500 ? 1500 : ms>12000 ? 12000 : ms );
+	return 1;
 }
 
 // The page, when he is about to leave (the window "Sair")
@@ -1098,6 +1578,21 @@ void PtPet_Names()
 		SetTextColor( hdc , RGB( 236 , 208 , 138 ) );
 		dsTextLineOut( hdc , x , y , q->Name , len );
 	}
+	for ( int i=0; i<WILD_MAX; i++ ) {
+		PET *q = &Wild[i].q;
+		if ( !Wild[i].Kind || !q->dwLabel || now-q->dwLabel>200 ) continue;
+		if ( !hdc ) {
+			lpDDSBack->GetDC( &hdc );
+			if ( !hdc ) return;
+			SelectObject( hdc , hFont );
+			SetBkMode( hdc , TRANSPARENT );
+		}
+		static char text[] = "Animal perdido";
+		SIZE size;
+		size.cx = size.cy = 0;
+		GetTextExtentPoint32( hdc , text , (int)sizeof(text)-1 , &size );
+		Written( hdc , q->LabelX-( size.cx>>1 ) , q->LabelY-size.cy , text , (int)sizeof(text)-1 , RGB( 140 , 226 , 255 ) );
+	}
 	if ( hdc ) lpDDSBack->ReleaseDC( hdc );
 }
 
@@ -1110,6 +1605,9 @@ int  PtPet_My( sPETNOW * )		{ return 0; }
 int  PtPet_Dragon()				{ return 0; }
 int  PtPet_Brings()				{ return 0; }
 int  PtPet_HidesGuide()			{ return 0; }
+int  PtPet_Calling()				{ return 0; }
 int  PtPet_WillFetch( scITEM * )	{ return 0; }
+int  PtLoot_Wants( int , int )	{ return 1; }
+int  PtLoot_WasThrown( scITEM * )	{ return 0; }
 void PtPet_Thrown()				{}
 #endif

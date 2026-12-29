@@ -95,10 +95,23 @@
 
 
 //몬스터가 떨어뜨리는 아이템 설정 블럭
-*아이템카운터		1
 *아이템모두
 
-*아이템		5000	2000 2500
 
 *연결파일	"name\90_DarkStalker.zhoon"
 
+*아이템카운터		3
+
+*아이템 	2448644	없음
+*아이템 	2200000	돈 23000 30000
+*아이템 	18000	os106
+//TAXAS-DE-DROP
+*아이템 	923076	da117 da217 db115 dg115 ds115 oa215
+*아이템 	553848	da116 da216 db114 dg114 ds114 oa214
+*아이템 	1076922	oa119 om116 or119 wa115 wc115 wd116 wh116 wm116 wn116 wp116 ws117 ws218 wt116 wv116
+*아이템 	646156	oa118 om115 or118 wa114 wc114 wd115 wh115 wm115 wn115 wp115 ws116 ws217 wt115 wv115
+*아이템 	769230	da113 da114 da115 da213 da214 da215 db111 db112 db113 dg111 dg112 dg113 ds111 ds112 ds113 oa211 oa212 oa213
+*아이템 	215382	da118 da218 db116 dg116 ds116 oa216
+*아이템 	534200	oa115 oa116 oa117 om112 om113 om114 or115 or116 or117 wa111 wa112 wa113 wc111 wc112 wc113 wd112 wd113 wd114 wh112 wh113 wh114 wm112 wm113 wm114 wn112
+*아이템 	363256	wn113 wn114 wp112 wp113 wp114 ws113 ws114 ws115 ws214 ws215 ws216 wt112 wt113 wt114 wv112 wv113 wv114
+*아이템 	251286	oa120 om117 or120 wa116 wc116 wd117 wh117 wm117 wn117 wp117 ws118 ws219 wt117 wv117

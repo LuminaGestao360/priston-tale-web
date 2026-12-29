@@ -1,15 +1,14 @@
 //forever-fall-03 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Eco Maior de Mush"		15
-*출연자		"Eco Maior de Sen"		5
-*출연자		"Eco Maior de Egan"		15
-*출연자		"Eco Final de Doral"		15
-*출연자		"Eco Maior de Northgoblin"		10
-*출연자		"Eco de Mutant Rabie"		20
-*출연자		"Eco Maior de Haunting Maple"		20
+*출연자		"Cria do Eclipse"		34
+*출연자		"Cacador do Eclipse"		18
+*출연자		"Sombra Viva"		18
+*출연자		"Rainha Sombria"		13
+*출연자		"Vazio Encarnado"		9
+*출연자		"Tecela do Eclipse"		3
 
-*출연자두목	"Senhor Maior de Haunting Maple"		"Eco Maior de Haunting Maple"		3		5 13 21
+*출연자두목	"Moros, Senhor do Eclipse"		"Vazio Encarnado"		3		5 13 21

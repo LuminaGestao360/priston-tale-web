@@ -32,7 +32,7 @@ No nível 200 a classe mais forte matava 13 vezes mais rápido que a mais fraca.
 Entre jogadores vale ainda o `Pvp.txt`, por cima.
 
 ## A Quebra
-Todo chefe tem uma barra. Golpe de skill enche, e as sete classes que controlam (Arqueira, Pikeman, Mago, Sacerdotisa, Assassina, Xamã e Artista) enchem o dobro. Cheia, o chefe cai por 8 segundos e todos batem o dobro. Cada queda pede mais que a anterior.
+Todo chefe tem uma barra. Golpe de skill enche, e as sete classes que controlam (Arqueira, Pikeman, Mago, Sacerdotisa, Assassina, Xamã e Artista) enchem o dobro. Cheia, o chefe cai por 8 segundos e todos batem o dobro. Cada queda pede mais que a anterior. Um Elo (`elos.md`) também enche.
 
 ## Os Dons
 Nascem no posto 2 da Ordem e crescem nos postos 4, 6, 8 e 10. Entre jogadores, metade. Na Arena e no Torneio não valem.

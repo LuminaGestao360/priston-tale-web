@@ -4,6 +4,7 @@
 #include "character.h"
 #include "playmain.h"
 #include "Aparencia.h"
+#include "MontariaPintura.h"
 
 DWORD PtLook_New = 0;
 int PtLook_Turn = 0;
@@ -22,11 +23,12 @@ extern "C" int PtFs_Want( const char *szPath );		// web\ptwin\src\ptwin_fs.cpp
 #define COPY_EVERY		8			// ms between two paintings while playing: a crowd arrives over some frames
 
 struct LOOKCOPY {
-	int				Tex;			// PtLook_Find
-	DWORD			dwBits;			// PtLook_Relevant; 0 = free
+	int				Tex;			// PtLook_Find, or CROMA_TEX+Croma_Find
+	DWORD			dwBits;			// PtLook_Relevant, or the croma|mount<<8; 0 = free
 	DWORD			dwUsed;
 	smTEXTUREHANDLE	Handle;
 };
+#define CROMA_TEX		1000		// a mount's picture
 static LOOKCOPY Copy[COPY_MAX];
 static DWORD dwLastPaint = 0;
 
@@ -35,7 +37,8 @@ static DWORD dwPaintBits = 0;
 
 void PtLook_Loaded( BYTE *lpBits, int Width, int Height, int Pitch, int Bytes, int BottomUp )
 {
-	if ( PaintTex>=0 ) PtLook_Paint( PaintTex, dwPaintBits, lpBits, Width, Height, Pitch, Bytes, BottomUp );
+	if ( PaintTex>=CROMA_TEX ) Croma_Paint( PaintTex-CROMA_TEX, dwPaintBits>>8, dwPaintBits&255, lpBits, Width, Height, Pitch, Bytes, BottomUp );
+	else if ( PaintTex>=0 ) PtLook_Paint( PaintTex, dwPaintBits, lpBits, Width, Height, Pitch, Bytes, BottomUp );
 }
 
 int PtLook_Larger( int Width, int Height, int *lpWidth, int *lpHeight )
@@ -137,6 +140,28 @@ void PtLook_Begin( smCHAR *lpChar )
 			DWORD dwBits = PtLook_Relevant( Tex, dwLook );
 			if ( !dwBits ) continue;
 			smTEXTUREHANDLE *lpNew = GetCopy( lpTex, Tex, dwBits );
+			if ( !lpNew ) continue;
+			Changed[ChangedCount].lplpPlace = &lpMat->smTexture[t];
+			Changed[ChangedCount].lpTex = lpTex;
+			ChangedCount++;
+			lpMat->smTexture[t] = lpNew;
+		}
+	}
+}
+
+void PtCroma_Begin( smMATERIAL_GROUP *lpGroup, int Mount, int Croma )
+{
+	ChangedCount = 0;
+	if ( !lpGroup || Croma<1 || Croma>CROMA_MAX ) return;
+	for ( DWORD cnt=0; cnt<lpGroup->MaterialCount; cnt++ ) {
+		smMATERIAL *lpMat = &lpGroup->smMaterial[cnt];
+		if ( !lpMat->InUse ) continue;
+		for ( DWORD t=0; t<lpMat->TextureCounter && t<8; t++ ) {
+			smTEXTUREHANDLE *lpTex = lpMat->smTexture[t];
+			if ( !lpTex || !lpTex->lpD3DTexture || ChangedCount>=32 ) continue;
+			int Tex = Croma_Find( lpTex->Name );
+			if ( Tex<0 ) continue;
+			smTEXTUREHANDLE *lpNew = GetCopy( lpTex, CROMA_TEX+Tex, (DWORD)( Croma|( Mount<<8 ) ) );
 			if ( !lpNew ) continue;
 			Changed[ChangedCount].lplpPlace = &lpMat->smTexture[t];
 			Changed[ChangedCount].lpTex = lpTex;

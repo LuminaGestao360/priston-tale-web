@@ -34,6 +34,7 @@
 #include "sinTrade.h"
 #include "sinSubMain.h"
 #include "sinItem.h"
+#include "sinDivino.h"
 #include "sinInvenTory.h"
 #include "sinCharStatus.h"
 #include "sinInterFace.h"

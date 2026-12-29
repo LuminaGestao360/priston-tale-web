@@ -98,17 +98,26 @@
 //*아이템모두
 *아이템카운터		6
 
-*아이템		4140	os107 os107 fo107 fo107 fo108
-*아이템		3030	da117 da217 wa115 wc115 wh116 wm116 wp116 ws117 ws218 wt116 wd116 wv116 wn116 db115 ds115 om116 dg115 oa215 or116 oa116 os108 os108
-*아이템		1488	da118 da218 wa116 wc116 wh117 wm117 wp117 ws118 ws219 wt117 wd117 wv117 wn117 db116 ds116 om117 dg116 oa216 or117 oa117 os109 os109
-*아이템		 892	da119 da219 wa117 wc117 wh118 wm118 wp118 ws119 ws220 wt118 wd118 wv118 wn118 db117 ds117 om118 dg117 oa217 or118 oa118 os110 os110
-*아이템		 300	da120 da220 wa118 wc118 wh119 wm119 wp119 ws120 ws221 wt119 wd119 wv119 wn119 db118 ds118 om119 dg118 oa218 or119 oa119 os111 os111
-*아이템		100 oa130 oa130
-*아이템		  40	da221 da121 dg119 db119 ds119 om120 oa219 wa119 wh120 wc119 wm120 wp120 ws121 ws222 wt120 wd120 wv120 wn120 os111 oa120 or120 os128 os129
-*아이템		  70	pr501 pr504 pr507 pr510 pr513
-*아이템		  40	pr502 pr505 pr508 pr511 pr514
 
 
 *연결파일	"name\Kelvezu.zhoon"
 
-
+*아이템 	4014549	없음
+*아이템 	3279204	os107 fo107
+*아이템 	819801	fo108
+*아이템 	271286	os108
+*아이템 	132672	os109
+*아이템 	79206	os110
+*아이템 	26732	os111
+*아이템 	99008	oa130
+*아이템 	1980	os128 os129
+*아이템 	69305	pr501 pr504 pr507 pr510 pr513
+*아이템 	39600	pr502 pr505 pr508 pr511 pr514
+//TAXAS-DE-DROP
+*아이템 	152175	oa123 om121 or123
+*아이템 	91305	oa122 om120 or122
+*아이템 	431154	da122 da222 db120 dg120 ds120 oa220 wa120 wc120 wd121 wh121 wm121 wn121 wp121 ws122 ws223 wt121 wv120
+*아이템 	60870	oa124 om122 or124
+*아이템 	258689	da121 da221 db119 dg119 ds119 oa219 wa119 wc119 wd120 wh120 wm120 wn120 wp120 ws121 ws222 wt120 wv119
+*아이템 	162320	da123 da223 db121 dg121 oa221 wa121 wc121 wd122 wh122 wm122 wn122 wp122 ws123 ws224 wt122 wv122
+*아이템 	10144	ds121 ds122

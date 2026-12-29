@@ -490,6 +490,7 @@ void Daily_OnKill( rsPLAYINFO *p , smCHAR *lpChar );			// Daily.cpp
 void Oferenda_OnKill( rsPLAYINFO *p , smCHAR *lpChar );			// Oferenda.cpp
 void Contratos_OnKill( rsPLAYINFO *p , smCHAR *lpChar );		// Contratos.cpp
 void Jornada_OnGroupKill( rsPLAYINFO *p , smCHAR *lpChar );		// Jornada.cpp
+void Chama_OnKill( rsPLAYINFO *p , smCHAR *lpChar );				// Chama.cpp
 
 // p was credited with the kill (OnSever.cpp). Everyone of his group near him, by the same measure as the group's EXP
 // (rsPLAYINFO::GetPartyExp), has it in the daily missions, the contracts, the Jornada and the Lembrancas too.
@@ -510,5 +511,6 @@ void Grupo_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 		Oferenda_OnKill( m , lpChar );
 		Contratos_OnKill( m , lpChar );
 		Jornada_OnGroupKill( m , lpChar );
+		Chama_OnKill( m , lpChar );
 	}
 }

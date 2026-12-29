@@ -84,11 +84,33 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		1
 
-*아이템		3500	돈	300	740
-*아이템		900	wa105 wc105 wh106 ws107 ws207 wm106 wp106 wt106 wd106 wv106 wn106 om106 da105 da205 db105 ds105 dg105 oa205 or106 oa106 gp103
-*아이템		600	wa106 wc106 wh107 ws108 ws208 wm107 wp107 wt107 wd107 wv107 wn107 om107 da106 da206 db106 ds106 dg106 oa206 pm101 os104 or107 oa107 ec102 gp103
-*아이템		300	wa107 wc107 wh108 ws109 ws209 wm108 wp108 wt108 wd108 wv108 wn108 om108 da107 da207 db107 ds107 dg107 oa207 pm102 os105 or108 oa108 ec102 gp104 ec107
-*아이템		100	gp109 os105 os125
 
 *연결파일	"name\26_Decoy.zhoon"
 
+*아이템 	972249	없음
+*아이템 	6481481	돈 300 740
+*아이템 	124073	gp103
+*아이템 	92592	pm101 os104
+*아이템 	68518	ec102
+*아이템 	66666	pm102 gp104 ec107
+*아이템 	83333	os105
+*아이템 	122222	gp109 os125
+//TAXAS-DE-DROP
+*아이템 	639600	wa103 wa104 wa105 wc103 wc104 wc105 wd104 wd105 wd106 wh104 wh105 wh106 wm104 wm105 wm106 wn104 wn105 wn106 wp104 wp105 wp106 ws105 ws106 ws107 ws205
+*아이템 	204672	ws206 ws207 wt104 wt105 wt106 wv104 wv105 wv106
+*아이템 	272954	wa107 wc107 wd108 wh108 wm108 wn108 wp108 ws109 ws209 wt108 wv108
+*아이템 	146920	wa106 wc106 wd107 wh107 wm107 wp107 wt107 wv107
+*아이템 	17890	wn107
+*아이템 	17427	ws208
+*아이템 	16975	ws108
+*아이템 	319800	da103 da104 da105 da203 da204 da205 db103 db104 db105 dg103 dg104 dg105 ds103 ds104 ds105 oa106 oa107 oa108 oa203 oa204 oa205 om103 om104 om105 or106
+*아이템 	25584	or107 or108
+*아이템 	25474	da107 da207
+*아이템 	86849	db107 dg107 ds107 oa110 oa207 om107 or110
+*아이템 	45915	da106 db106 dg106 ds106 oa206
+*아이템 	17890	da206 om106
+*아이템 	8763	ws110
+*아이템 	85830	wa108 wc108 wd109 wh109 wm109 wn109 wp109 ws210 wt109 wv109
+*아이템 	16976	oa109 or109
+*아이템 	17892	da108 da208 oa111 or111
+*아이템 	21455	db108 dg108 ds108 oa208 om108

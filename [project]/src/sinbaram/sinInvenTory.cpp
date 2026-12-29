@@ -1451,13 +1451,14 @@ static int OnlyShopOpen()
 		!cMyShop.OpenFlag && !cCharShop.OpenFlag && !MyShopSendButton && !SmeltingItem.OpenFlag && !ManufactureItem.m_OpenFlag;
 }
 
-// 1 the shop buys it, 0 not this kind, -1 potions, -2 it is worn
+// 1 the shop buys it, 0 not this kind, -1 potions, -2 it is worn, -3 a mount
 static int ShopBuys(sITEM *pItem)
 {
 	int i;
 	if(pItem->ItemPosition)return -2;
 	if(pItem->Class == ITEM_CLASS_POTION)return -1;
 	if(pItem->sItemInfo.CODE == (sinGF1|sin01))return 0;
+	if(Mount_IsItem(pItem->sItemInfo.CODE))return -3;
 	for(i = 0 ; i < NotSell_Item_CODECnt ; i++)if(NotSell_Item_CODE[i] == pItem->sItemInfo.CODE)return 0;
 	for(i = 0 ; i < NotSell_Item_MASKCnt ; i++)if(NotSell_Item_MASK[i] == (pItem->sItemInfo.CODE & sinITEM_MASK2))return 0;
 	for(i = 0 ; i < NotSell_Item_KINDCnt ; i++)if(NotSell_Item_KIND[i] == pItem->sItemInfo.ItemKindCode)return 0;
@@ -1478,7 +1479,7 @@ static void QuickSell(int x , int y)
 	if(!pItem)return;
 	Buys = ShopBuys(pItem);
 	if(Buys != 1){
-		cMessageBox.ShowMessageEvent((char *)(Buys == -2 ? "Tire o item do corpo antes de vender" : Buys == -1 ? "A loja n\343o compra po\347\365es" : "A loja n\343o compra este item"));
+		cMessageBox.ShowMessageEvent((char *)(Buys == -3 ? MOUNT_KEEP_TEXT : Buys == -2 ? "Tire o item do corpo antes de vender" : Buys == -1 ? "A loja n\343o compra po\347\365es" : "A loja n\343o compra este item"));
 		return;
 	}
 	cInvenTory.CheckInvenItemForm();
@@ -4241,6 +4242,7 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 					BackUpItemIndex = i+1; 
 					
 					if(CursorClass == SIN_CURSOR_SELL){
+						if(Mount_KeepItem(InvenItem[i].sItemInfo.CODE))return TRUE;		// a mount is never sold (montarias.md)
 						//투핸드 아이템의 허상은 팔수엄따
 						if(!InvenItem[i].sItemInfo.ItemHeader.dwChkSum)return TRUE;
 
@@ -4300,6 +4302,7 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 				else if(PickUpFlag == 2){  
 					if(MyShopSendButton)return FALSE; 
 					if(MyShopItemIndex[i])return FALSE;
+					if(Mount_KeepItem(InvenItem[i].sItemInfo.CODE))return FALSE;		// nor put in his own shop
 					if(InvenItem[i].ItemPosition)return FALSE;
 					//별상품권은 팔수엄따!
 					if(InvenItem[i].sItemInfo.CODE == (sinGF1|sin01))return FALSE;
@@ -4721,6 +4724,7 @@ int cINVENTORY::ThrowInvenItemToField(sITEM *pItem)
 		int kk  = 0;
 		if ( 18  < pCursorPos.x  && 18+(22*10)  > pCursorPos.x && 
 			 134+sinInterHeight2 < pCursorPos.y  && 134+(22*10)+sinInterHeight2 > pCursorPos.y ){
+				if(Mount_KeepItem(pItem->sItemInfo.CODE))return TRUE;		// a mount is never sold (montarias.md)
 				//등록된 아이템 코드와 마스크 종류는 팔수없다
 				for(kk = 0 ; kk < NotSell_Item_CODECnt ; kk++){
 					if(NotSell_Item_CODE[kk] == pItem->sItemInfo.CODE)return TRUE;
@@ -4775,6 +4779,7 @@ int cINVENTORY::ThrowInvenItemToField(sITEM *pItem)
 		}
 	}
 	else{ //상점이 아니고서는 복사된 아이템과 증정용아이템을 버릴수없다 
+		if(OpenFlag && pItem->Flag && pItem->y+pItem->h < 600-180 && Mount_KeepItem(pItem->sItemInfo.CODE))return TRUE;		// nor thrown away
 		if(pItem->sItemInfo.SpecialItemFlag[0] == CHECK_COPY_ITEM || 
 			pItem->sItemInfo.SpecialItemFlag[0] == CHECK_GIVE_ITEM||
 			pItem->sItemInfo.ItemKindCode == ITEM_KIND_QUEST  ||
@@ -5325,7 +5330,12 @@ static const char *SetFamilyCodes[] = {
 	// 10: Eternal (level 200)
 	"WA179 WC179 WD179 WH179 WM179 WN179 WP179 WS179 WS279 WT179 WV179 DA316 DA416 "
 	"DG179 DB179 OA279 OA179 OR179",
+	// 11: the divine items (divinos.md): each one counts as the Eternal piece too, so no exchange ever loses an effect
+	"WA180 WC180 WD180 WH180 WM180 WN180 WP180 WS180 WS280 WT180 WV180 DA317 DA417 "
+	"DG180 DB180 OA280 OR180",
 };
+#define SET_ETERNAL		10
+#define SET_DIVINE		11
 #define SET_FAMILY_COUNT	(sizeof(SetFamilyCodes)/sizeof(SetFamilyCodes[0]))
 
 sSETPART sinSetParts[] = {
@@ -5358,6 +5368,8 @@ sSETPART sinSetParts[] = {
 	{10, "[Eternal Might]",		SETPIECE_WEAPON|SETPIECE_ARMOR,						0, 0, 1250, 0,0,0, 8},
 	{10, "[Eternal Guard]",		SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET,		0, 0,   0, 8,8,3, 0},
 	{10, "[Eternal Jewels]",		SETPIECE_AMULET|SETPIECE_RING,						2, 0,   0, 0,0,0, 5},
+	// on top of the Eternal effects
+	{11, "[Os Quatro Deuses]",		SETPIECE_WEAPON|SETPIECE_ARMOR|SETPIECE_GLOVES|SETPIECE_BOOTS|SETPIECE_ARMLET|SETPIECE_RING,	1, 0, 100, 1,1,0, 1},
 };
 int sinSetPartCount = sizeof(sinSetParts)/sizeof(sinSetParts[0]);
 int sinSetPartActive[sizeof(sinSetParts)/sizeof(sinSetParts[0])];
@@ -5397,6 +5409,7 @@ static void SetEffect_Resolve()
 #include "sinPetBonus.h"
 #include "..\\Pet.h"
 int PtAura_MyWings( int *lpLevel );		// auravisual.cpp
+int PtAura_MyFeathers();
 
 int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
 {
@@ -5436,14 +5449,15 @@ DWORD sinDom_SpeedUntil = 0;
 void sinCostumeBonus_Frame()
 {
 	if ( sinDom_Speed && (int)( GetTickCount()-sinDom_SpeedUntil )>=0 ) { sinDom_Speed = 0; cInvenTory.SetItemToChar(); }
-	static int Here = TRUE, Wings = 0, Forca = 0;
+	static int Here = TRUE, Wings = 0, Forca = 0, Feathers = 0;
+	int feathers = PtAura_MyFeathers();
 	int now = sinCostumeBonus_Here(), lv, wings = PtAura_MyWings( &lv ), pet = 0;
 	sPETNOW Mine;
 	if ( PtPet_My( &Mine ) ) pet = ( ( ( Mine.Kind*32 + Mine.Level )*4 + Mine.Stage )*8 + Mine.Star )*2 + Mine.Hungry;
 	wings = ( wings*8 + lv )*65536 + pet;
-	if ( now==Here && wings==Wings && sinForca_Life==Forca ) return;
-	int again = sinForca_Life!=Forca || wings!=Wings || wings || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
-	Here = now; Wings = wings; Forca = sinForca_Life;
+	if ( now==Here && wings==Wings && sinForca_Life==Forca && feathers==Feathers ) return;
+	int again = sinForca_Life!=Forca || wings!=Wings || wings || feathers || feathers!=Feathers || sInven[INVENTORY_POS_SLOT_COSTUME].ItemIndex;
+	Here = now; Wings = wings; Forca = sinForca_Life; Feathers = feathers;
 	if ( !again ) return;
 	cInvenTory.SetItemToChar();
 	// Less life than before (the Forca do Mundo counts half in a duel and nothing in the Arena): bring the life he has down to
@@ -5458,6 +5472,11 @@ static int SetEffect_Family( DWORD dwCode )
 		for ( int i = 0; i < SetFamilyCodeCount[f]; i++ )
 			if ( SetFamilyCode[f][i]==dwCode ) return f;
 	return -1;
+}
+
+static int SetEffect_Counts( int Family , int For )		// whether a piece of that family counts for the sets of For
+{
+	return Family==For || ( Family==SET_DIVINE && For==SET_ETERNAL );
 }
 
 static int SetEffect_Piece( DWORD dwCode )
@@ -5480,7 +5499,7 @@ int sinSetEffect_PartsOfItem( DWORD dwCode, int *pParts, int MaxParts )
 	if ( f < 0 ) return 0;
 	int piece = SetEffect_Piece(dwCode), n = 0;
 	for ( int i = 0; i < sinSetPartCount && n < MaxParts; i++ ) {
-		if ( sinSetParts[i].Family!=f ) continue;
+		if ( !SetEffect_Counts( f , sinSetParts[i].Family ) ) continue;
 		if ( sinSetParts[i].AnyCount || (sinSetParts[i].Pieces & piece) ) pParts[n++] = i;
 	}
 	return n;
@@ -5494,7 +5513,7 @@ static void SetEffect_Update( DWORD *pWorn, int nWorn )
 		int have = 0, rings = 0, kinds = 0;
 		DWORD seen[16];
 		for ( int w = 0; w < nWorn; w++ ) {
-			if ( SetEffect_Family(pWorn[w])!=s.Family ) continue;
+			if ( !SetEffect_Counts( SetEffect_Family(pWorn[w]) , s.Family ) ) continue;
 			int piece = SetEffect_Piece(pWorn[w]);
 			have |= piece;
 			if ( piece==SETPIECE_RING ) rings++;
@@ -5797,6 +5816,18 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		if ( b.RegenLife ) sinfRegenLife += b.RegenLife + up;
 		if ( b.RegenMana ) sinfRegenMana += b.RegenMana + up;
 		if ( b.RegenStamina ) sinfRegenStamina += b.RegenStamina + up;
+	}
+
+	// what the feathers of the wing that evolves give, whatever wings he shows (AsaPena_Sum, sinAsaBonus.h)
+	int nFeathers = PtAura_MyFeathers();
+	if ( nFeathers>0 && sinCostumeBonus_Here() ) {
+		int g[AP_KINDS];
+		AsaPena_Sum( nFeathers , g );
+		sinfIncreLife    += (float)g[AP_VIDA];
+		sinfIncreMana    += (float)g[AP_MANA];
+		sinDefense       += g[AP_DEFESA];
+		sinAttack_Rating += g[AP_PRECISAO];
+		sinAbsorption    += (float)g[AP_ABSORCAO];
 	}
 
 	// the companion's (sinPetBonus.h), by its role; it grows with the pet

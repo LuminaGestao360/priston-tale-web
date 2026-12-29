@@ -8,7 +8,7 @@ repositório do site).
 ## Onde está
 
 - `[project]/src/PhotoMode.h`: tudo do jogo, incluído por `Winmain.cpp`. As funções que a página chama
-  (`PtWeb_Photo`, `PtWeb_PhotoCam`, `PtWeb_PhotoLook`, `PtWeb_PhotoFreeze`, `PtWeb_PhotoHero`,
+  (`PtWeb_Photo`, `PtWeb_PhotoCam`, `PtWeb_PhotoAim`, `PtWeb_PhotoLook`, `PtWeb_PhotoFreeze`, `PtWeb_PhotoHero`,
   `PtWeb_PhotoPoses`, `PtWeb_PhotoFace`) estão explicadas no começo do arquivo.
 - `Winmain.cpp`: `PtPhoto_Apply` logo depois do movimento suave, `PtPhoto_Camera` antes de montar a
   câmera, e, com o modo ligado, nada da interface do jogo é desenhado.

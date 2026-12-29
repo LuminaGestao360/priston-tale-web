@@ -1,7 +1,9 @@
 // Oferenda.cpp - "Oferenda do Santuario" (7-day login calendar) and "Lembrancas" (free currency
 // earned by hunting). See oferenda.md. Server side only, one small text file per account:
 // DataServer\Oferenda\<hash>\<account>.txt
-//   Lembrancas are earned 1 per minute in which the account killed a monster, max 480 a day.
+//   Lembrancas come from time online (1 a minute, up to 480 minutes a day) and from hunting (1 more for each
+//   minute with a kill, up to 240 a day). The automatic ones stop while the account holds 30000 or more.
+//   Lines "online N", "caca N" and "carteira N" in Oferenda.txt change the three limits.
 //   The same minutes unlock the daily box: 10 active minutes.
 //   Calendar: 7 boxes. Claiming today moves to the next box; missing a day steps back ONE box;
 //   after box 7 the calendar restarts at box 1.
@@ -30,7 +32,9 @@
 
 #define OFER_BOXES		7
 #define OFER_NEED_MIN	10
-#define LEMB_DAY_MAX	480
+#define LEMB_ONLINE_MAX	480
+#define LEMB_HUNT_MAX	240
+#define LEMB_WALLET		30000
 #define LEMB_MAX		10000000
 
 struct sOFER {
@@ -40,9 +44,12 @@ struct sOFER {
 	int active;			// distinct minutes with a kill today
 	int lastMin;		// minute stamp of the last counted kill
 	int lemb;			// Lembrancas balance
+	int online;			// minutes online counted today
+	int lastOn;			// minute stamp of the last counted minute online
 };
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+extern rsPLAYINFO *rsPlayInfo;
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 
 // local day number (days since 0000-03-01, civil calendar, local time)
@@ -75,6 +82,24 @@ static void OferFile( const char *szID , char *szFile )
 	wsprintf( szFile , "DataServer\\Oferenda\\%02d\\%s.txt" , h%100 , szID );
 }
 
+static int LimOnline = LEMB_ONLINE_MAX, LimHunt = LEMB_HUNT_MAX, LimWallet = LEMB_WALLET;
+
+static void OferLimits()
+{
+	static DWORD last = 0;
+	char line[160]; int n;
+	if ( last && GetTickCount()-last<300000 ) return;
+	last = GetTickCount()|1;
+	FILE *fp = fopen( "Oferenda.txt" , "r" );
+	if ( !fp ) return;
+	while ( fgets( line , sizeof(line) , fp ) ) {
+		if ( sscanf( line , "online %d" , &n )==1 && n>=0 && n<=1440 ) LimOnline = n;
+		else if ( sscanf( line , "caca %d" , &n )==1 && n>=0 && n<=1440 ) LimHunt = n;
+		else if ( sscanf( line , "carteira %d" , &n )==1 && n>0 && n<=LEMB_MAX ) LimWallet = n;
+	}
+	fclose( fp );
+}
+
 static void OferLoad( const char *szID , sOFER *o )
 {
 	char szFile[128]; FILE *fp;
@@ -83,13 +108,13 @@ static void OferLoad( const char *szID , sOFER *o )
 	OferFile( szID , szFile );
 	fp = fopen( szFile , "r" );
 	if ( fp ) {
-		fscanf( fp , "%d %d %d %d %d %d" , &o->cur , &o->lastClaim , &o->day , &o->active , &o->lastMin , &o->lemb );
+		fscanf( fp , "%d %d %d %d %d %d %d %d" , &o->cur , &o->lastClaim , &o->day , &o->active , &o->lastMin , &o->lemb , &o->online , &o->lastOn );
 		fclose( fp );
 	}
 	if ( o->cur<0 || o->cur>OFER_BOXES ) o->cur = 0;
 	if ( o->lemb<0 ) o->lemb = 0;
 	int today = OferDay();
-	if ( o->day!=today ) { o->day = today; o->active = 0; }
+	if ( o->day!=today ) { o->day = today; o->active = 0; o->online = 0; }
 }
 
 static int OferSave( const char *szID , sOFER *o )
@@ -99,7 +124,7 @@ static int OferSave( const char *szID , sOFER *o )
 	OferFile( szID , szFile );
 	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return FALSE;
-	fprintf( fp , "%d %d %d %d %d %d\n" , o->cur , o->lastClaim , o->day , o->active , o->lastMin , o->lemb );
+	fprintf( fp , "%d %d %d %d %d %d %d %d\n" , o->cur , o->lastClaim , o->day , o->active , o->lastMin , o->lemb , o->online , o->lastOn );
 	return Guarda_Fechar( fp , szFile );
 }
 
@@ -149,11 +174,32 @@ void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	OferLoad( lpPlayInfo->szID , &o );
 	if ( o.lastMin==stamp ) return;
 	o.lastMin = stamp;
-	if ( o.active<LEMB_DAY_MAX ) {
+	OferLimits();
+	if ( o.active<1440 ) {
 		o.active++;
-		if ( o.lemb<LEMB_MAX ) o.lemb++;
+		if ( o.active<=LimHunt && o.lemb<LimWallet ) o.lemb++;
 	}
 	OferSave( lpPlayInfo->szID , &o );
+}
+
+// WM_TIMER (OnSever.cpp): once a minute, every character in the game. An offline shop has no socket and does not count.
+void Oferenda_Tick()
+{
+	static DWORD last = 0;
+	if ( last && GetTickCount()-last<60000 ) return;
+	last = GetTickCount()|1;
+	OferLimits();
+	int stamp = (int)( time( NULL )/60 );
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i];
+		if ( !p->lpsmSock || !p->TransInfoFlag || !p->szID[0] || !p->smCharInfo.szName[0] ) continue;
+		sOFER o;
+		OferLoad( p->szID , &o );
+		if ( o.lastOn==stamp || o.online>=LimOnline ) continue;		// two characters of one account count once
+		o.lastOn = stamp; o.online++;
+		if ( o.lemb<LimWallet ) o.lemb++;
+		OferSave( p->szID , &o );
+	}
 }
 
 static void OferSendPrizes( rsPLAYINFO *lpPlayInfo )
@@ -178,7 +224,9 @@ static void OferSendData( rsPLAYINFO *lpPlayInfo )
 	OferLoad( lpPlayInfo->szID , &o );
 	wsprintf( msg , "#PTDAILY|O|S|%d|%d|%d|%d|%d" , o.cur , OferNext( &o ) , o.lastClaim==OferDay() ? 1 : 0 , o.active , OFER_NEED_MIN );
 	SendQuickMessage2( lpPlayInfo , msg );
-	wsprintf( msg , "#PTDAILY|O|B|%d|%d" , o.lemb , LEMB_DAY_MAX );		// Lembrancas balance and the day limit
+	OferLimits();
+	wsprintf( msg , "#PTDAILY|O|B|%d|%d|%d;%d;%d;%d;%d" , o.lemb , LimOnline+LimHunt ,		// balance, day limit; online;limit;hunt;limit;wallet
+		o.online , LimOnline , o.active<LimHunt ? o.active : LimHunt , LimHunt , LimWallet );
 	SendQuickMessage2( lpPlayInfo , msg );
 	OferSendPrizes( lpPlayInfo );
 }

@@ -23,6 +23,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Elos.h"
 #include "Guarda.h"
 
 #define TIT_MAX		60
@@ -31,6 +32,7 @@
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromName( char *szName );
 int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max );		// Jornada.cpp
+int Divino_Titles( rsPLAYINFO *p , char out[][48] , int max );						// Divino.cpp
 void Ordem_Title( rsPLAYINFO *p , char *out , int size );		// Ordem.cpp
 void Masmorras_Title( rsPLAYINFO *p , char *out , int size );		// Masmorras.cpp
 void Casamento_Title( rsPLAYINFO *p , char *out , int size );		// Casamento.cpp
@@ -39,6 +41,7 @@ void Torneio_ChampionTitle( rsPLAYINFO *p , char *out , int size );					// Torne
 void Pvp_Title( rsPLAYINFO *p , char *out , int size );		// Pvp.cpp
 int Pvp_Wanted( rsPLAYINFO *p );
 int Convite_Titles( rsPLAYINFO *p , char out[][48] , int max );	// Convite.cpp
+int Torre_Titles( rsPLAYINFO *p , char out[][48] , int max );		// Torre.cpp
 
 struct sTIT_CACHE { char name[32]; char text[48]; DWORD dwTime; };
 static sTIT_CACHE Cache[TIT_CACHE];
@@ -50,6 +53,7 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	Casamento_Title( p , list[0] , 48 );		// first, so a newer conquest still wins in "automatic"
 	if ( list[0][0] ) n = 1;
 	n += Convite_Titles( p , list+n , 6 );
+	n += Elos_Titles( p , list+n , 5 );
 	n += Segredos_Titles( p , list+n , 12 );
 	n += Jornada_EarnedTitles( p , list+n , TIT_MAX-1-n );
 	char champ[48];
@@ -63,6 +67,8 @@ static int Earned( rsPLAYINFO *p , char list[][48] )
 	char pvp[48];
 	Pvp_Title( p , pvp , sizeof(pvp) );
 	if ( pvp[0] && n<TIT_MAX ) lstrcpy( list[n++] , pvp );
+	n += Divino_Titles( p , list+n , TIT_MAX-1-n );
+	n += Torre_Titles( p , list+n , TIT_MAX-1-n );
 	if ( champ[0] && n<TIT_MAX ) lstrcpy( list[n++] , champ );		// the champion's title goes last: it is the newest
 	return n;
 }

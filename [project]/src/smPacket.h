@@ -836,6 +836,11 @@ struct TRANS_ATTACKDATA {
 // sRating[1] of a blow that a boss announced on the ground (SrcServer/Chefes.cpp): it lands at once, from any distance
 #define rsBLOW_NOW	30000
 
+// smCHAR_INFO.dwTemp[9] of a monster: a boss of the whole map (Chefes_Grand in SrcServer/Chefes.cpp). The low byte is the
+// colour of its aura; the game draws the aura, the heavier voice and the ground that shakes (auravisual.cpp)
+#define rsWORLD_BOSS			0x57424F00
+#define rsIS_WORLD_BOSS(info)	( ((info).dwTemp[9]&0xFFFFFF00)==rsWORLD_BOSS )
+
 struct TRANS_ATTACKDATA2 {
 	int size,code;
 
@@ -1146,6 +1151,7 @@ class rsPLAYINFO {
 public:
 
 	sSEG_INFO		Seg;
+	int				Sala; DWORD SalaSerial;	// private dungeon room, valid while SalaSerial is this connection (SalaDe, onserver.h)
 
 	char			szServerID[32];			//서버ID
 

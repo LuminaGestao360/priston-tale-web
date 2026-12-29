@@ -84,6 +84,12 @@ static const char *s_AuraFS =
 	"	return ln( d, 0.009 );\n"
 	"}\n"
 	"vec4 lit( vec3 c, float a, float body ) { a = clamp( a, 0.0, 1.0 ); return vec4( c*mix( vec3( 1.0 ), vL*uTint, body )*a, a*( 0.6 + 0.4*body ) ); }\n"	// body 1: paint, lit as the characters are; 0: more of a light. Light alone would not be seen on snow
+	// round a circle (a: turns), the colours of the four gods, one running into the next: Migal, Midranda, Muspell, Ramiel
+	"vec3 godColor( float a ) {\n"
+	"	a = fract( a )*4.0; float f = smoothstep( 0.25, 0.75, fract( a ) ); int i = int( a );\n"
+	"	const vec3 g[4] = vec3[4]( vec3( 1.0, 0.26, 0.12 ), vec3( 0.3, 0.42, 1.0 ), vec3( 0.55, 0.88, 1.0 ), vec3( 0.2, 0.95, 0.5 ) );\n"
+	"	return mix( g[i & 3], g[( i + 1 ) & 3], f );\n"
+	"}\n"
 	"vec4 floorDrawing( int k, vec2 p, vec3 c ) {\n"
 	"	float r = length( p ), t = uTime, glow = max( 0.0, 1.0 - r ); glow *= glow;\n"
 	"	if ( r>=1.0 ) return vec4( 0.0 );\n"
@@ -94,6 +100,18 @@ static const char *s_AuraFS =
 	"		o += lit( c, poly( q, 8, 3.0, 0.77, 0.009 )*0.9, 0.4 );\n"
 	"		o += lit( mix( c, vec3( 1.0 ), 0.5 ), poly( i, 6, 2.0, 0.52, 0.008 )*0.9, 0.6 );\n"
 	"		return o + lit( c, glow*0.7, 0.1 );\n"
+	"	}\n"
+	"	if ( k==8 ) {\n"								// Filho dos Deuses: a compass of four long rays, one in the colour of each god, in rings of gold
+	"		vec2 q = rot( p, -t*0.16 ); float a = atan( q.y, q.x )/TAU*4.0, k1 = max( 0.0, 1.0 - r ), k2 = max( 0.0, 1.0 - r*1.9 );\n"
+	"		vec3 g = godColor( a/4.0 );\n"
+	"		float s1 = abs( sin( ( fract( a + 0.5 ) - 0.5 )*TAU/4.0 ) )*r, s2 = abs( sin( ( fract( a ) - 0.5 )*TAU/4.0 ) )*r;\n"
+	"		float ray = exp( -s1/( 0.008 + 0.11*k1*k1 ) )*sqrt( k1 ), low = exp( -s2/( 0.005 + 0.06*k2*k2 ) )*sqrt( k2 );\n"
+	"		vec2 f = vec2( ( fract( a*8.0 ) - 0.5 )*TAU/32.0*r, r - 0.7 ); float e = length( rot( f, 0.5 )/vec2( 0.034, 0.075 ) );\n"
+	"		float leaf = clamp( ( 1.0 - e )/( gPx*18.0 ) + 0.5, 0.0, 1.0 );\n"
+	"		vec4 o = lit( mix( g, vec3( 1.0 ), 0.55*k1 ), ray*1.3, 0.1 ) + lit( mix( c, vec3( 1.0 ), 0.4 ), low*0.8, 0.2 );\n"
+	"		o += lit( c, ring( r, 0.95, 0.012 ) + ring( r, 0.79, 0.008 ), 0.5 ) + lit( mix( c, vec3( 1.0 ), 0.3 ), runes( rot( p, t*0.2 ), r )*0.95, 0.6 );\n"
+	"		o += lit( mix( g, vec3( 1.0, 0.9, 0.6 ), 0.35 ), leaf*0.8, 0.4 );\n"
+	"		return o + lit( g, glow*0.8 + 0.22*smoothstep( 1.0, 0.5, r ), 0.1 );\n"
 	"	}\n"
 	"	if ( k==1 ) {\n"								// Gloria Eterna: a laurel wreath
 	"		vec2 q = rot( p, t*0.3 ); float a = atan( q.y, q.x )/TAU*24.0;\n"
@@ -133,6 +151,13 @@ static const char *s_AuraFS =
 	"		float a = fract( atan( p.y, p.x )/TAU*14.0 + t*0.45 );\n"
 	"		return lit( c, ring( r, 0.8, 0.014 )*smoothstep( 0.0, 0.08, a )*smoothstep( 0.62, 0.54, a )*0.8, 0.4 ) + lit( c, glow*0.7, 0.1 );\n"
 	"	}\n"
+	"	if ( k==9 ) {\n"								// a boss: burnt ground, and what is under it glowing in the cracks. No circle, no signs
+	"		float n = fbm( p*3.1 + vSeed ), m = fbm( p*6.3 + vSeed + 7.0 ), out_ = smoothstep( 1.0, 0.25, r + ( n - 0.5 )*0.7 );\n"
+	"		float crack = exp( -abs( n - 0.5 )*34.0 ) + 0.55*exp( -abs( m - 0.5 )*26.0 );\n"
+	"		float beat = 0.62 + 0.38*sin( t*1.7 - r*5.0 );\n"
+	"		vec4 o = vec4( 0.0, 0.0, 0.0, 0.5*out_ );\n"
+	"		return o + lit( mix( c, vec3( 1.0, 0.95, 0.85 ), 0.3*crack*beat ), crack*out_*beat*0.95, 0.0 ) + lit( c, glow*0.35, 0.1 );\n"
+	"	}\n"
 	"	float a = atan( p.y, p.x ), n = 0.5 + 0.5*sin( a*3.0 + r*7.0 - t*0.9 )*sin( a*2.0 - r*5.0 + t*0.6 );\n"		// Fulgor das Masmorras
 	"	return lit( c, smoothstep( 1.0, 0.2, r )*( 0.35 + 0.5*n ), 0.25 ) + lit( c, ring( r, 0.86, 0.008 )*0.35, 0.2 );\n"
 	"}\n"
@@ -161,7 +186,7 @@ static const char *s_AuraFS =
 	// the drawing lies on the ground as worn chalk and light do: lines not quite straight, thin in places, grainy, gone softly at the rim
 	"	if ( vKind>=40 ) {\n"
 	"		vec2 w = p + 0.02*vec2( fbm( p*5.0 + 1.0 ) - 0.5, fbm( p*5.0 + 9.0 ) - 0.5 );\n"
-	"		o = floorDrawing( vKind - 40, w, c ) + floorMore( w, c, vE );\n"
+	"		o = floorDrawing( vKind - 40, w, c ); if ( vKind!=49 ) o += floorMore( w, c, vE );\n"
 	"		o *= mix( 0.3, 1.0, smoothstep( 0.3, 0.62, fbm( p*4.5 + vec2( t*0.07, 3.0 ) ) ) )*( 0.62 + 0.6*fbm( p*24.0 ) )*smoothstep( 1.0, 0.9, r );\n"
 	"	}\n"
 	"	else if ( vKind==0 ) { float g = max( 0.0, 1.0 - r ); o = lit( mix( c, vec3( 1.0, 0.97, 0.9 ), smoothstep( 0.55, 0.95, g ) ), g*g*1.5, 0.25 ); }\n"
@@ -433,7 +458,10 @@ static void Flames( int n, float r, float h, const float *col, float a, float se
 		Stand( At( 6.2832f*i/n + seed, r, -1.5f ), A.bLight ? 9.5f : 7.0f, h*0.5f*( 0.75f + 0.5f*Rnd( i, 5 ) ), FX_FLAME, col, a, seed + i*1.37f );
 }
 
-// A curtain of light standing round the feet
+// The four gods, as godColor in the shader: Migal, Midranda, Muspell, Ramiel
+static const float s_God[4][3] = { { 1, 0.26f, 0.12f }, { 0.3f, 0.42f, 1 }, { 0.55f, 0.88f, 1 }, { 0.2f, 0.95f, 0.5f } };
+
+// A curtain of light standing round the feet; col NULL: in the four gods' colours, turning
 static void Curtain( float r, float h, const float *col, float a, float seed )
 {
 	const int n = A.bLight ? 12 : 24;
@@ -443,7 +471,12 @@ static void Curtain( float r, float h, const float *col, float a, float seed )
 	for ( int i=0; i<n; i++ )
 		for ( int j=0; j<6; j++ ) {
 			float u = (float)( i + k[j][0] )/n, y = (float)k[j][1];
-			Vertex( At( u*6.2832f, r*( 1 + 0.12f*y ), y*h - 1 ), u, y, FX_CURTAIN, seed, col, a );
+			float mix[3];
+			if ( !col ) {
+				float g = u*4; int c = (int)g; g -= c;
+				for ( int m=0; m<3; m++ ) mix[m] = s_God[c&3][m]*( 1-g ) + s_God[( c+1 )&3][m]*g;
+			}
+			Vertex( At( u*6.2832f + ( col ? 0 : A.T*0.16f ), r*( 1 + 0.12f*y ), y*h - 1 ), u, y, FX_CURTAIN, seed, col ? col : mix, a );
 		}
 }
 
@@ -489,6 +522,46 @@ static const float s_ClassColor[12][3] = {
 	{ 1, 1, 1 }, { 1, 0.47f, 0.27f }, { 1, 0.75f, 0.31f }, { 0.47f, 0.9f, 0.47f }, { 0.35f, 0.78f, 1 }, { 1, 0.55f, 0.78f },
 	{ 0.47f, 0.63f, 1 }, { 0.67f, 0.47f, 1 }, { 1, 0.94f, 0.75f }, { 0.86f, 0.27f, 0.43f }, { 0.31f, 0.86f, 0.75f }, { 1, 0.84f, 0.35f } };
 
+// Filho dos Deuses, who completed the divine set: the four gods go round him, each with his sign (Migal's fire, Midranda's
+// star, Muspell's ice, Ramiel's feather) and his ribbon of light, under a crown of light
+static void SonOfGods( const PtAura *w, float body, float more )
+{
+	static const float gold[3] = { 1, 0.78f, 0.34f }, pearl[3] = { 1, 0.95f, 0.82f };
+	static const int sign[4] = { FX_FLAME, FX_STAR, FX_CRYSTAL, FX_FEATHER };
+	const float t = A.T;
+	Ground( w, 40, gold, 0 );
+	Curtain( 33, body*0.62f*more, NULL, 1, 3 );
+	Stand( A.Foot, 18*A.Wide, body*0.85f, FX_BEAM, gold, 0.34f );
+	for ( int i=0; i<4; i++ ) {
+		float at = t*0.75f + i*1.5708f, up = body*( 0.56f + 0.13f*sinf( t*1.1f + i*1.5708f ) );
+		V3 c = At( at, 26, up );
+		Stand( At( at, 26, -1 ), 5.5f, body*0.62f, FX_BEAM, s_God[i], 0.5f );		// a pillar of his light under each
+		Face( c, 12, 12, FX_GLOW, s_God[i], 0.8f );
+		if ( sign[i]==FX_FLAME ) Stand( At( at, 26, up - 8 ), 6.6f, 11, FX_FLAME, s_God[i], 1, 2.2f );
+		else FaceTurned( c, 7.4f, 7.4f, sign[i]==FX_FEATHER ? 0.5f*sinf( t*1.4f ) - 0.4f : sign[i]==FX_STAR ? t*0.6f : 0, sign[i], s_God[i], 1 );
+		// what he leaves behind him as he goes
+		int n = A.bLight ? 3 : 9;
+		for ( int k=1; k<=n; k++ ) {
+			float b = at - k*0.105f, y = body*( 0.56f + 0.13f*sinf( ( t - k*0.14f )*1.1f + i*1.5708f ) );
+			Face( At( b, 26, y ), 5.4f*( 1 - (float)k/( n+2 ) ), 5.4f*( 1 - (float)k/( n+2 ) ), FX_GLOW, s_God[i], 0.85f*( 1 - (float)k/( n+1 ) ) );
+		}
+		if ( !A.bLight || i<2 ) {
+			// one ribbon each, a quarter of a turn apart
+			float keep = A.T; A.T = keep + i*2.6f;
+			Ribbons( 1, 23, 3, body*1.02f, 2.3f, i&1 ? -1.2f : 1.2f, s_God[i], 0.95f );
+			A.T = keep;
+		}
+		Rise( 6, 0.24f + 0.03f*i, 24, body*1.1f, 1.8f, FX_GLOW, s_God[i], 1, 0, 0.2f );
+	}
+	Rise( 9, 0.13f, 24, body*1.15f, 3.6f, FX_FEATHER, pearl, 0.95f, 0, 0.25f );
+	// the crown of light: a ring lying over the head, tipped a little to the viewer
+	float l = sqrtf( A.Right.x*A.Right.x + A.Right.z*A.Right.z );
+	V3 side = l>1e-3f ? Vec( A.Right.x/l, 0, A.Right.z/l ) : A.Right, deep = Vec( -side.z*0.995f, 0.1f, side.x*0.995f );
+	V3 over = Add( A.Foot, Vec( 0, A.H + ( 8 + sinf( t*1.7f )*0.7f )*A.S, 0 ) );
+	Quad( over, Mul( side, 15*A.S ), Mul( deep, 15*A.S ), FX_HALO, gold, 0.95f*A.Alpha );
+	Face( over, 17, 8, FX_GLOW, gold, 0.3f );
+}
+
 static void Build( const PtAura *w )
 {
 	static const float violet[3] = { 0.66f, 0.42f, 1 }, gold[3] = { 1, 0.74f, 0.26f }, amber[3] = { 1, 0.55f, 0.1f };
@@ -514,6 +587,7 @@ static void Build( const PtAura *w )
 		Face( Add( A.Foot, Vec( 0, A.H + ( 11 + sinf( t*2 )*0.8f )*A.S, 0 ) ), 8.5f, 8.5f, FX_CROWN, violet, 0.95f );
 		break;
 	}
+	case 8: SonOfGods( w, body, more ); break;		// Filho dos Deuses
 	case 1:											// Gloria Eterna
 		Ground( w, 34, gold, 0 );
 		Curtain( 29, body*0.34f*more, gold, 0.8f, 0 );
@@ -559,6 +633,18 @@ static void Build( const PtAura *w )
 		Flames( 9, 18, 13, ember, 0.6f, 0.9f );
 		Rise( 22, 0.28f, 20, body*0.78f, 1.7f, FX_GLOW, orange, 0.95f, 0.3f );
 		break;
+	case PTAURA_BOSS: {								// a boss of a whole map
+		static const float own[5][3] = { { 1, 0.36f, 0.08f }, { 0.36f, 0.72f, 1 }, { 0.45f, 0.9f, 0.2f }, { 0.62f, 0.3f, 1 }, { 1, 0.68f, 0.2f } };
+		const float *c = own[ w->Class>=0 && w->Class<5 ? w->Class : 0 ];
+		Ground( w, 34, c, (float)w->Class*3.7f );
+		int n = N( 12 );
+		for ( int i=0; i<n; i++ ) {
+			float a = i*6.2832f/n + t*0.12f;
+			Face( At( a, 22 + 5*sinf( t*0.5f + i*2 ), 3 ), 11, 6, FX_MIST, c, 0.34f );
+		}
+		Rise( 26, 0.2f, 27, body*0.85f, 0.9f, FX_GLOW, c, 1, 0.25f );
+		break;
+	}
 	case 6: {										// Fulgor das Masmorras
 		Ground( w, 36, green, 0 );
 		Curtain( 30, body*0.3f*more, green, 0.75f, 0 );
@@ -574,10 +660,10 @@ static void Build( const PtAura *w )
 		break;
 	}
 	}
-	if ( lv<=0 || w->Kind<=0 ) return;
+	if ( lv<=0 || w->Kind<=0 || w->Kind==PTAURA_BOSS ) return;
 	// what the strengthening adds to any of them
-	static const float *const own[8] = { gold, gold, NULL, sky, ember, orange, mint, violet };
-	const float *c = w->Kind==2 ? s_ClassColor[ w->Class>=1 && w->Class<=11 ? w->Class : 0 ] : own[w->Kind&7];
+	static const float *const own[9] = { gold, gold, NULL, sky, ember, orange, mint, violet, gold };
+	const float *c = w->Kind==2 ? s_ClassColor[ w->Class>=1 && w->Class<=11 ? w->Class : 0 ] : own[w->Kind<=8 ? w->Kind : 0];
 	Rise( 6*lv, 0.3f, 24, body*1.1f, 1.7f, FX_GLOW, c, 1 );
 	if ( lv>=2 ) Ribbons( A.bLight ? 1 : lv/2 + 1, 27, 3, body*( 0.5f + 0.12f*lv ), 1.0f + 0.16f*lv, -1.7f, c, 0.55f + 0.09f*lv );
 	if ( lv>=4 ) Stand( A.Foot, 24*A.Wide, body*0.8f, FX_BEAM, c, 0.2f );
@@ -865,13 +951,14 @@ static void Wings( const PtAura *w, const float *camZ )
 	const float *own = w->Wing==4 ? s_ClassColor[ w->Class>=1 && w->Class<=11 ? w->Class : 0 ] : k.Main;
 	Mix( main, own, k.Accent, 0.07f*lv ); Mix( cover, k.Cover, k.Accent, 0.13f*lv );
 	Mix( shine, w->Wing==10 ? k.Accent : own, k.Accent, 0.12f*lv );
-	float size = 0.88f + 0.03f*lv;
+	const float grown = w->Feathers<=0 ? 0 : w->Feathers>=PTWING_FEATHERS ? 1 : (float)w->Feathers/PTWING_FEATHERS;		// every feather shows a little
+	float size = 0.88f + 0.03f*lv + 0.12f*grown;
 	V3 back = Add( A.Foot, V( w->Back ) );
 	s_Glow = glow[lv];
 	memcpy( s_Light, w->Light, sizeof(s_Light) );
 
 	// the light round them
-	float a = k.Shine + 0.07f*lv;
+	float a = k.Shine + 0.07f*lv + 0.16f*grown;
 	Face( Add( back, Mul( V( w->Behind ), 3*A.S ) ), 46*size, 40*size, FX_MIST, shine, a*( 0.9f + 0.1f*sinf( A.T*2 ) ) );
 	if ( lv>=4 ) {											// a ring of letters behind the shoulders
 		float r = ( 16 + ( lv-4 )*4 )*A.S;
@@ -898,6 +985,15 @@ static void Wings( const PtAura *w, const float *camZ )
 		if ( mote || k.Spark==FX_GLOW ) { float m = mote ? 1.1f + 0.16f*lv : 1.6f; Face( c, m, m, FX_GLOW, shine, f ); }
 		else if ( k.Spark==FX_MIST ) Face( c, 9, 7, FX_MIST, shine, f*0.4f );
 		else FaceTurned( c, 2.4f, 2.4f, sinf( A.T*1.4f + i )*1.2f, k.Spark, main, f );
+	}
+	static const float gold[3] = { 1, 0.84f, 0.4f };		// one golden feather for each form with its ten: they turn as they rise
+	n = A.bLight || w->Feathers<=0 ? 0 : 1 + ( w->Feathers-1 )/10;
+	for ( int i=0; i<n && i<8; i++ ) {
+		float p = A.T*( 0.1f + 0.04f*Rnd( i, 11 ) ) + Rnd( i, 12 ); p -= floorf( p );
+		float turn = p*6.2832f + i*2.4f, r = ( 13 + 9*Rnd( i, 13 ) )*size*A.S;
+		V3 c = Add( back, Add( Mul( V( w->Side ), cosf( turn )*r ), Mul( V( w->Behind ), ( 5 + 5*sinf( turn ) )*A.S ) ) );
+		c.y += ( p*46 - 20 )*A.S;
+		FaceTurned( c, 2.7f, 2.7f, sinf( A.T*1.3f + i*1.7f )*0.8f - 0.4f, FX_FEATHER, gold, sinf( p*3.1416f ) );
 	}
 	s_Glow = 0;
 	s_Light[0] = s_Light[1] = s_Light[2] = 1;

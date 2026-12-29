@@ -25,6 +25,7 @@ A janela do clã agora é `cla.js` do site (o `web\clan.js` daqui saiu da págin
 - Aviso do clã, que todos leem ao entrar, e lema.
 - O clã sobe do nível 1 ao 10 quando os membros caçam. Cada membro tem a sua contribuição e a data em que foi visto.
 - Ranking dos clãs.
+- Chama do Clã (metas da semana e força) e Livro do Clã (a história): `chama.md`.
 
 Os pedidos da janela (`Module.ptClanUiReq`) e a resposta estão no começo de `cla.js`. O texto abaixo é o histórico.
 

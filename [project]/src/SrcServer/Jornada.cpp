@@ -27,6 +27,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Chama.h"
 #include "Guarda.h"
 #include "AsaConta.h"
 
@@ -353,6 +354,23 @@ void Jornada_Chapters( const char *szName , int *silver , int *gold )
 	}
 	delete pl;
 }
+
+// whether the character concluded that chapter, and how many chapters it has mastered (Divino.cpp)
+int Jornada_Concluded( const char *szName , int chapter , int *gold )
+{
+	int done = 0; sJORPLAYER *pl = new sJORPLAYER;
+	*gold = 0;
+	if ( !pl ) return 0;
+	CheckLoad();
+	PlayerLoad( szName , pl );
+	for ( int c=0; c<CapCount; c++ ) {
+		int *cap = FindCap( pl , Caps[c].num , 0 );
+		if ( cap && cap[1] && Caps[c].num==chapter ) done = 1;
+		if ( cap && cap[2] ) ++*gold;
+	}
+	delete pl;
+	return done;
+}
 void Forca_Seals( rsPLAYINFO *p );		// Forca.cpp
 
 // the plumes of the wing (Asas.cpp): in chapter[n], what the seals of chapter n are worth
@@ -384,6 +402,8 @@ int Jornada_BossKills( const char *szName , const char *szMap )
 void Asas_OnSeal( rsPLAYINFO *p );		// Asas.cpp
 void Asas_OnChapterKill( rsPLAYINFO *p , int chapter );
 void Asas_OnBoss( rsPLAYINFO *p , const char *szMap , smCHAR *lpChar );
+void Divino_OnKill( rsPLAYINFO *p , int chapter );		// Divino.cpp
+void Divino_OnBoss( rsPLAYINFO *p , int chapter );
 
 // after a new seal: tells the game and the player
 static void CheckGrade( rsPLAYINFO *p , sJORPLAYER *pl )
@@ -519,7 +539,7 @@ static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 		}
 		if ( !PlayerSave( lpPlayInfo , pl ) ) seal = was;		// not written down: no EXP, or it could be taken again
 		if ( seal>was ) { CheckGrade( lpPlayInfo , pl ); Forca_Seals( lpPlayInfo ); Asas_OnSeal( lpPlayInfo ); }
-		if ( seal>was ) Cartas_On( lpPlayInfo , "selo" , seal );
+		if ( seal>was ) { Cartas_On( lpPlayInfo , "selo" , seal ); Chama_Add( lpPlayInfo , CH_SELO , seal-was ); }
 		for ( int s=was+1; s<=seal && s<=3; s++ ) {
 			wsprintf( text , "selo de %s" , s==1 ? "Bronze" : s==2 ? "Prata" : "Ouro" );
 			Aventura_Prize( lpPlayInfo , AV_BRONZE+s-1 , ChapterTop( m->cap ) , text );
@@ -587,6 +607,7 @@ static void CreditOthers( rsPLAYINFO *lpKiller , smCHAR *lpChar , sJORMAP *m )
 		if ( took[i] && &rsPlayInfo[i]!=lpKiller && rsPlayInfo[i].smCharInfo.szName[0] ) {
 			Credit( &rsPlayInfo[i] , m , 0 , 1 );
 			Asas_OnBoss( &rsPlayInfo[i] , m->key[0] , lpChar );
+			Divino_OnBoss( &rsPlayInfo[i] , Caps[m->cap].num );
 		}
 	if ( f ) f->boss = NULL;
 }
@@ -611,7 +632,9 @@ void Jornada_OnGroupKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
 	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->smCharInfo.szName[0] ) return;
 	sJORMAP *m = MapOfKill( lpChar );
-	if ( m && !Jornada_IsBoss( lpChar ) ) Credit( lpPlayInfo , m , 1 , 0 );
+	if ( !m || Jornada_IsBoss( lpChar ) ) return;
+	Credit( lpPlayInfo , m , 1 , 0 );
+	Divino_OnKill( lpPlayInfo , Caps[m->cap].num );
 }
 
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
@@ -622,7 +645,9 @@ void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	int boss = Jornada_IsBoss( lpChar );
 	Credit( lpPlayInfo , m , 1 , boss );
 	Asas_OnChapterKill( lpPlayInfo , Caps[m->cap].num );
+	Divino_OnKill( lpPlayInfo , Caps[m->cap].num );
 	if ( boss ) Asas_OnBoss( lpPlayInfo , m->key[0] , lpChar );
+	if ( boss ) Divino_OnBoss( lpPlayInfo , Caps[m->cap].num );
 	if ( boss ) CreditOthers( lpPlayInfo , lpChar , m );
 }
 

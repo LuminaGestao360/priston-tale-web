@@ -36,6 +36,9 @@ bodas 20 20 40 80 100
 // marcos A B = A a cada B Marcos do mundo encontrados (Marcos.txt)
 marcos 5 8
 //
+// cla = semanas da Chama do Cla (chama.md) para 1%, 2%, 3% e 4%, so para quem esta num cla
+cla 2 6 12 24
+//
 // guerra = por cento da Forca que vale entre jogadores (Zona de Guerra, castelo e duelo). Arena e Torneio: nada
 guerra 50
 //

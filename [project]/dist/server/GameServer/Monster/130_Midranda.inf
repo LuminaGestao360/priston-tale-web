@@ -105,14 +105,23 @@
 *연결파일	"name\130_Midranda.zhoon"
 
 //FIM-DE-JOGO
-*아이템 	1846236	없음
+*아이템 	1277868	없음
 *아이템 	407214	os109 os110 os111 os112 os113 os114
 *아이템 	377050	se101
 *아이템 	640985	se105
 *아이템 	482624	os115 os116 os117 sp261 sp262 sp263 sp264 sp265
 *아이템 	3393450	pr503 pr506 pr509 pr512 pr515
 *아이템 	2699678	sp266
+*아이템 	3571	dg150
 //TAXAS-DE-DROP
-*아이템 	27778	ds127 wv129
-*아이템 	89275	da302 da303 da402 da403 db128 db129 dg128 dg129 dg150 ds128 oa129 oa228 oa229 or129 wa130 wa131 wc129 wc130 wd129 wd130 wh131 wh132 wm131 wm132 wn129
-*아이템 	35710	wn130 wp130 wp131 ws131 ws132 ws233 ws234 wt130 wt131 wv130
+*아이템 	23077	ds127
+*아이템 	44872	om124 om125
+*아이템 	38462	oa126 or126
+*아이템 	184620	da303 da304 da403 da404 db129 db144 dg129 dg131 ds128 ds129 oa229 oa230
+*아이템 	40386	oa125 om123 or125
+*아이템 	57690	da302 da402 db128 dg128 oa228
+*아이템 	19230	oa129 or129
+*아이템 	169224	wa131 wa132 wc130 wc131 wd130 wd131 wh132 wh133 wm132 wm133 wn130 wn131 wp131 wp132 ws132 ws133 ws234 ws235 wt131 wt132 wv130 wv131
+*아이템 	36924	da305 da405 db145 dg132 ds130 oa238
+*아이템 	69228	wa130 wc129 wd129 wh131 wm131 wn129 wp130 ws131 ws233 wt130 wv128 wv129
+*아이템 	33847	wa133 wc132 wd132 wh134 wm134 wn132 wp133 ws134 ws236 wt133 wv132

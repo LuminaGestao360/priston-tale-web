@@ -27,6 +27,18 @@ ANSWERS = ("site", "senha", "livre")
 PAIR = re.compile(r"[a-z][a-z0-9]{3,15} [a-z][a-z0-9]{3,15}")
 
 
+class Seguir(urllib.request.HTTPRedirectHandler):
+    """O site muda de endereco com um 307, e o Python nao repete um POST sozinho: aqui repete, so em https."""
+
+    def redirect_request(self, request, answer, code, message, headers, url):
+        if code in (307, 308) and request.data is not None and url.startswith("https://"):
+            return urllib.request.Request(url, data=request.data, headers=request.headers, method="POST")
+        return super().redirect_request(request, answer, code, message, headers, url)
+
+
+SITE_OPENER = urllib.request.build_opener(Seguir)
+
+
 def ask(key, **more):
     """A resposta do site, ou None quando ele nao responde."""
     body = json.dumps(dict(more, token=key)).encode()
@@ -34,7 +46,7 @@ def ask(key, **more):
         SITE, data=body, headers={"content-type": "application/json", "user-agent": "priston-contas"}
     )
     try:
-        with urllib.request.urlopen(request, timeout=5) as answer:
+        with SITE_OPENER.open(request, timeout=5) as answer:
             return answer.read(20).decode("ascii", "replace").strip()
     except (OSError, ValueError):
         return None
@@ -66,7 +78,7 @@ def invites(home, key, owner):
     request = urllib.request.Request(
         INVITES, data=body, headers={"content-type": "application/json", "user-agent": "priston-contas"}
     )
-    with urllib.request.urlopen(request, timeout=20) as answer:
+    with SITE_OPENER.open(request, timeout=20) as answer:
         lines = answer.read(1000000).decode("ascii", "replace").splitlines()
     # a primeira e a ultima linha provam que a resposta e do site e veio inteira
     if len(lines) < 2 or lines[0] != "convites" or lines[-1] != "fim":

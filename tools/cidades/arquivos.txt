@@ -545,6 +545,11 @@ data/image/GuideMap/town_PLX-40Y-36.bmp
 data/image/GuideMap/town_RicaX-88Y-77.bmp
 data/image/GuideMap/yuraX15Y-22.bmp
 [project]/dist/server/Masmorras.txt
+[project]/dist/server/Montarias.txt
+[project]/dist/server/Companhia.txt
+[project]/dist/server/Oferenda.txt
+[project]/dist/server/Daily.txt
+[project]/dist/server/Cacadas.txt
 # Bloco unico (tools/bloco/atualizar.sh): asa que evolui, pets que crescem, Forca do Mundo e equilibrio das classes
 marca #PTDAILY|EVO|
 marca #PTDAILY|PET|H|
@@ -562,3 +567,27 @@ marca voce voltou para a frente da fila.
 # Premio por convidar amigos (convite.md)
 marca CONVITE-1
 [project]/dist/server/Convites.txt
+# Elos, Chama do Cla e Livro do Cla (elos.md, chama.md). O Forca.txt novo ja esta na lista
+marca ELOS-1
+marca EVENTO-UP-2
+marca CHAMA-1
+[project]/dist/server/Elos.txt
+[project]/dist/server/Chama.txt
+# Aeternum, a Torre do Infinito (torre.md). O MonsterLoad.txt, com os dez chefes, ja esta na lista
+marca #PTDAILY|TOR|
+marca #PTDAILY|TOR|A|1
+[project]/dist/server/Torre.txt
+[project]/dist/server/GameServer/NPC/vigia-torre.npc
+[project]/dist/server/GameServer/NPC/mural-torre.npc
+[project]/dist/server/GameServer/Monster/TA_01_Brontar.inf
+[project]/dist/server/GameServer/Monster/TA_02_Vorgan.inf
+[project]/dist/server/GameServer/Monster/TA_03_Arakna.inf
+[project]/dist/server/GameServer/Monster/TA_04_Amenkar.inf
+[project]/dist/server/GameServer/Monster/TA_05_Titanus.inf
+[project]/dist/server/GameServer/Monster/TA_06_Skadrun.inf
+[project]/dist/server/GameServer/Monster/TA_07_Thalassar.inf
+[project]/dist/server/GameServer/Monster/TA_08_Ignarok.inf
+[project]/dist/server/GameServer/Monster/TA_09_Prisma.inf
+[project]/dist/server/GameServer/Monster/TA_10_Aeternus.inf
+# World Boss maiores (cacadas.md): o tamanho sai do proprio server.exe, sem arquivo novo
+marca tamanho %d

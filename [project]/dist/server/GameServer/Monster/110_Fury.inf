@@ -99,15 +99,26 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		4
 
-*아이템		3090	돈	10000	20000
-*아이템		850	pl104 ps104 pm104
-*아이템		3200	da112 da212 wa110 wc110 wh111 wm111 wp111 ws112 ws212 wt111 wd111 wv111 wn111 db110 ds110 om111 dg110 oa210 pm101 pl103 or111 oa113 os107
-*아이템		500	da113 da213 wa111 wc111 wh112 wm112 wp112 ws113 ws213 wt112 wd112 wv112 wn112 db111 ds111 om112 dg111 oa211 pm102 pl104 or114 oa114 os107 os108
-*아이템		200	da114 da214 wa112 wc112 wh113 wm113 wp113 ws114 ws214 wt113 wd113 wv113 wn113 db112 ds112 om113 dg112 oa212 pm103 ec102 or115 oa115 ec102 os108 os108 gp143
-*아이템		50	da115 da215 wa113 wc113 wh114 wm114 wp114 ws115 ws215 wt114 wd114 wv114 wn114 db113 ds113 om114 dg113 oa213 pm103 ec102 or116 oa116 ec102 os128 os129 gp143 gp144
-*아이템		70	pr501 pr504 pr507 pr510 pr513
-*아이템		40	pr502 pr505 pr506 pr511 pr514
 
 
 *연결파일	"name\Fury.zhoon"
 
+*아이템 	3731252	없음
+*아이템 	3862500	돈 10000 20000
+*아이템 	378750	pl104
+*아이템 	707500	ps104 pm104
+*아이템 	347500	pm101 pl103
+*아이템 	198750	os107
+*아이템 	25000	pm102
+*아이템 	42500	os108
+*아이템 	70000	pm103 gp143 pr502 pr505 pr506 pr511 pr514
+*아이템 	20000	ec102
+*아이템 	3750	os128 os129 gp144
+*아이템 	87500	pr501 pr504 pr507 pr510 pr513
+//TAXAS-DE-DROP
+*아이템 	68478	oa121 om118 or121
+*아이템 	41088	oa120 om117 or120
+*아이템 	194021	da119 da219 db117 dg117 ds117 oa217 wa117 wc117 wd118 wh118 wm118 wn118 wp118 ws119 ws220 wt118 wv118
+*아이템 	27390	oa122 om119 or122
+*아이템 	116416	da118 da218 db116 dg116 ds116 oa216 wa116 wc116 wd117 wh117 wm117 wn117 wp117 ws118 ws219 wt117 wv117
+*아이템 	77605	da120 da220 db118 dg118 ds118 oa218 wa118 wc118 wd119 wh119 wm119 wn119 wp119 ws120 ws221 wt119 wv119

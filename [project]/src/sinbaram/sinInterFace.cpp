@@ -1257,7 +1257,8 @@ void cINTERFACE::Main()
 
 	sinMenuBottonPosi = 0;
 	
-	if ( lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_DEAD && lpCurPlayer->FrameCounter>100 ) {
+	extern int PtBeginnerRises();		// netplay.cpp: this one gets up by itself, there is nothing to choose
+	if ( lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_DEAD && lpCurPlayer->FrameCounter>100 && !PtBeginnerRises() ) {
 		ReStartFlag =1;
 		if(!CheckExpFlag && !CheckExpFlag2){
 			if(!IsPkField() && !CheckFieldContExp())
@@ -3475,6 +3476,8 @@ void cINTERFACE::ShowExpPercent()
 		ExpPercent = (int)(100000.0f/(float)ExpSize * (float)ExpNowSize); 
 		ExpPercentSpot = (int)(ExpPercent%1000);
 		ExpPercent = ExpPercent/1000;
+
+		if(ExpPercent >=100){ ExpPercent = 99; ExpPercentSpot = 999; }		// never above the level, like the branch above
 
 		//펫을 위해 경험치를 낼름 저장한다
 		cHelpPet.PetExp = ExpPercent;

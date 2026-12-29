@@ -13,11 +13,16 @@
 
 using namespace std;
 
+// The four towns of the Atlas. Navisko and Eura are not FIELD_STATE_VILLAGE: they are desert and ice for the rest of the game.
+int PtAtlas_Town(int field){ return field==3 || field==21 || field==9 || field==29; }
+#ifdef PT_WEB
+int PtAtlas_Open();		// AutoHunt.cpp
+#endif
 cHaPremiumItem  chaPremiumitem;
 
 
 // 장별 - 텔레포트 코어 필드 추가
-#define  TELEPORT_FIELDMAX 58
+#define  TELEPORT_FIELDMAX 64
 int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	// (Number, FieldNum, FieldLevel)
 
@@ -36,7 +41,9 @@ int TelePort_FieldNum[TELEPORT_FIELDMAX][3] = {
 	{40,80,139}, {41,81,122}, {42,82,109},
 	// Page6, Page7 -> Novo Jogo+: hard versions of the hunting maps (novojogo.md; levels as in field.cpp)
 	{50,46,145}, {51,64,145}, {52,45,149}, {53,63,149}, {54,44,154}, {55,62,154}, {56,48,159}, {57,61,159}, {58,49,163}, {59,50,168},
-	{60,51,173}, {61,52,177}, {62,54,181}, {63,55,185}, {64,56,189}
+	{60,51,173}, {61,52,177}, {62,54,181}, {63,55,185}, {64,56,189},
+	// Only in the Atlas (atlas.md): the towns, whose trip is free, and the three hunting maps the old pages never had
+	{70, 3, 0}, {71,21, 0}, {72, 9, 0}, {73, 1, 0}, {74,18, 0}, {75, 6, 0}
 };
 extern const int TelePort_FieldCount = TELEPORT_FIELDMAX;		// for the list of the phone (AutoHunt.cpp)
 
@@ -761,6 +768,9 @@ int cHaPremiumItem::UsePremiumItem(int kind)
 		break;
 		case 8:    //텔레포트 코어
 			if(!CheckWindowOpen())break;
+#ifdef PT_WEB
+			if(PtAtlas_Open())break;		// the site's window in place of the pages (atlas.md)
+#endif
 			Using_ItemKind = kind;
 			cSinHelp.sinShowHelp(SIN_HELP_KIND_TELEPORT_SCROLL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y,
 			RGBA_MAKE(0,15,128, 125),haTeleport_Field[TelePortCore.PageIndex]);  	
@@ -1466,6 +1476,7 @@ int cHaPremiumItem::UseTeleportScrollItem(short ItemIndex)
 			//	if( i < 10 || sinChar->Level > 19 )		// <2010.04.29> 석지용 - 제벨제한 없는 필드면 워프 or 레벨제한 있는 필드(던전)이면 레벨20부터 워프 // 장별 - 필드 레벨 제한 해제 이벤트
 			//	{
 					WarpField2( TelePort_FieldNum[i][1]);              //워프한다.
+					if(PtAtlas_Town(TelePort_FieldNum[i][1]))return TRUE;		// to a town it is free: the item stays
 					cInvenTory.InvenItem[chaPremiumitem.TelePortCore.ItemIndex].sItemInfo.PotionCount = 300;
 					sinThrowItemToFeild(&cInvenTory.InvenItem[chaPremiumitem.TelePortCore.ItemIndex]);
 					cInvenTory.InvenItem[chaPremiumitem.TelePortCore.ItemIndex].Flag = 0;

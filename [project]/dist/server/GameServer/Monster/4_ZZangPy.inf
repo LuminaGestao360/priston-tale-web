@@ -87,11 +87,20 @@
 //몬스터가 떨어뜨리는 아이템 설정 블럭
 *아이템카운터		2
 
-*아이템		5950	돈	100	300
-*아이템		3800	da102 wa102 wc102 wh102 wp103 ws103 ws203 wt103 wd103 wv103 or102  oa202 db102 dg102 ds102
-*아이템		200	da103 wa103 wc103 wh104 wp104 ws104 ws204 wt104 wd104 wv104 or103  oa203 db103 dg103 ds103
 //*아이템		500	or206
-*아이템		50	os103 or102 or103   os103
 
 *연결파일	"name\3_ZZangPy.zhoon"
 
+*아이템 	5044	없음
+*아이템 	5950000	돈 100 300
+*아이템 	24000	os103
+//TAXAS-DE-DROP
+*아이템 	686040	da103 da203 db104 dg104 ds104 oa204
+*아이템 	411624	da102 da202 db103 dg103 ds103 oa203
+*아이템 	800380	oa104 om104 or104 wa103 wc103 wd105 wh104 wm104 wn104 wp103 ws105 ws205 wt104 wv103
+*아이템 	571704	db101 db102 dg101 dg102 ds101 ds102 oa201 oa202 wa101 wc101 wp101 wv101
+*아이템 	274416	da104 da204 db105 dg105 ds105 oa205
+*아이템 	480228	oa103 om103 or103 wa102 wc102 wd103 wh103 wm103 wn103 wp102 ws104 ws204 wt103 wv102
+*아이템 	285852	om101 om102 wd101 wd102 wh101 wh102 wm101 wm102 wn101 wn102 wt101 wt102
+*아이템 	320152	oa106 om105 or106 wa104 wc104 wd104 wh105 wm105 wn105 wp104 ws106 ws206 wt105 wv104
+*아이템 	190560	oa101 oa102 oa105 or101 or102 or105 ws101 ws102 ws103 ws201 ws202 ws203

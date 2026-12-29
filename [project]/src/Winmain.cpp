@@ -2814,6 +2814,7 @@ int dsCameraRotation = 0;			//던전시즈 카메라 회전값
 // Turning the camera with a finger on the picture (site mobile.js): angle units (4096 a turn) left to turn, given by the
 // page and taken here a part per tick, so that the few finger moves a second still give an even turn.
 static int CamTurnX = 0, CamTurnY = 0;
+static int PtTrail_Turn( int any );		// Trilha.h
 
 // The camera starts fixed for every new character (button of the bar, key Z), and fixed it turns but neither tilts nor
 // zooms. Whoever moves it with a finger wants it free: the same button fixes it again.
@@ -3028,6 +3029,13 @@ void PlayMain()
 		else
 			AutoCameraFlag=FALSE;
 	}
+
+#ifdef PT_WEB
+	if ( cInterFace.sInterFlags.CameraAutoFlag==2 && !CaMovAngle && ( mv = PtTrail_Turn( any ) )!=0 ) {		// Trilha.h
+		any = ( any+mv ) & ANGCLIP;
+		AutoCameraFlag = FALSE;
+	}
+#endif
 
 	if ( whAnx!=ANX_NONE ) {
 		//휠에 의한 각도 변경
@@ -3418,6 +3426,7 @@ static void PtLerp_Restore()
 struct PtLerpGuard { ~PtLerpGuard() { PtLerp_Restore(); } };	// every return out of PlayD3D
 BOOL g_PtExtraFrame = FALSE;		// drawing without a game tick since the last frame (smooth motion)
 
+#include "Trilha.h"
 #include "PhotoMode.h"				// photo mode (modofoto.md)
 
 // The settings that used to need a restart, applied while the game runs (PtWeb_PollOptions).
@@ -3681,6 +3690,7 @@ void PlayD3D()
 		PtLerp_Apply( fLerpT );
 		PtLerp_Camera( fLerpT, &camAny, &camAnx, &camDist );
 	}
+	if ( !DebugPlayer ) PtBoss_Shake( &camAny, &camAnx );		// a great boss struck near him (auravisual.cpp)
 	PtPhotoGuard photoGuard;			// the real ones back at every return
 	PtPhoto_Apply();
 #endif
@@ -6375,6 +6385,7 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	DrawPat2D( x, y, z, ax, ay, az );
 #ifdef PT_WEB
 	{ extern void PtWeb_BlowDraw( int x , int y , int z , int ax , int ay , int az ); PtWeb_BlowDraw( x , y , z , ax , ay , az ); }		// AutoHunt.cpp: the blows a boss announces
+	PtTrail_Draw( x , y , z , ax , ay , az );		// Trilha.h: the way of the first walk
 #endif
 
 

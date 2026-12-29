@@ -1,0 +1,60 @@
+//Cacador de Dragoes Morto - nivel 178. Novo Jogo+ (novojogo.md, tools/novojogo/gerar.py).
+*속성			적
+*모델크기		0.95
+*이름			"Cacador de Dragoes Morto"
+*Name			"Cacador de Dragoes Morto"
+*레벨			178
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			450
+*생명력			18160
+*공격력			538	595
+*기술공격력		581	642
+*흡수율			55
+*스턴율			31
+*방어력			1680
+*명중력			5190
+*모양파일		"char\monster\MONSArcher\MONSArcher.ini"
+*지능		7
+*블럭율		10
+*공격속도		8
+*특수공격률		20
+*크기		중형
+*공격범위		200
+*생체		40
+*번개		40
+*얼음		40
+*불		40
+*독		100
+*매직		0
+*몬스터종족		언데드
+*이동속도		4
+*이동타입		0
+*효과음		Skeletonrange
+*물약보유수		0
+*물약보유률		100
+*경험치			116982054
+
+*아이템카운터		1
+
+//CONJUNTOS-150-200
+*아이템 	4912484	없음
+*아이템 	2340176	돈 37600 41600
+*아이템 	1342197	ps104
+*아이템 	447399	pm104
+*아이템 	159552	os110 os111 os112 gp144 fo112 fo113
+*아이템 	354210	ec105 ec106 ec107
+*아이템 	212740	fo131 gp141
+*아이템 	85096	os113 os114
+*아이템 	49994	se101
+*아이템 	29784	os115 os116 os117 se105
+*아이템 	31910	pr503 pr506 pr509 pr512 pr515
+*아이템 	31910	sp266
+//TAXAS-DE-DROP
+*아이템 	576	da313 da413 db176 dg176 ds176 oa276
+*아이템 	462	da312 da412 db175 dg175 ds175 oa275
+*아이템 	672	oa176 om176 or176 wa176 wc176 wd176 wh176 wm176 wn176 wp176 ws176 ws276 wt176 wv176
+*아이템 	532	oa175 om175 or175 wa175 wc175 wd175 wh175 wm175 wn175 wp175 ws175 ws275 wt175 wv175
+*아이템 	138	da314 da414 db177 dg177 ds177 oa277
+*아이템 	168	oa177 om177 or177 wa177 wc177 wd177 wh177 wm177 wn177 wp177 ws177 ws277 wt177 wv177

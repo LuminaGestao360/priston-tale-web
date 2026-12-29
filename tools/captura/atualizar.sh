@@ -1,0 +1,83 @@
+#!/bin/bash
+# Animais perdidos: pets raros e Prime que aparecem nos mapas de meia em meia hora (captura.md).
+# Troca so o server.exe (e o SDL2.dll). Nao toca em listas, contas nem personagens.
+# Rodar ANTES do Publicar no Lovable.
+#
+# Na VPS, como root:
+#   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/captura/atualizar.sh -o /root/captura.sh && bash /root/captura.sh
+#
+# Com alguem jogando ele para sem mudar nada.
+#
+# Backup em /opt/priston/backup-captura-<data>. Se a porta 10017 nao abrir em 2 minutos, volta tudo sozinho.
+
+DIR=/opt/priston
+cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
+U=https://github.com/LuminaGestao360/priston-tale-web/releases/download/server64-latest
+BK=$DIR/backup-captura-$(date +%Y%m%d-%H%M%S)
+T=$(mktemp -d /tmp/captura.XXXXXX)
+trap 'rm -rf "$T"' EXIT
+
+parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
+religar() {
+  systemctl restart priston
+  for i in $(seq 1 40); do ss -ltn | grep -q ':10017' && return 0; sleep 3; done
+  return 1
+}
+# dois pacotes ao mesmo tempo parariam o servidor um do outro no meio da troca
+if pgrep -f '^bash /root/(noite|conjuntos|trajes|telas|npc-teste|masmorras|loja|fundacao|cidades|contratos|aventura)\.sh' >/dev/null; then
+  echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode este comando de novo."; exit 1
+fi
+
+# Quantos estao jogando agora, contados pelo proprio servidor a cada 15 segundos (so numeros, sem nomes)
+jogando() {
+  python3 -I - "$(ls -d [Dd]ata[Ss]erver 2>/dev/null | head -1)/players-online.json" <<'PY'
+import json, sys, time
+try:
+    d = json.load(open(sys.argv[1]))
+    print(int(d["online"]) if abs(time.time() - d["at"]) < 120 else "?")
+except Exception:
+    print("?")
+PY
+}
+# para sem mudar nada se houver alguem, ou se nao der para saber; "mesmo-assim" passa por cima
+ver_jogadores() {
+  [ "$1" = mesmo-assim ] && return 0
+  local n; n=$(jogando)
+  [ "$n" = 0 ] && { echo "Ninguem jogando agora."; return 0; }
+  if [ "$n" = "?" ] || [ -z "$n" ]; then echo "PAREI: nao consegui contar quantos estao jogando. Nada mudou. Mande o print desta tela na conversa."
+  else echo "PAREI: $n jogando agora (o seu proprio jogo tambem conta). Nada mudou. Rode de novo quando todos sairem."; fi
+  exit 1
+}
+ver_jogadores "$1"
+
+echo "1/4 Baixando..."
+baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
+certo() { grep -aqF '#PTDAILY|CAP|' "$T/server.exe"; }
+baixar 2>/dev/null
+# o programa e gerado uns 6 minutos depois de cada mudanca
+for i in $(seq 1 30); do
+  certo && break
+  [ $i = 1 ] && echo "O programa novo ainda esta sendo gerado. Deixe a janela aberta: eu espero e continuo sozinho (o jogo segue no ar)."
+  echo "  esperando... $(date +%H:%M)"; sleep 30; baixar 2>/dev/null
+done
+certo || { echo "O programa novo nao ficou pronto, nada mudou. Avise na conversa."; exit 1; }
+
+ver_jogadores "$1"		# alguem pode ter entrado durante o download
+echo "2/4 Parando o servidor (backup em $BK)..."
+mkdir -p "$BK"
+for f in server.exe SDL2.dll; do [ -f $f ] && { cp -f $f "$BK"/ || { echo "NAO CONSEGUI FAZER A COPIA, nada mudou"; exit 1; }; }; done
+parar
+
+echo "3/4 Trocando os arquivos..."
+for f in server.exe SDL2.dll; do cp -f "$T/$f" "$DIR"/; done
+
+echo "4/4 Ligando o servidor (ate 2 minutos)..."
+if religar; then
+  echo "PRONTO! Servidor no ar com os Animais perdidos. Mande o print desta tela na conversa."
+  exit 0
+fi
+echo "NAO ABRIU, voltando o anterior..."
+parar
+for f in server.exe SDL2.dll; do [ -f "$BK/$f" ] && cp -f "$BK/$f" "$DIR"/; done
+religar && echo "ANTERIOR DE VOLTA, o jogo esta no ar como antes. Mande um print para o Claude." || echo "NAO VOLTOU. Mande um print para o Claude."
+exit 1

@@ -20,6 +20,8 @@
 #include "auravisual.h"
 #include "Veteranos.h"
 
+int PtBoss_Portrait = 0;		// character.cpp: while it draws the small picture of the target, always solid
+
 #if defined(PT_WEB) && defined(PT_GFX_GL)
 #include <emscripten.h>
 #include "ptgfx\\ptgfx.h"
@@ -30,7 +32,7 @@ int SendChatMessageToServer( char *szChatMessage );				// netplay.cpp
 extern void smRender_GetWeatherCamera( PtWeatherScene *s );		// smRend3d.cpp
 extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near ones are drawn
 
-#define AURA_KINDS		7
+#define AURA_KINDS		8
 #define AURA_MAX		64			// wearers known on the map
 #define AURA_DRAWN		12			// the nearest, at most
 #define AURA_FULL		4			// of those, how many with everything (the others: light)
@@ -45,6 +47,7 @@ struct WEARER {
 	int		Kind;
 	int		Wing;
 	int		WingLevel, AuraLevel;	// strengthened, 0..PTWING_LEVELS
+	int		Feathers;				// of the wing that evolves, 0..PTWING_FEATHERS
 	int		Couple;					// 1..5: petals while the spouse is close
 	char	Mate[32];
 	float	Love;					// 0..1, that comes and goes softly
@@ -67,7 +70,7 @@ static int		Known = FALSE, Tries = 0;		// Known: the server has answered since h
 
 // The player's own wings, for their bonus (sinInvenTory.cpp). An answer without his line takes them off, a
 // moment later: his line comes right after the first one.
-static int		MyWing = 0, MyWingLevel = 0;
+static int		MyWing = 0, MyWingLevel = 0, MyFeathers = 0;
 static DWORD	dwMyWait = 0;
 
 int PtAura_MyWings( int *lpLevel )
@@ -76,9 +79,11 @@ int PtAura_MyWings( int *lpLevel )
 	return MyWing;
 }
 
+int PtAura_MyFeathers() { return MyFeathers; }
+
 static int Level( const char *p ) { int n = p ? atoi( p+1 ) : 0; return n<0 ? 0 : n>PTWING_LEVELS ? PTWING_LEVELS : n; }
 
-void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse"
+void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse|feathers"
 {
 	const char *p = szLine+8, *bar = strchr( p , '|' );
 	char name[32];
@@ -91,18 +96,23 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	const char *bar3 = bar2 ? strchr( bar2+1 , '|' ) : NULL, *bar4 = bar3 ? strchr( bar3+1 , '|' ) : NULL;
 	int wingLevel = Level( bar3 ), auraLevel = Level( bar4 );
 	const char *bar5 = bar4 ? strchr( bar4+1 , '|' ) : NULL, *bar6 = bar5 ? strchr( bar5+1 , '|' ) : NULL;
-	int couple = bar6 && bar6[1] ? Level( bar5 ) : 0;
+	const char *bar7 = bar6 ? strchr( bar6+1 , '|' ) : NULL;		// an older server ends at the spouse
+	char mate[32] = "";
+	if ( bar6 ) lstrcpyn( mate , bar6+1 , bar7 && bar7-bar6<(int)sizeof(mate) ? (int)( bar7-bar6 ) : (int)sizeof(mate) );
+	int feathers = bar7 ? atoi( bar7+1 ) : 0;
+	if ( feathers<0 || feathers>PTWING_FEATHERS ) feathers = 0;
+	int couple = mate[0] ? Level( bar5 ) : 0;
 	if ( kind<0 || kind>AURA_KINDS ) kind = 0;
 	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
-	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; dwMyWait = 0; }
+	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; MyFeathers = feathers; dwMyWait = 0; }
 	if ( !kind && !wing && !couple ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {
 			Wearer[i].Couple = couple;
-			lstrcpyn( Wearer[i].Mate , couple ? bar6+1 : "" , sizeof(Wearer[i].Mate) );
+			lstrcpyn( Wearer[i].Mate , couple ? mate : "" , sizeof(Wearer[i].Mate) );
 			if ( Wearer[i].Kind!=kind ) { Wearer[i].Kind = kind; Wearer[i].Fade = 0; }
 			if ( Wearer[i].Wing!=wing ) { Wearer[i].Wing = wing; Wearer[i].Fold = 1; }		// the new ones open; the aura stays lit
-			Wearer[i].WingLevel = wingLevel; Wearer[i].AuraLevel = auraLevel;
+			Wearer[i].WingLevel = wingLevel; Wearer[i].AuraLevel = auraLevel; Wearer[i].Feathers = feathers;
 			Wearer[i].Round = Round;
 			return;
 		}
@@ -112,9 +122,9 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	lstrcpy( w->Name , name );
 	w->Kind = kind;
 	w->Wing = wing;
-	w->WingLevel = wingLevel; w->AuraLevel = auraLevel;
+	w->WingLevel = wingLevel; w->AuraLevel = auraLevel; w->Feathers = feathers;
 	w->Couple = couple;
-	lstrcpyn( w->Mate , couple ? bar6+1 : "" , sizeof(w->Mate) );
+	lstrcpyn( w->Mate , couple ? mate : "" , sizeof(w->Mate) );
 	w->Round = Round;
 }
 
@@ -292,9 +302,9 @@ void PtAura_Body( smCHAR *c, smPAT3D *skel )
 void PtAura_Frame()
 {
 	static int lastField = -2;
-	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; MyWing = 0; dwMyWait = 0; return; }
+	if ( !lpCurPlayer || GameMode!=2 ) { lastField = -2; nWearer = 0; Known = FALSE; Tries = 0; MyWing = 0; MyFeathers = 0; dwMyWait = 0; return; }
 	DWORD now = GetCurrentTime();
-	if ( dwMyWait && now-dwMyWait>2000 ) { MyWing = 0; dwMyWait = 0; }
+	if ( dwMyWait && now-dwMyWait>2000 ) { MyWing = 0; MyFeathers = 0; dwMyWait = 0; }
 	// with the drawing switched off he still asks: his wings' bonus goes on
 	if ( PtAura_Setting<=0 ) nWearer = 0;
 	DWORD wait = !Known && Tries<AURA_TRIES ? AURA_WAIT_MS : AURA_ASK_MS;
@@ -314,7 +324,7 @@ static void LookGround( float *out, smSTAGE3D *g0, smSTAGE3D *g1, int x, int y, 
 	for ( int iz=0; iz<G; iz++ )
 		for ( int ix=0; ix<G; ix++ ) {
 			int px = x + (int)( ( ix*2.0f/(G-1) - 1 )*half*fONE ), pz = z + (int)( ( iz*2.0f/(G-1) - 1 )*half*fONE );
-			float best = 0, d = 16;
+			float best = 0, d = half>60 ? half*0.4f : 16;
 			for ( int k=0; k<2; k++ ) {
 				smSTAGE3D *g = k ? g1 : g0;
 				if ( !g ) continue;
@@ -323,6 +333,93 @@ static void LookGround( float *out, smSTAGE3D *g0, smSTAGE3D *g1, int x, int y, 
 			}
 			out[iz*G + ix] = best;
 		}
+}
+
+// ---------- the bosses of a whole map (Chefes_Grand in SrcServer/Chefes.cpp) ----------
+#define BOSS_DRAWN	2
+
+static int BossesHere( smCHAR **out )
+{
+	int n = 0;
+	for ( int k=0; k<OTHER_PLAYER_MAX && n<BOSS_DRAWN; k++ ) {
+		smCHAR *c = &chrOtherPlayer[k];
+		if ( !c->Flag || c->smCharInfo.State!=smCHAR_STATE_ENEMY || !rsIS_WORLD_BOSS( c->smCharInfo ) || !Standing( c ) ) continue;
+		float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE;
+		if ( dx*dx + dz*dz<AURA_FAR*AURA_FAR ) out[n++] = c;
+	}
+	return n;
+}
+
+// The ground burnt and cracked under it, mist round its feet and embers rising
+static void BossAura( PtAura *a, smCHAR *c, smSTAGE3D *g0, smSTAGE3D *g1 )
+{
+	float tall = (float)c->PatHeight/fONE*( c->smCharInfo.wPlayClass[1] ? (float)c->smCharInfo.wPlayClass[1]/fONE : 1 );
+	float half = tall*0.5f;
+	if ( half<60 ) half = 60;
+	if ( half>120 ) half = 120;
+	float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE, d = sqrtf( dx*dx + dz*dz );
+	memset( a, 0, sizeof(*a) );
+	a->Kind = PTAURA_BOSS;
+	a->Class = c->smCharInfo.dwTemp[9]&0xFF;
+	a->Pos[0] = (double)c->pX/fONE; a->Pos[1] = (double)c->pY/fONE; a->Pos[2] = (double)c->pZ/fONE;
+	a->Scale = half/PTAURA_GROUND;
+	a->Wide = 1;
+	a->Height = tall>260 ? 260 : tall;
+	a->Alpha = d>AURA_FAR*0.75f ? ( AURA_FAR-d )/( AURA_FAR*0.25f ) : 1;
+	a->bLight = PtAura_Setting==1;
+	LookGround( a->Heights, g0, g1, c->pX, c->pY, c->pZ, half );
+}
+
+static DWORD	dwQuake = 0;
+static float	QuakePower = 0;
+
+void PtBoss_Quake( smCHAR *c, int power )
+{
+	if ( !lpCurPlayer || c->smCharInfo.State!=smCHAR_STATE_ENEMY || !rsIS_WORLD_BOSS( c->smCharInfo ) ) return;
+	float dx = (float)( c->pX-lpCurPlayer->pX )/fONE, dz = (float)( c->pZ-lpCurPlayer->pZ )/fONE, k = 1 - sqrtf( dx*dx + dz*dz )/700;
+	DWORD now = GetCurrentTime();
+	if ( k<=0 || ( now-dwQuake<600 && power*k<=QuakePower ) ) return;		// one at a time, unless a stronger one comes
+	dwQuake = now; QuakePower = power*k;
+}
+
+// Between the camera and the player such a body would hide the whole fight, more so on a phone
+int PtBoss_Glass( smCHAR *c, int step )
+{
+	extern int smCHAR_CameraX, smCHAR_CameraY, smCHAR_CameraZ;		// character.cpp
+	static struct { DWORD serial, dwLast; float glass; } seen[BOSS_DRAWN];
+	static int next = 0;
+	if ( PtBoss_Portrait || !lpCurPlayer || c->smCharInfo.State!=smCHAR_STATE_ENEMY || !rsIS_WORLD_BOSS( c->smCharInfo ) ) return 0;
+	int i = 0;
+	while ( i<BOSS_DRAWN && seen[i].serial!=c->dwObjectSerial ) i++;
+	if ( !step ) return i<BOSS_DRAWN ? -(int)( 150*seen[i].glass ) : 0;
+	float tall = (float)c->PatHeight/fONE*( c->smCharInfo.wPlayClass[1] ? (float)c->smCharInfo.wPlayClass[1]/fONE : 1 ), round = tall*0.75f;		// the wings too
+	float px = (float)( lpCurPlayer->pX-smCHAR_CameraX )/fONE, pz = (float)( lpCurPlayer->pZ-smCHAR_CameraZ )/fONE;
+	float bx = (float)( c->pX-smCHAR_CameraX )/fONE, bz = (float)( c->pZ-smCHAR_CameraZ )/fONE;
+	float l = px*px + pz*pz, t = l>1 ? ( bx*px + bz*pz )/l : 0;
+	float want = bx*bx + bz*bz<round*round ? 1.0f : 0;				// the camera is inside it
+	if ( t>0 && t<1.3f ) {
+		float ax = bx-px*t, az = bz-pz*t;
+		float eye = ( smCHAR_CameraY + ( lpCurPlayer->pY+30*fONE-smCHAR_CameraY )*t - c->pY )/fONE;		// how high the look passes there
+		if ( ax*ax + az*az<round*round && eye<tall && want<1 ) want = t<0.97f ? 1.0f : 0.4f;		// beside or just behind him only the wings are in the way
+	}
+	DWORD now = GetCurrentTime();
+	if ( i==BOSS_DRAWN ) { i = next; next = ( next+1 )%BOSS_DRAWN; seen[i].serial = c->dwObjectSerial; seen[i].glass = 0; seen[i].dwLast = now; }
+	float turn = ( now-seen[i].dwLast )/300.0f;
+	seen[i].dwLast = now;
+	if ( seen[i].glass<want ) { seen[i].glass += turn; if ( seen[i].glass>want ) seen[i].glass = want; }
+	else { seen[i].glass -= turn; if ( seen[i].glass<want ) seen[i].glass = want; }
+	return -(int)( 150*seen[i].glass );
+}
+
+// Added to the picture only: the camera's own angles stay as the player left them
+void PtBoss_Shake( int *turn, int *tilt )
+{
+	extern int WaveCameraMode;				// the game's own setting for a camera that shakes
+	float t = ( GetCurrentTime()-dwQuake )/1000.0f;
+	if ( !WaveCameraMode || QuakePower<=0 || t>=0.6f ) return;
+	float k = QuakePower*( 1 - t/0.6f )*( 1 - t/0.6f );
+	*tilt += (int)( k*sinf( t*62 ) );
+	*turn += (int)( k*0.5f*sinf( t*47 + 1 ) );
 }
 
 void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
@@ -338,7 +435,9 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 	int veterans = 0;
 	for ( int k=0; k<bodies; k++ )
 		if ( const VETERANO *v = Veterano_Of( Body[k].c ) ) { veteran[Veterano_Index( v )] = Body[k].c; veterans = VETERANOS; }
-	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview && !veterans ) ) return;
+	smCHAR *boss[BOSS_DRAWN];
+	int bosses = lpCurPlayer && PtAura_Setting>0 ? BossesHere( boss ) : 0;
+	if ( !lpCurPlayer || PtAura_Setting<=0 || ( !nWearer && !Preview && !WingPreview && !veterans && !bosses ) ) return;
 
 	// who is here and seen, nearest first
 	struct SEEN { WEARER *w; smCHAR *c; float d; } seen[AURA_DRAWN];
@@ -366,6 +465,7 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		Self.Wing = WingPreview ? WingPreview : mine ? mine->Wing : 0;
 		Self.WingLevel = WingPreview ? PreviewLevel : mine ? mine->WingLevel : 0;
 		Self.AuraLevel = Preview ? PreviewLevel : mine ? mine->AuraLevel : 0;
+		Self.Feathers = MyFeathers;
 		Self.Fade = 1;
 		Self.Couple = mine ? mine->Couple : 0;
 		lstrcpyn( Self.Mate , mine ? mine->Mate : "" , sizeof(Self.Mate) );
@@ -374,9 +474,9 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		for ( int i=n-1; i>0; i-- ) seen[i] = seen[i-1];
 		seen[0].w = &Self; seen[0].c = lpCurPlayer; seen[0].d = 0;
 	}
-	if ( !n ) return;
+	if ( !n && !bosses ) return;
 
-	static PtAura auras[AURA_DRAWN];
+	static PtAura auras[AURA_DRAWN+BOSS_DRAWN];
 	for ( int i=0; i<n; i++ ) {
 		WEARER *w = seen[i].w; smCHAR *c = seen[i].c; PtAura *a = &auras[i];
 		int lift = Mount_Lift( c );
@@ -409,6 +509,7 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		a->bLight = PtAura_Setting==1 || i>=AURA_FULL;
 		a->Phase = Phase( c->smCharInfo.szName );
 		a->WingLevel = w->WingLevel; a->AuraLevel = w->AuraLevel;
+		a->Feathers = w->Feathers;
 		// married: the petals while the other one is close, and one thread of light for the two
 		smCHAR *m = w->Couple && w->Mate[0] ? Named( w->Mate ) : NULL;
 		float far_ = 1e9f;
@@ -427,12 +528,13 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		}
 		memcpy( a->Heights, w->Heights, sizeof(a->Heights) );
 	}
+	for ( int i=0; i<bosses; i++ ) BossAura( &auras[n+i], boss[i], ground0, ground1 );
 
 	PtWeatherScene s;
 	memset( &s, 0, sizeof(s) );
 	smRender_GetWeatherCamera( &s );
 	s.Time = AuraTime();
-	PtGfx_AuraDraw( &s, auras, n );
+	PtGfx_AuraDraw( &s, auras, n+bosses );
 }
 
 void PtAura_DrawTest( smSTAGE3D *ground )
@@ -451,7 +553,7 @@ void PtAura_DrawTest( smSTAGE3D *ground )
 	for ( int i=0; i<AURA_KINDS; i++ ) {
 		PtAura *a = &auras[i];
 		memset( a, 0, sizeof(*a) );
-		float ahead = 260, side = ( i - 3 )*75.0f;
+		float ahead = 260, side = ( i - 3.5f )*66.0f;
 		a->Kind = i+1; a->Class = 6; a->Scale = 1; a->Wide = 1; a->Height = 50; a->Alpha = 1;
 		a->bLight = EM_ASM_INT({ return /auratest=light/.test( location.search ) ? 1 : 0; });
 		a->Pos[0] = s.Cam[0] + fx*ahead + s.Rot[0]*side;
@@ -466,9 +568,13 @@ void PtAura_DrawTest( smSTAGE3D *ground )
 #else
 int PtAura_Setting = 0;
 int PtAura_MyWings( int *lpLevel ) { *lpLevel = 0; return 0; }
+int PtAura_MyFeathers() { return 0; }
 void PtAura_Line( const char * ) {}
 void PtAura_Frame() {}
 void PtAura_Draw( smSTAGE3D *, smSTAGE3D * ) {}
 void PtAura_Body( smCHAR *, smPAT3D * ) {}
 void PtAura_DrawTest( smSTAGE3D * ) {}
+void PtBoss_Quake( smCHAR *, int ) {}
+void PtBoss_Shake( int *, int * ) {}
+int PtBoss_Glass( smCHAR *, int ) { return 0; }
 #endif

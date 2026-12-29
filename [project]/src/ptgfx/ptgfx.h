@@ -98,6 +98,8 @@ struct PtWeatherScene {
 	float	Rain, Snow;			// amount, 0..1
 	float	Wind[2];			// x, z in world units per second
 	float	Light;				// 0 night .. 1 day: how bright drops and flakes look
+	float	AirColor[4];		// alpha above 0: the flakes are something else (embers, ash, petals) of this colour,
+	float	AirFall, AirSize;	// falling at this speed (below 0: rising) and this many times a flake's size
 	const float *Splashes;		// per splash: x, y, z (world units, relative to Cam), age 0..1
 	int		nSplashes;
 };
@@ -150,9 +152,10 @@ void PtGfx_WeatherMap( BOOL bOn );
 
 // Auras round the players (ptgfx_aura.cpp), after the world. Which of them, and where: auravisual.cpp.
 #define PTAURA_GRID		5			// points a side of the ground under one
+#define PTAURA_BOSS		9			// PtAura.Kind of a boss of a whole map; Class: its colour
 #define PTAURA_GROUND	34.0f		// half its size, world units
 struct PtAura {
-	int		Kind;					// 1..7, as SrcServer\Aura.cpp; 0: only wings
+	int		Kind;					// 1..8, as SrcServer\Aura.cpp; 0: only wings
 	int		Class;					// 1..11 (JOB_CODE), for the star's colour
 	double	Pos[3];					// the feet, world units
 	float	Heights[PTAURA_GRID*PTAURA_GRID];	// the ground round them, relative to Pos[1]
@@ -168,6 +171,7 @@ struct PtAura {
 	float	Fold;					// 0 standing (open) .. 1 running (swept back)
 	float	Flap;					// seconds they have been beating, 0..100 (faster when swept back; adding it up here keeps the beat even when that changes)
 	int		WingLevel, AuraLevel;	// how much each has been strengthened (SrcServer\Asas.cpp), 0..PTWING_LEVELS
+	int		Feathers;				// of the wing that evolves, 0..PTWING_FEATHERS: larger, brighter, and golden feathers rise round it
 	int		Couple;					// 1..5: married (SrcServer\Casamento.cpp), petals and hearts round both while they are close; 0 no
 	float	Love;					// 0..1, how much of that shows: comes and goes softly
 	BOOL	bThread;				// the thread of light from this one to the other
@@ -176,6 +180,7 @@ struct PtAura {
 #define PTWING_KINDS	14
 #define PTLOVE_THREAD	260.0f		// how far the thread of light between a couple reaches
 #define PTWING_LEVELS	5
+#define PTWING_FEATHERS	80
 void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n );		// scene: the camera and Time only
 void PtGfx_WingShadow( const PtWeatherScene *s, const PtAura *a );		// while the characters are drawn: these wings cast with them
 

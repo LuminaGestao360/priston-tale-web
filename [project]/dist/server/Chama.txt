@@ -1,0 +1,15 @@
+// Chama do Cla (Chama.cpp, chama.md). O servidor le de novo a cada 5 minutos: nao precisa reiniciar.
+// A semana vira na segunda-feira, a meia-noite de Brasilia. A forca de cada semana fica no Forca.txt, linha "cla"
+ligada 1
+// metas = parte de cada membro: Selos, Elos, masmorras juntos, chefes, ajuda a quem tem 10 niveis a menos. 0 tira a meta
+// a meta do cla e a parte vezes os membros que jogaram desde a semana passada
+metas 2 10 2 10 3
+// vezes = uma pessoa conta no maximo tantas partes em cada meta
+vezes 3
+// precisa = metas para acender; pessoas = contas diferentes que ajudaram
+precisa 3
+pessoas 3
+// membros A B = o menor e o maior numero de membros para calcular a meta
+membros 3 30
+// lembrancas = de quem fez a sua parte, uma vez por conta em cada semana
+lembrancas 30

@@ -1,13 +1,14 @@
 //fore-3 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Eco Maior de Mushroom Ghost"		12
-*출연자		"Eco Antigo de Doral"		20
-*출연자		"Eco Maior de Hobgoblin"		35
-*출연자		"Eco Maior de Haunting Plant"		20
-*출연자		"Eco de Cyclops"		3
+*출연자		"Goblin do Gelo Negro"		34
+*출연자		"Espirito do Frio"		18
+*출연자		"Fera da Neve"		18
+*출연자		"Olhar Congelante"		13
+*출연자		"Golem do Inverno"		9
+*출연자		"Gigante da Nevasca"		3
 
-*출연자두목	"Eco de Hell Plant"		"Eco de Cyclops"		3		4 12 20
+*출연자두목	"Serpente do Inverno Eterno"		"Golem do Inverno"		3		4 12 20

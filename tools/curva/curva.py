@@ -1,6 +1,6 @@
 """Forca, vida, defesa e EXP dos monstros do nivel 92 ao 200 (ver curva.md).
 
-  python3 tools/curva/curva.py             escreve os Monster/*.inf (LL_, NJ_ e os mapas do 92 ao 145)
+  python3 tools/curva/curva.py             escreve os Monster/*.inf (LL_ e os mapas do 92 ao 145; os NJ_ sao de tools/novojogo/gerar.py)
   python3 tools/curva/curva.py --tabela    so mostra os numeros de cada nivel
   python3 tools/curva/curva.py --voltar 117 138    devolve os numeros antigos (antes.txt) desses niveis
 
@@ -137,7 +137,9 @@ def main():
     n = 0
     for p in sorted(glob.glob(os.path.join(glob.escape(MON), '*.inf'))):
         nome = os.path.basename(p)[:-4]
-        if nome[:3] in ('LL_', 'NJ_'):
+        if nome[:3] == 'NJ_':         # os papeis (enxame, gigante, chefe) mudam a conta: quem escreve e tools/novojogo/gerar.py
+            continue
+        if nome[:3] == 'LL_':
             lv, b = int(nome.split('_')[1]), open(p, 'rb').read()
             c = (chefe if re.search(rb'(?m)^\*' + '보스'.encode('cp949'), b) else comum)(lv, nome[:3] == 'LL_')
         elif nome in PRAIA:

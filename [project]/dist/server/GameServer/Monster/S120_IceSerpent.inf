@@ -93,3 +93,32 @@
 
 
 *연결파일	"name\S120_IceSerpent.zhoon"
+
+*아이템카운터		1
+
+*아이템 	1416307	없음
+*아이템 	2718000	돈 32500 37500
+*아이템 	1810188	pl104 ps104
+*아이템 	910530	pm104
+*아이템 	339750	os109
+*아이템 	2130912	fo130 fo131 gp112 fo109
+*아이템 	192978	os110
+*아이템 	81540	os111 gp143 ec107
+*아이템 	35334	fo110
+*아이템 	16308	os112 gp144
+*아이템 	8154	os113 os128
+*아이템 	81540	se101 pr503 pr506 pr509 pr512 pr515
+//TAXAS-DE-DROP
+*아이템 	94518	da115 da116 da117 da215 da216 da217 db113 db114 db115 dg113 dg114 dg115 ds113 ds114 ds115 oa213 oa214 oa215
+*아이템 	65650	oa117 oa118 oa119 om114 om115 om116 or117 or118 or119 wa113 wa114 wa115 wc113 wc114 wc115 wd114 wd115 wd116 wh114 wh115 wh116 wm114 wm115 wm116 wn114
+*아이템 	44642	wn115 wn116 wp114 wp115 wp116 ws115 ws116 ws117 ws216 ws217 ws218 wt114 wt115 wt116 wv114 wv115 wv116
+*아이템 	2564	om125
+*아이템 	11538	da129 da229 db126 dg126 ds126 oa226
+*아이템 	4614	oa125 om124 or125
+*아이템 	6924	da128 da228 db125 dg125 ds125 oa225
+*아이템 	12506	oa126 or126 wa128 wc127 wd127 wh129 wm129 wn127 wp128 ws129 ws231 wt128 wv127
+*아이템 	4614	da301 da401 db127 dg127 ds127 oa227
+*아이템 	6347	wa127 wc126 wd126 wh128 wm128 wn126 wp127 ws128 ws230 wt127 wv126
+*아이템 	3850	wa129 wc128 wd128 wh130 wm130 wn128 wp129 ws130 ws232 wt129
+*아이템 	384	wv128 wv129
+*아이템 	308	oa129 or129

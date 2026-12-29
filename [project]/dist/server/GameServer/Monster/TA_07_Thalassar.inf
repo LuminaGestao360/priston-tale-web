@@ -1,0 +1,47 @@
+//Thalassar, o Rei Afundado - level 122. Aeternum, a Torre do Infinito (torre.md, tools/torre/gerar.py).
+*두목
+*속성			적
+*모델크기		1.4
+*이름		"Thalassar, o Rei Afundado"
+*Name		"Thalassar, o Rei Afundado"
+*레벨		122
+*활동시간		제한없음
+*조직			1 1
+*품성			Evil
+*시야			450
+*생명력		30000
+*공격력		553 611
+*기술공격력		608 672
+*흡수율		78
+*스턴율			50
+*방어력		1220
+*명중력		2568
+*모양파일		"char\monster\MonSeto\seto.ini"
+*지능		8
+*기술공격률		30
+*기술공격거리		390
+*기술공격범위		100
+*블럭율		21
+*공격속도		8
+*특수공격률		30
+*크기		대형
+*공격범위		390
+*생체		95
+*번개		90
+*얼음		100
+*불		50
+*독		90
+*매직		5
+*몬스터종족		언데드
+*이동속도		4
+*이동타입		0
+*효과음		Monseto
+*물약보유수		0
+*물약보유률		100
+*경험치		10380814
+*아이템카운터		4
+*아이템		1500	돈	40000	55000
+*아이템		900	da122 da222 wa121 wc121 wh122 wm122 wp122 ws123 ws223 wt122 wd122 wv122 wn122 om122 db121 ds121 dg121 oa221 or122 oa122
+*아이템		300	da123 da223 wa122 wc122 wh123 wm123 wp123 ws124 ws224 wt123 wd123 wv123 wn123 om123 db122 ds122 dg122 oa222 or123 oa123
+*아이템		80	da124 da224 wa123 wc123 wh124 wm124 wp124 ws125 ws225 wt124 wd124 wv124 wn124 om124 db123 ds123 dg123 oa223 or124 oa124
+*아이템		900	os110 os111

@@ -210,29 +210,17 @@ semana_v3 10 100 40 10
 // mes MINIMO LEMB-ESPELHO LEMB-DEZ LEMB-TODOS    com MINIMO pontos no mes o membro ganha LEMB-TODOS
 mes 1000 500 200 50
 // bau_espelho e bau_dez CODIGO QTD    itens do bau do Espelho e dos dez melhores de cada Ordem
-bau_espelho BI179 3
-bau_espelho BI108 2
-bau_dez BI179 1
+bau_espelho LEMBRANCAS 400
+bau_dez LEMBRANCAS 150
 
 // premio_posto POSTO CODIGO QTD    vai para o Distribuidor de Itens (LEMBRANCAS vai direto para a conta)
 premio_posto 1 LEMBRANCAS 10
-premio_posto 2 BI108 1
-premio_posto 2 LEMBRANCAS 20
-premio_posto 3 BI179 2
-premio_posto 3 LEMBRANCAS 40
-premio_posto 4 BI179 2
-premio_posto 4 LEMBRANCAS 60
-premio_posto 5 BI124 2
-premio_posto 5 BI112 1
-premio_posto 5 LEMBRANCAS 80
-premio_posto 6 BI179 3
-premio_posto 6 LEMBRANCAS 100
-premio_posto 7 BI108 3
-premio_posto 7 LEMBRANCAS 120
-premio_posto 8 BI179 4
-premio_posto 8 LEMBRANCAS 150
-premio_posto 9 BI124 2
-premio_posto 9 LEMBRANCAS 200
-premio_posto 10 BI124 3
-premio_posto 10 BI112 1
-premio_posto 10 LEMBRANCAS 300
+premio_posto 2 LEMBRANCAS 40
+premio_posto 3 LEMBRANCAS 240
+premio_posto 4 LEMBRANCAS 260
+premio_posto 5 LEMBRANCAS 830
+premio_posto 6 LEMBRANCAS 400
+premio_posto 7 LEMBRANCAS 180
+premio_posto 8 LEMBRANCAS 550
+premio_posto 9 LEMBRANCAS 800
+premio_posto 10 LEMBRANCAS 1350

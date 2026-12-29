@@ -7,6 +7,9 @@
 #include "netplay.h"
 #include "Mount.h"
 #include "modelload.h"
+#include "Aparencia.h"
+#include "MontariaPintura.h"
+#include "record.h"
 #include "sinbaram\\sinLinkHeader.h"
 #include "hobaram\\holinkheader.h"
 #include "hobaram\\HoNewParticleLinkHeader.h"
@@ -110,9 +113,20 @@ static MOUNT_RES MountRes[ sizeof(MountList)/sizeof(MountList[0]) ];
 static int	MountRiding = -1;		// MountList index, -1 none
 static int	MountLast = 0;			// the last one ridden: /montar with no name
 static int	MountPending = -1;		// he asked for this one and its model is on its way: he gets on when it is here
+static int	PendingQuiet = FALSE;	// and nothing is written about it
 static int	MountRequest = -2;		// from the page: ride this one on the next frame (-1 get off, -2 none)
 
-static void Ride( int n );
+// The cromas, in the order of MountList: the one chosen for each mount, kept in the character's save (record.h), and the
+// ones the account bought (a bit for each), which the server tells as he comes into the world (SrcServer\Cromas.cpp).
+#define MOUNT_SAVED		16				// room in the save
+static BYTE	CromaOf[MOUNT_SAVED];
+static BYTE	CromaHas[MOUNT_SAVED];
+static int	CromaRequest = 0;			// from the page: 1+croma|mount<<8 (0 none)
+
+static int	AutoMount = 0;				// the page's choice: gets on by itself on a long run
+static int	AutoHeld = FALSE;			// he got off by his own will: not again before a fight
+
+static void Ride( int n, int Quiet=FALSE );
 static void Toggle();
 #ifdef PT_WEB
 void Mount_TellPage();
@@ -145,6 +159,47 @@ int Mount_IsItem( DWORD dwCode )
 {
 	for ( int i=0; i<MOUNT_COUNT; i++ ) if ( MountList[i].ItemCode==dwCode ) return TRUE;
 	return FALSE;
+}
+
+int Mount_KeepItem( DWORD dwCode )
+{
+	if ( !Mount_IsItem( dwCode ) ) return FALSE;
+	cMessageBox.ShowMessageEvent( (char *)"Montaria n\343o se vende nem se joga fora" );
+	return TRUE;
+}
+
+static int CromaOpen( int n, int Croma )
+{
+	return n>=0 && n<MOUNT_SAVED && Croma>=0 && Croma<=CROMA_MAX && ( !Croma || ( CromaHas[n]>>Croma )&1 );
+}
+
+int Mount_Croma()
+{
+	return MountRiding>=0 && MountRiding<MOUNT_SAVED && CromaOpen( MountRiding, CromaOf[MountRiding] ) ? CromaOf[MountRiding] : 0;
+}
+
+// #PTDAILY|MC|S|gems|prices|bits of each mount, by comma
+void Mount_CromasLine( const char *szLine )
+{
+	if ( strncmp( szLine, "#PTDAILY|MC|S|", 14 ) ) return;
+	const char *p = strchr( szLine+14, '|' );
+	if ( p ) p = strchr( p+1, '|' );
+	memset( CromaHas, 0, sizeof(CromaHas) );
+	for ( int i=0; p && i<MOUNT_SAVED; i++, p = strchr( p, ',' ) ) CromaHas[i] = (BYTE)atoi( ++p );
+}
+
+void Mount_Record( sGAME_SAVE_INFO *lpSave )
+{
+	memset( lpSave->dwMount_Croma, 0, sizeof(lpSave->dwMount_Croma) );
+	for ( int i=0; i<MOUNT_SAVED; i++ ) lpSave->dwMount_Croma[i>>3] |= (DWORD)( CromaOf[i]&15 )<<( ( i&7 )*4 );
+}
+
+void Mount_Restore( sGAME_SAVE_INFO *lpSave )
+{
+	for ( int i=0; i<MOUNT_SAVED; i++ ) {
+		int c = ( lpSave->dwMount_Croma[i>>3]>>( ( i&7 )*4 ) )&15;
+		CromaOf[i] = (BYTE)( c<=CROMA_MAX ? c : 0 );
+	}
 }
 
 static void Say( const char *szMsg )
@@ -354,6 +409,56 @@ static smPAT3D *PairBody = 0, *PairRider = 0;
 static smOBJ3D *PairA[128], *PairB[128];
 static int		PairCnt = 0;
 
+// The Martial Artist's skeleton (m8.smb) keeps each bone's resting place in the world, not from its parent as the
+// others do, and its left thigh hangs from the pelvis, not from the spine. On foot nobody sees it, as every bone has
+// keys; the rider's animation has keys only for the bones that move, so the body was torn apart. While riding, its
+// bones rest and hang like the rider's (montarias.md).
+#define REST_WRONG	(10*fONE)		// the other classes differ by less than 5, and only in the places of the sheathed weapons
+struct REST { smOBJ3D *Bone, *Parent; smMATRIX Rotate; int x, y, z; };
+static REST		PairRest[128];
+static int		RestCnt = 0;
+
+static int SortPlace( smPAT3D *pat, smOBJ3D *bone )
+{
+	for ( int i=0; i<pat->nObj3d; i++ ) if ( pat->obj3d[pat->TmSort[i]]==bone ) return i;
+	return -1;
+}
+
+static void FindRests( smPAT3D *body )
+{
+	int wrong = FALSE;
+	RestCnt = 0;
+	for ( int i=0; i<PairCnt; i++ ) {
+		smOBJ3D *a = PairA[i];
+		REST *t = &PairRest[i];
+		t->Bone = a;
+		t->Parent = a->pParent;
+		if ( !a->pParent ) { t->Rotate = a->TmRotate; t->x = a->px; t->y = a->py; t->z = a->pz; continue; }
+		smOBJ3D *up = PairB[i]->pParent ? body->GetObjectFromName( PairB[i]->pParent->NodeName ) : 0;
+		if ( up && SortPlace( body, up )<SortPlace( body, a ) ) t->Parent = up;		// moved before its child
+		smMatrixMult( t->Rotate, a->Tm, t->Parent->TmInvert );
+		t->x = t->Rotate._41; t->y = t->Rotate._42; t->z = t->Rotate._43;
+		t->Rotate._41 = t->Rotate._42 = t->Rotate._43 = 0;
+		if ( abs( t->x-a->px )>REST_WRONG || abs( t->y-a->py )>REST_WRONG || abs( t->z-a->pz )>REST_WRONG ) wrong = TRUE;
+	}
+	if ( wrong ) RestCnt = PairCnt;
+}
+
+// Called twice, like SwapKeys: the second time puts back what was there
+static void SwapRests()
+{
+	for ( int i=0; i<RestCnt; i++ ) {
+		REST *t = &PairRest[i];
+		smOBJ3D *a = t->Bone;
+		smOBJ3D *p = a->pParent; a->pParent = t->Parent; t->Parent = p;
+		smMATRIX m = a->TmRotate; a->TmRotate = t->Rotate; t->Rotate = m;
+		int v;
+		v = a->px; a->px = t->x; t->x = v;
+		v = a->py; a->py = t->y; t->y = v;
+		v = a->pz; a->pz = t->z; t->z = v;
+	}
+}
+
 static void SwapSkeleton( smPAT3D *body, smPAT3D *rider )
 {
 	if ( PairBody!=body || PairRider!=rider ) {
@@ -362,8 +467,10 @@ static void SwapSkeleton( smPAT3D *body, smPAT3D *rider )
 			smOBJ3D *b = rider->GetObjectFromName( body->obj3d[i]->NodeName );
 			if ( b && PairCnt<128 ) { PairA[PairCnt] = body->obj3d[i]; PairB[PairCnt] = b; PairCnt++; }
 		}
+		FindRests( body );
 	}
 	for ( int i=0; i<PairCnt; i++ ) SwapKeys( PairA[i], PairB[i] );
+	SwapRests();
 
 	int t = body->MaxFrame; body->MaxFrame = rider->MaxFrame; rider->MaxFrame = t;
 	t = body->TmFrameCnt; body->TmFrameCnt = rider->TmFrameCnt; rider->TmFrameCnt = t;
@@ -405,6 +512,20 @@ static int RunRate( smCHAR *lpChar, MOUNT_INFO *mi, int state )
 	return (int)( fps*160 );
 }
 
+// "Montar sozinho": after 3 seconds of running, 8 after the last blow
+static void AutoRide( int state )
+{
+	static DWORD Fought = 0, Stopped = 0;
+	DWORD now = GetCurrentTime();
+	if ( Fighting( state ) ) { Fought = now; AutoHeld = FALSE; }
+	if ( state!=CHRMOTION_STATE_RUN ) Stopped = now;
+	if ( !AutoMount || AutoHeld || MountRiding>=0 || MountPending>=0 || now-Stopped<3000 || now-Fought<8000 ) return;
+	int m = MountLast;
+	for ( int i=0; i<MOUNT_COUNT && !MountOwned( m ); i++ ) m = i;
+	Stopped = now;			// at most one try in 3 seconds
+	if ( MountOwned( m ) && MountRes[m].Loaded>=0 ) Ride( m, TRUE );
+}
+
 void Mount_BeginDraw( smCHAR *lpChar )
 {
 	Saved.Active = FALSE;
@@ -413,9 +534,15 @@ void Mount_BeginDraw( smCHAR *lpChar )
 		FadeTrails();
 		// the page's request, done here in the game loop: loading a file may wait for its download,
 		// which the game can only do inside its own loop, not inside a call from the page
-		if ( MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; if ( n==-3 ) Toggle(); else Ride( n ); }
-		if ( MountPending>=0 && MountRes[MountPending].Loaded ) Ride( MountPending );
-		if ( MountRiding>=0 && ( !MountOwned( MountRiding ) || Fighting( state ) || state==CHRMOTION_STATE_DEAD ) ) Ride( -1 );
+		if ( MountRequest!=-2 ) { int n = MountRequest; MountRequest = -2; if ( n==-3 ) Toggle(); else Ride( n ); AutoHeld = MountRiding<0 && MountPending<0; }
+		if ( CromaRequest ) {
+			int n = CromaRequest>>8, c = ( CromaRequest&255 )-1;
+			CromaRequest = 0;
+			if ( n<MOUNT_COUNT && CromaOpen( n, c ) && CromaOf[n]!=c ) { CromaOf[n] = (BYTE)c; SaveGameData(); }
+		}
+		AutoRide( state );
+		if ( MountPending>=0 && MountRes[MountPending].Loaded ) Ride( MountPending, PendingQuiet );
+		if ( MountRiding>=0 && ( !MountOwned( MountRiding ) || Fighting( state ) || state==CHRMOTION_STATE_DEAD ) ) Ride( -1, AutoMount );
 	}
 	// mine: from /montar. Other players: the index that came with their movement packets
 	int n = ( lpChar==lpCurPlayer ) ? MountRiding : lpChar->MountIdx-1;
@@ -466,7 +593,9 @@ void Mount_BeginDraw( smCHAR *lpChar )
 	r->Mesh->SetPosi( &Posi, &MountAngle );
 	int OldScale = smRender.ObjectVertexScale;
 	smRender.ObjectVertexScale = mi->Scale;
+	PtCroma_Begin( r->Mesh->smMaterialGroup, n, lpChar==lpCurPlayer ? Mount_Croma() : lpChar->MountCroma );
 	r->Mesh->RenderD3D( &CameraPosi, &CameraAngle );
+	PtLook_End();
 	smRender.ObjectVertexScale = OldScale;
 
 	// the body plays the rider animation while it is drawn (also when hit, drinking a potion...)
@@ -513,13 +642,13 @@ static int FindMount( const char *szName )
 	return -1;
 }
 
-static void Ride( int n )
+static void Ride( int n, int Quiet )
 {
 	MountPending = -1;
 	if ( n<0 ) {
 		if ( MountRiding<0 ) return;
 		MountRiding = -1;
-		Say( "> Montaria: voc\xEA desmontou." );
+		if ( !Quiet ) Say( "> Montaria: voc\xEA desmontou." );
 		return;
 	}
 	if ( !MountOwned( n ) ) {
@@ -533,9 +662,10 @@ static void Ride( int n )
 		Say( "> Montaria: os arquivos desta montaria n\xE3o foram encontrados." );
 		return;
 	}
-	if ( !here ) { MountPending = n; return; }
+	if ( !here ) { MountPending = n; PendingQuiet = Quiet; return; }
 	MountRiding = n;
 	if ( lpCurPlayer ) { lpCurPlayer->MountLastTick = 0; lpCurPlayer->MountRunning = -1; }
+	if ( Quiet ) return;
 	char szBuff[256];
 	wsprintf( szBuff, "> %s", MountList[n].szPower );
 	Say( szBuff );
@@ -561,7 +691,7 @@ int Mount_ChatCommand( char *szMessage )
 	szCmd[n] = 0;
 	while ( *p==' ' ) p++;
 
-	if ( lstrcmpi( szCmd, "desmontar" )==0 ) { Ride( -1 ); return TRUE; }
+	if ( lstrcmpi( szCmd, "desmontar" )==0 ) { Ride( -1 ); AutoHeld = TRUE; return TRUE; }
 	if ( lstrcmpi( szCmd, "montar" )!=0 ) return FALSE;
 
 	if ( !*p ) {
@@ -594,18 +724,39 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MountPick( int n )
 	if ( n>=0 && n<MOUNT_COUNT ) MountLast = n;
 }
 
-// Tells the page, when it changes: Module.ptMount = { riding, chosen, owned (one bit each) }, and Module.ptMountChanged()
+// The page: this mount in this croma (0 the original colours). One that he has not bought changes nothing
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MountCroma( int n, int croma )
+{
+	if ( n>=0 && n<MOUNT_COUNT && croma>=0 && croma<=CROMA_MAX ) CromaRequest = ( n<<8 )|( croma+1 );
+}
+// The page: gets on by itself on a long run, or not
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MountAuto( int on )
+{
+	AutoMount = on!=0;
+	AutoHeld = FALSE;
+}
+
+// Tells the page, when it changes: Module.ptMount = { riding, chosen, owned (one bit each), cromas: the one each mount wears,
+// bought: the ones he has of each (one bit each) }, and Module.ptMountChanged()
 void Mount_TellPage()
 {
 	static int told[3] = { -9, -9, -9 };
+	static BYTE toldCroma[MOUNT_SAVED], toldHas[MOUNT_SAVED];
 	static DWORD last = 0;
 	if ( GetCurrentTime()-last<200 ) return;
 	last = GetCurrentTime();
 	int owned = 0;
 	for ( int i=0; i<MOUNT_COUNT; i++ ) if ( MountOwned( i ) ) owned |= 1<<i;
-	if ( told[0]==MountRiding && told[1]==MountLast && told[2]==owned ) return;
+	if ( told[0]==MountRiding && told[1]==MountLast && told[2]==owned &&
+		!memcmp( toldCroma, CromaOf, sizeof(CromaOf) ) && !memcmp( toldHas, CromaHas, sizeof(CromaHas) ) ) return;
 	told[0] = MountRiding; told[1] = MountLast; told[2] = owned;
-	EM_ASM( { var o = {}; o.riding = $0; o.chosen = $1; o.owned = $2; Module['ptMount'] = o; var f = Module['ptMountChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
-		MountRiding, MountLast, owned );
+	memcpy( toldCroma, CromaOf, sizeof(CromaOf) ); memcpy( toldHas, CromaHas, sizeof(CromaHas) );
+	EM_ASM( {
+		var o = {}; var i;
+		o.riding = $0; o.chosen = $1; o.owned = $2;
+		o.cromas = Array(); o.bought = Array();
+		for ( i = 0; i<$3; i++ ) { var b = HEAPU8[$5+i]; o.bought.push( b ); o.cromas.push( ( b>>HEAPU8[$4+i] )&1 ? HEAPU8[$4+i] : 0 ); }
+		Module['ptMount'] = o; var f = Module['ptMountChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
+		MountRiding, MountLast, owned, MOUNT_COUNT, CromaOf, CromaHas );
 }
 #endif

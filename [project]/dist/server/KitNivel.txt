@@ -2,6 +2,42 @@
 // personagem no Distribuidor, so para ele. Sai sempre no spec da classe, sem pedir atributos. "CODIGO+6" ja vem com aging +6.
 // Classes: mecanico lutador pique arqueira cavaleiro atalanta sacerdotisa mago assassina xama marcial todas
 // Ouro: "<nivel> ouro <valor de cada saco> <sacos>", uma vez por CONTA. A bolsa leva ate 100 milhoes.
+// Nivel 0: o que o personagem ja traz no corpo ao nascer (vai direto para a bolsa e se veste sozinho). Em pocao, +N e a quantidade.
+0 todas DB101 DG101 PL102+15 PM102+8 PS101+5
+0 lutador WA102 DA102
+0 mecanico WC102 DA102 DS101
+0 pique WP102 DA102
+0 arqueira WS102 DA102
+0 cavaleiro WS202 DA102 DS101
+0 atalanta WT102 DA102 DS101
+0 mago WM102 DA202 OM101
+0 sacerdotisa WM102 DA202 OM101
+0 assassina WD102 DA102
+0 xama WN102 DA202 OM101
+0 marcial WV102 DA102
+// Nivel 7: a primeira arma nova. Nivel 10: arma e armadura. Quem ja passou do 14 nao recebe os kits ate o 10.
+7 lutador WA103+2
+7 mecanico WC103+2
+7 pique WP103+2
+7 arqueira WS103+2
+7 cavaleiro WS203+2
+7 atalanta WT103+2
+7 mago WM103+2
+7 sacerdotisa WM103+2
+7 assassina WD103+2
+7 xama WN103+2
+7 marcial WV103+2
+10 lutador WA104+3 DA104+3
+10 mecanico WC104+3 DA104+3
+10 pique WP104+3 DA104+3
+10 arqueira WS105+3 DA104+3
+10 cavaleiro WS205+3 DA104+3
+10 atalanta WT104+3 DA104+3
+10 mago WM104+3 DA203+3
+10 sacerdotisa WM104+3 DA203+3
+10 assassina WD104+3 DA104+3
+10 xama WN104+3 DA203+3
+10 marcial WV104+3 DA104+3
 // Nivel 11: Cristal Mistico (GP109) para todas.
 11 todas GP109
 // Nivel 15: botas, luvas e amuleto para todas; escudo para quem usa; esfera para quem conjura.

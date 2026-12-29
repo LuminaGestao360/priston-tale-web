@@ -1,14 +1,14 @@
 //ruin-1 - Novo Jogo+ (novojogo.md)
 
-*최대동시출현수		110
+*최대동시출현수		150
 *출현간격		5	8
-*출현수			1
+*출현수			2
 
-*출연자		"Sombra Maior de Scorpion"		20
-*출연자		"Sombra de Leech"		20
-*출연자		"Sombra Maior de Decoy"		20
-*출연자		"Sombra Antiga de Cyclops"		10
-*출연자		"Sombra de Skeleton Archer"		15
-*출연자		"Sombra de Bagon"		5
+*출연자		"Abutre de Ossos"		34
+*출연자		"Cacador de Dragoes Morto"		18
+*출연자		"Cavaleiro de Osso"		18
+*출연자		"Verme Devorador"		13
+*출연자		"Cao de Ossos"		9
+*출연자		"Dragao Morto-Vivo"		3
 
-*출연자두목	"Sombra de Guilty Gorden"		"Sombra de Bagon"		3		10 18 2
+*출연자두목	"Gorden, Carrasco dos Ossos"		"Cao de Ossos"		3		10 18 2

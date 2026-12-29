@@ -862,6 +862,10 @@ int	InitSoundEffect( HWND hWnd )
 	cnt = 0;
 	while(1) {
 		if ( SkillSoundWav[cnt].szFile==NULL ) break;
+#ifdef PT_WEB
+		// read at the first blow, like the monsters' (celular.md): the 230 of all classes were 13 MB before the login
+		if ( SkillSoundWav[cnt].dwCode!=SKILL_SOUND_LEARN ) sangJuWav_F[LoadSoundNum] = 0;
+#endif
 		lstrcpy( sangJuWav[LoadSoundNum] , SkillSoundWav[cnt++].szFile );
 		LoadSoundNum++;
 	}
@@ -1368,7 +1372,7 @@ int	CharPlaySound( smCHAR *lpChar )
 		if ( lpChar->smCharInfo.wPlayClass[1] && lpChar->smCharInfo.Brood!=smCHAR_MONSTER_USER ) {
 			if ( lpChar->smCharInfo.wPlayClass[1]<fONE )
 				Feq = 3600;
-			if ( lpChar->smCharInfo.wPlayClass[1]>fONE*2 )
+			if ( lpChar->smCharInfo.wPlayClass[1]>fONE*2 || rsIS_WORLD_BOSS( lpChar->smCharInfo ) )
 				Feq = 1400;
 		}
 		if ( lpChar->smCharInfo.State==smCHAR_STATE_USER && lpChar->smCharInfo.SizeLevel>=0x1000 )

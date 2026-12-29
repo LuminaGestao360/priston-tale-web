@@ -28,6 +28,8 @@
 #include "onserver.h"
 #include "..\\sinbaram\\ClassesConta.h"
 #include "..\\sinbaram\\ClassesTabela.h"
+#include "EloConta.h"
+#include "Elos.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *rsPlayInfo;
@@ -58,6 +60,7 @@ struct sCL_FACT {
 	int brecha, guizo, mesa, pausa, element, before, pct;		// element 1 + sITEMINFO_, its resistance before
 	DWORD tBrecha, tGuizo, tMesa, tPausa, tElement;
 	int fill, broken; DWORD tDown;
+	int more, crit, faster; DWORD tMore, tCrit, tFaster;		// of an Elo (Elos.cpp). A larger Dom wins
 	smCHAR *who; int said, saidDown;
 };
 static sCL_FACT Fact[CL_FACTS];
@@ -70,6 +73,7 @@ struct sCL_ME {
 	rsPLAYINFO *guard; DWORD guardSerial, tGuard; int guardPct;		// the Cavaleiro who takes part of his damage
 	int memory; DWORD tMemory;
 	int eye; DWORD tEye;
+	int hold, eloEye; DWORD tHold, tEloEye, tSpeed; int speed;		// of an Elo; the attack speed is of the Dom too
 	DWORD foe, tFoe;												// the last player he hit
 	DWORD boss;														// whose bar his page shows
 };
@@ -257,6 +261,12 @@ static void Element( TRANS_ATTACKDATA *ad , int percent )		// how much of the bl
 }
 
 static void Fill( rsPLAYINFO *p , smCHAR *c , int play );
+static int NoMark( rsPLAYINFO *p , smCHAR *c );
+
+static void Elo( rsPLAYINFO *p , smCHAR *c )		// a skill of p hit c
+{
+	if ( Alive( c ) && !c->lpMasterPlayInfo && IsBoss( c ) && !NoMark( p , c ) && rsKS_CanHit( p , c ) ) Elos_Hit( p , c );
+}
 
 // A blow of a skill, after the old rule accepted it (rsSetSkillAttack): its state, critical and stun stay, the power is this
 void Classes_Skill( rsPLAYINFO *p , smCHAR *c , TRANS_ATTACKDATA *ad , TRANS_ATTACKDATA2 *ad2 )
@@ -264,6 +274,7 @@ void Classes_Skill( rsPLAYINFO *p , smCHAR *c , TRANS_ATTACKDATA *ad , TRANS_ATT
 	int play = ad2->SkillCode&0xFF, point = ( ( ad2->SkillCode>>8 )&0xF )-1, many = ( ad2->SkillCode>>12 )&0xF, pct = 0, old, top;
 	if ( !Classes_On() || point<0 || point>9 ) return;
 	const sCLASSES_SKILL *r = Row( play , JobOf( p ) );
+	if ( r && c ) Elo( p , c );
 	if ( r ) {
 		pct = r->pct[point];
 		if ( play==SKILL_PLAY_MULTI_SPARK ) pct = pct*many*4/( 3*M_Spark_Num[point]+2 );				// half of them to all of them come
@@ -306,16 +317,17 @@ void Classes_Area( rsPLAYINFO *p , smCHAR *c , TRANS_ATTACKDATA *ad , TRANS_SKIL
 {
 	int play = ra->SkillCode&0xFF, point = ( ( ra->SkillCode>>8 )&0xF )-1, full, in = 0, own;
 	if ( !Classes_On() || point<0 || point>9 ) return;
+	const sCLASSES_SKILL *r = Row( play , JobOf( p ) );
 	smCHAR *first = c;
 	for ( int i=0; i<sd->TargetCount; i++ ) {
 		if ( ra->dwMainTargetObject && sd->dwTarObjectSerial[i]==ra->dwMainTargetObject ) { in = 1; continue; }
 		smCHAR *o = srFindCharFromSerial( sd->dwTarObjectSerial[i] , ra->Area[0] );
 		if ( !o ) continue;
 		if ( !first ) first = o;
-		if ( IsBoss( o ) ) Fill( p , o , play );
+		if ( IsBoss( o ) ) { Fill( p , o , play ); if ( r ) Elo( p , o ); }
 	}
 	if ( c ) Fill( p , c , play );
-	const sCLASSES_SKILL *r = Row( play , JobOf( p ) );
+	if ( c && r ) Elo( p , c );
 	if ( !r ) {
 		if ( play==SKILL_PLAY_ENCHANT_WEAPON ) sd->Power = 1+Classes_Of( Attack( p , ra->Power ) , 15 );		// the lightning that jumps
 		return;
@@ -447,7 +459,9 @@ static void Fill( rsPLAYINFO *p , smCHAR *c , int play )
 	if ( !w || Before( w->tFill ) ) return;
 	w->tFill = dwPlayServTime+CL_BREAK_WAIT;
 	p->dwTarObjSerial = c->dwObjectSerial;
-	FillBar( p , c , Classes_BreakFill( JobOf( p ) , f && Before( f->tPausa ) ? f->pausa : 0 ) );
+	int faster = f && Before( f->tPausa ) ? f->pausa : 0;
+	if ( f && Before( f->tFaster ) && f->faster>faster ) faster = f->faster;
+	FillBar( p , c , Classes_BreakFill( JobOf( p ) , faster ) );
 }
 
 static int NoRule( rsPLAYINFO *p , smCHAR *c ) { return !p || !c || c->lpMasterPlayInfo || !Classes_On(); }
@@ -461,7 +475,8 @@ int Classes_Damage( rsPLAYINFO *p , smCHAR *c , int damage )
 	if ( !NoMark( p , c ) ) {
 		sCL_FACT *f = FactOf( c->dwObjectSerial , FALSE ); sCL_ME *w = Get( p );
 		int more = f && Before( f->tBrecha ) ? f->brecha : 0;
-		if ( w && Before( w->tEye ) && c->smCharInfo.Life[0]<c->smCharInfo.Life[1]/5 ) more += w->eye;
+		if ( f && Before( f->tMore ) && f->more>more ) more = f->more;
+		if ( w && c->smCharInfo.Life[0]<c->smCharInfo.Life[1]/5 ) more += Better( Before( w->tEye ) ? w->eye : 0 , w->tEloEye , w->eloEye );
 		v = v*( 100+more )/100;
 	}
 	return v<1 ? 1 : v>1000000 ? 1000000 : (int)v;
@@ -484,7 +499,7 @@ int Classes_Last( rsPLAYINFO *p , smCHAR *c , int damage )
 int Classes_Critical( DWORD target )		// the Guizo, for everybody who hits it
 {
 	sCL_FACT *f = FactOf( target , FALSE );
-	return f && Before( f->tGuizo ) ? f->guizo : 0;
+	return f ? Better( Before( f->tGuizo ) ? f->guizo : 0 , f->tCrit , f->crit ) : 0;
 }
 
 int Classes_CanVanish( rsPLAYINFO *p )
@@ -511,6 +526,7 @@ int Classes_Guard( rsPLAYINFO *p , smCHAR *c , rsPLAYINFO *a , int power )
 		}
 		else w->guard = NULL;
 	}
+	if ( c && Before( w->tHold ) ) power -= Classes_Of( power , w->hold );		// an Elo of the Cavaleiro
 	if ( w->shield>0 && Before( w->tShield ) ) {			// Conserto
 		int took = power<w->shield ? power : w->shield;
 		w->shield -= took; power -= took;
@@ -640,7 +656,7 @@ static void Use( rsPLAYINFO *p , const char *word )
 		break;
 	case JOBCODE_ATALANTA:
 		wsprintf( m , "#PTDOM|S|%d;%d" , v , sec );
-		for ( int i=0; i<n; i++ ) if ( ( o = Get( who[i] ) )!=NULL && o->game ) Say( who[i] , m );
+		for ( int i=0; i<n; i++ ) if ( ( o = Get( who[i] ) )!=NULL ) { o->speed = v; o->tSpeed = until; if ( o->game ) Say( who[i] , m ); }
 		break;
 	case JOBCODE_KNIGHT:
 		{	// the one the boss is after; if not, the most hurt of the group
@@ -688,6 +704,46 @@ static void Use( rsPLAYINFO *p , const char *word )
 	wsprintf( m , "#PTDAILY|DOM|U|%d;%d;%d;%s" , job , v , sec , p->smCharInfo.szName );
 	for ( int i=0; i<n; i++ ) Say( who[i] , m );
 	SendState( p , w );
+}
+
+// The Elo of p and o on the boss c (Elos.cpp): the halves of the two classes, for everybody of the group near p. It never
+// takes the place of something stronger that is there. who: PARTY_PLAYER_MAX places; returns how many got it
+int Classes_Elo( rsPLAYINFO *p , rsPLAYINFO *o , smCHAR *c , const sELO_EFFECT &e , int seconds , rsPLAYINFO **who )
+{
+	int n = Group( p , who ), in = 0; char m[60]; DWORD until = ( dwPlayServTime+seconds*1000 )|1;
+	for ( int i=0; i<n; i++ ) if ( who[i]==o ) in = 1;
+	if ( !in && n<PARTY_PLAYER_MAX ) who[n++] = o;
+	sCL_FACT *f = FactOf( c->dwObjectSerial , TRUE );
+	if ( f ) {
+		f->who = c;
+		if ( e.more ) { f->more = e.more; f->tMore = until; }
+		if ( e.crit ) { f->crit = e.crit; f->tCrit = until; }
+		if ( e.pausa ) { f->faster = e.pausa; f->tFaster = until; }
+	}
+	for ( int i=0; i<n; i++ ) {
+		rsPLAYINFO *k = who[i]; sCL_ME *w = Get( k );
+		if ( !w || !Ready( k ) || k->smCharInfo.Life[0]<=0 ) continue;
+		if ( e.shield ) {
+			int s = Classes_Of( k->smCharInfo.Life[1] , e.shield );
+			if ( !Before( w->tShield ) || w->shield<s ) { w->shield = s; w->tShield = until; }
+		}
+		if ( e.guard ) { w->hold = e.guard; w->tHold = until; }
+		if ( e.eye ) { w->eloEye = e.eye; w->tEloEye = until; }
+		if ( e.speed && !( Before( w->tSpeed ) && w->speed>e.speed ) ) {
+			w->speed = e.speed; w->tSpeed = until;
+			wsprintf( m , "#PTDOM|S|%d;%d" , e.speed , seconds );
+			if ( w->game ) Say( k , m );
+		}
+		if ( e.heal && k->smCharInfo.Life[0]<k->smCharInfo.Life[1] ) Restore( k , smTRANSCODE_VAMPRIC_CUSPID , 1+Classes_Of( k->smCharInfo.Life[1] , e.heal ) );
+		if ( e.mana && k->smCharInfo.Mana[1]>0 ) Restore( k , smTRANSCODE_MANA_RECHARGING , 1+Classes_Of( k->smCharInfo.Mana[1] , e.mana ) );
+		if ( e.dom && Before( w->tDom ) ) {
+			w->tDom = ( w->tDom-e.dom*1000 )|1;
+			if ( !Before( w->tDom ) ) w->tDom = 0;
+			SendState( k , w );
+		}
+	}
+	if ( Cfg.breaks && e.bar ) FillBar( p , c , e.bar );		// last: it may bring the boss down
+	return n;
 }
 
 // Once per timer tick, from OnSever.cpp beside Forca_Tick

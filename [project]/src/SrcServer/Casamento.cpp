@@ -39,6 +39,7 @@
 #include "..\\sinbaram\\sinlinkheader.h"
 #include "..\\record.h"
 #include "onserver.h"
+#include "Chama.h"
 #include "../pvpfield.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -570,6 +571,9 @@ static void Accept( rsPLAYINFO *p )
 	wsprintf( msg , "Viva os noivos! %s e %s se casaram diante do Sacerdote do Templo!" , c->who[0].name , c->who[1].name );
 	rsSetNoticeMessage( msg );
 	Everyone( "c" , c , p );
+	int c0 = rsClan_OfChar( c->who[0].name , NULL ), c1 = rsClan_OfChar( c->who[1].name , NULL );		// the book of the clan
+	if ( c0 ) Chama_Note( c0 , 'C' , c->who[0].name , c->who[1].name );
+	if ( c1 && c1!=c0 ) Chama_Note( c1 , 'C' , c->who[1].name , c->who[0].name );
 }
 
 static void Refuse( rsPLAYINFO *p , int mine )		// mine: the one who asked gives up

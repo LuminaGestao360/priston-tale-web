@@ -2,7 +2,7 @@
 
   python3 tools/conjuntos/aplicar_drops.py <pasta GameServer/Monster>
 
- Aqui se escolhe SO o que cai de cada um: a chance final e do tools/drops/equilibrar.py (drops.md), que roda por ultimo.
+ Aqui se escolhe SO o que cai de cada um: a chance final e do tools/drops/distribuir.py (drops.md), que roda por ultimo.
  - mapas atuais (nivel 143-145): so o conjunto 150, pouco nos comuns e melhor na Samsara;
  - masmorras de Laxe Lore (arquivos LL_*.inf): o conjunto sai do nivel do monstro;
  - mapas de UP do Novo Jogo+ (arquivos NJ_*.inf): idem, com metade da chance das masmorras por morte.

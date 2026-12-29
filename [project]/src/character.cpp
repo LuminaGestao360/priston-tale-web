@@ -2472,6 +2472,9 @@ int smCHAR::MoveAngle2( int step )
 				}
 
 			}
+			// no ground of the first map there: any height of the second one is higher. It was 0, and a character stood
+			// still for ever where the second map lies below that.
+			if ( OnStageField!=0 ) he = CLIP_OUT;
 			if ( smGameStage[1] && (MovLevel[1]=smGameStage[1]->CheckNextMove( &Posi, &Angle , &MovePosi, step , Pattern->SizeWidth , Pattern->SizeHeight,OverLapPosi2 )>0) ) {
 
 				if ( smStage_WaterChk!=CLIP_OUT ) 

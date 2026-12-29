@@ -9,6 +9,7 @@
 #include "playsub.h"
 #include "AutoHunt.h"
 #include "Wardrobe.h"
+#include "Caminho.h"
 
 #include "Pet.h"
 #include "sinbaram\\sinPetBonus.h"
@@ -1512,373 +1513,24 @@ static void Titles_Frame() {}
 #endif
 
 // ---------------------------------------------------------------------------------------------
-// "Ir até" / "Ir e caçar" (site guia.js): the character walks by itself to another map, through
-// the field gates (the points where walking on loads the next map, field.cpp FieldGate), the way a
-// player holding the mouse would. The route is a breadth-first search over the gates, worked out
-// again every second from the map the character is on. Maps reached only by portal or teleport
-// (dungeons) are not reachable this way: PtWeb_GoToField answers -1 and the page shows the route.
-// Any click of the player, death, or a wall it cannot get past for long stops the walk.
+// "Ir ate" / "Ir e cacar" (site guia.js, guia.md): the character walks by itself to another map, as a player holding the
+// mouse would. The trip is cut in legs, one for each map: GoSearch chooses the way over the maps (gates, portals and the
+// free trip to a town), and Caminho.cpp finds the way over the ground of each one. The map that comes next is loaded at
+// the start of its leg (FieldMain asks PtGo_NextField), so that the way is found whole, up to the ground of that map:
+// the border is hardly ever where the gate of field.cpp says.
+// A way that does not exist is left out and another one is tried. Any click of the player or death stops the walk.
 // The map the character is on goes to the page as Module.ptField (and Module.ptFieldChanged()).
 #include "smlib3d\\smGeosub.h"
 
 static int  GoHunt = FALSE;			// start the auto hunt on arrival
-static int  GoNextX, GoNextZ;		// the gate walked to now (world units)
-static int  GoHaveNext = FALSE;
 static int  GoPoint = FALSE;		// on the target map, walk on to GoPointX,GoPointZ (PtWeb_GoToPoint)
 static int  GoPointX, GoPointZ;
 #define GO_POINT_NEAR	220			// map units: close enough to see and fight
 static int  GoPointNear = GO_POINT_NEAR;	// how near is there
+static int  GoInside = FALSE;		// GoPoint is only a place inside the target map, off its border
 static int  GoTaken = FALSE;		// it ended because the player took over
-static DWORD dwGoRoute = 0;			// next route search
-static DWORD dwGoCheck = 0;			// progress check
-static int  GoBestDist = 0;
-static int  GoStuck = 0;			// failed progress checks in a row
-static DWORD dwGoSide = 0;			// stepping aside until then
-static int  GoSideAngle = 0;
 static int  LastFieldIdx = -2;
-static int  GoLegX, GoLegZ;			// where the walk to this gate began
 static int  GoMouseUp = FALSE;		// the mouse was let go since the walk started (a new click stops it)
-
-// ---------------------------------------------------------------------------------------------
-// Path inside a map: A* over a grid of GP_CELL map units laid on the ground around the player and
-// the gate. A step from a cell to its neighbour is allowed when the game's own move test
-// (smSTAGE3D::CheckNextMove, the one that stops a player at walls) lets the character go straight
-// there. The search runs a little each frame (GP_BUDGET_MS) and the character waits for it; without a path found it falls back to stepping aside at walls.
-#define GP_CELL		32				// map units per cell
-#define GP_SIZE		256				// cells per side of the searched box
-#define GP_CELLS	(GP_SIZE*GP_SIZE)
-#define GP_HEAP		(GP_CELLS*2)
-#define GP_BUDGET_MS	5
-#define GP_BUDGET_MAX	40
-#define GP_MAX_PATH	1024
-
-static int   GpG[GP_CELLS];			// cost so far
-static int   GpY[GP_CELLS];			// ground height there (fixed point)
-static int   GpParent[GP_CELLS];
-static BYTE  GpState[GP_CELLS];		// 0 unseen, 1 open, 2 closed
-static DWORD GpHeap[GP_HEAP];		// open list: (f<<16 | ... ) kept as two arrays
-static int   GpHeapF[GP_HEAP];
-static int   GpHeapN = 0;
-
-// Some maps are wider than the box (8192 units), and the only way goes round outside it: in Vila Ruinen, from the gate of
-// the Terra Amaldicoada to the one of the Castelo dos Perdidos, the character walked to the end of a dead end and stayed
-// there. When the small cells do not get near the gate, the search is made again with cells twice as big.
-static int   GpCell = GP_CELL;
-static int   GpWideX = 0x7FFFFFFF, GpWideZ = 0;	// the gate that needed it: the next searches for it start with the big ones
-#define GP_CLOSE	( 12*12 )		// GpH of 12 cells: a gate just past the ground, as near as one gets
-static int   GpActive = FALSE;		// a search is running
-static int   GpOx, GpOz;			// box corner (map units)
-static int   GpStart, GpGoal;		// cells
-static int   GpStartX, GpStartZ;	// the player where the search started (map units)
-static int   GpGoalX, GpGoalZ;		// what the search goes for (map units, the gate)
-static int   GpPartial = FALSE;		// the gate is outside the box: the path ends at its edge
-static int   GpExpanded = 0;
-static int   GpBest, GpBestH;		// the cell searched so far that is nearest the gate
-
-static int   GpPathX[GP_MAX_PATH], GpPathZ[GP_MAX_PATH];
-static int   GpPathN = 0;			// a path to follow (0 = none)
-static int   GpPathI = 0;			// waypoint walked to now
-static int   GpPathFailed = FALSE;	// no path for this gate: walk straight / step aside
-static DWORD dwGpLook = 0;			// next look-ahead (skip waypoints in plain view)
-
-static double GpNowMs()
-{
-#ifdef PT_WEB
-	return emscripten_get_now();
-#else
-	return (double)GetTickCount();
-#endif
-}
-
-// Can the character walk straight from (x,y,z) (fixed point) for dist (fixed point) at angle?
-// *lpY gets the ground height at the end. Tries both loaded map halves, like smCHAR::MoveAngle2.
-// Goes in short steps, as a walking character does: stairs and slopes only pass a little at a time.
-#define GP_SUBSTEP	(8*fONE)
-static int GpCanStep1( int x, int y, int z, int angle, int dist, POINT3D *lpEnd )
-{
-	POINT3D Posi, Angle;
-	for ( int s=0; s<2; s++ ) {
-		if ( !smGameStage[s] ) continue;
-		Posi.x = x; Posi.y = y; Posi.z = z;
-		Angle.x = 0; Angle.y = angle & ANGCLIP; Angle.z = 0;
-		if ( smGameStage[s]->CheckNextMove( &Posi, &Angle, lpEnd, dist,
-			lpCurPlayer->Pattern->SizeWidth, lpCurPlayer->Pattern->SizeHeight, 0 )==1 ) return TRUE;
-	}
-	return FALSE;
-}
-
-// Spots where the character got jammed on this walk, or would (GpCheckPath), in map units: the search goes round them.
-// Why: the walk test and the real movement disagree at some posts and fences.
-#define GP_BAD_MAX	32
-#define GP_BAD_NEAR	22
-static int GpBadX[GP_BAD_MAX], GpBadZ[GP_BAD_MAX];
-static int GpBadN = 0;
-
-// a little ahead of (x, z)
-static void GpAddBad( int x, int z, int angle )
-{
-	if ( GpBadN>=GP_BAD_MAX ) return;
-	GpBadX[GpBadN] = x + ( ( ( GetSin[angle&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
-	GpBadZ[GpBadN] = z + ( ( ( GetCos[angle&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS );
-	GpBadN++;
-}
-
-static int GpBadSpot( int x, int z )
-{
-	for ( int i=0; i<GpBadN; i++ )
-		if ( abs( GpBadX[i]-x )<GP_BAD_NEAR && abs( GpBadZ[i]-z )<GP_BAD_NEAR ) return TRUE;
-	return FALSE;
-}
-
-static int GpCanStep( int x, int y, int z, int angle, int dist, int *lpY )
-{
-	if ( !lpCurPlayer || !lpCurPlayer->Pattern ) return FALSE;
-	POINT3D End;
-	int y0 = y;
-	while ( dist>0 ) {
-		int d = dist>GP_SUBSTEP ? GP_SUBSTEP : dist;
-		if ( !GpCanStep1( x, y, z, angle, d, &End ) ) return FALSE;
-		if ( y-End.y > 32*fONE ) return FALSE;		// a drop, not a walk
-		x = End.x; y = End.y; z = End.z;
-		if ( GpBadN && GpBadSpot( x>>FLOATNS, z>>FLOATNS ) ) return FALSE;
-		dist -= d;
-	}
-	if ( abs( y-y0 ) > 48*fONE ) return FALSE;
-	*lpY = y;
-	return TRUE;
-}
-
-// One step of a running character, as MoveAngle2 takes it (it slides along walls). FALSE = the wall stops it.
-static int GpWalkStep( POINT3D *lpPosi, int angle )
-{
-	POINT3D Angle, End;
-	if ( !lpCurPlayer->Pattern ) return FALSE;
-	Angle.x = 0; Angle.y = angle & ANGCLIP; Angle.z = 0;
-	for ( int s=0; s<2; s++ ) {
-		if ( !smGameStage[s] || smGameStage[s]->CheckNextMove( lpPosi, &Angle, &End, ( lpCurPlayer->MoveSpeed*460 )>>8,
-			lpCurPlayer->Pattern->SizeWidth, lpCurPlayer->Pattern->SizeHeight, 0 )<=0 ) continue;
-		if ( lpPosi->y-End.y > 32*fONE ) return FALSE;
-		*lpPosi = End;
-		return TRUE;
-	}
-	return FALSE;
-}
-
-// Would the character get there (map units), always aiming at it? lpPosi is left where it ends up.
-#define GP_NEAR		(GP_CELL*3/4)
-static int GpWalks( POINT3D *lpPosi, int tx, int tz )
-{
-	int x = lpPosi->x>>FLOATNS, z = lpPosi->z>>FLOATNS;
-	int left = (int)sqrt( (double)(tx-x)*(tx-x) + (double)(tz-z)*(tz-z) ) + GP_CELL;		// steps are longer than 1 unit
-	for ( ; left>0; left-- ) {
-		x = lpPosi->x>>FLOATNS; z = lpPosi->z>>FLOATNS;
-		if ( (tx-x)*(tx-x)+(tz-z)*(tz-z) <= GP_NEAR*GP_NEAR ) return TRUE;
-		if ( !GpWalkStep( lpPosi, GetRadian2D( x, z, tx, tz ) ) ) return FALSE;
-	}
-	return FALSE;
-}
-
-static void GpCellXZ( int c, int *x, int *z )
-{
-	*x = GpOx + ( c%GP_SIZE )*GpCell + GpCell/2;
-	*z = GpOz + ( c/GP_SIZE )*GpCell + GpCell/2;
-}
-
-static int GpH( int c )
-{
-	int dx = abs( c%GP_SIZE - GpGoal%GP_SIZE ), dz = abs( c/GP_SIZE - GpGoal/GP_SIZE );
-	int mn = dx<dz ? dx : dz, mx = dx<dz ? dz : dx;
-	return ( mn*14 + ( mx-mn )*10 ) * 6/5;		// octile, a little greedy (faster, near-shortest)
-}
-
-static void GpPush( int c, int f )
-{
-	if ( GpHeapN>=GP_HEAP ) return;
-	int i = GpHeapN++;
-	while ( i>0 ) {
-		int p = ( i-1 )>>1;
-		if ( GpHeapF[p]<=f ) break;
-		GpHeap[i] = GpHeap[p]; GpHeapF[i] = GpHeapF[p]; i = p;
-	}
-	GpHeap[i] = c; GpHeapF[i] = f;
-}
-
-static int GpPop()
-{
-	if ( GpHeapN<=0 ) return -1;
-	int top = (int)GpHeap[0];
-	GpHeapN--;
-	DWORD c = GpHeap[GpHeapN]; int f = GpHeapF[GpHeapN];
-	int i = 0;
-	while ( 1 ) {
-		int l = i*2+1, r = l+1, m = i;
-		int mf = f;
-		if ( l<GpHeapN && GpHeapF[l]<mf ) { m = l; mf = GpHeapF[l]; }
-		if ( r<GpHeapN && GpHeapF[r]<mf ) { m = r; mf = GpHeapF[r]; }
-		if ( m==i ) break;
-		GpHeap[i] = GpHeap[m]; GpHeapF[i] = GpHeapF[m]; i = m;
-	}
-	if ( GpHeapN>0 ) { GpHeap[i] = c; GpHeapF[i] = f; }
-	return top;
-}
-
-static int GpClampCell( int v ) { return v<0 ? 0 : v>=GP_SIZE ? GP_SIZE-1 : v; }
-
-// Start a search from the player to the gate at (gx, gz) map units.
-static void GpBegin( int gx, int gz )
-{
-	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
-	GpCell = gx==GpWideX && gz==GpWideZ ? GP_CELL*2 : GP_CELL;
-	const int half = GP_SIZE*GpCell/2, margin = 12*GpCell;
-	// box centre half way between player and gate, moved back so the player is well inside
-	int cx = ( px+gx )/2, cz = ( pz+gz )/2;
-	if ( cx-px > half-margin ) cx = px + half-margin;
-	if ( px-cx > half-margin ) cx = px - ( half-margin );
-	if ( cz-pz > half-margin ) cz = pz + half-margin;
-	if ( pz-cz > half-margin ) cz = pz - ( half-margin );
-	GpOx = cx-half; GpOz = cz-half;
-
-	int sx = GpClampCell( ( px-GpOx )/GpCell ), sz = GpClampCell( ( pz-GpOz )/GpCell );
-	int ex = ( gx-GpOx )/GpCell, ez = ( gz-GpOz )/GpCell;
-	GpPartial = ( ex<0 || ez<0 || ex>=GP_SIZE || ez>=GP_SIZE );
-	ex = GpClampCell( ex ); ez = GpClampCell( ez );
-	GpStart = sz*GP_SIZE+sx; GpGoal = ez*GP_SIZE+ex;
-	GpStartX = px; GpStartZ = pz; GpGoalX = gx; GpGoalZ = gz;
-
-	memset( GpState, 0, sizeof(GpState) );
-	GpHeapN = 0; GpExpanded = 0;
-	GpG[GpStart] = 0; GpY[GpStart] = lpCurPlayer->pY; GpParent[GpStart] = -1; GpState[GpStart] = 1;
-	GpPush( GpStart, GpH( GpStart ) );
-	GpBest = GpStart; GpBestH = GpH( GpStart );
-	GpActive = TRUE;
-	GpPathN = 0; GpPathI = 0;
-}
-
-// Walks the path found with the steps of a real character. Where it would jam, that spot is marked and the search
-// starts again. Why: the search tries longer steps, to be fast, and some stairs and posts pass only those; the
-// character then stopped at each of them for GO_JAM_MS.
-static void GpCheckPath()
-{
-	POINT3D Posi;
-	Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
-	for ( int i=GpPathI; i<GpPathN; i++ ) {
-		if ( GpWalks( &Posi, GpPathX[i], GpPathZ[i] ) ) continue;
-		int x = Posi.x>>FLOATNS, z = Posi.z>>FLOATNS;
-		if ( GpBadN>=GP_BAD_MAX || Posi.x==lpCurPlayer->pX && Posi.z==lpCurPlayer->pZ ) return;	// jammed right here: Go steps aside
-		GpAddBad( x, z, GetRadian2D( x, z, GpPathX[i], GpPathZ[i] ) );
-		GpBegin( GpGoalX, GpGoalZ );
-		return;
-	}
-}
-
-static void GpFinish( int c )
-{
-	int n = 0;
-	for ( int k=c; k>=0 && n<GP_MAX_PATH; k=GpParent[k] ) n++;
-	GpPathN = n;
-	int i = n-1;
-	for ( int k=c; k>=0 && i>=0; k=GpParent[k], i-- ) GpCellXZ( k, &GpPathX[i], &GpPathZ[i] );
-	GpPathI = n>1 ? 1 : 0;
-	GpActive = FALSE;
-	dwGpLook = 0;
-	GoBestDist = 0x7FFFFFFF;		// a new way to go: progress is measured along it from now
-	GpCheckPath();
-}
-
-static const int GpDX[8] = { 1, -1, 0, 0, 1, 1, -1, -1 };
-static const int GpDZ[8] = { 0, 0, 1, -1, 1, -1, 1, -1 };
-
-// Run the search for a few ms. Returns TRUE while still searching.
-static int GpStep()
-{
-	if ( !GpActive ) return FALSE;
-	double t0 = GpNowMs();
-	// a third of the frame: on a slow device, with few frames, the search would take many seconds
-	static double last = 0;
-	double budget = ( t0-last )/3;
-	if ( budget<GP_BUDGET_MS ) budget = GP_BUDGET_MS;
-	if ( budget>GP_BUDGET_MAX ) budget = GP_BUDGET_MAX;
-	last = t0;
-	int done = 0;
-	while ( 1 ) {
-		if ( ( done&15 )==15 && GpNowMs()-t0 > budget ) return TRUE;
-		if ( done>=2000 ) return TRUE;
-		int c = GpPop();
-		if ( c<0 || GpExpanded>40000 ) {
-			if ( GpBestH>GP_CLOSE && GpCell==GP_CELL ) {
-				GpWideX = GpGoalX; GpWideZ = GpGoalZ;
-				GpBegin( GpGoalX, GpGoalZ );
-				return TRUE;
-			}
-			// the gate itself is out of reach of the grid (it often sits just past the ground of
-			// this map): go to the nearest place found, then straight on through the gate
-			if ( GpBest!=GpStart && GpBestH < GpH( GpStart ) ) { GpFinish( GpBest ); return FALSE; }
-			GpActive = FALSE; GpPathFailed = TRUE;	// no way found: walk straight / step aside
-			return FALSE;
-		}
-		if ( GpState[c]==2 ) continue;
-		GpState[c] = 2; GpExpanded++; done++;
-		{ int h = GpH( c ); if ( h<GpBestH ) { GpBestH = h; GpBest = c; } }
-		int cx = c%GP_SIZE, cz = c/GP_SIZE;
-		if ( abs( cx-GpGoal%GP_SIZE )<=1 && abs( cz-GpGoal/GP_SIZE )<=1 ) { GpFinish( c ); return FALSE; }
-		int x, z;
-		if ( c==GpStart ) { x = GpStartX; z = GpStartZ; } else GpCellXZ( c, &x, &z );
-		for ( int d=0; d<8; d++ ) {
-			int nx = cx+GpDX[d], nz = cz+GpDZ[d];
-			if ( nx<0 || nz<0 || nx>=GP_SIZE || nz>=GP_SIZE ) continue;
-			int n = nz*GP_SIZE+nx;
-			if ( GpState[n]==2 ) continue;
-			int g = GpG[c] + ( d<4 ? 10 : 14 );
-			if ( GpState[n]==1 && GpG[n]<=g ) continue;
-			int tx, tz, ny;
-			GpCellXZ( n, &tx, &tz );
-			int len = (int)sqrt( (double)(tx-x)*(tx-x) + (double)(tz-z)*(tz-z) );
-			if ( len>0 && !GpCanStep( x<<FLOATNS, GpY[c], z<<FLOATNS, GetRadian2D( x, z, tx, tz ), len<<FLOATNS, &ny ) ) continue;
-			if ( len<=0 ) ny = GpY[c];
-			GpG[n] = g; GpY[n] = ny; GpParent[n] = c; GpState[n] = 1;
-			GpPush( n, g+GpH( n ) );
-		}
-	}
-}
-
-// Jammed: around the same place for GO_JAM_MS, whatever the path says (measuring along the path alone
-// let the walk look for a new way and take the same one for ever).
-#define GO_JAM_MS	4000
-#define GO_JAM_NEAR	110
-#define GO_JAM_MAX	10
-static int   GoJamX, GoJamZ;
-static DWORD dwGoJam = 0;			// 0 = no place measured yet
-static int   GoJams = 0;
-
-static void GoJamReset() { dwGoJam = 0; GoJams = 0; GpBadN = 0; }
-
-// Which way to step aside when jammed: the turn from the wanted angle, nearest to it first, that really leads
-// somewhere, walked in the steps of a running character (MoveAngle2), not in the longer ones of the search.
-// Why: on the wall step near Ricarten's warehouse the search found a way that the character could not take, and
-// the fixed turns to the back were blocked too, so a new player's first "Ir e cacar" ended there.
-#define GO_FREE_STEPS	60
-#define GO_FREE_ENOUGH	90
-static int GoFreeTurn( int wish, int first )
-{
-	int best = 0, bestLen = -1;
-	for ( int k=1; k<16; k++ ) {
-		int turn = ( ( k+1 )>>1 )*( ANGLE_45>>1 );
-		if ( ( k&1 )==first ) turn = -turn;
-		POINT3D Posi;
-		Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
-		for ( int i=0; i<GO_FREE_STEPS && GpWalkStep( &Posi, wish+turn ); i++ );
-		int dx = ( Posi.x-lpCurPlayer->pX )>>FLOATNS, dz = ( Posi.z-lpCurPlayer->pZ )>>FLOATNS;
-		int len = (int)sqrt( (double)dx*dx + (double)dz*dz );
-		if ( len>bestLen ) { bestLen = len; best = turn; }
-		if ( len>=GO_FREE_ENOUGH ) break;
-	}
-	return best;
-}
-
-static void GpReset()
-{
-	GpActive = FALSE; GpPathN = 0; GpPathI = 0; GpPathFailed = FALSE;
-}
 
 static int CurFieldIdx()
 {
@@ -1890,26 +1542,39 @@ static int CurFieldIdx()
 }
 
 // How the character leaves the map it is on, set by GoRoute
-#define GO_GATE		0		// walks past the border, at a gate
+#define GO_GATE		0		// walks past the border
 #define GO_WARP		1		// stands on a portal
 #define GO_TRIP		2		// the free trip to a town of the Atlas
+#define GO_PLACE	3		// does not: walks to GoPointX,GoPointZ
 static int   GoKind = GO_GATE;
+static int   GoHowNow = 0;			// the gate or portal of GoSearch
 static int   GoNextField = -1;		// the map after this one
 static int   GoTripRow = -1;		// GO_TRIP: its row (AtlasTrip)
 static int   GoTripOnly = FALSE;	// got stuck here: leave only by the trip
 static int   GoNoTrip = FALSE;		// the trip failed: on foot for the rest of the walk
 static int   GoNeed = 0;			// level asked by the map that was refused
-static int   GoLastIdx = -1;		// the map the walk is in
-static int   GoCameFrom = -1;		// ...and the one before
-static int   GoGateX, GoGateZ;		// the gate or portal of this map
-static int   GoCross = 0;			// 1 straight on past the gate, 2 by the search, into the next map
-static int   GoCrossX, GoCrossZ;
-static DWORD dwGoCross = 0, dwGoWait = 0, dwGoTrip = 0, dwGoArrive = 0;
-#define GO_CROSS_MS	1000
-static int   GoCrossPX, GoCrossPZ;	// where it was when GoCrossLeft was set: moving on sets both again
-static int   GoCrossBack = FALSE;	// going back to the gate, to try another heading from it
-static int   GoCrossLeft = 0;		// ms without getting on until it steps aside
-static int   GoCrossTry = 0;
+static int   GoLeg = FALSE;			// a leg is under way
+static int   GoLegField = -1;		// ...the map it began in
+static int   GoLegReady = FALSE;	// ...its search has begun
+static smSTAGE3D *GoLegStage[2];	// ...over these
+static DWORD dwGoWait = 0, dwGoTrip = 0;
+static int   GoWant = -1;			// the map that the walk needs loaded (PtGo_NextField)
+static int   GoFell = FALSE;
+#define GO_SHUT_MAX	24				// ways between maps that could not be taken in this walk
+static struct { short Field, How; } GoShut[GO_SHUT_MAX];
+static int   GoShutN = 0;
+
+static int GoIsShut( int f, int how )
+{
+	for ( int i=0; i<GoShutN; i++ ) if ( GoShut[i].Field==f && GoShut[i].How==how ) return TRUE;
+	return FALSE;
+}
+
+// How long since a moment of now or before. dwPlayTime-dwSince alone is not it: the moments are kept with |1 (0 is
+// "none"), so in the same step dwSince may be ahead by one and the difference was four billion. Half of the waits at a
+// portal, or for the next map to load, gave up at once because of that.
+static int GoSince( DWORD dwSince ) { int ms = (int)( dwPlayTime-dwSince ); return ms<0 ? 0 : ms; }
+
 extern int FieldLimitLevel_Table[];	// field.cpp
 #ifdef PT_WEB
 extern int TelePort_FieldNum[][3];	// HaPremiumItem.cpp
@@ -1925,17 +1590,30 @@ static int FieldLevel( int i )
 	return sField[i].LimitLevel>FieldLimitLevel_Table[i] ? sField[i].LimitLevel : FieldLimitLevel_Table[i];
 }
 
-#define GO_COST_MAP		10
-#define GO_COST_TRIP	25			// worth it when it saves more than two maps
+// Costs, about one for each 1000 map units of walk (8 seconds)
+#define GO_COST_MAP		2
+#define GO_COST_FAR		40			// the gates far from everything in field.cpp
+#define GO_COST_TRIP	25
 static int   GoCostTo[FIELD_MAX];
+static int   GoAtX[FIELD_MAX], GoAtZ[FIELD_MAX];		// where the way enters it
 static short GoPrev[FIELD_MAX], GoHow[FIELD_MAX];		// how: 0.. gate, 100.. portal, 1000.. free trip
 
-static void GoRelax( int f, sFIELD *lpNext, int cost, int how, int level )
+static int GoWalkCost( int f, int x, int z )
+{
+	double dx = x-GoAtX[f], dz = z-GoAtZ[f];
+	int c = (int)( sqrt( dx*dx+dz*dz )/1000 );
+	return GO_COST_MAP+( c>GO_COST_FAR ? GO_COST_FAR : c );
+}
+
+static void GoRelax( int f, sFIELD *lpNext, int cost, int how, int level, int x, int z )
 {
 	if ( !lpNext ) return;
 	int n = (int)( lpNext-sField );
-	if ( n<0 || n>=FIELD_MAX || GoCostTo[f]+cost>=GoCostTo[n] || ( level>=0 && FieldLevel( n )>level ) ) return;
-	GoCostTo[n] = GoCostTo[f]+cost; GoPrev[n] = f; GoHow[n] = how;
+	// In field.cpp but with no ground between the two: the Bellatra is entered through its NPC, and the portal of the
+	// Ancient Weapon to the Secret Laboratory cannot be reached from where one arrives.
+	if ( ( f==9 && n==30 ) || ( f==30 && n==9 ) || ( f==71 && n==74 ) ) return;
+	if ( n<0 || n>=FIELD_MAX || GoCostTo[f]+cost>=GoCostTo[n] || ( level>=0 && FieldLevel( n )>level ) || GoIsShut( f, how ) ) return;
+	GoCostTo[n] = GoCostTo[f]+cost; GoPrev[n] = f; GoHow[n] = how; GoAtX[n] = x; GoAtZ[n] = z;
 }
 
 // The cheapest way from one map to every other, by gates, portals and, from the map of now, free trips. level -1: whatever
@@ -1945,37 +1623,39 @@ static void GoSearch( int from, int to, int level )
 	static BYTE done[FIELD_MAX];
 	for ( int i=0; i<FIELD_MAX; i++ ) { GoCostTo[i] = 0x3FFFFFFF; GoPrev[i] = -1; done[i] = 0; }
 	GoCostTo[from] = 0;
+	GoAtX[from] = sField[from].cX; GoAtZ[from] = sField[from].cZ;
+	if ( from==CurFieldIdx() ) { GoAtX[from] = lpCurPlayer->pX>>FLOATNS; GoAtZ[from] = lpCurPlayer->pZ>>FLOATNS; }
 	while ( 1 ) {
 		int f = -1;
 		for ( int i=0; i<FIELD_MAX; i++ ) if ( !done[i] && GoCostTo[i]<0x3FFFFFFF && ( f<0 || GoCostTo[i]<GoCostTo[f] ) ) f = i;
 		if ( f<0 || f==to ) return;
 		done[f] = 1;
 		sFIELD *p = &sField[f];
-		{
-			// Portals first: Pillai and Estrada do Vento touch only by one, and the gate between them in field.cpp is a
-			// made-up place, far from both, there only so that the neighbour is loaded.
-			for ( int w=0; w<p->WarpGateCount; w++ ) {
-				sWARPGATE *lpWarp = &p->WarpGate[w];
-				if ( lpWarp->SpecialEffect==2 || !lpWarp->OutGateCount || ( level>=0 && lpWarp->LimitLevel>level ) ) continue;	// 2: the towns' map of trips
-				sFIELD *lpOut = lpWarp->OutGate[0].lpsField;
-				int same = lpOut && lpOut!=p;
-				for ( int o=1; o<lpWarp->OutGateCount; o++ ) if ( lpWarp->OutGate[o].lpsField!=lpOut ) same = FALSE;
-				if ( same ) GoRelax( f, lpOut, GO_COST_MAP, 100+w, level );
-			}
-			for ( int g=0; g<p->GateCount; g++ ) GoRelax( f, p->FieldGate[g].lpsField, GO_COST_MAP, g, level );
+		// Portals first: Pillai and Estrada do Vento touch only by one, and the gate between them in field.cpp is a
+		// made-up place, far from both, there only so that the neighbour is loaded.
+		for ( int w=0; w<p->WarpGateCount; w++ ) {
+			sWARPGATE *lpWarp = &p->WarpGate[w];
+			if ( lpWarp->SpecialEffect==2 || !lpWarp->OutGateCount || ( level>=0 && lpWarp->LimitLevel>level ) ) continue;	// 2: the towns' map of trips
+			sFIELD *lpOut = lpWarp->OutGate[0].lpsField;
+			int same = lpOut && lpOut!=p;
+			for ( int o=1; o<lpWarp->OutGateCount; o++ ) if ( lpWarp->OutGate[o].lpsField!=lpOut ) same = FALSE;
+			if ( same ) GoRelax( f, lpOut, GoWalkCost( f, lpWarp->x>>FLOATNS, lpWarp->z>>FLOATNS ), 100+w, level, lpWarp->OutGate[0].x>>FLOATNS, lpWarp->OutGate[0].z>>FLOATNS );
 		}
+		for ( int g=0; g<p->GateCount; g++ ) GoRelax( f, p->FieldGate[g].lpsField, GoWalkCost( f, p->FieldGate[g].x, p->FieldGate[g].z ), g, level, p->FieldGate[g].x, p->FieldGate[g].z );
 #ifdef PT_WEB
 		if ( f==from && !GoSeek && !GoTouch && !GoNoTrip )
-			for ( int i=0; i<TelePort_FieldCount; i++ )
-				if ( AtlasTown( i ) && !AtlasWhyWalk( i ) ) GoRelax( f, &sField[ TelePort_FieldNum[i][1] ], GO_COST_TRIP, 1000+i, level );
+			for ( int i=0; i<TelePort_FieldCount; i++ ) {
+				sFIELD *lpTown = &sField[ TelePort_FieldNum[i][1] ];
+				if ( AtlasTown( i ) && !AtlasWhyWalk( i ) ) GoRelax( f, lpTown, GO_COST_TRIP, 1000+i, level, lpTown->cX, lpTown->cZ );
+			}
 #endif
 	}
 }
 
-// How to leave field 'from' on the way to field 'to': GoKind, GoNextField and the place of the gate or portal.
+// How to leave field 'from' on the way to field 'to': GoKind, GoHowNow and GoNextField.
 // Returns the number of maps to cross, 0 when already there, -1 when there is no way, -2 when only the character's
 // level is in the way (GoNeed).
-static int GoRoute( int from, int to, int *lpX, int *lpZ )
+static int GoRoute( int from, int to )
 {
 	if ( from<0 || to<0 ) return -1;
 	if ( from==to ) return 0;
@@ -1990,8 +1670,8 @@ static int GoRoute( int from, int to, int *lpX, int *lpZ )
 		}
 		GoNoTrip = keep;
 		if ( best<0 ) return -1;
-		GoKind = GO_TRIP; GoTripRow = best; GoNextField = TelePort_FieldNum[best][1]; *lpX = *lpZ = -1-best;
-		return bestCost/GO_COST_MAP+1;
+		GoKind = GO_TRIP; GoTripRow = best; GoNextField = TelePort_FieldNum[best][1];
+		return 1;
 	}
 #endif
 	GoSearch( from, to, lpCurPlayer->smCharInfo.Level );
@@ -2010,9 +1690,9 @@ static int GoRoute( int from, int to, int *lpX, int *lpZ )
 	while ( GoPrev[cur]!=from ) { cur = GoPrev[cur]; steps++; }
 	int how = GoHow[cur];
 	GoNextField = cur;
-	if ( how>=1000 ) { GoKind = GO_TRIP; GoTripRow = how-1000; *lpX = *lpZ = -1-GoTripRow; }
-	else if ( how>=100 ) { GoKind = GO_WARP; *lpX = sField[from].WarpGate[how-100].x>>FLOATNS; *lpZ = sField[from].WarpGate[how-100].z>>FLOATNS; }
-	else { GoKind = GO_GATE; *lpX = sField[from].FieldGate[how].x; *lpZ = sField[from].FieldGate[how].z; }
+	GoHowNow = how;
+	if ( how>=1000 ) { GoKind = GO_TRIP; GoTripRow = how-1000; }
+	else GoKind = how>=100 ? GO_WARP : GO_GATE;
 	return steps;
 }
 
@@ -2028,11 +1708,12 @@ static void GoStop( const char *szState )
 {
 	if ( GoTarget<0 ) return;
 	if ( lpCurPlayer ) lpCurPlayer->MoveFlag = FALSE;
-	GpReset();
+	Cam_Reset();
+	GoLeg = FALSE; GoWant = -1;
 	GoTaken = !strcmp( szState, "stopped" ) || !strcmp( szState, "dead" );
 	if ( !GoTouch && !GoSeek ) GoReport( szState );
 	GoTarget = -1;
-	GoPoint = FALSE;
+	GoPoint = GoInside = FALSE;
 	if ( GoSeek ) {
 		GoSeek = GoSeekWall = FALSE;
 		if ( lpSeekFor && ( !strcmp( szState, "stuck" ) || !strcmp( szState, "noroute" ) ) ) Ignore( lpSeekFor, dwSeekSerial, SeekIsLoot ? 60000 : 30000 );
@@ -2041,20 +1722,6 @@ static void GoStop( const char *szState )
 }
 
 static void SeekStop() { if ( GoSeek ) GoStop( "stopped" ); }
-
-// Stuck for good: once in each walk it goes back to a town by the free trip and starts again from there.
-static void GoGiveUp()
-{
-	int idx = CurFieldIdx();
-	if ( !GoSeek && !GoTouch && !GoTripOnly && !GoNoTrip && idx>=0 && idx!=GoTarget ) {
-		GoTripOnly = GoNoTrip = TRUE;			// this one only
-		dwGoWait = 0;
-		GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoCross = 0;
-		GpReset(); GoJamReset();
-		return;
-	}
-	GoStop( "stuck" );
-}
 
 // Module.ptField.near: the map files of the maps its gates lead to and of their moving pieces, which the page downloads ahead (site preload.js)
 static void FieldReport( int idx )
@@ -2074,26 +1741,131 @@ static void FieldReport( int idx )
 #endif
 }
 
-// Is there ground of that map under the character?
-static int GoGround( int field )
-{
-	for ( int s=0; s<2; s++ )
-		if ( smGameStage[s] && StageField[s]==&sField[field] && lpCurPlayer->Pattern &&
-			smGameStage[s]->GetFloorHeight( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, lpCurPlayer->Pattern->SizeHeight )!=CLIP_OUT ) return TRUE;
-	return FALSE;
-}
+// The map that the walk needs loaded, -1 none: FieldMain (field.cpp) loads it, and while there is one leaves the other
+// neighbours alone, or passing by their gates would take it away again.
+int PtGo_NextField() { return GoTarget>=0 ? GoWant : -1; }
 
-// The map of the walk. At a border two maps lie one over the other (a whole bridge, from the Jardim da Liberdade to the
-// Refugio dos Ancioes) and the game goes from one to the other and back: once in the new one the walk stays in it.
-static int GoField()
+// There is no way there from here: it is left out, and the next best is tried. At last, once in each walk, it goes back
+// to a town by the free trip and starts again from there.
+static void GoShutWay()
 {
 	int idx = CurFieldIdx();
-	if ( idx>=0 && GoLastIdx>=0 && idx!=GoLastIdx && idx==GoCameFrom && GoGround( GoLastIdx ) ) return GoLastIdx;
-	if ( idx>=0 && idx!=GoLastIdx ) { GoCameFrom = GoLastIdx; GoLastIdx = idx; GoTripOnly = FALSE; dwGoRoute = 0; }
-	return idx;
+	GoLeg = FALSE; GoWant = -1; dwGoWait = 0;
+	Cam_Forget();
+	if ( GoSeek || GoTouch || idx<0 || idx==GoTarget ) { GoStop( "stuck" ); return; }
+	if ( GoKind!=GO_TRIP && GoShutN<GO_SHUT_MAX ) {
+		GoShut[GoShutN].Field = (short)idx; GoShut[GoShutN].How = (short)GoHowNow; GoShutN++;
+		if ( GoRoute( idx, GoTarget )>=0 ) return;
+	}
+	if ( !GoTripOnly && !GoNoTrip ) { GoTripOnly = GoNoTrip = TRUE; GoShutN = 0; return; }		// this trip only
+	GoStop( "stuck" );
 }
 
 static void HuntHere();
+static void GoArrived()
+{
+	int hunt = GoHunt, idx = CurFieldIdx();
+	GoStop( "arrived" );
+	if ( hunt && idx>=0 && sField[idx].State!=FIELD_STATE_VILLAGE ) HuntHere();
+}
+
+// The portals that would take the character away in the middle of the leg
+static void GoAvoid( int idx )
+{
+	sCAM_AVOID list[24];
+	int n = 0;
+	for ( int s=0; s<2; s++ ) {
+		sFIELD *p = StageField[s];
+		if ( !p || !smGameStage[s] ) continue;
+		for ( int w=0; w<p->WarpGateCount && n<24; w++ ) {
+			sWARPGATE *g = &p->WarpGate[w];
+			if ( !g->OutGateCount || g->LimitLevel>lpCurPlayer->smCharInfo.Level ) continue;
+			if ( GoKind==GO_WARP && p==&sField[idx] && w==GoHowNow-100 ) continue;
+			sCAM_AVOID a = { g->x>>FLOATNS, g->y>>FLOATNS, g->z>>FLOATNS, g->size>>FLOATNS, g->height>>FLOATNS };
+			int dx = a.x-( lpCurPlayer->pX>>FLOATNS ), dz = a.z-( lpCurPlayer->pZ>>FLOATNS );
+			if ( abs( dx )<a.Size+40 && abs( dz )<a.Size+40 ) a.Size = 0;		// standing at it: it has to walk out
+			if ( a.Size ) list[n++] = a;
+		}
+	}
+	Cam_Avoid( list, n );
+}
+
+// Jammed: about the same place for GO_JAM_MS, whatever the path says
+#define GO_JAM_MS	2500
+#define GO_JAM_NEAR	40
+#define GO_JAM_FAR	500			// this far from the last jam the count starts again
+#define GO_JAM_MAX	8
+static int   GoJamX, GoJamZ, GoJamAtX, GoJamAtZ;
+static DWORD dwGoJam = 0;		// 0: no place measured yet
+static int   GoJams = 0;
+static DWORD dwGoSide = 0;		// stepping aside until then
+static int   GoSideAngle = 0;
+static int   GoSame = 0;		// legs begun in the same map
+
+// The next leg, from the map idx. FALSE: the walk ended, or it is waiting
+static int GoNewLeg( int idx )
+{
+	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
+	if ( idx==GoTarget ) {
+		if ( !GoPoint && !GoHunt && GoLegField>=0 && GoLegField!=idx ) {
+			// "Ir ate" is not to stop at the border: on to the nearest of the places where people arrive in that map
+			sFIELD *p = &sField[idx];
+			double best = 0;
+			for ( int i=0; i<p->StartPointCnt; i++ ) {
+				double dx = p->StartPoint[i].x-px, dz = p->StartPoint[i].y-pz, d = dx*dx+dz*dz;
+				if ( i && d>=best ) continue;
+				best = d; GoPointX = p->StartPoint[i].x; GoPointZ = p->StartPoint[i].y;
+			}
+			if ( p->StartPointCnt && best>700.0*700 ) { GoPoint = GoInside = TRUE; GoPointNear = 250; }
+		}
+		if ( !GoPoint || ( abs( GoPointX-px )<GoPointNear && abs( GoPointZ-pz )<GoPointNear ) ) { GoArrived(); return FALSE; }
+		GoKind = GO_PLACE; GoNextField = -1; GoWant = -1;
+	}
+	else {
+		int r = GoRoute( idx, GoTarget );
+		if ( r==-2 ) { GoStop( "level" ); return FALSE; }
+		if ( r<0 && GoTripOnly ) {					// in a fight there is no trip: a moment of calm may come
+			lpCurPlayer->MoveFlag = FALSE;
+			if ( !dwGoWait ) dwGoWait = dwPlayTime|1;
+			if ( GoSince( dwGoWait )>30000 ) GoStop( "stuck" );
+			return FALSE;
+		}
+		if ( r<0 ) { GoStop( "noroute" ); return FALSE; }
+		GoWant = GoKind==GO_GATE ? GoNextField : -1;
+	}
+	if ( GoLegField==idx ) { if ( ++GoSame>12 ) { GoShutWay(); return FALSE; } }
+	else { GoSame = 0; Cam_Forget(); GoJams = 0; }
+	GoLeg = TRUE; GoLegField = idx; GoLegReady = FALSE; dwGoWait = 0; dwGoJam = 0;
+	return TRUE;
+}
+
+// TRUE when the search of the leg could begin
+static int GoLegBegin( int idx )
+{
+	sCAM_GOAL g;
+	memset( &g, 0, sizeof(g) );
+	if ( GoKind==GO_PLACE ) { g.Kind = CAM_POINT; g.x = GoPointX; g.z = GoPointZ; g.Near = GoPointNear*3/4; }
+	else if ( GoKind==GO_WARP ) {
+		sWARPGATE *w = &sField[idx].WarpGate[GoHowNow-100];
+		g.Kind = CAM_PORTAL; g.x = w->x>>FLOATNS; g.y = w->y>>FLOATNS; g.z = w->z>>FLOATNS; g.Near = w->size>>FLOATNS; g.Height = w->height>>FLOATNS;
+	}
+	else {
+		int s = StageField[0]==&sField[GoNextField] && smGameStage[0] ? 0 : StageField[1]==&sField[GoNextField] && smGameStage[1] ? 1 : -1;
+		if ( s<0 ) {								// still coming, on a slow connection
+			lpCurPlayer->MoveFlag = FALSE;
+			if ( !dwGoWait ) dwGoWait = dwPlayTime|1;
+			if ( GoSince( dwGoWait )>90000 ) GoShutWay();
+			return FALSE;
+		}
+		sFGATE *f = &sField[idx].FieldGate[GoHowNow];
+		g.Kind = CAM_NEXT; g.x = f->x; g.z = f->z; g.Stage = s;
+	}
+	GoAvoid( idx );
+	Cam_Begin( &g );
+	GoLegReady = TRUE; GoLegStage[0] = smGameStage[0]; GoLegStage[1] = smGameStage[1]; dwGoWait = 0; dwGoJam = 0;
+	return TRUE;
+}
+
 static void GoTo_Frame()
 {
 	if ( !lpCurPlayer || GameMode!=2 || !lpCurPlayer->MotionInfo ) return;
@@ -2109,222 +1881,114 @@ static void GoTo_Frame()
 
 	int state = lpCurPlayer->MotionInfo->State;
 	if ( state==CHRMOTION_STATE_DEAD ) { GoStop( "dead" ); return; }		// (Life[0] is kept scrambled: not a test)
-	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
-	idx = GoField();
-	int onPoint = GoPoint && idx==GoTarget;		// on the map: the walk goes on, to the point
-	if ( onPoint ) {
-		int ddx = GoPointX-px, ddz = GoPointZ-pz;
-		if ( abs( ddx )<GoPointNear && abs( ddz )<GoPointNear ) onPoint = FALSE;
-	}
-	// in the next map, but the one before is still under it: straight on, until it is only in this one
-	int entering = GoCross==1 && GoHaveNext && idx==GoNextField && GoCameFrom>=0 && abs( GoGateX-px )<600 && abs( GoGateZ-pz )<600 && GoGround( GoCameFrom );
-	if ( !entering ) dwGoArrive = 0;
-	else {
-		if ( !dwGoArrive ) dwGoArrive = dwPlayTime|1;
-		if ( dwPlayTime-dwGoArrive>8000 ) entering = FALSE;
-		else onPoint = FALSE;
-	}
-	if ( idx==GoTarget && !onPoint && !entering ) {
-		int hunt = GoHunt;
-		GoStop( "arrived" );
-		if ( hunt && sField[idx].State!=FIELD_STATE_VILLAGE ) HuntHere();
+	if ( !GoSeek && !GoTouch ) DrinkWhenLow( state );
+	if ( lpCurPlayer->PlayStunCount || state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ||
+		state==CHRMOTION_STATE_FALLDOWN ) {
+		if ( state==CHRMOTION_STATE_FALLDOWN ) GoFell = TRUE;
+		dwGoJam = 0;
 		return;
 	}
-	if ( !GoSeek && !GoTouch ) DrinkWhenLow( state );
-	if ( lpCurPlayer->PlayStunCount || state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ) return;
 	if ( idx<0 ) return;						// between two maps
 
-	if ( !entering && dwGoRoute<dwPlayTime ) {
-		dwGoRoute = dwPlayTime + 1000;
-		int x, z;
-		int r = 1;
-		if ( onPoint ) { x = GoPointX; z = GoPointZ; GoKind = GO_GATE; }
-		else r = GoRoute( idx, GoTarget, &x, &z );
-		if ( r==-2 ) { GoStop( "level" ); return; }
-		if ( r<0 && GoTripOnly ) {					// in a fight there is no trip: a moment of calm may come
-			lpCurPlayer->MoveFlag = FALSE;
-			if ( !dwGoWait ) dwGoWait = dwPlayTime|1;
-			if ( dwPlayTime-dwGoWait>30000 ) GoStop( "stuck" );
-			return;
-		}
-		if ( r<0 ) { GoStop( "noroute" ); return; }
-		if ( !GoHaveNext || x!=GoGateX || z!=GoGateZ ) {
-			GoLegX = px; GoLegZ = pz; GoGateX = x; GoGateZ = z; GoCross = 0; dwGoWait = 0;
-			GoNextX = x; GoNextZ = z; GoHaveNext = TRUE; GoBestDist = 0x7FFFFFFF; GoStuck = 0; dwGoCheck = dwPlayTime + 4000;
-			GpReset();
-			GoJamReset();
-			GpBegin( GoNextX, GoNextZ );
-		}
+	if ( !GoLeg || ( idx!=GoLegField && !( GoKind==GO_GATE && idx==GoNextField ) ) ) {
+		if ( idx!=GoLegField ) GoTripOnly = FALSE;
+		if ( !GoNewLeg( idx ) ) return;
 	}
-	if ( !GoHaveNext ) return;
+	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
+
 #ifdef PT_WEB
 	if ( GoKind==GO_TRIP ) {					// the free trip to a town
 		lpCurPlayer->MoveFlag = FALSE;
 		if ( !dwGoWait ) dwGoWait = dwPlayTime|1;
-		if ( dwPlayTime-dwGoWait>15000 ) {
+		if ( GoSince( dwGoWait )>15000 ) {
 			if ( GoTripOnly ) { GoStop( "stuck" ); return; }
-			GoNoTrip = TRUE; dwGoWait = 0; dwGoRoute = 0;
+			GoNoTrip = TRUE; GoLeg = FALSE;
 			return;
 		}
 		if ( dwGoTrip<dwPlayTime ) { dwGoTrip = dwPlayTime+4000; AtlasTrip( GoTripRow ); }
 		return;
 	}
 #endif
-	if ( GoKind==GO_WARP && abs( GoGateX-px )<12 && abs( GoGateZ-pz )<12 ) {
+
+	// Another map was loaded over one of those of the search (never while it is in the next one, where the leg ends), or a
+	// fall left it far below the path
+	if ( GoLegReady && ( GoLegStage[0]!=smGameStage[0] || GoLegStage[1]!=smGameStage[1] || GoFell ) ) { GoLeg = FALSE; Cam_Reset(); GoFell = FALSE; return; }
+	GoFell = FALSE;
+	if ( !GoLegReady && !GoLegBegin( idx ) ) return;
+
+	// a third of the frame: on a slow device, with few frames, the search would take many seconds
+	static double last = 0;
+#ifdef PT_WEB
+	double now = emscripten_get_now();
+#else
+	double now = (double)GetTickCount();
+#endif
+	double budget = ( now-last )/3;
+	last = now;
+	int st = Cam_Step( budget<6 ? 6 : budget>40 ? 40 : budget );
+	if ( st==CAM_SEARCHING ) { lpCurPlayer->MoveFlag = FALSE; dwGoJam = 0; return; }		// straight ahead there may be a cliff
+	if ( st==CAM_FAILED || ( st==CAM_NEAREST && ( GoKind!=GO_PLACE || Cam_Short()>300 ) ) ) {
+		if ( GoInside && idx==GoTarget ) { GoArrived(); return; }
+		GoShutWay();
+		return;
+	}
+
+	int wx, wz;
+	if ( !Cam_Next( &wx, &wz ) ) {				// the end of the path
+		if ( GoKind==GO_PLACE ) {
+			if ( abs( GoPointX-px )<GoPointNear && abs( GoPointZ-pz )<GoPointNear || GoInside || ( st==CAM_NEAREST && !GoSeek ) ) GoArrived();
+			else GoStop( "stuck" );
+			return;
+		}
+		if ( GoKind==GO_GATE ) {
+			if ( GoSame>2 ) Cam_Ban( px, pz );			// again at the end and not across: by another place
+			GoLeg = FALSE;
+			Cam_Reset();
+			return;
+		}
 		// on the portal: it takes the character by itself, up to 3 s after the last one did (sFIELD::CheckWarpGate)
-		lpCurPlayer->MoveFlag = FALSE;
+		sWARPGATE *w = &sField[idx].WarpGate[GoHowNow-100];
+		wx = ( w->x>>FLOATNS )-px; wz = ( w->z>>FLOATNS )-pz;
+		int size = ( w->size>>FLOATNS )-4, dy = abs( w->y-lpCurPlayer->pY );
+		int in = wx*wx+wz*wz<size*size && ( !w->y || dy<w->height );
+		lpCurPlayer->MoveFlag = !in && wx*wx+wz*wz>100 && ( !dwGoWait || GoSince( dwGoWait )<4000 );		// the path ends a few steps short of it
+		if ( lpCurPlayer->MoveFlag ) { int a = Cam_Steer( GetRadian2D( 0, 0, wx, wz ) ); if ( a==-1 ) lpCurPlayer->MoveFlag = FALSE; else lpCurPlayer->Angle.y = a & ANGCLIP; }
+		dwGoJam = 0;
 		if ( !dwGoWait ) dwGoWait = dwPlayTime|1;
-		if ( dwPlayTime-dwGoWait>20000 ) GoGiveUp();
+		if ( !in && GoSince( dwGoWait )>4000 && ++GoJams<=GO_JAM_MAX ) {		// stopped short of it: by another way
+			Cam_Ban( px, pz );
+			Cam_Reset();
+			GoLegReady = FALSE; dwGoWait = 0;
+			return;
+		}
+		if ( GoSince( dwGoWait )>12000 ) GoShutWay();
 		return;
-	}
-	if ( GoCross && GoNextField>=0 && StageField[0]!=&sField[GoNextField] && StageField[1]!=&sField[GoNextField] ) {
-		// the next map is still coming (a slow connection): there is no ground to walk on yet
-		lpCurPlayer->MoveFlag = FALSE;
-		dwGoJam = 0; dwGoCheck = dwPlayTime+3000;
-		if ( !dwGoWait ) dwGoWait = dwPlayTime|1;
-		if ( dwPlayTime-dwGoWait>90000 ) GoGiveUp();
-		return;
-	}
-
-	GpStep();
-	if ( GpActive && GpPathN==0 && dwGoSide<=dwPlayTime ) {
-		// wait for the way instead of walking straight to the gate: straight ahead there may be a cliff. A new
-		// character of Pillai fell from the town to the foot of its rock, and there is no way back from there.
-		lpCurPlayer->MoveFlag = FALSE;
-		dwGoCheck = dwPlayTime + 3000; dwGoJam = 0;
-		return;
-	}
-
-	// where to walk now: the next waypoint of the path, or straight to the gate
-	int wx = GoNextX, wz = GoNextZ;
-	if ( GpPathN>0 ) {
-		// reached a waypoint: on to the next
-		while ( GpPathI<GpPathN ) {
-			int ddx = GpPathX[GpPathI]-px, ddz = GpPathZ[GpPathI]-pz;
-			if ( ddx*ddx+ddz*ddz > GP_NEAR*GP_NEAR ) break;
-			GpPathI++;
-		}
-		// waypoints in plain view are skipped: the walk goes straight to the farthest one it can
-		if ( dwGpLook<dwPlayTime && GpPathI<GpPathN-1 ) {
-			dwGpLook = dwPlayTime + 300;
-			int last = GpPathI+8 < GpPathN-1 ? GpPathI+8 : GpPathN-1;
-			for ( int k=last; k>GpPathI; k-- ) {
-				POINT3D Posi;
-				Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
-				if ( GpWalks( &Posi, GpPathX[k], GpPathZ[k] ) ) { GpPathI = k; break; }
-			}
-		}
-		if ( GpPathI<GpPathN ) { wx = GpPathX[GpPathI]; wz = GpPathZ[GpPathI]; }
-		else if ( GpPartial ) { GpBegin( GoNextX, GoNextZ ); }		// end of a partial path: look further
-		// else: the path is done, the gate is just ahead: walk straight on through it
-	}
-
-	// At the gate: straight on, past it, until the next map takes over. The border is not always at the gate: on the bridge
-	// from the Jardim da Liberdade to the Refugio dos Ancioes it is more than 160 units further, and the walk, which only
-	// went on while nearer than that, turned round to the gate for ever. Straight on into a wall: then by the search, to
-	// the nearest place of the next map where its monsters start.
-	if ( !onPoint && GoKind==GO_GATE ) {
-		int ax = GoGateX-px, az = GoGateZ-pz;
-		int away = (int)sqrt( (double)ax*ax + (double)az*az );
-		if ( !GoCross && away<160 ) {
-			int lx = ax, lz = az, ll = away;
-			if ( ll<40 ) { lx = GoGateX-GoLegX; lz = GoGateZ-GoLegZ; ll = (int)sqrt( (double)lx*lx + (double)lz*lz ); }
-			if ( ll>0 ) { GoCross = 1; GoCrossX = GoGateX+lx*700/ll; GoCrossZ = GoGateZ+lz*700/ll; GoCrossLeft = GO_CROSS_MS; GoCrossTry = 0; GoCrossBack = FALSE; GoCrossPX = px; GoCrossPZ = pz; GpReset(); GoJamReset(); }
-		}
-		if ( GoCross==1 ) {
-			if ( GoCrossBack && ( away<60 || GoCrossLeft<=0 ) ) {
-				GoCrossBack = FALSE; GoCrossLeft = GO_CROSS_MS; GoCrossPX = px; GoCrossPZ = pz;
-			}
-			wx = GoCrossBack ? GoGateX : GoCrossX; wz = GoCrossBack ? GoGateZ : GoCrossZ;
-			if ( abs( px-GoCrossPX )+abs( pz-GoCrossPZ )>60 ) { GoCrossLeft = GO_CROSS_MS; GoCrossPX = px; GoCrossPZ = pz; }
-			int step = (int)( dwPlayTime-dwGoCross );
-			GoCrossLeft -= step>100 ? 100 : step;		// the next map loads here, and that long frame is not the character's
-			dwGoCross = dwPlayTime;
-			int blocked = GoCrossLeft<=0;
-			if ( blocked && GoCrossTry>=2 && GoCrossTry<10 ) {
-				// Not a parapet: the passage is at another angle. Reached from the west, the gate from the Castelo dos
-				// Perdidos to the Vila Ruinen left the character at a wall. From the gate again, 25 degrees more to each side.
-				int k = GoCrossTry-1;
-				double a = ( k&1 ? 1 : -1 )*k*25*3.14159265/180;	// each from the last one: 25, -25, 50, -50...
-				double dx = GoCrossX-GoGateX, dz = GoCrossZ-GoGateZ;
-				GoCrossX = GoGateX+(int)( dx*cos( a )-dz*sin( a ) );
-				GoCrossZ = GoGateZ+(int)( dx*sin( a )+dz*cos( a ) );
-				GoCrossBack = TRUE;
-				GoCrossTry++; GoCrossLeft = GO_CROSS_MS; blocked = FALSE;
-			}
-			else if ( blocked && GoCrossTry<2 ) {			// a parapet: along it
-				GoSideAngle = GoFreeTurn( GetRadian2D( px, pz, wx, wz ), GoCrossTry&1 );
-				dwGoSide = dwPlayTime+700;
-				GoCrossTry++; GoCrossLeft = GO_CROSS_MS; blocked = FALSE;
-			}
-			if ( blocked || away>600 ) {
-				GoCross = 2;
-				sFIELD *n = &sField[GoNextField];
-				GoNextX = n->cX; GoNextZ = n->cZ;
-				double best = 0;
-				for ( int i=0; i<n->StartPointCnt; i++ ) {
-					double cx = n->StartPoint[i].x-GoGateX, cz = n->StartPoint[i].y-GoGateZ, d = cx*cx+cz*cz;
-					if ( i && d>=best ) continue;
-					best = d; GoNextX = n->StartPoint[i].x; GoNextZ = n->StartPoint[i].y;
-				}
-				GoStuck = 0; dwGoCheck = dwPlayTime+3000; GpReset(); GoJamReset();
-				GpBegin( GoNextX, GoNextZ );
-				return;
-			}
-			dwGoJam = 0; dwGoCheck = dwPlayTime+3000; GoStuck = 0;		// its own time limit above
-		}
 	}
 
 	if ( !dwGoJam || abs( px-GoJamX )>GO_JAM_NEAR || abs( pz-GoJamZ )>GO_JAM_NEAR ) {
-		GoJamX = px; GoJamZ = pz; dwGoJam = dwPlayTime + GO_JAM_MS;
+		GoJamX = px; GoJamZ = pz; dwGoJam = dwPlayTime|1;
+		if ( GoJams && ( abs( px-GoJamAtX )>GO_JAM_FAR || abs( pz-GoJamAtZ )>GO_JAM_FAR ) ) GoJams = 0;
 	}
-	else if ( dwGoJam<dwPlayTime ) {
-		if ( ++GoJams>GO_JAM_MAX ) { GoGiveUp(); return; }
+	else if ( GoSince( dwGoJam )>GO_JAM_MS ) {
+		GoJamAtX = px; GoJamAtZ = pz;
+		if ( ++GoJams>GO_JAM_MAX ) { GoJams = 0; GoShutWay(); return; }
 		int a = GetRadian2D( px, pz, wx, wz );
-		GpAddBad( px, pz, a );
-		// out of here, then the new way
-		GoSideAngle = GoFreeTurn( a, GoJams&1 );
-		dwGoSide = dwPlayTime + 500 + ( GoJams%4 )*250;
-		dwGoJam = dwPlayTime + GO_JAM_MS;
-		GpReset();
-		GpBegin( GoNextX, GoNextZ );
+		if ( GoJams>1 ) {						// the first time it may have been somebody in the way
+			Cam_Ban( px+( ( ( GetSin[a&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS ), pz+( ( ( GetCos[a&ANGCLIP]>>FLOATNS )*30 )>>FLOATNS ) );
+			GoSideAngle = a+Cam_FreeTurn( a, GoJams&1 );
+			dwGoSide = dwPlayTime+400+( GoJams%4 )*250;
+		}
+		GoLegReady = FALSE; dwGoJam = 0;
+		Cam_Reset();
 		return;
-	}
-
-	// progress check: towards the waypoint (or gate) walked to
-	int dx = wx-px, dz = wz-pz;
-	int dist = (int)sqrt( (double)dx*dx + (double)dz*dz );
-	int gdx = GoNextX-px, gdz = GoNextZ-pz;
-	int gdist = (int)sqrt( (double)gdx*gdx + (double)gdz*gdz );
-	int prog = GpPathN>0 && GpPathI<GpPathN ? ( GpPathN-GpPathI )*GpCell*2 + dist : ( gdist<160 ? 160+dist : gdist );
-	if ( prog<GoBestDist-24 ) {
-		if ( GoBestDist!=0x7FFFFFFF ) GoStuck = 0;		// (a fresh measure after a new path is not progress)
-		GoBestDist = prog; dwGoCheck = dwPlayTime + 3000;
-	}
-	else if ( dwGoCheck<dwPlayTime ) {
-		GoStuck++;
-		if ( GoStuck>5 ) { GoGiveUp(); return; }
-		if ( !GpActive && GoStuck<=3 ) {
-			// off the path (pushed by a monster, a player...): look for a way again from here
-			GpReset();
-			GpBegin( GoNextX, GoNextZ );
-		}
-		else {
-			// no path: step aside, alternately left and right, a little longer each time
-			GoSideAngle = GoFreeTurn( GetRadian2D( px, pz, wx, wz ), GoStuck&1 );
-			dwGoSide = dwPlayTime + 700 + GoStuck*300;
-		}
-		dwGoCheck = dwPlayTime + 3000;
-		GoBestDist = prog;
 	}
 
 	MsTraceMode = FALSE;
 	lpCharMsTrace = 0;
 	lpMsTraceItem = 0;
-	int angle = GetRadian2D( px, pz, wx, wz );
-	if ( dwGoSide>dwPlayTime ) angle = ( angle + GoSideAngle ) & ANGCLIP;
-	lpCurPlayer->Angle.y = angle;
-	lpCurPlayer->MoveFlag = TRUE;
+	int a = dwGoSide>dwPlayTime ? GoSideAngle : Cam_Steer( GetRadian2D( px, pz, wx, wz ) );
+	if ( a!=-1 ) lpCurPlayer->Angle.y = a & ANGCLIP;
+	lpCurPlayer->MoveFlag = a!=-1;
 	// Monsters and people are walls for a character (CheckOtherPlayPosi), and the search does not know them: on a narrow
 	// way one standing there held the whole trip. This lets it through, as the game does with two that already overlap.
 	lpCurPlayer->OverLapPosi = TRUE;
@@ -2333,9 +1997,21 @@ static void GoTo_Frame()
 
 static void GoBegin()
 {
-	GoHaveNext = FALSE; dwGoRoute = 0; GoStuck = 0; dwGoSide = 0; GoMouseUp = FALSE;
-	GoCross = 0; GoTripOnly = GoNoTrip = FALSE; GoLastIdx = GoCameFrom = -1; dwGoWait = 0; dwGoTrip = 0; dwGoArrive = 0; GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
-	GpReset(); GoJamReset();
+	GoMouseUp = FALSE; GoTripOnly = GoNoTrip = FALSE; GoShutN = 0; GoLeg = FALSE; GoLegField = -1; GoWant = -1; GoSame = 0;
+	dwGoWait = dwGoTrip = 0; dwGoJam = 0; GoJams = 0; dwGoSide = 0; GoFell = FALSE; GoInside = FALSE;
+	GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
+	Cam_Forget();
+}
+
+// GoRoute for a question of the page: what the walk of now has learned, or what an earlier one left behind, is not part
+// of the answer. After a walk that ended stuck, GoTripOnly made every map answer "no way".
+static int GoAsk( int from, int to )
+{
+	int kind = GoKind, how = GoHowNow, next = GoNextField, row = GoTripRow, only = GoTripOnly, no = GoNoTrip, shut = GoShutN, seek = GoSeek, touch = GoTouch;
+	GoTripOnly = GoNoTrip = GoSeek = GoTouch = FALSE; GoShutN = 0;
+	int r = GoRoute( from, to );
+	GoKind = kind; GoHowNow = how; GoNextField = next; GoTripRow = row; GoTripOnly = only; GoNoTrip = no; GoShutN = shut; GoSeek = seek; GoTouch = touch;
+	return r;
 }
 
 // Is there a wall on the straight way there?
@@ -2343,7 +2019,7 @@ static int SeekWalled( int x, int z )
 {
 	POINT3D Posi;
 	Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
-	return !GpWalks( &Posi, x, z );
+	return !Cam_Walks( &Posi, x, z );
 }
 
 // The hunt walks by itself to a place of this map; it stays on, and the page is not told.
@@ -2372,8 +2048,8 @@ static void HuntHere()
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToField( int field, int hunt )
 {
 	if ( !lpCurPlayer || GameMode!=2 || field<0 || field>=FIELD_MAX ) return -1;
-	int x, z, idx = CurFieldIdx();
-	int r = GoRoute( idx, field, &x, &z );
+	int idx = CurFieldIdx();
+	int r = GoAsk( idx, field );
 	if ( r<0 ) return r;
 	if ( r==0 ) { if ( hunt && sField[field].State!=FIELD_STATE_VILLAGE ) HuntHere(); return 0; }
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
@@ -2387,7 +2063,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToField( int field, int hunt )
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToPoint( int field, int px, int pz, int hunt )
 {
 	if ( !lpCurPlayer || GameMode!=2 || field<0 || field>=FIELD_MAX ) return -1;
-	int x, z, r = GoRoute( CurFieldIdx(), field, &x, &z );
+	int r = GoAsk( CurFieldIdx(), field );
 	if ( r<0 ) return r;
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
 	GoTarget = field; GoHunt = hunt ? TRUE : FALSE;
@@ -2433,19 +2109,18 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_GoRoutes()
 {
 	EM_ASM( { Module['ptGoRoutes'] = Array(); } );
 	if ( !lpCurPlayer || GameMode!=2 ) return;
-	int idx = CurFieldIdx(), x, z, kind = GoKind, next = GoNextField, row = GoTripRow, need = GoNeed;
+	int idx = CurFieldIdx(), need = GoNeed;
 	for ( int i=0; i<FIELD_MAX; i++ )
-		if ( sField[i].szName[0] ) EM_ASM( { Module['ptGoRoutes'][$0] = $1; }, i, GoRoute( idx, i, &x, &z ) );
-	GoKind = kind; GoNextField = next; GoTripRow = row; GoNeed = need;
+		if ( sField[i].szName[0] ) EM_ASM( { Module['ptGoRoutes'][$0] = $1; }, i, GoAsk( idx, i ) );
+	GoNeed = need;
 }
 
 // Debug: Module.ptGoDebug = what the walk is doing.
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_GoDebug()
 {
 	int px = lpCurPlayer ? lpCurPlayer->pX>>FLOATNS : 0, pz = lpCurPlayer ? lpCurPlayer->pZ>>FLOATNS : 0;
-	EM_ASM( { var a = []; a.push( $0 ); a.push( $1 ); a.push( $2 ); a.push( $3 ); a.push( $4 ); a.push( $5 ); a.push( $6 ); a.push( $7 ); a.push( $8 ); a.push( $9 ); a.push( $10 ); a.push( $11 ); a.push( $12 ); Module['ptGoDebug'] = a; },
-		px, pz, GoNextX, GoNextZ, GpActive, GpPathN, GpPathI, GpExpanded, GpPathFailed, GoStuck, GpPartial,
-		lpCurPlayer ? (int)lpCurPlayer->smCharInfo.Life[0] : -1, lpCurPlayer && lpCurPlayer->MotionInfo ? lpCurPlayer->MotionInfo->State : -1 );
+	EM_ASM( { var o = {}; o.x = $0; o.z = $1; o.target = $2; o.next = $3; o.kind = $4; o.search = $5; o.nodes = $6; o.left = $7; o.jams = $8; o.shut = $9; Module['ptGoDebug'] = o; },
+		px, pz, GoTarget, GoNextField, GoKind, Cam_State(), CamExpanded, lpCurPlayer ? Cam_Left() : 0, GoJams, GoShutN );
 }
 
 // Stop walking (the player clicked or pressed a key: site guia.js).
@@ -2929,7 +2604,7 @@ static void Touch_Frame()
 		int x = lpNpc ? lpNpc->pX : lpGround->pX , z = lpNpc ? lpNpc->pZ : lpGround->pZ;
 		POINT3D Posi;
 		Posi.x = lpCurPlayer->pX; Posi.y = lpCurPlayer->pY; Posi.z = lpCurPlayer->pZ;
-		if ( TouchDist( x , z )>90 && !GpWalks( &Posi , x>>FLOATNS , z>>FLOATNS ) ) {
+		if ( TouchDist( x , z )>90 && !Cam_Walks( &Posi , x>>FLOATNS , z>>FLOATNS ) ) {
 			TouchWalk = TRUE;
 			GoToTouch( x>>FLOATNS , z>>FLOATNS );
 			return;

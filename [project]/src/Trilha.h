@@ -12,10 +12,13 @@
 #define TRAIL_GAP		400.0		// farther than this between two points is a portal: nothing is drawn across it
 
 static int TrailX[TRAIL_MAX], TrailZ[TRAIL_MAX], TrailN = 0;
+static int TrailTurn = 0;				// the camera is on its way round to the trail
+static int TrailAny = -1;				// where this file left the camera: elsewhere, the player has turned it
+static DWORD dwTrailQuiet = 0;			// and until then it is his
 
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_TrailPoint( int i , int x , int z )
 {
-	if ( i==0 ) TrailN = 0;
+	if ( i==0 ) { TrailN = 0; TrailTurn = 1; dwTrailQuiet = 0; }
 	if ( i!=TrailN || i>=TRAIL_MAX ) return;
 	TrailX[i] = x; TrailZ[i] = z; TrailN = i+1;
 }
@@ -55,6 +58,36 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_TrailLeft()
 	return (int)( left-at );
 }
 
+// How much the camera turns in this tick (Winmain.cpp PlayMain) so that the way goes up the picture: a new trail is always
+// seen, and while he walks the camera comes round behind him. Only the fixed camera, the one of every new character: who
+// takes it with a finger frees it, and who turns it by the keys has it for himself for a while.
+static int PtTrail_Turn( int any )
+{
+	if ( TrailN<2 || GameMode!=2 || !lpCurPlayer ) return 0;
+	double at = 0, go = 170;
+	int i = TrailNear( &at );
+	if ( i<0 ) return 0;
+	for ( ; i+2<TrailN && TrailLen( i )-at<go && TrailLen( i+1 )<=TRAIL_GAP; i++ ) { go -= TrailLen( i )-at; at = 0; }
+	double len = TrailLen( i ), k = ( at+go )/len;
+	if ( k>1 ) k = 1;
+	int px = lpCurPlayer->pX>>FLOATNS, pz = lpCurPlayer->pZ>>FLOATNS;
+	int x = (int)( TrailX[i]+( TrailX[i+1]-TrailX[i] )*k ), z = (int)( TrailZ[i]+( TrailZ[i+1]-TrailZ[i] )*k );
+	if ( abs( x-px )+abs( z-pz )<40 ) return 0;
+	int left = ( GetRadian2D( px , pz , x , z )-any )&ANGCLIP;
+	if ( left>=ANGLE_180 ) left -= ANGLE_360;
+	if ( TrailAny>=0 && any!=TrailAny && !TrailTurn ) dwTrailQuiet = dwPlayTime+8000;
+	TrailAny = any;
+	if ( !TrailTurn && lpCurPlayer->MoveFlag && abs( left )>ANGLE_45 && dwPlayTime>=dwTrailQuiet ) TrailTurn = 1;
+	if ( abs( left )<64 ) TrailTurn = 0;
+	if ( !TrailTurn ) return 0;
+	int step = left/24;
+	if ( step>14 ) step = 14;
+	if ( step<-14 ) step = -14;
+	if ( abs( step )<3 ) step = left<0 ? -3 : 3;
+	TrailAny = ( any+step )&ANGCLIP;
+	return step;
+}
+
 // One point of an arrowhead on the picture; 0: behind the camera or not on the ground of this map
 static int TrailSpot( smSTAGE3D *lpStage , double x , double z , D3DTLVERTEX *v )
 {
@@ -89,17 +122,23 @@ static void PtTrail_Draw( int x , int y , int z , int ax , int ay , int az )		//
 		if ( next>=len || len>TRAIL_GAP || len<1 ) { next = len>TRAIL_GAP ? 0 : next-len; if ( next<0 ) next = 0; i++; continue; }
 		double dx = ( TrailX[i+1]-TrailX[i] )/len, dz = ( TrailZ[i+1]-TrailZ[i] )/len;
 		double cx = TrailX[i]+dx*next, cz = TrailZ[i]+dz*next;
-		D3DTLVERTEX v[4];
-		ZeroMemory( v , sizeof(v) );
 		double lit = 1-fabs( n-run )/2.2;			// the light that runs ahead
 		if ( lit<0 ) lit = 0;
 		double fade = n>TRAIL_SHOWN-4 ? ( TRAIL_SHOWN-n )/4.0 : 1;
-		DWORD color = ( (DWORD)( ( 120+125*lit )*fade )<<24 ) | ( 255<<16 ) | ( (DWORD)( 196+48*lit )<<8 ) | (DWORD)( 70+130*lit );
-		for ( int k=0; k<4; k++ ) { v[k].rhw = 1; v[k].color = color; }
-		// wing, tip, notch, other wing
-		if ( TrailSpot( lpStage , cx-dx*8-dz*10 , cz-dz*8+dx*10 , &v[0] ) && TrailSpot( lpStage , cx+dx*11 , cz+dz*11 , &v[1] ) &&
-			TrailSpot( lpStage , cx-dx*2 , cz-dz*2 , &v[2] ) && TrailSpot( lpStage , cx-dx*8+dz*10 , cz-dz*8-dx*10 , &v[3] ) )
-			lpD3DDevice->DrawPrimitive( D3DPT_TRIANGLESTRIP , D3DFVF_TLVERTEX , v , 4 , NULL );
+		// a dark edge first: on yellow leaves the gold alone was not seen
+		for ( int edge=1; edge>=0; edge-- ) {
+			D3DTLVERTEX v[4];
+			ZeroMemory( v , sizeof(v) );
+			double g = edge ? 1.0 : 0;
+			DWORD color = edge ? ( (DWORD)( 150*fade )<<24 ) | 0x2A1605 :
+				( (DWORD)( ( 190+65*lit )*fade )<<24 ) | ( 255<<16 ) | ( (DWORD)( 200+48*lit )<<8 ) | (DWORD)( 60+140*lit );
+			for ( int k=0; k<4; k++ ) { v[k].rhw = 1; v[k].color = color; }
+			// wing, tip, notch, other wing
+			double w = 13+3*g, back = 11+2*g, tip = 14+5*g, in = 3+3.5*g;
+			if ( TrailSpot( lpStage , cx-dx*back-dz*w , cz-dz*back+dx*w , &v[0] ) && TrailSpot( lpStage , cx+dx*tip , cz+dz*tip , &v[1] ) &&
+				TrailSpot( lpStage , cx-dx*in , cz-dz*in , &v[2] ) && TrailSpot( lpStage , cx-dx*back+dz*w , cz-dz*back-dx*w , &v[3] ) )
+				lpD3DDevice->DrawPrimitive( D3DPT_TRIANGLESTRIP , D3DFVF_TLVERTEX , v , 4 , NULL );
+		}
 		next += TRAIL_STEP; n++;
 	}
 	lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE , TRUE );

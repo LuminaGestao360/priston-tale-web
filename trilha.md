@@ -12,7 +12,9 @@ direção certa. Só aparecem as próximas 11 setas, a partir de onde ele está:
 | `PtWeb_TrailLeft()` | quanto falta até o fim; `-1` sem trilha |
 | `PtWeb_TrailOff()` | tira a trilha |
 
-- Só no navegador (`Winmain.cpp`, `PtTrail_Draw`, depois do 3D do quadro). São no máximo 11 desenhos simples, e nenhum sem trilha.
+- Só no navegador (`Winmain.cpp`, `PtTrail_Draw`, depois do 3D do quadro). São no máximo 11 setas com a borda escura, e nenhuma sem trilha.
+- A câmera fixa, a de todo personagem novo, vira sozinha para a trilha subir na tela, e vem atrás dele nas curvas (`PtTrail_Turn`). Sem isso
+  a trilha nascia fora da tela. Quem mexe na câmera com o dedo a deixa livre, e ela não vira mais sozinha; pelas teclas, ela espera 8 s.
 - Não anda por ele e não manda nada ao servidor. Quem sabe o caminho é a página: `WAYS` em `passos.js` do site, um para cada cidade,
   gravado de um personagem andando. Se o portão ou o lugar de nascer mudar, grave de novo (`PtWeb_GoDebug` dá a posição).
 - Dois pontos a mais de 400 de distância contam como portal: nada é desenhado entre eles.

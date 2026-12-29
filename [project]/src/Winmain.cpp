@@ -2814,6 +2814,7 @@ int dsCameraRotation = 0;			//던전시즈 카메라 회전값
 // Turning the camera with a finger on the picture (site mobile.js): angle units (4096 a turn) left to turn, given by the
 // page and taken here a part per tick, so that the few finger moves a second still give an even turn.
 static int CamTurnX = 0, CamTurnY = 0;
+static int PtTrail_Turn( int any );		// Trilha.h
 
 // The camera starts fixed for every new character (button of the bar, key Z), and fixed it turns but neither tilts nor
 // zooms. Whoever moves it with a finger wants it free: the same button fixes it again.
@@ -3028,6 +3029,13 @@ void PlayMain()
 		else
 			AutoCameraFlag=FALSE;
 	}
+
+#ifdef PT_WEB
+	if ( cInterFace.sInterFlags.CameraAutoFlag==2 && !CaMovAngle && ( mv = PtTrail_Turn( any ) )!=0 ) {		// Trilha.h
+		any = ( any+mv ) & ANGCLIP;
+		AutoCameraFlag = FALSE;
+	}
+#endif
 
 	if ( whAnx!=ANX_NONE ) {
 		//휠에 의한 각도 변경

@@ -298,8 +298,8 @@ static int Arrived( const POINT3D *P, int Stage )
 		return FALSE;		// TouchesPortal
 	case CAM_NEXT:
 		if ( Stage!=CamGoal.Stage ) return FALSE;
-		int y = Floor( Stage^1, P->x, P->y, P->z );		// really in: the map left behind is no longer under it
-		return y==CLIP_OUT || P->y-y>24*fONE;
+		int y = Floor( Stage^1, P->x, P->y+24*fONE, P->z );		// really in: the map left behind is no longer there
+		return y==CLIP_OUT || P->y-y>( CamTryN==0 ? 150 : 24 )*fONE;		// (on the top of a kerb of the border it is not)
 	}
 	return FALSE;
 }
@@ -495,8 +495,7 @@ static int TakePath( int n, int bTight )
 			return FALSE;
 		}
 	}
-	if ( CamGoal.Kind==CAM_NEXT && stage!=CamGoal.Stage && !bTight ) return TakePath( n, TRUE );
-	if ( CamGoal.Kind==CAM_PORTAL && !TouchesPortal( P, stage ) ) {
+	if ( ( CamGoal.Kind==CAM_NEXT && stage!=CamGoal.Stage ) || ( CamGoal.Kind==CAM_PORTAL && !TouchesPortal( P, stage ) ) ) {
 		if ( !bTight ) return TakePath( n, TRUE );
 		if ( CamNode[n].Parent>=0 ) CamNode[ CamNode[n].Parent ].Shut |= 1<<CamNode[n].From;
 		return FALSE;

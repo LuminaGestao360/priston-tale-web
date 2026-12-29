@@ -1,0 +1,15 @@
+*속성		NPC
+*모양파일	"char\npc\IceN-02\IceN-02.INI"
+*레벨		100
+
+*이름		"Celeste, Mercadora"
+*Name		"Celeste, Mercadora"
+
+*대화		"Mago e Sacerdotisa compram aqui:    cajado, manto e contas, tudo de     iniciante."
+
+// feirinha.md: so itens que as lojas das cidades ja vendem, pelo mesmo preco
+*무기판매	wm101 wm102 wm103 wm104
+*방어구판매	da202 da203 da204 da205 om101 om102 om103 om104
+
+// 0 = fica parado, sem virar
+*이동범위	0

@@ -1,0 +1,14 @@
+*속성		NPC
+*모양파일	"char\npc\MN-004\MN-004.INI"
+*레벨		100
+
+*이름		"Bento, Mercador"
+*Name		"Bento, Mercador"
+
+*대화		"Espada para o Cavaleiro, adaga para a Assassina. Pode olhar sem         compromisso!"
+
+// feirinha.md: so itens que as lojas das cidades ja vendem, pelo mesmo preco
+*무기판매	ws201 ws202 ws203 ws204 wd101 wd102 wd103
+
+// 0 = fica parado, sem virar
+*이동범위	0

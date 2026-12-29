@@ -1,0 +1,14 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\TN-001\TN-001.INI"
+*·¹º§		100
+
+*ÀÌ¸§		"Tomé, Mercador"
+*Name		"Tomé, Mercador"
+
+*´ëÈ­		"Quem se protege volta para casa.    Armadura, escudo, botas e luvas,    tudo aqui."
+
+// feirinha.md: so itens que as lojas das cidades ja vendem, pelo mesmo preco
+*¹æ¾î±¸ÆÇ¸Å	da102 da103 da104 da105 ds101 ds102 ds103 db101 db102 db103 dg101 dg102 dg103
+
+// 0 = fica parado, sem virar
+*ÀÌµ¿¹üÀ§	0

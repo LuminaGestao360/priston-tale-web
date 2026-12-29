@@ -1,0 +1,14 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\TN-009\TN-009.INI"
+*·¹º§		100
+
+*ÀÌ¸§		"Lino, Mercador"
+*Name		"Lino, Mercador"
+
+*´ëÈ­		"Arqueira escolhe o arco, Atalanta   escolhe o dardo. Tenho os dois para quem está começando."
+
+// feirinha.md: so itens que as lojas das cidades ja vendem, pelo mesmo preco
+*¹«±âÆÇ¸Å	ws101 ws102 ws103 ws104 wt101 wt102 wt103 wt104
+
+// 0 = fica parado, sem virar
+*ÀÌµ¿¹üÀ§	0

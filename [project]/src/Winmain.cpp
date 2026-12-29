@@ -12,6 +12,7 @@
 #include <dsound.h>
 #include "ptsound\\ptsound.h"		// master music / sound effect volumes
 #include "auravisual.h"
+#include "Feirinha.h"				// the merchants' shop balloons
 #include "weather.h"				// rain, storms, fog, snow
 #endif
 
@@ -5518,6 +5519,10 @@ char *szClanName;
 						lpCharMsgSort[cnt]->szTradeMessage ,30 , lpDDS_clanMark, dwColor , selectedBox );
 				}
 			}
+		}
+		else if ( char *szFair = Feirinha_Balloon( lpCharMsgSort[cnt] ) ) {		// feirinha.md
+			DrawCharacterShopByeMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
+				szFair ,30 , 0 , dwColor , selectedBox );
 		}
 		else {
 			if ( DispMaster && !lpCharMsgSort[cnt]->smCharInfo.ClassClan ) {

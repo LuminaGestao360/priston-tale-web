@@ -219,6 +219,7 @@
     <ClCompile Include="weather.cpp" />
     <ClCompile Include="ptgfx\ptgfx_aura.cpp" />
     <ClCompile Include="auravisual.cpp" />
+    <ClCompile Include="Feirinha.cpp" />
     <ClCompile Include="Veteranos.cpp" />
     <ClCompile Include="Festas.cpp" />
     <ClCompile Include="ptsound\ptsound.cpp" />

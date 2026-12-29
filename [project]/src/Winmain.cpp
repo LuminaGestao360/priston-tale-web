@@ -12,7 +12,6 @@
 #include <dsound.h>
 #include "ptsound\\ptsound.h"		// master music / sound effect volumes
 #include "auravisual.h"
-#include "Feirinha.h"				// the merchants' shop balloons
 #include "weather.h"				// rain, storms, fog, snow
 #endif
 
@@ -138,6 +137,7 @@ static void PtWeb_PollOptions()
 #include "playmain.h"
 #include "PaginaChat.h"
 #include "PaginaHud.h"			// up here, outside PT_WEB: the server compiles it too
+#include "Feirinha.h"			// the merchants' shop balloons; the server compiles it too
 #include "srcsound\\dxwav.h"
 #include "effectsnd.h"
 #include "fileread.h"

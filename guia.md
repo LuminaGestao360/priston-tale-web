@@ -35,6 +35,8 @@ Código: fim de `[project]/src/AutoHunt.cpp` (`GoTo_Frame`, chamado no começo d
   `GoRelax` as deixa de fora.
 - Qualquer clique novo do jogador no jogo para a caminhada (no próprio jogo, venha de onde vier o
   "Ir até": Guia, Maré, Torneio), e a página também chama `PtWeb_GoToStop`.
+- Girar a câmera não para a caminhada (setas, Page Up e Down, dedo na tela), e ela fica onde o jogador a deixou até a próxima
+  caminhada (`PtCamByHand`). Antes a página parava tudo com uma seta, e o jogo puxava a câmera de volta a cada quadro.
 - `PtWeb_GoDebug()` põe em `Module.ptGoDebug` a posição, o portão e o estado da busca.
 
 Funções para a página (site `guia.js`):

@@ -2902,6 +2902,9 @@ void cINVENTORY::RButtonUp(int x , int y)
 /*----------------------------------------------------------------------------*
 *							    KeyDown
 *-----------------------------------------------------------------------------*/	
+#ifdef PT_WEB
+int sinBeltFill( int Slot );		// sinPotionBelt.h
+#endif
 void cINVENTORY::KeyDown()
 {
 
@@ -2997,6 +3000,9 @@ void cINVENTORY::KeyDown()
 				else{
 					if(VRKeyBuff[VK_SHIFT])break;
 					if(cWareHouse.OpenFlag || cTrade.OpenFlag ||cCraftItem.OpenFlag )break; 
+#ifdef PT_WEB
+					if(!sInven[i+10].ItemIndex)sinBeltFill(i);		// from the bag
+#endif
 					if(sInven[i+10].ItemIndex){
 						if(sinActionPotion()){
 							pUsePotion = &InvenItem[sInven[i+10].ItemIndex-1];
@@ -3009,6 +3015,9 @@ void cINVENTORY::KeyDown()
 			else{
 				if(VRKeyBuff[VK_SHIFT])break;
 				if(cWareHouse.OpenFlag || cTrade.OpenFlag ||cCraftItem.OpenFlag )break; 
+#ifdef PT_WEB
+				if(!sInven[i+10].ItemIndex)sinBeltFill(i);		// from the bag
+#endif
 				if(sInven[i+10].ItemIndex){
 					if(sinActionPotion()){
 						cHelpPet.PetMessage("*Potion_ShortKey",3+i);
@@ -3049,8 +3058,14 @@ void cINVENTORY::KeyDown()
 /*----------------------------------------------------------------------------*
 *							  클래스 함수 
 *-----------------------------------------------------------------------------*/	
+#ifdef PT_WEB
+void sinBeltForget();
+#endif
 int cINVENTORY::LoadItemInfo() //아이템정보를 로드한후 저장한다  
 {
+#ifdef PT_WEB
+	sinBeltForget();
+#endif
 	int i;
 
 	int TempItemIndex[INVENTORY_MAX_POS+4] = {0,};		// by ItemPosition (1..INVENTORY_MAX_POS)
@@ -11494,5 +11509,6 @@ int cINVENTORY::SendFindinvestigatorTaleEtoEventItem()
 
 #ifdef PT_WEB
 #include "sinBagSort.h"		// the bag organizer, for the page
+#include "sinPotionBelt.h"	// the belt drinks from the bag
 #include "sinTouchBag.h"	// the bag under a finger, for the page
 #endif

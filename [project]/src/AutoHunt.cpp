@@ -23,6 +23,7 @@ int PtWeb_BagRoom( DWORD dwCode );
 
 extern int	AttFlag;					// playmain.cpp: attack button held
 extern int	AutoCameraFlag;				// Winmain.cpp: the camera follows the walk
+extern int	PtCamByHand;				// Winmain.cpp: the player turned it; TRUE until the next walk
 extern int	rsCompString( char *src1 , char *src2 );
 extern char *rsGetWord( char *q , char *p );
 
@@ -202,7 +203,7 @@ static int Stuck( void *lpObj, DWORD dwSerial, int life, DWORD dwMaxMs )
 #define AH_MSG_ON		"> Auto ca\xE7" "a ligada."
 #define AH_MSG_OFF		"> Auto ca\xE7" "a desligada."
 #define AH_MSG_DEAD		"> Auto ca\xE7" "a desligada: o personagem morreu."
-#define AH_MSG_NOPOT	"> Auto ca\xE7" "a desligada: acabaram as po\xE7\xF5" "es de vida do cinto."
+#define AH_MSG_NOPOT	"> Auto ca\xE7" "a desligada: acabaram as po\xE7\xF5" "es de vida."
 #define AH_MSG_HELP		"> /auto  |  vida 50  |  mana 30  |  raio 640  |  skill on/off  |  coleta ouro/tudo/off"
 
 // The chat box takes a writable string.
@@ -242,7 +243,14 @@ void AutoHunt_Set( int on )
 	SayState();
 }
 
-// A potion of this kind (sinPL1 life / sinPM1 mana) from the belt, if there is one and the
+#ifdef PT_WEB
+sITEM *sinBagPotion( DWORD Kind );						// sinPotionBelt.h
+DWORD sinBeltWould( int Slot, int *lpCount );
+#else
+static sITEM *sinBagPotion( DWORD ) { return 0; }
+#endif
+
+// A potion of this kind (sinPL1 life / sinPM1 mana) from the belt, else from the bag, if there is one and the
 // character can drink now.
 static int DrinkPotion( DWORD dwKind )
 {
@@ -259,7 +267,11 @@ static int DrinkPotion( DWORD dwKind )
 		}
 		return FALSE;
 	}
-	return FALSE;
+	if ( cWareHouse.OpenFlag || cTrade.OpenFlag || cCraftItem.OpenFlag || cMyShop.OpenFlag || MyShopSendButton ) return FALSE;
+	sITEM *lpBag = sinBagPotion( dwKind );
+	if ( !lpBag || !sinActionPotion() ) return FALSE;
+	pUsePotion = lpBag;
+	return TRUE;
 }
 
 // Alive, here and an enemy: a monster, or a player the PVP rules let us strike now.
@@ -392,7 +404,7 @@ static int HasLifePotion()
 		sITEM *lpItem = &cInvenTory.InvenItem[idx-1];
 		if ( lpItem->Flag && lpItem->sItemInfo.PotionCount>0 && ( lpItem->CODE & sinITEM_MASK2 )==sinPL1 ) return TRUE;
 	}
-	return FALSE;
+	return sinBagPotion( sinPL1 )!=0;
 }
 
 static smCHAR *NearestMonster( int onlyHittingMe )
@@ -1262,19 +1274,24 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
 }
 
 // What is in the belt's three potion slots, for the phone's potion buttons (site mobile.js):
-// Module.ptBelt = [kind, count] x3; kind 1 life, 2 mana, 3 stamina, 0 empty or not a potion.
+// Module.ptBelt = [kind, count] x3; kind 1 life, 2 mana, 3 stamina, 0 empty or not a potion. An empty slot tells what its
+// key takes from the bag (sinPotionBelt.h).
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Belt()
 {
 	int kind[3] = { 0, 0, 0 }, count[3] = { 0, 0, 0 };
 	if ( lpCurPlayer && GameMode==2 ) {
 		for ( int i=0; i<3; i++ ) {
-			int idx = sInven[i+10].ItemIndex;
-			if ( !idx ) continue;
-			sITEM *lpItem = &cInvenTory.InvenItem[idx-1];
-			if ( !lpItem->Flag ) continue;
-			DWORD code = lpItem->CODE & sinITEM_MASK2;
+			int idx = sInven[i+10].ItemIndex, n = 0;
+			DWORD code;
+			if ( idx ) {
+				sITEM *lpItem = &cInvenTory.InvenItem[idx-1];
+				if ( !lpItem->Flag ) continue;
+				code = lpItem->CODE; n = lpItem->sItemInfo.PotionCount;
+			}
+			else code = sinBeltWould( i, &n );
+			code &= sinITEM_MASK2;
 			kind[i] = code==sinPL1 ? 1 : code==sinPM1 ? 2 : code==sinPS1 ? 3 : 0;
-			count[i] = kind[i] ? lpItem->sItemInfo.PotionCount : 0;
+			count[i] = kind[i] ? n : 0;
 		}
 	}
 	EM_ASM( { Module['ptBelt'] = Array( $0, $1, $2, $3, $4, $5 ); }, kind[0], count[0], kind[1], count[1], kind[2], count[2] );
@@ -1992,11 +2009,12 @@ static void GoTo_Frame()
 	// Monsters and people are walls for a character (CheckOtherPlayPosi), and the search does not know them: on a narrow
 	// way one standing there held the whole trip. This lets it through, as the game does with two that already overlap.
 	lpCurPlayer->OverLapPosi = TRUE;
-	AutoCameraFlag = TRUE;
+	AutoCameraFlag = PtCamByHand ? FALSE : TRUE;		// turned by the player on the way: it stays where they left it
 }
 
 static void GoBegin()
 {
+	PtCamByHand = FALSE;
 	GoMouseUp = FALSE; GoTripOnly = GoNoTrip = FALSE; GoShutN = 0; GoLeg = FALSE; GoLegField = -1; GoWant = -1; GoSame = 0;
 	dwGoWait = dwGoTrip = 0; dwGoJam = 0; GoJams = 0; dwGoSide = 0; GoFell = FALSE; GoInside = FALSE;
 	GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;

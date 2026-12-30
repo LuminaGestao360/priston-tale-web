@@ -1686,6 +1686,7 @@ void cITEM::Draw()
 		y = pCursorPos.y -(MouseItem.h/2);
 
 		dsDrawOffsetArray = dsARRAY_TOP;
+		dsMoveLeftScope Pointer( 0 );		// in the hand: it goes with the mouse
 		DrawSprite(x , y , MouseItem.lpItem,0,0,MouseItem.w,MouseItem.h);
 		if((MouseItem.sItemInfo.CODE & sinITEM_MASK2) == sinPZ1 || (MouseItem.sItemInfo.CODE & sinITEM_MASK2) == sinPZ2){
 			if(MouseItem.sItemInfo.PotionCount == 2){
@@ -1707,6 +1708,7 @@ void cITEM::Draw()
 		dsHudForceScope HudForce;		// widescreen.md: the box moves as one piece
 		if(sinShowItemInfoFlag == 1)dsDrawOffsetArray = dsARRAY_TOP;
 		else dsDrawOffsetArray = dsARRAY_BOTTOM;
+		dsHudFit( ItemBoxPosi.x , ItemBoxPosi.y , ItemBoxSize.x*16 , ItemBoxSize.y*16 );
 		for(i = 0; i < ItemBoxSize.x ; i++){
 			for(int j = 0; j< ItemBoxSize.y ; j++){
 				if(i == 0 && j == 0 ) //좌측상단 
@@ -4160,6 +4162,7 @@ int cITEM::DrawItemText() //아이템 정보 텍스트
 	dsHudForceScope HudForce;		// widescreen.md: the box's text moves with the box
 	if(sinShowItemInfoFlag == 1)dsDrawOffsetArray = dsARRAY_TOP;
 	else dsDrawOffsetArray = dsARRAY_BOTTOM;
+	dsHudFit( ItemBoxPosi.x , ItemBoxPosi.y , ItemBoxSize.x*16 , ItemBoxSize.y*16 );
 	HDC	hdc;
 	//char *Test ="박상열만만세랄랄랄우하하하";
 

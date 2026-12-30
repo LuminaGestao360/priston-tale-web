@@ -1,7 +1,7 @@
 # Auto caça (auto up)
 
 O personagem caça sozinho: ataca o monstro vivo mais perto, usa a skill do botão direito
-(se houver uma e a opção estiver ligada) e toma poção do cinto (espaços 1 a 3) quando a vida
+(se houver uma e a opção estiver ligada) e toma poção (do cinto e, sem ela, da mochila: `cinto.md`) quando a vida
 ou a mana caem abaixo do limite. Nunca ataca dentro da cidade e desliga sozinho quando o
 personagem morre. Qualquer clique do jogador continua valendo: a auto caça só escolhe um
 alvo quando o personagem está parado, sem alvo.

@@ -324,6 +324,7 @@ POINT3D TraceCameraPosi;
 POINT3D TraceTargetPosi;
 int	PlayCameraMode = 1;
 int AutoCameraFlag = FALSE;
+int PtCamByHand = FALSE;			// the player turned the camera since the walk of the Guide began (AutoHunt.cpp)
 int	CameraInvRot = 0;					//카메라 회전 방향
 int	CameraSight = 0;					//카메라 시야 조절
 
@@ -2938,6 +2939,8 @@ void PlayMain()
 
 		if ( VRKeyBuff[VK_NEXT] ) { anx -= 16; AutoCameraFlag=FALSE; }
 		if ( VRKeyBuff[VK_PRIOR] ) { anx +=16; AutoCameraFlag=FALSE; }
+		if ( VRKeyBuff[VK_RIGHT] || VRKeyBuff[VK_LEFT] || VRKeyBuff[VK_NEXT] || VRKeyBuff[VK_PRIOR] ||
+			( VRKeyBuff[VK_CONTROL] && ( VRKeyBuff[VK_UP] || VRKeyBuff[VK_DOWN] ) ) ) PtCamByHand = TRUE;
 #ifdef PT_WEB
 		if ( CamTurnX || CamTurnY ) {
 			mv = CamTurnStep( &CamTurnX );
@@ -2950,6 +2953,7 @@ void PlayMain()
 			}
 			CaMovAngle = 0;
 			AutoCameraFlag = FALSE;
+			PtCamByHand = TRUE;
 		}
 #endif
 	}
@@ -5659,12 +5663,14 @@ char *szClanName;
 	dsDrawOffset_Y = WinSizeY-600+PtHud_Slide();		// PaginaHud.cpp: out of sight while the page draws it
 	// widescreen.md: centred bottom HUD - the matching mouse shift is in dsMenuCursorPos
 	{ extern int dsHudShift_X; int dsHudCenterX(); dsHudShift_X = dsHudCenterX(); }
+	dsMoveOn = 1;		// janelas.md: the windows the player moved
 
 	if ( DispInterface ) sinDraw();
 
 	dsDrawOffset_X = 0;
 	dsDrawOffset_Y = 0;
 	{ extern int dsHudShift_X; dsHudShift_X = 0; }
+	dsMoveOn = 0;
 #endif
 
 	if ( BellatraEffectInitFlag )		//벨라트라 이펙트
@@ -7041,6 +7047,8 @@ int	StartQuest_Code( DWORD wCode )
 
 	// on a phone or tablet the board opened under the fight's buttons and stayed there: the page's menu opens it
 	if ( PtHudBits&PT_HUD_BAR ) return TRUE;
+	// the page has the missions window: it only lights its entry, the board does not open by itself
+	if ( PtPage_Call( PT_PAGE_QUEST , "ptMissaoAceita" , "" ) ) return TRUE;
 
 	if (InterfaceParty.PartyPosState==PARTY_NONE) {
 		//퀘스트 창을 보여준다 

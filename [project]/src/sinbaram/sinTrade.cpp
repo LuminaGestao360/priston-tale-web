@@ -777,6 +777,7 @@ void cTRADE::Draw()
 		}
 	}
 	if(TradeRequestFlag){
+		dsMoveLeftScope Corner( 0 );		// this button stays at the top
 		TradeSpotTimer++;
 		if(TradeSpotTimer > 15){
 			dsDrawColorBox( sinTradeColor ,TRADEBUTTONMAIN_X+5,TRADEBUTTONMAIN_Y+5, 160, 53 ); //깜빡인다 

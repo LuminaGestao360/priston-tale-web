@@ -15,6 +15,10 @@ Os dois automáticos param enquanto a conta tiver **30000** ou mais (carteira). 
 
 Consumíveis curtos, cada um com limite por dia; a lista e os preços estão em `LEMB` no `scripts/loja/gerar.py` do site. Não dá para mandar de presente.
 
+Regra do dono (27/12/2026): itens úteis, porém mais fracos que os comprados com gemas. Por isso só entram as Forças até Transparo, os Cristais comuns, os itens de 1 a 3 horas (o Pacote de 3 horas, só o Bronze) e as pedras de um atributo só. No máximo 40 itens com limite somando os kits: é o que o servidor conta por dia (o `gerar.py` confere).
+
+Só a lista, sem reiniciar o jogo: `tools/loja/atualizar.sh` com `catalogo` (`loja.md`).
+
 ## Prêmios
 
 Ficam de item shop, por serem raros: kit de boas-vindas, Oferenda do 7º dia, baú da semana (EXP +30%) e do mês (EXP +100%), Ouro de cada capítulo da Jornada (EXP +100%), Caixa dos Campeões e a criatura rara. Todo o resto virou Lembranças.

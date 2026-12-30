@@ -35,6 +35,8 @@ Código: fim de `[project]/src/AutoHunt.cpp` (`GoTo_Frame`, chamado no começo d
   `GoRelax` as deixa de fora.
 - Qualquer clique novo do jogador no jogo para a caminhada (no próprio jogo, venha de onde vier o
   "Ir até": Guia, Maré, Torneio), e a página também chama `PtWeb_GoToStop`.
+- Girar a câmera não para a caminhada (setas, Page Up e Down, dedo na tela), e ela fica onde o jogador a deixou até a próxima
+  caminhada (`PtCamByHand`). Antes a página parava tudo com uma seta, e o jogo puxava a câmera de volta a cada quadro.
 - `PtWeb_GoDebug()` põe em `Module.ptGoDebug` a posição, o portão e o estado da busca.
 
 Funções para a página (site `guia.js`):
@@ -52,13 +54,15 @@ O jogo avisa a página: `Module.ptField` / `Module.ptFieldChanged(o)` ao trocar 
 (`idx`, `name`, `village`, `level`, `player`, `walking`) e `Module.ptGoToChanged({state, target, hunt, need})` com
 `walking`, `arrived`, `noroute`, `level`, `stuck`, `dead` ou `stopped`.
 
-## Livro de Missões (`PtWeb_Quests`)
+## Janela Minhas missões (`PtWeb_Quests`)
 
 `Module._PtWeb_Quests()` põe em `Module.ptQuests` o andamento das missões do próprio jogo e chama
 `Module.ptQuestsChanged(o)`: `rank` (`sinChar->ChangeJob`, 0 = 1º rank ... 4 = 5º), `level`, `log`
 (`sinQuest_levelLog`: bits 1 = nível 30, 2 = 55, 4 = 70, 8 = 80, 16 = 85, 32 = 90, 64 = 80 extra, 128 = 90 extra)
-e `active` (pares "código da missão, estado" das missões em andamento, códigos de `sinQuest.h`).
+`active` (pares "código da missão, estado" das missões em andamento, códigos de `sinQuest.h` e `HaQuest.h`),
+`count` (por código: `[mortos, pedidos, código do monstro]`) e `novice` (`haElementaryQuestLog`: iniciante e Fury).
 A janela é `livro.js` no site; o texto das missões fica nela, escrito a partir dos textos do jogo.
+Com o bit 8 de `_PtWeb_PageUi`, a tecla Q e o botão da barra abrem essa janela em vez do quadro do jogo, que só guarda uma missão.
 
 ## A walk that gets jammed
 

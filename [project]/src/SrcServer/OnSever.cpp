@@ -3537,6 +3537,7 @@ int	OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAY
 #define CRYSTAL_MAX		3
 #define CRYSTAL_LIST	1024
 static struct { smCHAR *lpChar; DWORD serial; char name[32]; } CrystalOut[CRYSTAL_LIST];
+int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 
 static int CrystalAlive( int i )
 {

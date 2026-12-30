@@ -13,12 +13,19 @@ premio 2 PL103:3
 premio 2 PM103:3
 premio 3 PL104:3
 premio 3 PM104:3
+premio 4 PL104:5
+premio 4 PM104:5
+premio 5 PL104:5
+premio 5 PM104:5
 // faixa N | NIVEL MINIMO | NIVEL MAXIMO. Acima do maximo o golpe nao fere o chefe.
 faixa 1 | 10 | 44
 faixa 2 | 45 | 79
 faixa 3 | 80 | 139
+faixa 4 | 140 | 169
+faixa 5 | 170 | 200
 // cacada FAIXA | arquivo do mapa | NOME DO MAPA | CHEFE (igual ao *Name do .inf) | NOME NA TELA | HISTORIA (ate 190 letras)
-// Os chefes sao os HUNT_*.inf, escritos por tools/cacadas/chefes.py. So mapas aonde se chega a pe.
+// Os chefes sao os HUNT_*.inf, escritos por tools/cacadas/chefes.py. Mapas aonde se chega a pe, ou por Teleport Core do 164 em diante.
+// Os golpes que eles avisam estao em Golpes.txt (linhas "chefe @Nome").
 cacada 1 | fore-3 | Floresta Acácia | Olho da Nevoa | Olho da Névoa | O ciclope vigiava a floresta para os anciões. A Maré levou a ordem e deixou só o olho aberto.
 cacada 1 | ruin-3 | Castelo dos Perdidos | Rei sem Coroa | Rei sem Coroa | Ele ainda dá ordens a um castelo vazio. Ninguém lembra o nome dele, e isso o enfurece.
 cacada 1 | ruin-2 | Vila Ruinen | Olho da Nevoa | Olho da Névoa | O ciclope desceu da floresta atrás dos moradores que ainda andam pelas ruas de Ruinen.
@@ -29,3 +36,9 @@ cacada 2 | De-4 | Terra Proibida | Tita das Areias | Titã das Areias | Proibira
 cacada 3 | iron-1 | Trilhos do Caos | Colosso de Perum | Colosso de Perum | As máquinas o ergueram para guardar os trilhos. A última ordem foi apagada, então ele guarda de todos.
 cacada 3 | iron-2 | Coração de Perum | Colosso de Perum | Colosso de Perum | Perto do coração de ferro o colosso fica mais inteiro, e mais longe de quem ele era.
 cacada 3 | ice1 | Vale de Gallubia | Olhar da Nevasca | Olhar da Nevasca | No meio da nevasca há dois olhos vermelhos. Eles contam os viajantes, e a conta nunca fecha.
+cacada 4 | LandofNurwn | Terra de Nurwn | Vigia do Limiar | Vigia do Limiar | Ele guarda a porta entre este mundo e o eco dele. Já não sabe de que lado está.
+cacada 4 | Oblivion | Praia do Esquecimento | Rainha das Cinzas | Rainha das Cinzas | A onda apagou o fogo dela, e ela acendeu outro com os nomes que a maré trouxe.
+cacada 4 | CrystalNest | Ninho de Cristal | Vigia do Limiar | Vigia do Limiar | Cada cristal mostra um caminho. Ele vigia todos, e em todos é ele quem chega primeiro.
+cacada 5 | o_ruin-4 | Sombra do Refúgio dos Anciões | Guardiao Afogado | Guardião Afogado | O refúgio afundou no outro mundo. Ele prometeu ficar até o último ancião sair. Ninguém saiu.
+cacada 5 | o_ruin-3 | Sombra do Castelo dos Perdidos | Juiz do Silencio | Juiz do Silêncio | Ele julga quem ainda lembra. A pena é sempre a mesma: esquecer.
+cacada 5 | o_forever-fall-04 | Sombra da Floresta dos Espíritos | Juiz do Silencio | Juiz do Silêncio | Os espíritos se calaram quando ele chegou. Se ouvir um sussurro aqui, é ele treinando a sentença.

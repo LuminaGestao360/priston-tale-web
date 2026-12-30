@@ -1241,6 +1241,7 @@ void Segredos_Tick();
 void Segredos_PointsReopen();		// the birth places closed around the hidden merchants open again
 void Cacadas_Tick();							// Cacadas.cpp
 void Cacadas_OnDeath( smCHAR *lpChar );
+void Chefes_HelpKill( rsPLAYINFO *killer , smCHAR *c );		// Chefes.cpp
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );
 void Chefes_Tick();								// Chefes.cpp
@@ -10165,6 +10166,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Cartas_OnKill( lprsPlayInfo , lpChar );		// letters of the little dragon (Cartas.cpp)
 					Chama_OnKill( lprsPlayInfo , lpChar );		// the week and the book of the clan (Chama.cpp)
 					Grupo_OnKill( lprsPlayInfo , lpChar );		// missions, contracts, Jornada and Lembrancas of the group (Grupo.cpp)
+					Chefes_HelpKill( lprsPlayInfo , lpChar );	// a boss, in the missions and contracts of who helped (Chefes.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
 					if ( rsPushKillMonster( lpChar , lprsPlayInfo , ((STG_AREA *)lpChar->lpExt1) )==FALSE ) {

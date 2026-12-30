@@ -19,9 +19,35 @@ CHEFES = [
     ('Olhar da Nevasca', 'Redeye.inf', 100, 31000, (200, 260), (240, 310), 880, 26, 1550, 260000, 1.4, {15: 2600, 16: 1400, 17: 400}, 'os108 os109', 4),
 ]
 
+# Do nivel 140 em diante: a ficha e os drops de um chefe do Novo Jogo+ da mesma faixa, com nome, nivel e forca proprios (a curva
+# de tools/curva). nome, ficha de origem, nivel. Dois itens por morte e nao quatro: o chefe da cacada
+# volta varias vezes por dia, o do mapa so tres
+ALTOS = [
+    ('Vigia do Limiar', 'NJ_154_CavaleirodaMorteErrante.inf', 146),
+    ('Rainha das Cinzas', 'NJ_154_IgniculusoIncendiario.inf', 150),
+    ('Juiz do Silencio', 'NJ_173_LuciferdaPeste.inf', 172),
+    ('Guardiao Afogado', 'NJ_169_SetooReiAfundado.inf', 176),
+]
+
+
+def altos():
+    files = []
+    for nome, origem, lv in ALTOS:
+        t = open(os.path.join(f.MON, origem), 'rb').read().decode('cp949').replace('\r\n', '\n')
+        t = '\n'.join(l for l in t.split('\n') if not l.startswith(('//', '*연결파일', '*구별코드', '*보스')))
+        c = f.curva_chefe(lv, False)
+        for k, v in (('이름', '"%s"' % nome), ('Name', '"%s"' % nome), ('레벨', lv), ('생명력', 32000), ('공격력', '%d %d' % c['at']),
+                     ('기술공격력', '%d %d' % c['sk']), ('흡수율', c['ab']), ('방어력', c['df']), ('물약보유수', 0), ('경험치', c['exp']), ('아이템카운터', 2)):
+            t = f.campo(t, k, v)
+        fn = 'HUNT_%d_%s.inf' % (lv, nome.replace(' ', ''))
+        txt = '//%s - level %d. Grandes Cacadas (cacadas.md, tools/cacadas/chefes.py).\n*두목\n' % (nome, lv) + t.strip('\n') + '\n'
+        open(os.path.join(f.MON, fn), 'w', encoding='cp949', newline='\r\n').write(txt)
+        files.append(fn)
+    return files
+
 
 def main():
-    files = []
+    files = altos()
     for nome, origem, lv, vida, atk, tec, df, ab, mira, exp, esc, tiers, shel, itens in CHEFES:
         t = '*두목\n' + f.comum(f.base(origem), nome, lv, vida, atk, tec, df, ab, mira, exp, esc)
         t += '*아이템카운터\t\t%d\n*아이템\t\t1500\t돈\t%d\t%d\n' % (itens, exp // 10, exp // 7)
@@ -31,6 +57,8 @@ def main():
         lvs = sorted(f.nivel(c) for k in tiers for c in f.tier(k))
         print('%-17s nivel %d, equipamentos de %d a %d' % (nome, lv, lvs[0], lvs[-1]))
         fn = 'HUNT_%d_%s.inf' % (lv, nome.replace(' ', ''))
+        if os.path.exists(os.path.join(f.MON, fn)):
+            continue            # os drops dele ja foram acertados por tools/drops: apague a ficha para refazer do zero
         txt = '//%s - level %d. Grandes Cacadas (cacadas.md, tools/cacadas/chefes.py).\n' % (nome, lv) + t
         open(os.path.join(f.MON, fn), 'w', encoding='cp949', newline='\r\n').write(txt)
         files.append(fn)

@@ -12,7 +12,8 @@
 //
 // THE WING THAT EVOLVES. Each character has one wing, that changes form eight times: Folha, Fada, Andorinha, Corvo,
 // Cristal, Mare, Fenix, Dragao (AsaConta.h). In each form it takes ten feathers, paid in Plumas, and each gives something of
-// its own (AsaPena_Sum, sinAsaBonus.h). With the ten, the next form asks for a level, the trophy of the boss that closes its
+// its own (AsaPena_Sum, sinAsaBonus.h). The first form is a gift: it comes by itself at its level, with the Plumas of the first
+// feather (EvoBorn). With the ten, the next form asks for a level, the trophy of the boss that closes its
 // chapters, a setting (engaste, bought with Lembrancas until the crafts exist) and Lembrancas. The form is what counts in the
 // Forca do Mundo (Forca.cpp), whatever he wears. It is kept beside the other file, in <character>.evo.
 //   Plumas: won dungeons (Masmorras.cpp), Grandes Cacadas (Cacadas.cpp), monsters of level 145 up and those where the Mare is
@@ -23,7 +24,7 @@
 //                       #PTDAILY|EVO|B|kind of each of the ten feathers (AP_)
 //                       #PTDAILY|EVO|L|Plumas:gems;..                          the packs of the shop
 //                       #PTDAILY|EVO|S|form;force of the wing now (tenths of a percent);most;GM;feathers in this form;Plumas;those he may give
-//   At any time:        #PTDAILY|EVO|N|pluma, pena, trofeu, pronta or evoluiu;form (pena: the last one put in);text
+//   At any time:        #PTDAILY|EVO|N|pluma, pena, trofeu, pronta, nasceu or evoluiu;form (pena: the last one put in);text
 //   /asa_pena N                    puts in up to N feathers
 //   /asa_comprar_plumas N          buys the pack of N Plumas
 //   /asa_plumas N                  GM: N Plumas for himself, to test
@@ -35,11 +36,12 @@
 // The player picks one in the page's Guarda-roupa. DataServer\Asas\<hash>\<character>.txt keeps the wings chosen, the ones
 // owned (bits) and how far each has been strengthened (first the aura, then wings 1, 2...). A choice is checked against what
 // the character may use every time it is shown. Nothing goes in the character's save. Older files have only the first number.
-//   /asas_dados         answers  #PTDAILY|S|chosen|mask|level1|level2|level3     (bit n of mask: wings n may be used)
+//   /asas_dados         answers  #PTDAILY|S|chosen|mask|level1|level2|level3|hidden     (bit n of mask: wings n may be used)
 //                                #PTDAILY|SN|lembrancas|gems|aura now|0 to 5 for the aura and each wings, as digits|character's level
 //                                #PTDAILY|SP|costs of strengthening 1,2,..|prices n:gems,..|the same in gems|the aura's costs|the aura's in gems
 //                                #PTDAILY|SA|auras earned (bits)|the one shown, 0 none|n:minutes left,..   (-1: no date)|EXP percent he gets with them
 //   /asa_usar N         picks (0: none) and answers the same
+//   /asa_esconder N     1: nobody sees his wings, that go on giving their bonus; 0: seen again (the form of his wing, if none was picked)
 //   /asa_fortalecer N   strengthens wings N (0: the aura) by one, paid in Lembrancas (Oferenda.cpp). It never fails.
 //   /asa_fortalecer_gemas N    the same, paid in gems
 //   /asa_aura N         which of his auras the others see: n, 0 none, -1 the first. The bonus is the same with any
@@ -95,7 +97,7 @@ static const char *AsaName[ASA_KINDS+1] = { "", "Asas de Folha", "Asas de Andori
 	"Asas do Castelo", "Asas de Brasa", "Asas da Masmorra", "Asas da Gloria", "Asas do Mestre",
 	"Asas do Corvo", "Asas de Fada", "Asas de Dragao", "Asas da Mare", "Asas de Fenix" };
 
-struct sASA { int chosen, owned, show; BYTE level[ASA_KINDS+1]; };		// level[0]: the aura; show: see Asa_AuraShow
+struct sASA { int chosen, owned, show, hidden; BYTE level[ASA_KINDS+1]; };		// level[0]: the aura; show: see Asa_AuraShow
 static sASA Asa[CONNECTMAX];			// read from the file once per character
 static char AsaFor[CONNECTMAX][32];
 static DWORD AsaSerial[CONNECTMAX];	// of this visit: he may have been here before, and changed his wings from another place since
@@ -208,7 +210,10 @@ static sASA *AsaGet( rsPLAYINFO *p )
 				w->owned = n;
 				int i;
 				for ( i=0; i<=ASA_KINDS && fscanf( fp , "%d" , &n )==1; i++ ) w->level[i] = (BYTE)( n<0 ? 0 : n>ASA_LEVELS ? ASA_LEVELS : n );
-				if ( i>ASA_KINDS && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<=8 ) w->show = n;
+				if ( i>ASA_KINDS && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<=8 ) {
+					w->show = n;
+					if ( fscanf( fp , "%d" , &n )==1 ) w->hidden = n==1;		// a file from before it ends here
+				}
 			}
 			fclose( fp );
 		}
@@ -227,7 +232,7 @@ static int AsaSave( rsPLAYINFO *p , sASA *w )
 	if ( !fp ) return FALSE;
 	fprintf( fp , "%d\n%d\n" , w->chosen , w->owned );
 	for ( int i=0; i<=ASA_KINDS; i++ ) fprintf( fp , "%d " , w->level[i] );
-	fprintf( fp , "\n%d\n" , w->show );
+	fprintf( fp , "\n%d\n%d\n" , w->show , w->hidden );
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
 	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
@@ -404,6 +409,13 @@ int Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel )
 	return n;
 }
 
+// He wears them and nobody sees them, himself included (Aura_SendMap)
+int Asa_Hidden( rsPLAYINFO *p )
+{
+	sASA *w = p && p->smCharInfo.szName[0] ? AsaGet( p ) : NULL;
+	return w ? w->hidden : 0;
+}
+
 // The wings that count in the Forca do Mundo (Forca.cpp): the forms his has had, and the rare ones he owned before the wing
 // evolved. Those hunted or bought since then are a look. glow: how far they have been strengthened
 int Asa_Owned( rsPLAYINFO *p , int *glow )
@@ -444,13 +456,13 @@ static void AsaSend( rsPLAYINFO *p )
 	int paid = Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) + Casamento_ExpPercent( p );
 	wsprintf( msg+lstrlen( msg ) , "|%d" , paid + Aura_ExpExtra( p , paid ) );
 	SendQuickMessage2( p , msg );
-	wsprintf( msg , "#PTDAILY|S|%d|%d|%d|%d|%d" , w->chosen , AsaMask( p ) , c->evo.form[1].level , c->evo.form[3].level , c->evo.form[5].level );
+	wsprintf( msg , "#PTDAILY|S|%d|%d|%d|%d|%d|%d" , w->chosen , AsaMask( p ) , c->evo.form[1].level , c->evo.form[3].level , c->evo.form[5].level , w->hidden );
 	SendQuickMessage2( p , msg );
 	if ( !e ) return;
 	for ( i=1; i<=AE_FORMS; i++ ) {
 		sAE_FORM *f = &c->evo.form[i];
-		wsprintf( msg , "#PTDAILY|EVO|F|%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" , i , f->wing , f->level , f->plumes , e->purse , e->loose ,
-			( e->trophies>>i ) & 1 , f->setting , e->setting[f->setting] , c->evo.settingPrice[f->setting] , f->lemb , Forca_WingNow( p , f->wing , NULL ) ,
+		wsprintf( msg , "#PTDAILY|EVO|F|%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" , i , f->wing , f->level , i>1 ? f->plumes : 0 , e->purse , e->loose ,
+			i>1 ? ( e->trophies>>i ) & 1 : 1 , f->setting , e->setting[f->setting] , c->evo.settingPrice[f->setting] , i>1 ? f->lemb : 0 , Forca_WingNow( p , f->wing , NULL ) ,
 			c->evo.feather[i] , ASA_PENA_VALUE( i ) );
 		SendQuickMessage2( p , msg );
 	}
@@ -488,11 +500,19 @@ static void AsaUse( rsPLAYINFO *p , sASA *w , int n )
 		SendQuickMessage2( p , msg );
 		return;
 	}
-	if ( n==w->chosen ) return;
-	w->chosen = n;
+	if ( n==w->chosen && !w->hidden ) return;
+	w->chosen = n; w->hidden = 0;		// to pick one is to want it seen
 	AsaSave( p , w );
-	if ( n ) Cartas_On( p , "asa" , n );
 	Aura_SendMap( p );		// at once on his own screen; the others see it at their next question
+}
+
+static void AsaHide( rsPLAYINFO *p , sASA *w , int hide )
+{
+	sEVO *e = EvoGet( p );
+	if ( !hide && !( w->chosen && ( AsaMask( p ) & (1<<w->chosen) ) ) && e && e->form ) w->chosen = AsaConfig()->evo.form[e->form].wing;
+	w->hidden = hide ? 1 : 0;
+	AsaSave( p , w );
+	Aura_SendMap( p );
 }
 
 static void AsaShowAura( rsPLAYINFO *p , sASA *w , int n )
@@ -627,7 +647,25 @@ static void EvoNext( rsPLAYINFO *p , sASA *w )
 		wsprintf( msg , "A asa de %s evoluiu: %s!" , p->smCharInfo.szName , AsaName[k->wing] );
 		rsSetNoticeMessage( msg );
 	}
-	if ( !w->chosen || w->chosen==c->form[was.form].wing ) AsaUse( p , w , k->wing );		// another look, picked by him, stays
+	Cartas_On( p , "asa" , f );
+	if ( w->hidden ) {			// it grows under the cloak: he sees it when he shows it again
+		if ( !w->chosen || w->chosen==c->form[was.form].wing ) { w->chosen = k->wing; AsaSave( p , w ); }
+	}
+	else if ( !w->chosen || w->chosen==c->form[was.form].wing ) AsaUse( p , w , k->wing );		// another look, picked by him, stays
+}
+
+// The first form, for everybody who reaches its level: no trophy, no price. With it, the Plumas of the first feather, that shows the way
+static void EvoBorn( rsPLAYINFO *p )
+{
+	char msg[160]; sAE_CFG *c = &AsaConfig()->evo; sEVO *e = EvoGet( p ); sASA *w = AsaGet( p );
+	if ( !e || !w || e->form || ( e->dwLemb && GetTickCount()-e->dwLemb<30000 ) ) return;		// a disk that refuses is not asked at every tick
+	sEVO was = *e;
+	e->form = 1; e->feathers = 0; e->purse += c->feather[1]; e->told = 0;
+	if ( !EvoSave( p , e ) ) { *e = was; e->dwLemb = GetTickCount() | 1; return; }
+	if ( !w->chosen || !( AsaMask( p ) & (1<<w->chosen) ) ) { w->chosen = c->form[1].wing; w->hidden = 0; AsaSave( p , w ); }
+	Aura_SendMap( p );
+	wsprintf( msg , "Voce ganhou as %s e %d Plumas. Abra o Guarda-roupa, aba Evoluir asa, e coloque a primeira pena." , AsaName[c->form[1].wing] , c->feather[1] );
+	EvoNotice( p , "nasceu" , 1 , msg );
 }
 
 // Feathers: each costs the same in Plumas through the whole form, and never fails
@@ -635,7 +673,7 @@ static void EvoFeather( rsPLAYINFO *p , int n )
 {
 	char msg[200]; sAE_CFG *c = &AsaConfig()->evo; sEVO *e = EvoGet( p );
 	if ( !e || n<1 ) return;
-	if ( !e->form ) { AsaResult( p , FALSE , "Primeiro ganhe as Asas de Folha." ); return; }
+	if ( !e->form ) { AsaResult( p , FALSE , "Sua asa nasce no nivel 40." ); return; }
 	if ( e->feathers>=AE_FEATHERS ) { AsaResult( p , FALSE , e->form<AE_FORMS ? "As dez penas ja estao no lugar. Agora evolua a asa." : "A sua asa ja esta completa." ); return; }
 	int gm = Aura_IsGm( p ), put = gm ? ( n>AE_FEATHERS-e->feathers ? AE_FEATHERS-e->feathers : n ) : AsaEvo_CanPut( *c , e->form , e->feathers , e->purse , n );
 	if ( put<1 ) { wsprintf( msg , "Faltam Plumas: uma pena pede %d e voce tem %d." , c->feather[e->form] , e->purse ); AsaResult( p , FALSE , msg ); return; }
@@ -649,6 +687,7 @@ static void EvoFeather( rsPLAYINFO *p , int n )
 	AsaResult( p , TRUE , msg );
 	wsprintf( msg , "#PTDAILY|EVO|N|pena;%d;" , e->feathers );
 	SendQuickMessage2( p , msg );
+	Cartas_On( p , "asa" , e->form );
 	if ( e->form==AE_FORMS && e->feathers==AE_FEATHERS && !gm ) {
 		wsprintf( msg , "%s completou as oitenta penas da sua asa!" , p->smCharInfo.szName );
 		rsSetNoticeMessage( msg );
@@ -764,12 +803,13 @@ void Asas_OnSeal( rsPLAYINFO *p )
 	EvoNotice( p , "pluma" , e->form , msg );
 }
 
-// Forca.cpp, every second and a half for each player: tells him, once, that the next form only waits for him
+// Forca.cpp, every second and a half for each player: gives him the first form at its level, and tells him, once, that the next only waits for him
 void Asas_Look( rsPLAYINFO *p )
 {
 	char msg[160]; sEVO *e = EvoGet( p ); sAE_CFG *c = &AsaConfig()->evo;
 	if ( !e || e->told==e->form+1 || e->form>=AE_FORMS ) return;
 	int f = e->form+1;
+	if ( f==1 ) { if ( p->smCharInfo.Level>=c->form[1].level ) EvoBorn( p ); return; }
 	if ( AsaEvo_Missing( *c , f , p->smCharInfo.Level , e->feathers , e->purse , ( e->trophies>>f ) & 1 , 1 , c->form[f].lemb )!=AE_OK ) return;
 	if ( e->dwLemb && GetTickCount()-e->dwLemb<30000 ) return;		// his Lembrancas are in a file: not at every tick
 	e->dwLemb = GetTickCount();
@@ -787,6 +827,7 @@ int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( !strncmp( szChatCommand , "/asa_usar " , 10 ) ) AsaUse( p , w , atoi( szChatCommand+10 ) );
 	else if ( !strncmp( szChatCommand , "/asa_fortalecer " , 16 ) ) AsaStrengthen( p , w , atoi( szChatCommand+16 ) , FALSE );
 	else if ( !strncmp( szChatCommand , "/asa_fortalecer_gemas " , 22 ) ) AsaStrengthen( p , w , atoi( szChatCommand+22 ) , TRUE );
+	else if ( !strncmp( szChatCommand , "/asa_esconder " , 14 ) ) AsaHide( p , w , atoi( szChatCommand+14 ) );
 	else if ( !strncmp( szChatCommand , "/asa_aura " , 10 ) ) AsaShowAura( p , w , atoi( szChatCommand+10 ) );
 	else if ( !strncmp( szChatCommand , "/asa_comprar " , 13 ) ) AsaBuy( p , w , atoi( szChatCommand+13 ) );
 	else if ( !lstrcmpi( szChatCommand , "/asa_evoluir" ) ) EvoNext( p , w );

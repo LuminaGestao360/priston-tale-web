@@ -60,6 +60,7 @@ time_t SodLedger_NextClose( int Arena );						// SodScore.cpp
 int  Asa_AuraShow( rsPLAYINFO *p );							// Asas.cpp: 0 the lowest number, -1 none, n that one
 int  Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel );		// Asas.cpp
 int  Asas_Feathers( rsPLAYINFO *p );
+int  Asa_Hidden( rsPLAYINFO *p );
 int  Casamento_Glow( rsPLAYINFO *p , const char **mate );		// Casamento.cpp: a couple together
 int  Casamento_ExpPercent( rsPLAYINFO *p );
 int  Divino_SetDone( rsPLAYINFO *p );							// Divino.cpp
@@ -487,9 +488,10 @@ void Aura_SendMap( rsPLAYINFO *p )
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
 		int wingLevel, auraLevel, aura = Aura_Shown( o ), wing = Asa_Of( o , &wingLevel , &auraLevel );
 		const char *mate = ""; int bodas = Casamento_Glow( o , &mate );
-		int feathers = Asas_Feathers( o );
+		int feathers = Asas_Feathers( o ), hidden = wing && Asa_Hidden( o );
+		if ( hidden && o!=p ) wing = 0;			// himself is told: they still give their bonus
 		if ( aura<=0 && !wing && !bodas && ( o!=p || !feathers ) ) continue;		// his own count without any wings on: they carry a bonus
-		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d|%d|%s|%d" , o->smCharInfo.szName , aura>0 ? aura : 0 , wing , wingLevel , auraLevel , bodas , mate , feathers );		// an older game reads only the first ones
+		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d|%d|%s|%d|%d" , o->smCharInfo.szName , aura>0 ? aura : 0 , wing , wingLevel , auraLevel , bodas , mate , feathers , hidden );		// an older game reads only the first ones
 		SendQuickMessage2( p , msg );
 		sent++;
 	}

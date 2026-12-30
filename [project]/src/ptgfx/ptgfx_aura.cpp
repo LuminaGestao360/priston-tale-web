@@ -1205,9 +1205,9 @@ static void Dress( const PtAura *w, const WingLook &k, const float *main, const 
 		}
 		break;
 	case 20: {
-		WingLook small = k;
-		small.Kind = FX_PLUME; small.Rows = 2; small.n = 9; small.Long = 21; small.Short = 10; small.Width = 2.6f; small.First = 30; small.Last = -88; small.ArmX = 9; small.ArmY = 8; small.Tip = 0.85f;
-		FeatherWing( small, white, white, light );
+		WingLook little = k;
+		little.Kind = FX_PLUME; little.Rows = 2; little.n = 9; little.Long = 21; little.Short = 10; little.Width = 2.6f; little.First = 30; little.Last = -88; little.ArmX = 9; little.ArmY = 8; little.Tip = 0.85f;
+		FeatherWing( little, white, white, light );
 		Rod( 1, 0, ax*0.55f, ay*0.7f, 2.3f, gold );
 		Rod( ax*0.55f, ay*0.7f, ax, ay, 2.0f, gold );
 		Rod( ax*0.4f, ay*0.5f, ax*0.2f, ay*2.0f, 1.3f, gold );		// the two rods standing up

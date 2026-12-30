@@ -9134,7 +9134,9 @@ int smCHAR::DrawIceFoot(void)
 
 
 // 체력바 그리기
-int smCHAR::DrawStateBar( int x, int y )
+// The bar under the small picture of the target: as wide as the picture (it used to grow with the width of the screen
+// and the picture with its height, so on a wide screen the life ran out of the frame).
+int smCHAR::DrawStateBar( int x, int y , int Width )
 {
 	int Percent;
 	int	Percent2;
@@ -9159,7 +9161,7 @@ int smCHAR::DrawStateBar( int x, int y )
 	}
 
 	if ( smCharInfo.Life[1]==0 || ( !DisplayDebug && !EnableStateBar ) ) return NULL;
-	if ( x<0 || (x+STATE_BAR_WIDTH)>=smScreenWidth ) return NULL;
+	if ( x<0 || (x+Width)>=smScreenWidth ) return NULL;
 	if ( y<0 || (y+STATE_BAR_HEIGHT)>=smScreenHeight ) return NULL;
 
 	psSetDefaultRenderState();
@@ -9191,13 +9193,14 @@ int smCHAR::DrawStateBar( int x, int y )
 */
 	float fSize;
 
-	fSize = (float)WinSizeX/800.0f;
+	fSize = (float)Width/(float)STATE_BAR_WIDTH;
+	float fHigh = (float)WinSizeY/600.0f;
 
 
-	dsDrawTexImageFloat(MatEnergyBox[0] , (float)x , (float)y , STATE_BAR_WIDTH*fSize , STATE_BAR_HEIGHT*fSize, 128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
+	dsDrawTexImageFloat(MatEnergyBox[0] , (float)x , (float)y , STATE_BAR_WIDTH*fSize , STATE_BAR_HEIGHT*fHigh, 128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
 
 	if ( smCharInfo.Life[0]>0 )
-		dsDrawTexImageFloatColor(MatEnergyBox[1] , (float)x , (float)y , (float)(Percent+3)*fSize , STATE_BAR_HEIGHT*fSize, 128 , 16 , 0 , 0,(float)Percent+3 , 15, dwColor );
+		dsDrawTexImageFloatColor(MatEnergyBox[1] , (float)x , (float)y , (float)(Percent+3)*fSize , STATE_BAR_HEIGHT*fHigh, 128 , 16 , 0 , 0,(float)Percent+3 , 15, dwColor );
 
 	return TRUE;
 }

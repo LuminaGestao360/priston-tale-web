@@ -529,9 +529,12 @@ void cINTERFACE::Draw()
 	// X shift themselves (dsHudShift_X; 0 when not centred) to start where the bar ends
 	extern int dsHudShift_X;
 	int growX = 800 + dsHudShift_X;
+	int barX = dsMoveX( DS_MOVE_BAR ) , barY = dsMoveY( DS_MOVE_BAR );		// janelas.md
 
 	//확장 인터페이스
-	if ( !PtHud_Slide() ) {		// these do not follow the bar when it is away (PaginaHud.cpp)
+	if ( barX || barY )		// out of its place it is a bar by itself: only its end
+		DrawSprite(growX+barX,WinSizeY-64+barY,lpGrowInterRight,0,0,40,64,777);
+	else if ( !PtHud_Slide() ) {		// these do not follow the bar when it is away (PaginaHud.cpp)
 	DrawSprite(growX,WinSizeY-64,lpGrowInterLeft,0,0,66,64,777);  // 확장인터페이스 플렉
 
 	// widescreen.md: the original only filled this bar at exactly 1024/1280/1600 wide
@@ -1102,6 +1105,7 @@ void cINTERFACE::Draw()
 		dsHudForceScope HudForce;		// widescreen.md: the box moves as one piece
 		if(SkillInfoShowFlag == 2)
 			dsDrawOffsetArray = dsARRAY_TOP;
+		dsHudFit( SkillInfoBoxPosi.x , SkillInfoBoxPosi.y , SkillBoxSize.x*16 , SkillBoxSize.y*16 );
 		for(i = 0; i < SkillBoxSize.x ; i++){
 			for(int j = 0; j< SkillBoxSize.y ; j++){
 				if(i == 0 && j == 0 ) //좌측상단 

@@ -7,6 +7,7 @@
 //   Module.ptParty(kind, bytes)            'U' members "serial;name;level;life%;x;z" by line, the leader first;
 //                                          'P' the same without names, 'R' the group is over
 //   Module.ptGrupoToggle(), ptClaOpen(), ptClaInvite(name), ptAmigoAdd(name)
+//   Module.ptMissoesToggle(), ptMissaoAceita()   the missions window (site livro.js): key Q or its button, and a quest just taken
 // and takes lines from it with PtWeb_LineChar, one cp1252 byte at a time and a 0 to send: like PtWeb_CmdChar, but long
 // enough for a chat message, and without the 78 letters of the game's own box.
 // Without the page's word (an older page, a server without Conversa.cpp) everything stays as the game draws it.

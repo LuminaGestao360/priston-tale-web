@@ -282,13 +282,17 @@ void cSINHELP::Draw()
 			break;
 
 			case SIN_EFFECT_SHOW_WAREHOUSE:
-				if(cWareHouse.OpenFlag)
+				if(cWareHouse.OpenFlag) {
+					dsMoveLeftScope Left;
 					cInvenTory.sinDrawInvenTexImage(&sInven_Effect[i].InvenFace);
+				}
 			break;
 
 			case SIN_EFFECT_SHOW_TRADE:
-				if(cTrade.OpenFlag)
+				if(cTrade.OpenFlag) {
+					dsMoveLeftScope Left;
 					cInvenTory.sinDrawInvenTexImage(&sInven_Effect[i].InvenFace);
+				}
 			break;
 
 			}

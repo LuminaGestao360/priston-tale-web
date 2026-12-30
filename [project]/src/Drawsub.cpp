@@ -37,6 +37,117 @@ static int dsHudShiftFor( int screenY )
 	return screenY>=400 ? dsHudShift_X : 0;
 }
 
+// janelas.md - see DS_MOVE_BAR in drawsub.h
+int dsMoveOn = 0;
+int dsMoveLeft = 0;
+int dsFit_X = 0, dsFit_Y = 0;
+static int MovePos[2][2] = { { 0, 0 }, { 0, 0 } };
+
+static int MoveClamp( int v , int low , int high )
+{
+	if ( v>high ) v = high;
+	return v<low ? low : v;
+}
+// the bar with the bag open is the 800x200 at the bottom of the design; a left window goes from y 36 to 310, 344 wide
+int dsMoveX( int which )
+{
+	if ( which==DS_MOVE_BAR ) return MoveClamp( MovePos[0][0] , -dsHudCenterX() , WinSizeX-800-dsHudCenterX() );
+	return MoveClamp( MovePos[1][0] , 0 , WinSizeX-344 );
+}
+int dsMoveY( int which )
+{
+	if ( which==DS_MOVE_BAR ) return MoveClamp( MovePos[0][1] , 200-WinSizeY , 0 );
+	return MoveClamp( MovePos[1][1] , -36 , WinSizeY-310 );
+}
+int dsLeftOpen()
+{
+	return cShop.OpenFlag || cMyShop.OpenFlag || cCharShop.OpenFlag || cWareHouse.OpenFlag || cTrade.OpenFlag ||
+		cCraftItem.OpenFlag || cAging.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag || cMixtureReset.OpenFlag;
+}
+
+#ifdef PT_WEB
+#include <emscripten.h>
+// The page (mover.js): which = DS_MOVE_*, x and y in the game's pixels. Answers whether a left window is open;
+// which<0 only asks.
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_MoveUi( int which , int x , int y )
+{
+	if ( which==DS_MOVE_BAR || which==DS_MOVE_LEFT ) {
+		MovePos[which][0] = x;
+		MovePos[which][1] = y;
+	}
+	return dsLeftOpen() ? 1 : 0;
+}
+#endif
+
+// what a piece already in its usual place on the screen moves
+static void dsMoveAdd( int *sx , int *sy )
+{
+	if ( !dsMoveOn || ( dsDrawOffsetArray&dsARRAY_RIGHT ) ) return;
+	if ( dsDrawOffsetArray&dsARRAY_BOTTOM ) {
+		if ( !dsHudForce && *sy<400 ) return;		// as dsHudShiftFor
+		// a closed bag, status or skills waits below the screen: a bar moved up must not bring it in
+		if ( *sy>=WinSizeY && !dsHudForce && ( dsMoveX( DS_MOVE_BAR ) || dsMoveY( DS_MOVE_BAR ) ) ) {
+			*sx -= 10000;
+			return;
+		}
+		*sx += dsMoveX( DS_MOVE_BAR );
+		*sy += dsMoveY( DS_MOVE_BAR );
+	}
+	else if ( dsMoveLeft ) {
+		// a closed window waits out of the screen, at the left: moved along it would show. The one coming in or going out
+		// appears piece by piece at its new place
+		if ( *sx<0 && !dsHudForce && ( dsMoveX( DS_MOVE_LEFT ) || dsMoveY( DS_MOVE_LEFT ) ) ) {
+			*sx -= 10000;
+			return;
+		}
+		*sx += dsMoveX( DS_MOVE_LEFT );
+		*sy += dsMoveY( DS_MOVE_LEFT );
+	}
+	if ( dsHudForce ) {
+		*sx += dsFit_X;
+		*sy += dsFit_Y;
+	}
+}
+
+void dsHudFit( int x , int y , int w , int h )
+{
+	dsFit_X = dsFit_Y = 0;
+	int which = ( dsDrawOffsetArray&dsARRAY_BOTTOM ) ? DS_MOVE_BAR : DS_MOVE_LEFT;
+	if ( !dsMoveX( which ) && !dsMoveY( which ) ) return;		// in its place: as it always was
+	dsGetDrawOffset( &x , &y );
+	dsFit_X = MoveClamp( x , 0 , WinSizeX-w )-x;
+	dsFit_Y = MoveClamp( y , 0 , WinSizeY-h )-y;
+}
+
+// The mouse over a window that is out of its place, turned into where it would be with the window in it.
+// 1: done. 0: not over one. -1: over the empty place of one, where there is only the world now.
+static int dsMoveCursor( POINT *lpPos )
+{
+	int mx = dsMoveX( DS_MOVE_LEFT ) , my = dsMoveY( DS_MOVE_LEFT );
+	int bx = dsMoveX( DS_MOVE_BAR ) , by = dsMoveY( DS_MOVE_BAR );
+	int x = lpPos->x , y = lpPos->y;
+	int left = ( mx || my ) && dsLeftOpen();
+
+	if ( left && x>=mx && x<mx+352 && y>=my+36 && y<my+330 ) {
+		lpPos->x = x-mx;
+		lpPos->y = y-my;
+		return 1;
+	}
+	if ( ( bx || by ) && !PtHud_Slide() ) {
+		// only what is really there: the whole block with a window open, else the bar (its orbs stand higher)
+		int dx = x-dsHudCenterX()-bx , dy = y-(WinSizeY-600)-by;
+		int open = cInvenTory.OpenFlag || cCharStatus.OpenFlag || cSkill.OpenFlag;
+		if ( dx>=0 && dx<800 && dy<600 && dy>=( open ? 400 : 490 ) && ( open || dx>270 ) ) {
+			lpPos->x = dx;
+			lpPos->y = dy<420 ? 0 : dy;
+			return 1;
+		}
+		if ( y-(WinSizeY-600)>420 ) return -1;
+	}
+	if ( left && x>=0 && x<352 && y>=36 && y<330 ) return -1;
+	return 0;
+}
+
 int dsTextLineOut( HDC hdc , int x, int y, LPCTSTR lpszString , int nCount )
 {
 	if ( dsDrawOffset_X || dsDrawOffset_Y ) {
@@ -47,6 +158,7 @@ int dsTextLineOut( HDC hdc , int x, int y, LPCTSTR lpszString , int nCount )
 			y += dsDrawOffset_Y;
 	}
 	x += dsHudShiftFor( y );
+	dsMoveAdd( &x , &y );
 
 	return TextOut( hdc , x, y, lpszString , nCount );
 }
@@ -54,7 +166,7 @@ int dsTextLineOut( HDC hdc , int x, int y, LPCTSTR lpszString , int nCount )
 int dsGetDrawOffset( int *sx , int *sy )
 {
 
-	if ( dsDrawOffset_X==0 && dsDrawOffset_Y==0 && dsHudShift_X==0 ) return TRUE;
+	if ( dsDrawOffset_X==0 && dsDrawOffset_Y==0 && dsHudShift_X==0 && !dsMoveOn ) return TRUE;
 
 	if ( dsDrawOffsetArray&dsARRAY_RIGHT )
 		*sx += dsDrawOffset_X;
@@ -63,6 +175,7 @@ int dsGetDrawOffset( int *sx , int *sy )
 		*sy += dsDrawOffset_Y;
 
 	*sx += dsHudShiftFor( *sy );
+	dsMoveAdd( sx , sy );
 
 	return TRUE;
 }
@@ -82,6 +195,12 @@ int dsMenuCursorPos( POINT *lpCursorPos , int Mode )
 		// cursor is already right. The lines below are for the docked HUD: they cleared the clicks
 		// on that window's buttons between y 400 and 420 (Karina's "OK", with no way out)
 		if ( ( Mode==1 || Mode==2 ) && sinTopWindowAt( lpCursorPos->x , lpCursorPos->y ) ) return TRUE;
+
+		if ( Mode==1 || Mode==2 ) {		// janelas.md
+			int moved = dsMoveCursor( lpCursorPos );
+			if ( moved<0 ) lpCursorPos->x = lpCursorPos->y = 0;
+			if ( moved ) return TRUE;
+		}
 
 		x = WinSizeX-800;
 		y = WinSizeY-600;

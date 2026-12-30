@@ -5,6 +5,7 @@
 #define PT_PAGE_CHAT	1
 #define PT_PAGE_GROUP	2
 #define PT_PAGE_CLAN	4
+#define PT_PAGE_QUEST	8
 
 #ifdef PT_WEB
 extern int PtPageUi;		// the windows the page draws

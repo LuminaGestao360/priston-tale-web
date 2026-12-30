@@ -1541,6 +1541,10 @@ int CheckEditSize(int x , int lx , char *String)
 #define SIN_POTION_STAMINA		3
 #define SIN_POTION_SONGPYEUN	4
 
+#ifdef PT_WEB
+void sinBeltDrank( int Slot , DWORD Code );		// sinPotionBelt.h
+#endif
+
 int sinUsePotion() //모션이 끝난다음에 포션을 사용한다 
 {
 	
@@ -1619,7 +1623,8 @@ int sinUsePotion() //모션이 끝난다음에 포션을 사용한다
 		}
 		else{
 			pUsePotion->Flag =0;
-			sInven[pUsePotion->ItemPosition-1].ItemIndex = 0; //사용되지 않는다 
+			if(pUsePotion->ItemPosition)		// 0: drunk straight from the bag
+				sInven[pUsePotion->ItemPosition-1].ItemIndex = 0; //사용되지 않는다 
 			if(PotionKind != 5){
 			/*			
 				if(( pUsePotion->sItemInfo.CODE & sinITEM_MASK3 ) == sin03 ||
@@ -1634,11 +1639,16 @@ int sinUsePotion() //모션이 끝난다음에 포션을 사용한다
 
 		} 
 	
+	int BeltPos = pUsePotion->ItemPosition;
+	DWORD BeltCode = pUsePotion->CODE;
 	pUsePotion = 0; //포인터 초기화 		
 	ReformCharForm();//재인증 
 	cInvenTory.CheckWeight(); //무게를 체크한다 
 	cInvenTory.ReFormPotionNum();	//포션 갯수를 체크한다 
 	cInvenTory.ReFormInvenItem();   //인벤토리 아이템 인증
+#ifdef PT_WEB
+	if(BeltPos>=11 && BeltPos<=13)sinBeltDrank( BeltPos-11 , BeltCode );
+#endif
 	return PotionKind;
 	}
 
@@ -2812,6 +2822,8 @@ int ShowParty()
 int ShowQuest()
 {
 	int ls;
+
+	if ( PtPage_Call( PT_PAGE_QUEST , "ptMissoesToggle" , "" ) ) return TRUE;		// PaginaChat.cpp
 
 	
 	InterfaceParty.qN_Pressf_CLEAR();

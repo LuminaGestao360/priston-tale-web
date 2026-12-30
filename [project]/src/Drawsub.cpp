@@ -85,6 +85,11 @@ static void dsMoveAdd( int *sx , int *sy )
 	if ( !dsMoveOn || ( dsDrawOffsetArray&dsARRAY_RIGHT ) ) return;
 	if ( dsDrawOffsetArray&dsARRAY_BOTTOM ) {
 		if ( !dsHudForce && *sy<400 ) return;		// as dsHudShiftFor
+		// a closed bag, status or skills waits below the screen: a bar moved up must not bring it in
+		if ( *sy>=WinSizeY && !dsHudForce && ( dsMoveX( DS_MOVE_BAR ) || dsMoveY( DS_MOVE_BAR ) ) ) {
+			*sx -= 10000;
+			return;
+		}
 		*sx += dsMoveX( DS_MOVE_BAR );
 		*sy += dsMoveY( DS_MOVE_BAR );
 	}

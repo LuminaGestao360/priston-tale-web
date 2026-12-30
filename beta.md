@@ -1,6 +1,6 @@
 # Evento do beta
 
-Fica ligado até o GM encerrar. Só o servidor muda: o programa do jogo é o mesmo.
+**Desligado por padrão desde 30/12/2026** (`ligado 0`), a pedido do Paulo. O GM pode ligar de novo, e aí fica até ele encerrar. Só o servidor muda: o programa do jogo é o mesmo.
 
 | O quê | Quanto |
 |---|---|

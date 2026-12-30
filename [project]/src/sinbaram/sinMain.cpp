@@ -223,6 +223,8 @@ void sinDraw()
 
 	///////////상점 
 	
+	{
+	dsMoveLeftScope Left;		// janelas.md
 	lpD3DDevice->BeginScene(); 
 		cShop.Draw();			
 	lpD3DDevice->EndScene();
@@ -234,6 +236,7 @@ void sinDraw()
 		cTrade.Draw();			
 	lpD3DDevice->EndScene();
 	cTrade.DrawTradeText();
+	}
 
 
 	dsDrawOffsetArray = dsARRAY_BOTTOM;	
@@ -244,10 +247,13 @@ void sinDraw()
 	cInterFace.DrawInterText();
 	
 	///////////아이템 
+	{
+	dsMoveLeftScope Left( sinShowItemInfoFlag==1 );		// 1: the box of an item of those windows
 	lpD3DDevice->BeginScene();
 		cItem.Draw();			
 	lpD3DDevice->EndScene();
 	cItem.DrawItemText();          
+	}
 
 
 	dsDrawOffsetArray = dsARRAY_TOP;
@@ -264,7 +270,10 @@ void sinDraw()
 	cSinWarpGate.DrawText();
 
 	///////////인터페이스 이펙트 
+	{
+	dsMoveLeftScope Left( dsLeftOpen() );		// the sparks of the aging and of the mix
 	sinDrawInterEffect();
+	}
 
 	//ktj :임시
 	dsDrawOffsetArray = dsARRAY_TOP;

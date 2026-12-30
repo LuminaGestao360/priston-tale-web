@@ -56,6 +56,17 @@ int main()
 	AsaPena_Sum( AE_FULL , g );
 	is( "vida no fim" , g[AP_VIDA] , 660 ); is( "defesa no fim" , g[AP_DEFESA] , 440 ); is( "precisao no fim" , g[AP_PRECISAO] , 440 );
 	is( "mana no fim" , g[AP_MANA] , 440 ); is( "absorcao no fim" , g[AP_ABSORCAO] , 8 );
+	// a aura que evolui
+	sAE_CFG a = AsaEvo_Default();
+	int passos = 0, lembAura = 0;
+	for ( int i=1; i<=AE_FORMS; i++ ) { passos += a.feather[i]*ALMA_STEPS; lembAura += AsaAlma_Lemb( a , i ); }
+	is( "Plumas da aura toda" , passos , 2260 );
+	is( "Lembrancas da aura toda" , lembAura , 13950 );
+	is( "aura pede nivel" , AsaAlma_Missing( a , 2 , 59 , 5 , 9999 ) , ALMA_LEVEL );
+	is( "aura pede os cinco passos" , AsaAlma_Missing( a , 2 , 60 , 4 , 9999 ) , ALMA_STEPS_MISSING );
+	is( "aura pede Lembrancas" , AsaAlma_Missing( a , 2 , 60 , 5 , 149 ) , ALMA_LEMB );
+	is( "aura evolui" , AsaAlma_Missing( a , 2 , 60 , 5 , 150 ) , ALMA_OK );
+	is( "aura na ultima forma" , AsaAlma_Missing( a , 9 , 200 , 5 , 99999 ) , ALMA_LAST );
 	puts( bad ? "com erros" : "tudo certo" );
 	return bad!=0;
 }

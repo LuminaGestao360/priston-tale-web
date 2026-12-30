@@ -40,6 +40,9 @@
 //                                #PTDAILY|SN|lembrancas|gems|aura now|0 to 5 for the aura and each wings, as digits|character's level
 //                                #PTDAILY|SP|costs of strengthening 1,2,..|prices n:gems,..|the same in gems|the aura's costs|the aura's in gems
 //                                #PTDAILY|SA|auras earned (bits)|the one shown, 0 none|n:minutes left,..   (-1: no date)|EXP percent he gets with them
+//   After them, the aura that evolves:  #PTDAILY|ALMA|form;steps;Plumas for a step;his Plumas;level of the next;Lembrancas of the next
+//   /asa_alma_passo     one step of the aura that evolves, paid in Plumas
+//   /asa_alma_evoluir   its next form                     /asa_alma_forma N   GM: form N (1 to 8), to test
 //   /asa_usar N         picks (0: none) and answers the same
 //   /asa_esconder N     1: nobody sees his wings, that go on giving their bonus; 0: seen again (the form of his wing, if none was picked)
 //   /asa_fortalecer N   strengthens wings N (0: the aura) by one, paid in Lembrancas (Oferenda.cpp). It never fails.
@@ -117,6 +120,13 @@ struct sEVO {
 static sEVO Evo[CONNECTMAX];
 static char EvoFor[CONNECTMAX][32];
 static DWORD EvoSerial[CONNECTMAX];
+
+struct sALMA { int form, steps; };		// the aura that evolves: form 0 while not born
+static sALMA Alma[CONNECTMAX];
+static char AlmaFor[CONNECTMAX][32];
+static DWORD AlmaSerial[CONNECTMAX];
+static const char *AlmaName[AE_FORMS+1] = { "", "Aura de Folhas", "Aura de Fada", "Aura de Vento", "Aura de Corvo",
+	"Aura de Cristal", "Aura da Mare", "Aura de Fenix", "Aura de Dragao" };
 
 // ---- Asas.txt (server folder, read again every 5 minutes) ----
 enum { AD_CORVO , AD_FADA , AD_DRAGAO , AD_MARE , AD_FENIX , AD_KINDS };
@@ -210,7 +220,7 @@ static sASA *AsaGet( rsPLAYINFO *p )
 				w->owned = n;
 				int i;
 				for ( i=0; i<=ASA_KINDS && fscanf( fp , "%d" , &n )==1; i++ ) w->level[i] = (BYTE)( n<0 ? 0 : n>ASA_LEVELS ? ASA_LEVELS : n );
-				if ( i>ASA_KINDS && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<=8 ) {
+				if ( i>ASA_KINDS && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<=9 ) {
 					w->show = n;
 					if ( fscanf( fp , "%d" , &n )==1 ) w->hidden = n==1;		// a file from before it ends here
 				}
@@ -244,6 +254,7 @@ void Asas_Forget( const char *szName )
 {
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		if ( !lstrcmpi( AsaFor[i] , szName ) ) { AsaFor[i][0] = 0; AsaSerial[i] = 0; ZeroMemory( &Asa[i] , sizeof(Asa[i]) ); }
+		if ( !lstrcmpi( AlmaFor[i] , szName ) ) { AlmaFor[i][0] = 0; AlmaSerial[i] = 0; ZeroMemory( &Alma[i] , sizeof(Alma[i]) ); }
 		if ( !lstrcmpi( EvoFor[i] , szName ) ) { EvoFor[i][0] = 0; EvoSerial[i] = 0; ZeroMemory( &Evo[i] , sizeof(Evo[i]) ); }
 	}
 }
@@ -381,6 +392,116 @@ static int AsaGlow( sASA *w )
 	return g;
 }
 
+static void AsaResult( rsPLAYINFO *p , int ok , const char *szText );
+
+// ---- the aura that evolves: <character>.alma ("form steps") ----
+static void AlmaFile( rsPLAYINFO *p , char *szFile )
+{
+	AsaFile( p , szFile );
+	lstrcpy( szFile+lstrlen( szFile )-3 , "alma" );
+}
+
+// NULL: not a player in the game yet. Nothing is written until he takes a step: at the first form's level it is simply his
+static sALMA *AlmaGet( rsPLAYINFO *p )
+{
+	int slot = AsaSlot( p );
+	if ( slot<0 || !p->smCharInfo.szName[0] || !p->TransInfoFlag || p->smCharInfo.Level<1 ) return NULL;
+	sALMA *a = &Alma[slot];
+	if ( AlmaSerial[slot]!=p->dwObjectSerial || lstrcmpi( AlmaFor[slot] , p->smCharInfo.szName ) ) {
+		char szFile[128]; FILE *fp;
+		ZeroMemory( a , sizeof(*a) );
+		AlmaFile( p , szFile );
+		fp = fopen( szFile , "r" );
+		if ( fp ) {
+			if ( fscanf( fp , "%d %d" , &a->form , &a->steps )!=2 || a->form<1 || a->form>AE_FORMS || a->steps<0 || a->steps>ALMA_STEPS ) a->form = a->steps = 0;
+			fclose( fp );
+		}
+		lstrcpyn( AlmaFor[slot] , p->smCharInfo.szName , sizeof(AlmaFor[slot]) );
+		AlmaSerial[slot] = p->dwObjectSerial;
+	}
+	if ( !a->form && p->smCharInfo.Level>=AsaConfig()->evo.form[1].level ) a->form = 1;
+	return a;
+}
+
+static int AlmaSave( rsPLAYINFO *p , sALMA *a )
+{
+	char szFile[128], szTemp[140]; FILE *fp;
+	AlmaFile( p , szFile );
+	wsprintf( szTemp , "%s.tmp" , szFile );
+	fp = fopen( szTemp , "w" );
+	if ( !fp ) return FALSE;
+	fprintf( fp , "%d %d\n" , a->form , a->steps );
+	int ok = !ferror( fp );
+	if ( fclose( fp ) ) ok = FALSE;
+	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
+	return Guarda_Trocar( szTemp , szFile );
+}
+
+// The form of p's aura that evolves (0: not born), and the steps in it (Aura.cpp)
+int Alma_Of( rsPLAYINFO *p , int *lpSteps )
+{
+	sALMA *a = p ? AlmaGet( p ) : NULL;
+	if ( lpSteps ) *lpSteps = a ? a->steps : 0;
+	return a ? a->form : 0;
+}
+
+static void AlmaStep( rsPLAYINFO *p )
+{
+	char msg[200]; sALMA *a = AlmaGet( p ); sEVO *e = EvoGet( p ); sAE_CFG *c = &AsaConfig()->evo;
+	if ( !a || !e ) return;
+	if ( !a->form ) { wsprintf( msg , "Sua aura nasce no nivel %d." , c->form[1].level ); AsaResult( p , FALSE , msg ); return; }
+	if ( a->steps>=ALMA_STEPS ) { AsaResult( p , FALSE , a->form<AE_FORMS ? "Os cinco passos estao feitos. Agora evolua a aura." : "A sua aura ja esta completa." ); return; }
+	int cost = Aura_IsGm( p ) ? 0 : c->feather[a->form];
+	if ( e->purse<cost ) { wsprintf( msg , "Faltam Plumas: o passo pede %d e voce tem %d." , cost , e->purse ); AsaResult( p , FALSE , msg ); return; }
+	sEVO was = *e;
+	e->purse -= cost; e->loose = AsaEvo_Loose( e->loose , e->purse );
+	if ( cost && !EvoSave( p , e ) ) { *e = was; AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
+	a->steps++;
+	if ( !AlmaSave( p , a ) ) { a->steps--; *e = was; EvoSave( p , e ); AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
+	wsprintf( msg , "Sua aura ficou mais forte: passo %d de %d." , a->steps , ALMA_STEPS );
+	AsaResult( p , TRUE , msg );
+	Aura_SendMap( p );
+}
+
+static void AlmaNext( rsPLAYINFO *p )
+{
+	char msg[200]; sALMA *a = AlmaGet( p ); sAE_CFG *c = &AsaConfig()->evo;
+	if ( !a || !a->form ) return;
+	int f = a->form+1, gm = Aura_IsGm( p ), lemb = gm ? 0 : AsaAlma_Lemb( *c , f );
+	int miss = gm && f<=AE_FORMS ? ALMA_OK : AsaAlma_Missing( *c , f , p->smCharInfo.Level , a->steps , Oferenda_GetLemb( p->szID ) );
+	switch ( miss ) {
+	case ALMA_LAST:				lstrcpy( msg , "Sua aura ja esta na ultima forma." ); break;
+	case ALMA_LEVEL:			wsprintf( msg , "Essa forma pede o nivel %d." , c->form[f].level ); break;
+	case ALMA_STEPS_MISSING:	wsprintf( msg , "Faltam passos: voce fez %d de %d." , a->steps , ALMA_STEPS ); break;
+	case ALMA_LEMB:				lstrcpy( msg , "Faltam Lembrancas. Voce ganha cacando." ); break;
+	}
+	if ( miss!=ALMA_OK ) { AsaResult( p , FALSE , msg ); return; }
+	sALMA was = *a;
+	a->form = f; a->steps = 0;
+	if ( !AlmaSave( p , a ) ) { *a = was; AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
+	if ( lemb && !Oferenda_SpendLemb( p->szID , lemb ) ) {
+		*a = was; AlmaSave( p , a );
+		AsaResult( p , FALSE , "Nao consegui cobrar as Lembrancas. Nada mudou." );
+		return;
+	}
+	wsprintf( msg , "Sua aura evoluiu: %s!" , AlmaName[f] );
+	AsaResult( p , TRUE , msg );
+	if ( f>=5 && !gm ) {
+		wsprintf( msg , "A aura de %s evoluiu: %s!" , p->smCharInfo.szName , AlmaName[f] );
+		rsSetNoticeMessage( msg );
+	}
+	Aura_SendMap( p );
+}
+
+static void AlmaTest( rsPLAYINFO *p , int form )
+{
+	sALMA *a = AlmaGet( p );
+	if ( !a || !Aura_IsGm( p ) || form<1 || form>AE_FORMS ) return;
+	a->form = form; a->steps = 0;
+	AlmaSave( p , a );
+	Aura_SendMap( p );
+}
+
 // bit n: the character may use wings n now
 static int AsaMask( rsPLAYINFO *p )
 {
@@ -458,6 +579,13 @@ static void AsaSend( rsPLAYINFO *p )
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|S|%d|%d|%d|%d|%d|%d" , w->chosen , AsaMask( p ) , c->evo.form[1].level , c->evo.form[3].level , c->evo.form[5].level , w->hidden );
 	SendQuickMessage2( p , msg );
+	sALMA *a = AlmaGet( p );
+	if ( e && a ) {
+		int next = a->form && a->form<AE_FORMS ? a->form+1 : 0;
+		wsprintf( msg , "#PTDAILY|ALMA|%d;%d;%d;%d;%d;%d" , a->form , a->steps , a->form ? c->evo.feather[a->form] : 0 , e->purse ,
+			next ? c->evo.form[next].level : c->evo.form[1].level , next ? AsaAlma_Lemb( c->evo , next ) : 0 );
+		SendQuickMessage2( p , msg );
+	}
 	if ( !e ) return;
 	for ( i=1; i<=AE_FORMS; i++ ) {
 		sAE_FORM *f = &c->evo.form[i];
@@ -517,7 +645,7 @@ static void AsaHide( rsPLAYINFO *p , sASA *w , int hide )
 
 static void AsaShowAura( rsPLAYINFO *p , sASA *w , int n )
 {
-	if ( n<-1 || n>8 || ( n>0 && !( Aura_Mask( p ) & (1<<n) ) ) ) return;
+	if ( n<-1 || n>9 || ( n>0 && !( Aura_Mask( p ) & (1<<n) ) ) ) return;
 	w->show = n==0 ? -1 : n<0 ? 0 : n;
 	AsaSave( p , w );
 	Aura_SendMap( p );
@@ -528,7 +656,7 @@ static void AsaStrengthen( rsPLAYINFO *p , sASA *w , int n , int inGems )
 	char msg[160]; int lv, cost;
 	const char *what = n ? AsaName[n<0 || n>ASA_KINDS ? 0 : n] : "aura";
 	if ( n<0 || n>ASA_KINDS ) return;
-	if ( n ? !( AsaMask( p ) & (1<<n) ) : !Aura_Of( p ) ) { AsaResult( p , FALSE , n ? "Voce ainda nao tem essas asas." : "Voce precisa estar com uma aura para fortalecer." ); return; }
+	if ( n ? !( AsaMask( p ) & (1<<n) ) : !( Aura_Mask( p ) & ~(1<<9) ) )		// the one that evolves grows by its own steps { AsaResult( p , FALSE , n ? "Voce ainda nao tem essas asas." : "Voce precisa estar com uma aura para fortalecer." ); return; }
 	lv = n ? AsaGlow( w ) : w->level[0];
 	if ( lv>=ASA_LEVELS ) { AsaResult( p , FALSE , "Ja esta no nivel maximo." ); return; }
 	cost = inGems ? AsaConfig()->gems[!n][lv] : AsaConfig()->cost[!n][lv];
@@ -840,6 +968,9 @@ int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	else if ( !strncmp( szChatCommand , "/asa_comprar_plumas " , 20 ) ) EvoBuyPlumes( p , atoi( szChatCommand+20 ) );
 	else if ( !strncmp( szChatCommand , "/asa_plumas " , 12 ) ) { if ( Aura_IsGm( p ) ) Asas_GivePlumes( p , atoi( szChatCommand+12 ) , TRUE , "teste do GM" ); }
 	else if ( !strncmp( szChatCommand , "/asa_dar_pluma " , 15 ) ) EvoGive( p , szChatCommand+15 );
+	else if ( !lstrcmpi( szChatCommand , "/asa_alma_passo" ) ) AlmaStep( p );
+	else if ( !lstrcmpi( szChatCommand , "/asa_alma_evoluir" ) ) AlmaNext( p );
+	else if ( !strncmp( szChatCommand , "/asa_alma_forma " , 16 ) ) AlmaTest( p , atoi( szChatCommand+16 ) );
 	else if ( !strncmp( szChatCommand , "/asa_forma " , 11 ) ) EvoTest( p , w , atoi( szChatCommand+11 ) );
 	else if ( lstrcmpi( szChatCommand , "/asas_dados" ) ) return FALSE;
 	AsaSend( p );

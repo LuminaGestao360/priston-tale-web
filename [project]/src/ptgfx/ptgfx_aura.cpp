@@ -90,9 +90,58 @@ static const char *s_AuraFS =
 	"	const vec3 g[4] = vec3[4]( vec3( 1.0, 0.26, 0.12 ), vec3( 0.3, 0.42, 1.0 ), vec3( 0.55, 0.88, 1.0 ), vec3( 0.2, 0.95, 0.5 ) );\n"
 	"	return mix( g[i & 3], g[( i + 1 ) & 3], f );\n"
 	"}\n"
+	// the aura that evolves (k 10..17, form 1..8): small and quiet at first, one theme per form, like the wing of the same form
+	"vec4 almaDrawing( int k, vec2 p, vec3 c ) {\n"
+	"	float r = length( p ), t = uTime, glow = max( 0.0, 1.0 - r ); glow *= glow;\n"
+	"	float a = atan( p.y, p.x )/TAU, rim = ring( r, 0.9, 0.009 );\n"
+	"	vec3 w = mix( c, vec3( 1.0 ), 0.4 );\n"
+	"	if ( k==10 ) {\n"									// leaves
+	"		vec2 f = rot( vec2( ( fract( a*7.0 + t*0.06 ) - 0.5 )*TAU/7.0*r, r - 0.7 ), 0.8 );\n"
+	"		float leaf = clamp( ( 1.0 - length( f/vec2( 0.07, 0.17 ) ) )/( gPx*12.0 ) + 0.5, 0.0, 1.0 )*( 0.5 + 0.5*smoothstep( 0.0, 0.02, abs( f.x ) ) );\n"
+	"		return lit( c, leaf*0.8 + rim*0.45, 0.6 ) + lit( c, glow*0.45, 0.1 );\n"
+	"	}\n"
+	"	if ( k==11 ) {\n"									// fairy dust: a ring of twinkling points
+	"		vec2 g = rot( p, t*0.2 )*7.0, id = floor( g ), f = fract( g ) - 0.5; float h = hash( id.x + id.y*57.0 );\n"
+	"		float spark = h>0.45 ? exp( -dot( f, f )*40.0 )*( 0.5 + 0.5*sin( t*3.0 + h*90.0 ) )*smoothstep( 1.0, 0.7, r ) : 0.0;\n"
+	"		return lit( w, spark, 0.0 ) + lit( c, rim*0.6 + ring( r, 0.55, 0.006 )*0.35, 0.3 ) + lit( c, glow*0.55, 0.1 );\n"
+	"	}\n"
+	"	if ( k==12 ) {\n"									// wind: spiral arms
+	"		float s = pow( max( 0.0, sin( ( a*5.0 + r*2.4 - t*0.5 )*TAU ) ), 5.0 )*smoothstep( 1.0, 0.6, r )*smoothstep( 0.1, 0.45, r );\n"
+	"		return lit( w, s*0.75, 0.15 ) + lit( c, rim*0.5 + glow*0.45, 0.1 );\n"
+	"	}\n"
+	"	if ( k==13 ) {\n"									// crow: a pool of shadow with a violet rim and dark feathers turning
+	"		vec2 f = vec2( ( fract( a*9.0 - t*0.09 ) - 0.5 )*TAU/9.0*r, r - 0.68 ); float e = length( rot( f, 1.1 )/vec2( 0.045, 0.2 ) );\n"
+	"		float feather = clamp( ( 1.0 - e )/( gPx*12.0 ) + 0.5, 0.0, 1.0 ), dark = smoothstep( 1.0, 0.35, r + 0.2*( fbm( p*3.0 + t*0.15 ) - 0.5 ) );\n"
+	"		vec4 o = vec4( 0.02, 0.0, 0.05, 1.0 )*dark*0.55;\n"
+	"		return o + lit( w, feather*0.7, 0.4 ) + lit( c, ring( r, 0.9, 0.016 )*0.9, 0.1 );\n"
+	"	}\n"
+	"	if ( k==14 ) {\n"									// crystal: two star polygons turning against each other
+	"		float l = poly( rot( p, t*0.14 ), 6, 2.0, 0.82, 0.008 ) + poly( rot( p, -t*0.2 ), 8, 3.0, 0.6, 0.007 )*0.8;\n"
+	"		return lit( w, l*0.9, 0.35 ) + lit( c, rim + glow*0.6, 0.1 );\n"
+	"	}\n"
+	"	if ( k==15 ) {\n"									// tide: ripples running outwards and foam
+	"		float n = fbm( p*4.0 + t*0.2 ), wv = pow( 0.5 + 0.5*sin( ( r + 0.06*n )*26.0 - t*3.0 ), 6.0 )*smoothstep( 1.0, 0.7, r );\n"
+	"		float foam = smoothstep( 0.55, 0.85, fbm( p*7.0 - t*0.3 ) )*smoothstep( 0.6, 0.92, r )*smoothstep( 1.0, 0.92, r );\n"
+	"		return lit( c, wv*0.6 + smoothstep( 1.0, 0.2, r )*0.3, 0.2 ) + lit( vec3( 0.85, 0.97, 1.0 ), foam*0.8 + rim*0.5, 0.3 );\n"
+	"	}\n"
+	"	if ( k==16 ) {\n"									// phoenix: a sun of flame tongues
+	"		float n = fbm( vec2( a*24.0, r*4.0 - t*1.4 ) ), tongue = smoothstep( 0.0, 0.3, 0.55 + 0.3*pow( abs( sin( a*TAU*6.0 + t*0.4 ) ), 3.0 ) + n*0.3 - r );\n"
+	"		vec3 hot = mix( c, vec3( 1.0, 0.92, 0.55 ), smoothstep( 0.75, 0.2, r ) );\n"
+	"		return lit( hot, tongue*( 0.25 + 0.5*n )*smoothstep( 0.1, 0.4, r ), 0.1 ) + lit( vec3( 1.0, 0.85, 0.4 ), ring( r, 0.92, 0.01 ) + ring( r, 0.36, 0.008 )*0.7, 0.3 ) + lit( c, glow*0.5, 0.1 );\n"
+	"	}\n"
+	// dragon: rings of scales round a double ring of letters, and a slow heartbeat of fire
+	"	vec2 q = rot( p, t*0.14 ); float s = atan( q.y, q.x )/TAU*22.0, row = floor( r*7.0 );\n"
+	"	vec2 f = vec2( fract( s + row*0.5 ) - 0.5, fract( r*7.0 ) );\n"
+	"	float scale = ln( abs( length( f*vec2( 1.0, 0.9 ) - vec2( 0.0, 0.2 ) ) - 0.45 ), 0.05 )*smoothstep( 0.36, 0.5, r )*smoothstep( 0.72, 0.6, r );\n"
+	"	float beat = pow( max( 0.0, sin( t*2.4 ) ), 8.0 ), wave = exp( -abs( r - fract( t*0.38 ) )*24.0 )*( 1.0 - fract( t*0.38 ) );\n"
+	"	vec4 o = lit( vec3( 1.0, 0.74, 0.28 ), ring( r, 0.95, 0.012 ) + ring( r, 0.76, 0.009 ) + runes( q, r )*0.95, 0.5 );\n"
+	"	o += lit( c, scale*0.8 + wave*0.7, 0.2 ) + lit( vec3( 1.0, 0.8, 0.4 ), poly( rot( p, -t*0.3 ), 8, 3.0, 0.34, 0.008 ), 0.3 );\n"
+	"	return o + lit( c, glow*( 0.65 + 0.35*beat ), 0.1 );\n"
+	"}\n"
 	"vec4 floorDrawing( int k, vec2 p, vec3 c ) {\n"
 	"	float r = length( p ), t = uTime, glow = max( 0.0, 1.0 - r ); glow *= glow;\n"
 	"	if ( r>=1.0 ) return vec4( 0.0 );\n"
+	"	if ( k>=10 ) return almaDrawing( k, p, c );\n"
 	"	if ( k==7 ) {\n"								// Mestre do Jogo
 	"		vec2 q = rot( p, t*0.35 ), i = rot( p, -t*0.6 );\n"
 	"		float l = ring( r, 0.95, 0.011 ) + ring( r, 0.77, 0.011 );\n"
@@ -186,7 +235,7 @@ static const char *s_AuraFS =
 	// the drawing lies on the ground as worn chalk and light do: lines not quite straight, thin in places, grainy, gone softly at the rim
 	"	if ( vKind>=40 ) {\n"
 	"		vec2 w = p + 0.02*vec2( fbm( p*5.0 + 1.0 ) - 0.5, fbm( p*5.0 + 9.0 ) - 0.5 );\n"
-	"		o = floorDrawing( vKind - 40, w, c ); if ( vKind!=49 ) o += floorMore( w, c, vE );\n"
+	"		o = floorDrawing( vKind - 40, w, c ); if ( vKind<49 ) o += floorMore( w, c, vE );\n"
 	"		o *= mix( 0.3, 1.0, smoothstep( 0.3, 0.62, fbm( p*4.5 + vec2( t*0.07, 3.0 ) ) ) )*( 0.62 + 0.6*fbm( p*24.0 ) )*smoothstep( 1.0, 0.9, r );\n"
 	"	}\n"
 	"	else if ( vKind==0 ) { float g = max( 0.0, 1.0 - r ); o = lit( mix( c, vec3( 1.0, 0.97, 0.9 ), smoothstep( 0.55, 0.95, g ) ), g*g*1.5, 0.25 ); }\n"
@@ -562,6 +611,83 @@ static void SonOfGods( const PtAura *w, float body, float more )
 	Face( over, 17, 8, FX_GLOW, gold, 0.3f );
 }
 
+// Two halves of a small butterfly, opening and closing
+static void Butterfly( const V3 &c, float k, float phase, const float *col, float a )
+{
+	float open = 0.35f + 0.65f*fabsf( sinf( A.T*9 + phase ) );
+	Face( Add( c, Mul( A.Right, k*open*A.S ) ), k*open, k, FX_BUTTERFLY, col, a );
+	V3 o = Add( c, Mul( A.Right, -k*open*A.S ) );
+	Quad( o, Mul( A.Right, -k*open*A.S ), Mul( A.Up, k*A.S ), FX_BUTTERFLY, col, a*A.Alpha );
+}
+
+// The aura that evolves: form 1..8, steps 0..5. Each form has one theme (the wing's of the same form), and each step adds
+// pieces. It stays low and light on purpose: the auras won by a feat have the pillar, the curtain and the sign overhead
+static void Alma( const PtAura *w, int form, int steps, float body )
+{
+	static const float col[8][3] = { { 0.5f, 0.85f, 0.22f }, { 1, 0.55f, 0.86f }, { 0.55f, 0.8f, 1 }, { 0.55f, 0.32f, 0.85f },
+		{ 0.35f, 0.88f, 1 }, { 0.1f, 0.66f, 0.74f }, { 1, 0.42f, 0.08f }, { 1, 0.2f, 0.1f } };
+	static const float gold[3] = { 1, 0.76f, 0.3f };
+	const float *c = col[form-1], t = A.T;
+	const float grow = 1 + 0.07f*steps;
+	Ground( w, 21 + 1.6f*form, c, 0 );
+	Rise( 3 + form + 2*steps, 0.18f + 0.01f*form, 17 + form, body*( 0.5f + 0.05f*form ), 1.2f + 0.08f*form, FX_GLOW, c, 0.95f );
+	const int n = N( 2 + steps + form/2 );
+	for ( int i=0; i<n; i++ ) {
+		float at = t*0.8f + i*6.2832f/n, h = body*( 0.42f + 0.2f*sinf( t*1.3f + i*2.1f ) ), r = 17 + form;
+		V3 p = At( at, r, h );
+		switch ( form ) {
+		case 1: FaceTurned( p, 2.6f*grow, 3.8f*grow, t*1.3f + i*2, FX_LEAF, c, 0.95f ); break;
+		case 2: Butterfly( p, 4.4f*grow, i*1.7f, c, 0.95f ); break;
+		case 4: FaceTurned( p, 2.6f*grow, 6.5f*grow, sinf( t*1.5f + i )*0.6f - 0.7f, FX_PLUME, c, 0.95f ); break;
+		case 5: FaceTurned( p, 2.8f*grow, 5.0f*grow, sinf( t*0.9f + i )*0.25f, FX_CRYSTAL, c, 0.95f ); break;
+		case 6: Face( At( at, r, 4 ), 7*grow, 4.5f*grow, FX_MIST, c, 0.4f ); Face( p, 2.2f*grow, 2.2f*grow, FX_GLOW, c, 0.9f ); break;
+		case 7: FaceTurned( p, 3.0f*grow, 5.5f*grow, sinf( t*1.5f + i )*0.5f - 0.5f, FX_FIREPLUME, c, 0.9f ); break;
+		}
+	}
+	if ( form==3 ) Ribbons( A.bLight ? 1 : 1 + steps/2, 20, 3, body*0.7f, 1.2f, 2.0f, c, 0.85f );
+	if ( form==6 ) Ribbons( A.bLight ? 1 : 2, 21, 2, body*0.3f, 1.4f + 0.1f*steps, 1.2f, c, 0.75f );
+	if ( form==7 ) Flames( 6 + steps, 18, 12 + 1.4f*steps, c, 0.7f, 0.2f );
+	if ( form==8 ) {
+		Flames( 8 + steps, 21, 15 + 1.6f*steps, c, 0.75f, 0.2f );
+		Ribbons( A.bLight ? 1 : 2, 22, 4, body*0.95f, 1.5f + 0.1f*steps, 1.6f, gold, 0.85f );
+		int bolts = A.bLight ? 1 : 1 + steps/2;
+		for ( int i=0; i<bolts; i++ ) {
+			float ph = t*4 + i*1.9f, f = ph - floorf( ph ); int k = (int)floorf( ph );
+			Stand( At( Rnd( k, i )*6.2832f, 19, 0 ), 3.6f, body*0.26f, FX_BOLT, gold, 0.85f*( 1 - f ), Rnd( k, i+9 )*50 );
+		}
+	}
+}
+
+// What every aura won by a feat has over the one that evolves: a pillar of its light, sparks circling wide and its own sign
+// over the head, to be known from afar
+static void Exclusive( const PtAura *w, float body )
+{
+	static const float c[7][3] = { { 1, 1, 1 }, { 1, 0.74f, 0.26f }, { 1, 1, 1 }, { 0.55f, 0.72f, 1 }, { 1, 0.45f, 0.12f }, { 1, 0.5f, 0.17f }, { 0.4f, 1, 0.75f } };
+	static const float gold[3] = { 1, 0.8f, 0.4f };
+	const int k = w->Kind;
+	if ( k<1 || k>6 ) return;			// the GM's and the sons' of the gods have their own
+	const float *col = k==2 ? s_ClassColor[ w->Class>=1 && w->Class<=11 ? w->Class : 0 ] : c[k];
+	const float t = A.T;
+	Stand( A.Foot, 17*A.Wide, body*0.82f, FX_BEAM, col, 0.26f );
+	int n = N( 10 );
+	for ( int i=0; i<n; i++ ) {
+		float at = -t*0.9f + i*6.2832f/n;
+		Face( At( at, 30, body*0.12f + sinf( t*2 + i )*2 ), 2.6f, 2.6f, FX_STAR, col, 0.9f );
+	}
+	V3 over = Add( A.Foot, Vec( 0, A.H + ( 10 + sinf( t*1.9f )*0.8f )*A.S, 0 ) );
+	float l = sqrtf( A.Right.x*A.Right.x + A.Right.z*A.Right.z );
+	V3 side = l>1e-3f ? Vec( A.Right.x/l, 0, A.Right.z/l ) : A.Right, deep = Vec( -side.z*0.995f, 0.1f, side.x*0.995f );
+	Face( over, 14, 9, FX_GLOW, col, 0.35f );
+	switch ( k ) {
+	case 1: Face( over, 8.5f, 8.5f, FX_CROWN, gold, 0.95f ); break;								// the champion's crown
+	case 2: FaceTurned( over, 8, 8, t*0.5f, FX_STAR, col, 1 ); break;							// the class's star
+	case 3: Quad( over, Mul( side, 12*A.S ), Mul( deep, 12*A.S ), FX_HALO, gold, 0.95f*A.Alpha ); Face( over, 4, 5, FX_CRYSTAL, col, 1 ); break;
+	case 4: Stand( Add( over, Vec( 0, -6*A.S, 0 ) ), 6.5f, 15, FX_FLAME, col, 1, 4.1f ); break;		// a great flame
+	case 5: Stand( Add( over, Vec( 0, -4*A.S, 0 ) ), 4.5f, 10, FX_FLAME, col, 1, 1.3f ); break;
+	case 6: for ( int i=-1; i<=1; i++ ) FaceTurned( Add( over, Mul( side, i*8.0f*A.S ) ), 3.4f, i ? 4.8f : 7, -i*0.35f, FX_CRYSTAL, col, 1 ); break;
+	}
+}
+
 static void Build( const PtAura *w )
 {
 	static const float violet[3] = { 0.66f, 0.42f, 1 }, gold[3] = { 1, 0.74f, 0.26f }, amber[3] = { 1, 0.55f, 0.1f };
@@ -572,6 +698,8 @@ static void Build( const PtAura *w )
 	const float more = 1 + 0.16f*lv;
 	const float t = A.T, body = A.H/A.S;			// body: the wearer's height (on a mount: up to the rider's head)
 
+	if ( w->Kind>=10 && w->Kind<=17 ) { Alma( w, w->Kind-9, lv>5 ? 5 : lv, body ); return; }
+	Exclusive( w, body );
 	switch ( w->Kind ) {
 	case 7: {										// Mestre do Jogo
 		Ground( w, 36, violet, 0 );
@@ -1045,7 +1173,7 @@ void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n )
 		A.S = w->Scale; A.H = w->Height; A.Wide = w->Wide; A.Alpha = w->Alpha; A.bLight = w->bLight;
 		A.T = s->Time + w->Phase;
 		Wings( w, camZ );
-		s_Glow = w->AuraLevel*0.2f;
+		s_Glow = w->Kind>=10 ? 0 : w->AuraLevel*0.2f;
 		Build( w );
 		s_Glow = 0;
 		Love( w );

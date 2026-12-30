@@ -14,3 +14,5 @@ brilho 2
 nivelmin 100
 // Aura do GM (contas *GM_ACCOUNT do server.ini): EXP%, ouro%, itens% e dano% a mais. Fora do teto. /aura_gm on|off
 gm 1000 1000 1000 1000
+// EXP% da aura que evolui (Aura da Alma), da forma 1 a 8. Sempre menor que as auras ganhas
+alma 1 1 2 2 3 3 4 5

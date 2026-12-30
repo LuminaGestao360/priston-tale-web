@@ -13,6 +13,26 @@ O servidor decide quem tem aura e aplica o bônus. O navegador só desenha.
 | 7 | Mestre do Jogo | Só as contas `*GM_ACCOUNT` do server.ini | até `/aura_gm off` | +1000% (11x) de EXP, ouro, itens e dano, fora do teto |
 | 8 | Filho dos Deuses | Quem recebeu as quatro peças dos deuses e a armadura divina (`divinos.md`) | para sempre | nenhum: é só beleza |
 
+## A Aura da Alma (a que evolui)
+
+Pedido do dono (30/12/2026): auras que evoluem como as asas; as exclusivas continuam mais fortes e com visual único.
+
+| Forma | Nome | Nível | Um passo (Plumas) | Lembranças para chegar | EXP |
+|---|---|---|---|---|---|
+| 1 | Aura de Folhas | 40 | 6 | nada (nasce sozinha) | 1% |
+| 2 | Aura de Fada | 60 | 10 | 150 | 1% |
+| 3 | Aura de Vento | 80 | 16 | 300 | 2% |
+| 4 | Aura de Corvo | 100 | 24 | 500 | 2% |
+| 5 | Aura de Cristal | 120 | 36 | 1000 | 3% |
+| 6 | Aura da Maré | 145 | 60 | 2000 | 3% |
+| 7 | Aura de Fênix | 170 | 100 | 4000 | 4% |
+| 8 | Aura de Dragão | 200 | 200 | 6000 | 5% |
+
+- São 5 passos por forma, pagos com as **mesmas Plumas da asa** (o jogador escolhe onde gastar; 2260 Plumas na aura toda). Não há moeda nova nem pacote novo na loja. Níveis, preço do passo e Lembranças (metade das da asa) saem das linhas `forma` e `pena` do `Asas.txt`; o EXP, da linha `alma` do `Auras.txt`. Esses números são do Claude.
+- Nada falha nem se perde. É a última na ordem de exibição: quem tem uma aura conquistada mostra a conquistada, a não ser que escolha a Alma (`/asa_aura 9`). O EXP soma com o das outras, dentro do teto. O brilho não vale para ela (ela cresce pelos passos).
+- Chat: `/asa_alma_passo`, `/asa_alma_evoluir`, `/asa_alma_forma N` (GM, 1 a 8). Fica em `DataServer\Asas\NN\<personagem>.alma`. Ao jogo vai como aura 10 a 17 (9 + forma), com os passos no lugar do brilho.
+- Desenho: `Alma()` em `ptgfx_aura.cpp`, um tema por forma (o da asa da mesma forma). As conquistadas (1 a 6) ganharam por cima (`Exclusive()`) uma coluna de luz, estrelas em volta e um sinal próprio sobre a cabeça.
+
 - Mostra-se **uma** aura: a Filho dos Deuses para quem a tem, depois a de menor número, ou a que o jogador escolher no Guarda-roupa. Ele também pode esconder a aura. Os bônus de todas as que ele tem somam, mostradas ou não. O **teto** (`Auras.txt`, 40%) vale para Torneio + Masmorras + auras juntos; os eventos semanais e a Mare ficam de fora.
 - `Aura.cpp` mede tudo a cada 3 s, avisa o jogador quando ganha ou perde e anuncia nova Estrela da Classe. Nada é gravado por jogador: acabou a fonte, acabou a aura. `ligado 0` desliga tudo.
 - **Estrela da Classe**: a cada minuto o servidor anota o melhor de cada classe entre os jogadores online (`DataServer\Auras\candidatos.txt`) e, à meia-noite, o melhor vira a estrela do dia (`estrelas.txt`). Limite conhecido: personagem que nunca ficou online depois desta versão não aparece. Na primeira vez, as estrelas saem 10 minutos depois de ligar o servidor.

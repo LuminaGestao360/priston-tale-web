@@ -831,7 +831,7 @@ public:
 	//그림자 그리기
 	int DrawShadow();
 	// 체력바 그리기
-	int DrawStateBar( int x, int y );
+	int DrawStateBar( int x, int y , int Width );
 	// 체력바 그리기
 	int DrawStateBar2( int x, int y );
 	// 차징 게이지 그리기

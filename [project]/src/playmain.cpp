@@ -4767,7 +4767,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 
 			if ( !SizeMode && chrEachMaster->smCharInfo.State && !EachTradeButton ) {
 				lpD3DDevice->BeginScene();
-				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 );
+				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 , w-10 );
 				lpD3DDevice->EndScene();
 			}
 
@@ -4789,7 +4789,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 
 			if ( !SizeMode && chrEachMaster->smCharInfo.State ) {
 				lpD3DDevice->BeginScene();
-				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 );
+				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 , w-10 );
 				lpD3DDevice->EndScene();
 			}
 		}
@@ -4936,6 +4936,22 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 			SetTextColor( hdc, dwColor );
 
 			dsTextLineOut( hdc , MidX-dist , MidY-(h>>1)+h-16 , chrEachPlayer.smCharInfo.szName , len );
+
+			// a monster's level and how much life is left, under the bar
+			if ( chrEachPlayer.smCharInfo.State==TRUE && !EachTradeButton && chrEachMaster->smCharInfo.Life[1]>0 ) {
+				char szFoe[48];
+				int left = chrEachMaster->smCharInfo.Life[0];
+				int percent = left>0 ? (int)((((long long)left)*100 + chrEachMaster->smCharInfo.Life[1]-1) / chrEachMaster->smCharInfo.Life[1]) : 0;
+				if ( percent>100 ) percent = 100;
+				int flen = wsprintf( szFoe , "Nv %d  -  %d%%" , chrEachMaster->smCharInfo.Level , percent );
+				SIZE fsize; fsize.cx = 0; fsize.cy = 0;
+				GetTextExtentPoint32( hdc , szFoe , flen , &fsize );
+				int fy = MidY-(h>>1)+h+3 + 16*WinSizeY/600;
+				SetTextColor( hdc, RGB(0,0,0) );
+				dsTextLineOut( hdc , MidX-(fsize.cx>>1)+1 , fy+1 , szFoe , flen );
+				SetTextColor( hdc, RGB(255,230,170) );
+				dsTextLineOut( hdc , MidX-(fsize.cx>>1) , fy , szFoe , flen );
+			}
 #ifdef PT_WEB
 			// the title the player chose (server Titulo.cpp), small and soft under the name
 			if ( chrEachPlayer.smCharInfo.State!=TRUE && chrEachPlayer.smCharInfo.State!=FALSE ) {

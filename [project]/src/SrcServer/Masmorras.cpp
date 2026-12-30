@@ -836,7 +836,7 @@ static smCHAR *Spawn( sRUN *r , sMS *m , rsPLAYINFO *in , char *name , int sprea
 		( e->z + ( spread ? rand()%( spread*2 )-spread : 0 ) )*fONE , NULL );
 	CurSala = 0;
 	if ( !c ) return NULL;
-	if ( r->id>TORRE_ID ) Harden( r , m , c , boss , !boss && r->ntrack%6==5 ? 220 : 100 );		// one in six is an elite
+	if ( r->id>TORRE_ID ) Harden( r , m , c , boss , !boss && ( r->killed+r->ntrack )%6==5 ? 220 : 100 );		// one in six is an elite
 	r->track[r->ntrack] = c; r->serial[r->ntrack] = c->dwObjectSerial; r->ntrack++;
 	return c;
 }

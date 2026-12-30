@@ -70,6 +70,7 @@ static int TestStart = -1;		// a GM's rehearsal: minute of the day it began
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 void Chefes_Grand( smCHAR *c );			// Chefes.cpp: as big as a boss of the whole map
+void Chefes_World( const char *name , const char *map );		// Chefes.cpp: tells everybody (Latin-1)
 extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lpPlayInfo );	// OnSever.cpp
 int rsSetNoticeMessage( char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
@@ -150,6 +151,17 @@ static void Load()
 		}
 	}
 	fclose( fp );
+}
+
+// Cacadas.txt is UTF-8, the game's chat is Latin-1
+static void Latin( const char *in , char *out , int size )
+{
+	int n = 0;
+	for ( const unsigned char *p=(const unsigned char *)in; *p && n<size-1; p++ ) {
+		if ( (*p==0xC2 || *p==0xC3) && (p[1]&0xC0)==0x80 ) { out[n++] = (char)( ((*p&3)<<6) | (p[1]&63) ); p++; }
+		else out[n++] = (char)*p;
+	}
+	out[n] = 0;
 }
 
 // "fore-1,fore-2" has the map file "forest\fore-1.ase"
@@ -276,7 +288,10 @@ static void CallBoss( int b )
 		c->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];
 		if ( c->lpAttackDamageList ) ZeroMemory( c->lpAttackDamageList , sizeof(ATTACK_DAMAGE_LIST)*ATTACK_DAMAGE_LIST_MAX );
 	}
-	char msg[160];
+	char msg[160], name[48], map[48];
+	Latin( h->name , name , sizeof(name) );
+	Latin( h->map , map , sizeof(map) );
+	Chefes_World( name , map );
 	wsprintf( msg , "#PTDAILY|H|A|%s;%s" , h->name , h->map );
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];

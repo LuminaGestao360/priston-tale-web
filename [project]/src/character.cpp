@@ -92,6 +92,8 @@ smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, in
 int rsGetMonCountFlag( smCHAR *lpChar );
 // Moves a summoned monster onto the map its owner is on now
 int rsMoveMonsterToMasterField( smCHAR *lpChar );
+// A crystal's monster whose owner is in a town
+int Cristal_LeftInTown( smCHAR *lpChar );
 
 
 //상대 캐릭터에 기술 공격 가함 
@@ -5936,8 +5938,11 @@ Skip_5:
 		// borrowed undead and fixed monsters such as towers stay put; a re-used player slot is not the owner.
 		if ( lpMasterPlayInfo && lpMasterPlayInfo->lpsmSock && smCharInfo.Life[0]>0 &&
 			( HoSkillCode || ( !PlayHolyIncantation[1] && !DontMoveFlag && lpMasterPlayInfo->dwObjectSerial==smCharInfo.Next_Exp ) ) ) {
-
-			if ( HoSkillCode && lpMasterPlayInfo->lpLinkChar!=this ) {
+			if ( !HoSkillCode && Cristal_LeftInTown( this ) ) {		// it does not follow into a town
+				smCharInfo.Life[0]=0;
+				SetMotionFromCode( CHRMOTION_STATE_DEAD );
+			}
+			else if ( HoSkillCode && lpMasterPlayInfo->lpLinkChar!=this ) {
 				smCharInfo.Life[0]=0;
 				SetMotionFromCode( CHRMOTION_STATE_DEAD );
 			}

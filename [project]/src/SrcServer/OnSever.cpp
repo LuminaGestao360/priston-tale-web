@@ -3532,6 +3532,50 @@ int	OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAY
 }
 
 
+// At most CRYSTAL_MAX monsters of crystals alive at the same time for each character, wherever they are. Kept by the
+// character's name, so that leaving and coming back does not free a place. The castle's soldiers have their own limit.
+#define CRYSTAL_MAX		3
+#define CRYSTAL_LIST	1024
+static struct { smCHAR *lpChar; DWORD serial; char name[32]; } CrystalOut[CRYSTAL_LIST];
+int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+
+static int CrystalAlive( int i )
+{
+	smCHAR *c = CrystalOut[i].lpChar;
+	return c && c->Flag && c->dwObjectSerial==CrystalOut[i].serial && c->smCharInfo.Life[0]>0;
+}
+
+static int CrystalCount( rsPLAYINFO *p )
+{
+	int count = 0;
+	for ( int i=0; i<CRYSTAL_LIST; i++ )
+		if ( CrystalAlive( i ) && !lstrcmp( CrystalOut[i].name , p->smCharInfo.szName ) ) count++;
+	return count;
+}
+
+// A crystal's monster does not go into a town with its owner: TRUE = it goes away now (character.cpp). Only the ones
+// kept here: pets and skill summons are not.
+int Cristal_LeftInTown( smCHAR *c )
+{
+	rsPLAYINFO *p = c->lpMasterPlayInfo;
+	for ( int i=0; p && i<CRYSTAL_LIST; i++ ) {
+		if ( CrystalOut[i].lpChar!=c || CrystalOut[i].serial!=c->dwObjectSerial ) continue;
+		STG_AREA *a = FindStageField( p->Position.x , p->Position.z );
+		return a && a->lpField && a->lpField->State==FIELD_STATE_VILLAGE;
+	}
+	return FALSE;
+}
+
+static void CrystalKeep( rsPLAYINFO *p , smCHAR *c )
+{
+	for ( int i=0; i<CRYSTAL_LIST; i++ ) {
+		if ( CrystalAlive( i ) ) continue;
+		CrystalOut[i].lpChar = c; CrystalOut[i].serial = c->dwObjectSerial;
+		lstrcpyn( CrystalOut[i].name , p->smCharInfo.szName , sizeof(CrystalOut[i].name) );
+		return;
+	}
+}
+
 //몬스터 크리스탈로 몬스터 출현 시킴
 int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO *lpPlayInfo )
 {
@@ -3782,6 +3826,11 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 			}
 		}
 
+		if ( !CastleFlag && lpPlayInfo && CrystalCount( lpPlayInfo )>=CRYSTAL_MAX ) {
+			SendQuickMessage2( lpPlayInfo , "> Limite de 3 cristais ao mesmo tempo. O cristal voltou para a mochila." );
+			return -1;		// back to the bag (smTRANSCODE_THROWITEM)
+		}
+
 		for(cnt=0;cnt<8;cnt++) {
 			cnt2 = rand()%8;
 			dx = x+(ptItemSettingPosi[ cnt2&7 ].x<<(FLOATNS+1));
@@ -3848,6 +3897,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 						lpChar->smCharInfo.ClassClan = lpPlayInfo->smCharInfo.ClassClan ;	//클랜 설정
 
 					lpChar->Clan_CastleMasterFlag = BillingCrystalFlag;
+					CrystalKeep( lpPlayInfo , lpChar );
 				}
 
 				smTRANS_COMMAND_EX	TransCommandEx;

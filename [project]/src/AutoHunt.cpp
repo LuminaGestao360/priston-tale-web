@@ -1470,12 +1470,12 @@ void PtWeb_BlowDraw( int x , int y , int z , int ax , int ay , int az )		// Winm
 // ---------------------------------------------------------------------------------------------
 // Titles under the names of the players on the map (server Titulo.cpp). The game asks the server for
 // the titles of this map's players every 20 seconds and when the map changes; the answer, lines
-// "#PTTITLE|-|" (start) and "#PTTITLE|name|title" (netplay.cpp hands them to PtWeb_TitleLine), is kept here
+// "#PTTITLE|-|" (start), "#PTTITLE|name|title" and "#PTTITLE|:tier|name" (netplay.cpp hands them to PtWeb_TitleLine), is kept here
 // and playmain.cpp draws each title small under the player's name (PtWeb_TitleOf).
 int SendChatMessageToServer( char *szChatMessage );		// netplay.cpp
 #ifdef PT_WEB
 #define PT_TITLE_MAX	96
-static struct { char name[32]; char text[48]; } PtTitles[PT_TITLE_MAX];
+static struct { char name[32]; char text[48]; int tier; } PtTitles[PT_TITLE_MAX];
 static int PtTitleCount = 0;
 
 // the Mestre das Ordens NPC (netplay.cpp, smTRANSCODE_WING_NPC code 9) asks the page to open the Ordem window
@@ -1498,19 +1498,30 @@ void PtWeb_TitleLine( const char *szLine )		// "#PTTITLE|name|text"
 	memcpy( name , p , bar-p ); name[bar-p] = 0;
 	lstrcpyn( text , bar+1 , sizeof(text) );
 	if ( name[0]=='-' && !name[1] ) { PtTitleCount = 0; return; }
+	if ( name[0]==':' ) {		// "#PTTITLE|:tier|name": how rare the title of that player is
+		for ( int i=0; i<PtTitleCount; i++ ) if ( !lstrcmpi( PtTitles[i].name , text ) ) PtTitles[i].tier = atoi( name+1 );
+		return;
+	}
 	for ( int i=0; i<PtTitleCount; i++ )
 		if ( !lstrcmpi( PtTitles[i].name , name ) ) { lstrcpy( PtTitles[i].text , text ); return; }
 	if ( PtTitleCount<PT_TITLE_MAX ) {
 		lstrcpy( PtTitles[PtTitleCount].name , name );
 		lstrcpy( PtTitles[PtTitleCount].text , text );
+		PtTitles[PtTitleCount].tier = 0;
 		PtTitleCount++;
 	}
 }
 
-const char *PtWeb_TitleOf( const char *szName )
+// color: common, rare, epic, legendary and "Procurado" (Titulo.h; the same colours in titulos.js of the site)
+const char *PtWeb_TitleOf( const char *szName , DWORD *color )
 {
+	static const DWORD tint[6] = { RGB(236,208,138) , RGB(236,208,138) , RGB(140,205,255) , RGB(214,160,255) , RGB(255,168,64) , RGB(255,96,84) };
 	for ( int i=0; i<PtTitleCount; i++ )
-		if ( !lstrcmpi( PtTitles[i].name , szName ) ) return PtTitles[i].text;
+		if ( !lstrcmpi( PtTitles[i].name , szName ) ) {
+			int t = PtTitles[i].tier;
+			*color = tint[ t>=0 && t<6 ? t : 0 ];
+			return PtTitles[i].text;
+		}
 	return NULL;
 }
 

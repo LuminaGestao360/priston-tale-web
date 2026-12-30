@@ -29,6 +29,7 @@
 #include "onserver.h"
 #include "Seguranca.h"
 #include "Guarda.h"
+#include "Titulo.h"
 
 #define CONV_MINUTES	10			// of play, without leaving, for a day to count
 #define CONV_PAIRS		5000		// invites waiting
@@ -249,6 +250,17 @@ int Convite_Titles( rsPLAYINFO *p , char out[][48] , int max )
 	if ( i<0 || i>=CONNECTMAX || lstrcmpi( Slot[i].id , p->szID ) ) return 0;
 	for ( int k=0; k<PrizeCount && n<max; k++ )
 		if ( Prize[k].title[0] && Prize[k].who<=Slot[i].friends ) lstrcpy( out[n++] , Prize[k].title );
+	return n;
+}
+
+int Convite_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )		// Titulo.cpp
+{
+	int i = (int)( p-rsPlayInfo ), n = 0;
+	if ( i<0 || i>=CONNECTMAX || lstrcmpi( Slot[i].id , p->szID ) ) return 0;
+	for ( int k=0; k<PrizeCount && n<max; k++ ) if ( Prize[k].title[0] && Prize[k].who>Slot[i].friends ) {
+		sTITLE_LEFT *t = &out[n++];
+		lstrcpy( t->text , Prize[k].title ); t->src = TIT_CONVITE; t->tier = TIT_COMUM; t->have = Slot[i].friends; t->need = Prize[k].who;
+	}
 	return n;
 }
 

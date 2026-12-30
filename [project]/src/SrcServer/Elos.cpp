@@ -30,6 +30,7 @@
 #include "Guarda.h"
 #include "EloConta.h"
 #include "Elos.h"
+#include "Titulo.h"
 #include "Chama.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -297,6 +298,19 @@ int Elos_Titles( rsPLAYINFO *p , char out[][48] , int max )
 	Firsts();
 	for ( int i=0; i<ELO_COUNT && n<max; i++ ) if ( First[i].a[0] && ( !lstrcmpi( First[i].a , w->name ) || !lstrcmpi( First[i].b , w->name ) ) ) { lstrcpy( out[n++] , "Primeiro Elo" ); break; }
 	for ( int i=0; i<ELO_TITLES && n<max; i++ ) if ( w->known>=Elo_TitleAt( i ) ) lstrcpy( out[n++] , name[i] );
+	return n;
+}
+
+int Elos_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )		// Titulo.cpp
+{
+	static const char *name[ELO_TITLES] = { "Boa Companhia" , "Tecedor de Elos" , "Mestre dos Elos" , "Elo Eterno" };
+	static const int tier[ELO_TITLES] = { TIT_COMUM , TIT_COMUM , TIT_RARO , TIT_EPICO };
+	sELO_ME *w = Get( p ); int n = 0;
+	if ( !w || !Cfg.on ) return 0;
+	for ( int i=0; i<ELO_TITLES && n<max; i++ ) if ( w->known<Elo_TitleAt( i ) ) {
+		sTITLE_LEFT *t = &out[n++];
+		lstrcpy( t->text , name[i] ); t->src = TIT_ELOS; t->tier = tier[i]; t->have = w->known; t->need = Elo_TitleAt( i );
+	}
 	return n;
 }
 

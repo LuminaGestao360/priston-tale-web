@@ -11,6 +11,7 @@
 //   #PTDAILY|H|P|n;x;z;life                         every 2 seconds while it moves or is hit: the boss of the n-th B line (from 0) is here now
 //   #PTDAILY|H|G|kind;ms;radius;x;z;x;z...          a blow that falls in so many ms: kind 0 = on the circles, 1 = everywhere but in the
 //                                                    circle. The game draws them on the ground (AutoHunt.cpp), the page warns
+//   #PTDAILY|H|N|text                                to everybody: a WORLD BOSS was born ("Nome surgiu em Mapa!")
 //   #PTDAILY|H|F|phase;what the boss says            the fight begins (1) or the boss changes (2, 3)
 //   #PTDAILY|H|E|field;minute;tomorrow;now           end of the map's bosses; minute = the minute of the hour at which every
 //                                                    boss comes today, tomorrow = the same for tomorrow, now = minutes since midnight
@@ -181,6 +182,137 @@ static void Tell( STG_AREA *a )
 	for ( int i=0; i<CONNECTMAX; i++ ) if ( Seen[i].area==a->lpField->FieldCode ) Seen[i].serial = 0;
 }
 
+// ---------- "WORLD BOSS": everybody online hears where one was born ----------
+// The bosses of the maps come by the dozen every hour, so only the great ones are announced: those that come at most
+// WB_HOURS times a day, Babel and Valento. The Grandes Cacadas announce theirs too (Cacadas.cpp).
+#define WB_HOURS	6
+static const struct { const char *key , *name; } WbMap[] = {		// the names of the game's map (atlas.js of the site)
+	{ "village-2" , "Ricarten" },
+	{ "pilai" , "Pillai" },
+	{ "village-1" , "Navisko" },
+	{ "ice_ura" , "Eura" },
+	{ "castle" , "Bless Castle" },
+	{ "sod-1" , "Bellatra" },
+	{ "fore-1" , "Jardim da Liberdade" },
+	{ "forever-fall-01" , "Estrada do Vento" },
+	{ "fore-2" , "Floresta de Bambu" },
+	{ "forever-fall-02" , "Vale da Tranquilidade" },
+	{ "forever-fall-03" , "Terra do Crep\372sculo" },
+	{ "fore-3" , "Floresta Ac\341cia" },
+	{ "forever-fall-04" , "Floresta dos Esp\355ritos" },
+	{ "ruin-4" , "Ref\372gio dos Anci\365es" },
+	{ "ruin-3" , "Castelo dos Perdidos" },
+	{ "ruin-2" , "Vila Ruinen" },
+	{ "ruin-1" , "Terra Amaldi\347oada" },
+	{ "de-1" , "Terra Esquecida" },
+	{ "de-2" , "O\341sis" },
+	{ "de-3" , "Campo de Batalha dos Anci\365es" },
+	{ "de-4" , "Terra Proibida" },
+	{ "dun-1" , "Pris\343o Antiga 1" },
+	{ "dun-2" , "Pris\343o Antiga 2" },
+	{ "dun-3" , "Pris\343o Antiga 3" },
+	{ "tcave" , "Caverna dos Cogumelos" },
+	{ "mcave" , "Caverna das Abelhas" },
+	{ "dcave" , "Santu\341rio Sombrio" },
+	{ "dun-4" , "Templo Maldito 1" },
+	{ "greedy" , "Lago da Gan\342ncia" },
+	{ "dun-5" , "Templo Maldito 2" },
+	{ "dun-6a" , "Templo Maldito 3" },
+	{ "dun-7" , "Torre Sem Fim 1" },
+	{ "dun-8" , "Torre Sem Fim 2" },
+	{ "iron-1" , "Trilhos do Caos" },
+	{ "iron-2" , "Cora\347\343o de Perum" },
+	{ "ice1" , "Vale de Gallubia" },
+	{ "ice_2" , "Santu\341rio Congelado" },
+	{ "boss" , "Covil de Kelvezu" },
+	{ "lostisland" , "Ilha Perdida" },
+	{ "dun-9" , "Torre Sem Fim 3" },
+	{ "endless_4" , "Torre Sem Fim 4" },
+	{ "lost_temple" , "Templo Perdido" },
+	{ "slab" , "Laborat\363rio Secreto" },
+	{ "ancientw" , "Arma Ancestral" },
+	{ "mine-1" , "Mina de Gelo" },
+	{ "seaa" , "Mar do Abismo" },
+	{ "stemple" , "Templo do Abismo" },
+	{ "heartoffire" , "Cora\347\343o de Fogo" },
+	{ "crystalnest" , "Ninho de Cristal" },
+	{ "landofnurwn" , "Terra de Nurwn" },
+	{ "oblivion" , "Praia do Esquecimento" },
+	{ "o_fore-1" , "Eco do Jardim da Liberdade" },
+	{ "o_forever-fall-01" , "Eco da Estrada do Vento" },
+	{ "llcave1" , "Ninho dos Lagartos" },
+	{ "o_fore-2" , "Eco da Floresta de Bambu" },
+	{ "o_forever-fall-02" , "Eco do Vale da Tranquilidade" },
+	{ "llcave2" , "Covil das Feras" },
+	{ "o_fore-3" , "Eco da Floresta Ac\341cia" },
+	{ "o_forever-fall-03" , "Eco da Terra do Crep\372sculo" },
+	{ "o_ruin-4" , "Sombra do Ref\372gio dos Anci\365es" },
+	{ "o_forever-fall-04" , "Sombra da Floresta dos Esp\355ritos" },
+	{ "o_ruin-3" , "Sombra do Castelo dos Perdidos" },
+	{ "o_ruin-2" , "Sombra da Vila Ruinen" },
+	{ "o_ruin-1" , "Sombra da Terra Amaldi\347oada" },
+	{ "lldungeon1" , "Sal\365es dos Her\363is Esquecidos" },
+	{ "o_de-1" , "F\372ria da Terra Esquecida" },
+	{ "o_de-2" , "F\372ria do O\341sis" },
+	{ "o_de-3" , "F\372ria do Campo de Batalha" },
+	{ "o_de-4" , "F\372ria da Terra Proibida" },
+	{ "lldungeon2" , "Trono de Eragon" },
+};
+static char WbText[1024] = "";		// born since the last tick, told together
+
+// "forest\\fore-1.ase" is "fore-1"
+static const char *WbMapName( const char *szName )
+{
+	char key[48]; const char *b = szName, *p; int n = 0;
+	for ( p=szName; *p; p++ ) if ( *p=='\\' || *p=='/' ) b = p+1;
+	while ( b[n] && b[n]!='.' && n<47 ) { key[n] = b[n]; n++; }
+	key[n] = 0;
+	for ( int i=0; i<(int)( sizeof(WbMap)/sizeof(WbMap[0]) ); i++ ) if ( !lstrcmpi( WbMap[i].key , key ) ) return WbMap[i].name;
+	return NULL;
+}
+
+static void WbSend( const char *text )		// Latin-1
+{
+	char chat[250], page[250] , utf[220];
+	wsprintf( chat , "WORLD BOSS> %.200s" , text );
+	Conversa_Utf8( text , utf , sizeof(utf) );
+	wsprintf( page , "#PTDAILY|H|N|%s" , utf );
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i];
+		if ( !p->lpsmSock || !p->dwObjectSerial || !p->smCharInfo.szName[0] ) continue;
+		SendQuickMessage2( p , chat );
+		SendQuickMessage2( p , page );
+	}
+}
+
+static void WbFlush()
+{
+	if ( WbText[0] ) WbSend( WbText );
+	WbText[0] = 0;
+}
+
+// "Name surgiu em Map!" (Latin-1). Several born in the same moment go in one notice.
+void Chefes_World( const char *name , const char *map )
+{
+	char one[120];
+	wsprintf( one , "%.40s surgiu em %.60s!" , name , map );
+	if ( WbText[0] && lstrlen( WbText )+lstrlen( one )>190 ) WbFlush();
+	if ( WbText[0] ) lstrcat( WbText , " " );
+	lstrcat( WbText , one );
+}
+
+static void WbBorn( STG_AREA *a , sBOSS_MONSTER *b )
+{
+	smCHAR_INFO *m = b->MasterMonster;
+	DWORD mask = 0; int hours = 0;
+	if ( !m || !a->lpField ) return;
+	for ( int i=0; i<b->OpenTimeCount && i<32; i++ ) if ( b->bOpenTime[i]<24 ) mask |= 1<<b->bOpenTime[i];
+	for ( int h=0; h<24; h++ ) if ( mask&(1<<h) ) hours++;
+	if ( hours>WB_HOURS && m->dwCharSoundCode!=snCHAR_SOUND_BABEL && lstrcmpi( m->szName , "Valento" ) ) return;
+	const char *map = WbMapName( a->lpField->szName );
+	if ( map ) Chefes_World( m->szName , map );
+}
+
 void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c )
 {
 	sCH_PLACE *p = PlaceOf( a , b );
@@ -190,6 +322,7 @@ void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c )
 	p->set = FALSE;
 	Chefes_Grand( c );
 	Tell( a );
+	WbBorn( a , b );
 }
 
 // Is this monster one that a map's timetable brought (and not one of its helpers)? Also true just after it fell.
@@ -482,6 +615,7 @@ void Chefes_Tick()
 	if ( (dwPlayServTime-dwLast)<2000 ) return;
 	dwLast = dwPlayServTime;
 	if ( !loaded ) { loaded = TRUE; FellLoad(); }
+	WbFlush();
 	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
 		if ( !StageArea[i].lpStage || !StageArea[i].lpField ) continue;
 		for ( int n=0; n<rsBOSS_MONSTER_MAX; n++ ) {

@@ -104,7 +104,7 @@ No canto do minimapa ficava também o retrato pequeno do alvo: `_PtWeb_HudTarget
 jogo. `_PtWeb_EndTalk()` encerra a conversa com o NPC, como sair andando.
 `_PtWeb_BigMap(1/0)` abre e fecha o mapa grande, o mesmo do clique duplo no minimapa.
 
-Sem chamar `_PtWeb_Hud` nada muda: é assim no computador.
+Sem chamar `_PtWeb_Hud` nada muda. No computador só chama quem esconde a HUD ou move as peças (`janelas.md`).
 
 ## Habilidades em português
 

@@ -22,6 +22,8 @@ O site repete essas medidas em `PIECES` de `mover.js`: mude as duas juntas.
   de sempre. As áreas de clique do jogo não mudaram. Sobre o lugar vazio que a janela deixou não há janela: o clique
   vai para o mundo.
 - **Caixa de informações do item**: `dsHudFit` traz a caixa inteira de volta quando ela sairia da tela.
+- **Janela fechada**: ela espera fora da tela, à esquerda (x negativo). Com a janela movida, o que tem x negativo não é
+  desenhado: sem isso, a janela Desfazer Mix aparecia ao lado da loja.
 - `dsMoveOn` liga isso só em volta do `sinDraw`.
 
 ## Regra

@@ -754,6 +754,7 @@ void cSHOP::Draw()
 
 	//상점 버튼
 	if(MyShopSendButton && !cMyShop.OpenFlag){    
+		dsMoveLeftScope Corner( 0 );		// janelas.md: this button stays at the edge
 		//DrawSprite(50,200, lpMyShop_Button ,0,0, 93 , 79);
 		dsDrawTexImage(MatMyShop_Button,10,220,70,70,255);   
 	}

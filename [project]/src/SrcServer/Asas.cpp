@@ -87,6 +87,7 @@ int Casamento_ExpPercent( rsPLAYINFO *p );		// Casamento.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );					// Torneio.cpp
 int Masmorras_ExpPercent( rsPLAYINFO *p );				// Masmorras.cpp
 void Aura_SendMap( rsPLAYINFO *p );
+void Aura_Won( rsPLAYINFO *p , int n );
 void Conversa_Utf8( const char *in , char *out , int size );		// Conversa.cpp
 int Masmorras_ForWings( rsPLAYINFO *p , int *limit , int *plumes , char *name , int size );		// Masmorras.cpp
 int Chefes_NextOf( const char *szMap );					// Chefes.cpp
@@ -766,6 +767,8 @@ static void AsaBuyAura( rsPLAYINFO *p , sASA *w , int n )
 	if ( !Loja_SpendGems( p , price , msg ) ) { w->owned &= ~COL_BIT( k ); w->show = was; AsaSave( p , w ); AsaResult( p , FALSE , "Nao consegui cobrar as gemas. Nada mudou." ); return; }
 	wsprintf( msg , "%s: a aura agora e sua, para sempre!" , ColAuraName[k] );
 	AsaResult( p , TRUE , msg );
+	Aura_Won( p , n );
+	Aura_SendMap( p );		// at once on his own screen
 }
 
 // Now and then a boss of level 100 up leaves one piece of the collection he does not have yet

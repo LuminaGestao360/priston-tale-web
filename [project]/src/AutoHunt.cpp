@@ -2143,23 +2143,36 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Fields()
 
 
 #ifdef PT_WEB
-// The page's quest book (site missoes-jogo.js): how far the character is in the game's own rank-up
+// The page's missions window (site livro.js): how far the character is in the game's own rank-up
 // and level quests. Module.ptQuests = { rank, level, log, active: [code, state, ...] }:
 //   rank   = sinChar->ChangeJob (0 first rank ... 4 fifth rank);
 //   log    = sinQuest_levelLog (bits QUESTBIT_LEVEL_30 = 1, _55 = 2, _70 = 4, _80 = 8, _85 = 16, _90 = 32, _80_2 = 64, _90_2 = 128);
-//   active = pairs "quest code, its state" of every quest the character has under way.
+//   active = pairs "quest code, its state" of every quest the character has under way;
+//   count  = { quest code: [ killed, asked, monster code ] } of those that hunt;
+//   novice = haElementaryQuestLog (bits QUESTBIT_ELEMENTARY_A = 1 ... _G = 64, QUESTBIT_FURYOFPHANTOM = 128).
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Quests()
 {
 	if ( !lpCurPlayer || GameMode!=2 || !sinChar ) return;
-	EM_ASM( { var o = {}; o.rank = $0; o.level = $1; o.log = $2; o.active = []; Module['ptQuests'] = o; },
+	EM_ASM( { var o = {}; o.rank = $0; o.level = $1; o.log = $2; o.active = []; o.count = {}; Module['ptQuests'] = o; },
 		sinChar->ChangeJob, sinChar->Level, (int)sinQuest_levelLog );
 	sQUEST_CHANGEJOB3 *list[] = { &sinQuest_ChangeJob3, &sinQuest_ChangeJob4, &sinQuest_ChangeJob5, &sinQuest_Level30, &sinQuest_Level55,
 		&sinQuest_Level55_2, &sinQuest_Level70, &sinQuest_Level80, &sinQuest_Level85, &sinQuest_Level90, &sinQuest_Level80_2, &sinQuest_Level90_2 };
 	for ( int i=0; i<(int)( sizeof(list)/sizeof(list[0]) ); i++ )
-		if ( list[i]->CODE ) EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)list[i]->CODE, list[i]->State );
+		if ( list[i]->CODE ) {
+			EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)list[i]->CODE, list[i]->State );
+			if ( list[i]->Monster[1]>0 ) EM_ASM( { Module['ptQuests'].count[$0] = [ $1, $2, $3 ]; }, (int)list[i]->CODE, (int)list[i]->Monster[0], (int)list[i]->Monster[1], list[i]->Kind );
+		}
 	sQUEST_CHANGEJOB *job2[] = { &sinQuest_ChangeJob, &sinQuest_ChangeJob2 };
 	for ( int i=0; i<2; i++ )
 		if ( job2[i]->CODE ) EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)job2[i]->CODE, job2[i]->State );
+	// the beginner's quests (HaQuest.cpp) and Fury's
+	EM_ASM( { Module['ptQuests'].novice = $0; }, (int)haElementaryQuestLog );
+	for ( int i=0; i<9; i++ ) {
+		sQUEST_ELEMENTARY *q = i<8 ? &chaQuest.sHaQuestElementary[i] : &chaQuest.sHaQuest100LV;
+		if ( !q->CODE ) continue;
+		EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)q->CODE, q->State );
+		if ( q->Monster[1]>0 ) EM_ASM( { Module['ptQuests'].count[$0] = [ $1, $2, $3 ]; }, (int)q->CODE, (int)q->Monster[0], (int)q->Monster[1], q->Kind );
+	}
 	EM_ASM( { var f = Module['ptQuestsChanged']; if ( f ) try { f( Module['ptQuests'] ); } catch ( e ) {} } );
 }
 

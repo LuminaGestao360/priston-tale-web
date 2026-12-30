@@ -7041,6 +7041,8 @@ int	StartQuest_Code( DWORD wCode )
 
 	// on a phone or tablet the board opened under the fight's buttons and stayed there: the page's menu opens it
 	if ( PtHudBits&PT_HUD_BAR ) return TRUE;
+	// the page has the missions window: it only lights its entry, the board does not open by itself
+	if ( PtPage_Call( PT_PAGE_QUEST , "ptMissaoAceita" , "" ) ) return TRUE;
 
 	if (InterfaceParty.PartyPosState==PARTY_NONE) {
 		//퀘스트 창을 보여준다 

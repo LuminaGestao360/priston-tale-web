@@ -3552,6 +3552,19 @@ static int CrystalCount( rsPLAYINFO *p )
 	return count;
 }
 
+// A crystal's monster does not go into a town with its owner: TRUE = it goes away now (character.cpp). Only the ones
+// kept here: pets and skill summons are not.
+int Cristal_LeftInTown( smCHAR *c )
+{
+	rsPLAYINFO *p = c->lpMasterPlayInfo;
+	for ( int i=0; p && i<CRYSTAL_LIST; i++ ) {
+		if ( CrystalOut[i].lpChar!=c || CrystalOut[i].serial!=c->dwObjectSerial ) continue;
+		STG_AREA *a = FindStageField( p->Position.x , p->Position.z );
+		return a && a->lpField && a->lpField->State==FIELD_STATE_VILLAGE;
+	}
+	return FALSE;
+}
+
 static void CrystalKeep( rsPLAYINFO *p , smCHAR *c )
 {
 	for ( int i=0; i<CRYSTAL_LIST; i++ ) {

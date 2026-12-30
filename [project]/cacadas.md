@@ -7,3 +7,4 @@ os das Grandes Cacadas. Os de hora em hora ficam de fora para nao encher a tela 
 ## Cristais: limite de 3
 Cada personagem pode ter no maximo 3 monstros de cristal vivos ao mesmo tempo (OnSever.cpp, CRYSTAL_MAX). O quarto volta
 para a mochila. Os soldados do Bless Castle continuam com o limite proprio.
+Se o dono entra numa cidade, o monstro de cristal some (Cristal_LeftInTown). Pets e invocacoes de skill nao mudam.

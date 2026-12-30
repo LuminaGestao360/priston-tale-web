@@ -52,13 +52,15 @@ O jogo avisa a página: `Module.ptField` / `Module.ptFieldChanged(o)` ao trocar 
 (`idx`, `name`, `village`, `level`, `player`, `walking`) e `Module.ptGoToChanged({state, target, hunt, need})` com
 `walking`, `arrived`, `noroute`, `level`, `stuck`, `dead` ou `stopped`.
 
-## Livro de Missões (`PtWeb_Quests`)
+## Janela Minhas missões (`PtWeb_Quests`)
 
 `Module._PtWeb_Quests()` põe em `Module.ptQuests` o andamento das missões do próprio jogo e chama
 `Module.ptQuestsChanged(o)`: `rank` (`sinChar->ChangeJob`, 0 = 1º rank ... 4 = 5º), `level`, `log`
 (`sinQuest_levelLog`: bits 1 = nível 30, 2 = 55, 4 = 70, 8 = 80, 16 = 85, 32 = 90, 64 = 80 extra, 128 = 90 extra)
-e `active` (pares "código da missão, estado" das missões em andamento, códigos de `sinQuest.h`).
+`active` (pares "código da missão, estado" das missões em andamento, códigos de `sinQuest.h` e `HaQuest.h`),
+`count` (por código: `[mortos, pedidos, código do monstro]`) e `novice` (`haElementaryQuestLog`: iniciante e Fury).
 A janela é `livro.js` no site; o texto das missões fica nela, escrito a partir dos textos do jogo.
+Com o bit 8 de `_PtWeb_PageUi`, a tecla Q e o botão da barra abrem essa janela em vez do quadro do jogo, que só guarda uma missão.
 
 ## A walk that gets jammed
 

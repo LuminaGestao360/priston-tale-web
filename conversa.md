@@ -21,6 +21,6 @@ antiga continua com o chat do jogo.
 
 ## Entre o jogo e a página
 
-`Module._PtWeb_PageUi(bits)` diz quais janelas a página desenha (1 chat, 2 grupo, 4 clã). Com o bit ligado o jogo deixa
+`Module._PtWeb_PageUi(bits)` diz quais janelas a página desenha (1 chat, 2 grupo, 4 clã, 8 missões). Com o bit ligado o jogo deixa
 de desenhar a dele e entrega os dados: ver o começo de `PaginaChat.cpp`. `Module._PtWeb_LineChar(letra)` manda uma linha
 ao servidor, uma letra cp1252 por vez e 0 no fim.

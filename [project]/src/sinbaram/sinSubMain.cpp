@@ -2813,6 +2813,8 @@ int ShowQuest()
 {
 	int ls;
 
+	if ( PtPage_Call( PT_PAGE_QUEST , "ptMissoesToggle" , "" ) ) return TRUE;		// PaginaChat.cpp
+
 	
 	InterfaceParty.qN_Pressf_CLEAR();
 

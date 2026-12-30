@@ -79,6 +79,9 @@ int Asas_GivePlumes( rsPLAYINFO *p , int n , int loose , const char *why );	// A
 enum { ET_ONDA , ET_HORDA , ET_GUARDIAO , ET_RESISTIR , ET_TEMPO , ET_CHEFE , ET_KINDS };
 static const char *EtName[ET_KINDS] = { "onda" , "horda" , "guardiao" , "resistir" , "tempo" , "chefe" };
 struct sET { int type, x, z, n; };
+// what a boss of the tower does ("rigor"): takes a third of the damage while a guard lives, heals while a guard lives, grows furious
+// every 40 s, calls guards every 35 s
+enum { GIFT_SHIELD = 1 , GIFT_HEAL = 2 , GIFT_RAGE = 4 , GIFT_CALL = 8 };
 struct sMS { int id, field, minLevel, x, z; char levels[16]; char name[48]; char boss[32]; char hours[48]; char text[200];
 	int goal, fast; char runBoss[32]; char drops[200]; char memory[210]; char title[48];
 	int band, maxLevel, points;		// over maxLevel: training only (no board, no prizes)
@@ -103,12 +106,39 @@ static sMS *Find( int id )
 	return NULL;
 }
 
+// ---- the tower measures who climbs it ----
+// Lines "forca LEVEL | ..." (a monster) and "fchefe LEVEL | ..." (one life bar of a boss) of Torre.txt: life, attack, skill, defence,
+// absorption and aim at that level. A floor's monsters take the numbers of its own level or of the group's, the higher, so that the
+// first floor is still a fight for a level 150. Never weaker than the monster was on its map.
+#define FORCE_MAX 24
+struct sFORCE { int level, v[8]; };
+static sFORCE Force[2][FORCE_MAX]; static int ForceCount[2];
+
+static int ForceLine( const char *line )
+{
+	sFORCE s; int k = !strncmp( line , "forca " , 6 ) ? 0 : !strncmp( line , "fchefe " , 7 ) ? 1 : -1;
+	if ( k<0 ) return FALSE;
+	if ( ForceCount[k]<FORCE_MAX && sscanf( line+( k ? 7 : 6 ) , "%d | %d | %d %d | %d %d | %d | %d | %d" , &s.level , &s.v[0] , &s.v[1] , &s.v[2] ,
+		&s.v[3] , &s.v[4] , &s.v[5] , &s.v[6] , &s.v[7] )==9 ) Force[k][ForceCount[k]++] = s;
+	return TRUE;
+}
+
+static int ForceAt( int boss , int level , int *v )
+{
+	sFORCE *a = Force[boss]; int n = ForceCount[boss], i = 0;
+	if ( !n ) return FALSE;
+	while ( i<n-1 && a[i+1].level<=level ) i++;
+	int j = i<n-1 && level>a[i].level ? i+1 : i, d = a[j].level-a[i].level;
+	for ( int k=0; k<8; k++ ) v[k] = d ? a[i].v[k]+( a[j].v[k]-a[i].v[k] )*( level-a[i].level )/d : a[i].v[k];
+	return TRUE;
+}
+
 static void ReadFile( FILE *fp , int tower )
 {
 	char line[600];
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		char *f[10]; int n = 0;
-		if ( tower ) Torre_Line( line );
+		if ( tower ) { Torre_Line( line ); if ( ForceLine( line ) ) continue; }
 		if ( !strncmp( line , "premio " , 7 ) ) { sscanf( line+7 , "%d %d %d" , &Prize[0] , &Prize[1] , &Prize[2] ); continue; }
 		if ( !strncmp( line , "bonus " , 6 ) ) { sscanf( line+6 , "%d %d %d" , &Bonus[0] , &Bonus[1] , &Bonus[2] ); continue; }
 		if ( !strncmp( line , "limite " , 7 ) ) { if ( atoi( line+7 )>0 ) Limit = atoi( line+7 ); continue; }
@@ -143,6 +173,7 @@ static void ReadFile( FILE *fp , int tower )
 		}
 		if ( !lstrcmp( line , "regra" ) && n>=4 ) { m->mobField = atoi( f[1] ); m->lives = atoi( f[2] ); m->minutes = atoi( f[3] ); }
 		if ( !lstrcmp( line , "torre" ) && n>=4 ) { m->torre.bars = atoi( f[1] ); m->torre.guards = atoi( f[2] ); m->torre.fury = atoi( f[3] ); }
+		if ( !lstrcmp( line , "rigor" ) && n>=5 ) { m->torre.level = atoi( f[1] ); m->torre.life = atoi( f[2] ); m->torre.attack = atoi( f[3] ); m->torre.gift = atoi( f[4] ); }
 		if ( !lstrcmp( line , "final" ) ) lstrcpyn( m->torre.last , f[1] , sizeof(m->torre.last) );
 		if ( !lstrcmp( line , "golpe" ) && n>=3 ) {
 			int k = 0;
@@ -165,7 +196,7 @@ static void CheckLoad()
 	Loaded = 1; dwLoaded = GetTickCount();
 	fp = fopen( "Masmorras.txt" , "r" );
 	if ( !fp ) return;
-	MsCount = 0; ZeroMemory( Ms , sizeof(Ms) ); ZeroMemory( Prize , sizeof(Prize) ); ZeroMemory( Bonus , sizeof(Bonus) );
+	MsCount = 0; ForceCount[0] = ForceCount[1] = 0; ZeroMemory( Ms , sizeof(Ms) ); ZeroMemory( Prize , sizeof(Prize) ); ZeroMemory( Bonus , sizeof(Bonus) );
 	ReadFile( fp , FALSE );
 	fp = fopen( "Torre.txt" , "r" );
 	if ( fp ) ReadFile( fp , TRUE );
@@ -575,6 +606,7 @@ static int PartySize( rsPLAYINFO *p )
 struct sRUN {
 	int on, id, mode, phase;		// phase 1 getting ready, 2 fighting, 3 boss, 4 finished
 	int sala, step, quota, killed, elite, lives, n, prize;
+	int force, guards; DWORD rage, call;	// the tower: level its monsters fight at, the boss's guards alive, its next fury and its next call
 	int bars, allBars, fury, attack[2], skill[2]; char last[32];		// the tower's boss: life bars left, its first strength, who gave the last blow
 	int over;						// somebody came above the dungeon's highest level: training only
 	DWORD start, opened, seen, stepStart, lastKill, endAt, nextAt;		// nextAt: room cleared, the group moves on then
@@ -760,9 +792,36 @@ static void Challenge( rsPLAYINFO *p , int id )
 }
 
 // one monster in the room, near its middle. name NULL: one of the dungeon's map
+// the level of the floor, or that of the group (the average of who is there), the higher
+static int ForceLevel( sRUN *r , sMS *m )
+{
+	int sum = 0, n = 0;
+	for ( int k=0; k<r->n; k++ ) { rsPLAYINFO *q = FindUserFromName( r->name[k] ); if ( q && q->lpsmSock ) { sum += q->smCharInfo.Level; n++; } }
+	return n && sum/n>m->torre.level ? sum/n : m->torre.level;
+}
+
+// times: percent of life of an elite
+static void Harden( sRUN *r , sMS *m , smCHAR *c , int boss , int times )
+{
+	int v[8]; smCHAR_INFO *i = &c->smCharInfo; smCHAR_MONSTER_INFO *s = &c->smMonsterInfo;
+	if ( !r->force ) r->force = ForceLevel( r , m );
+	if ( r->id<=TORRE_ID || !m->torre.level || !ForceAt( boss , r->force , v ) ) return;
+	int hit = m->torre.attack*( times>100 ? 120 : 100 )/100;
+	double life = v[0]*( m->torre.life/100. )*( times/100. ); int ab = v[6];
+	if ( life>32000 ) { ab = (int)( 100-( 100-ab )*32000./life+.5 ); life = 32000; if ( ab>95 ) ab = 95; }		// the life field is short: the rest becomes absorption
+	if ( life/( 100-ab )>i->Life[1]/(double)( i->Absorption<99 ? 100-i->Absorption : 1 ) ) { i->Life[0] = i->Life[1] = (short)life; i->Absorption = ab; }
+	for ( int k=0; k<2; k++ ) {			// who only shoots, or only strikes, stays so
+		int a = v[1+k]*hit/100, b = v[3+k]*hit/100;
+		if ( i->Attack_Damage[k]>0 && a>i->Attack_Damage[k] ) i->Attack_Damage[k] = a;
+		if ( s->SkillDamage[k]>0 && b>s->SkillDamage[k] ) s->SkillDamage[k] = (short)( b>32000 ? 32000 : b );
+	}
+	if ( v[5]>i->Defence ) i->Defence = v[5];
+	if ( v[7]>i->Attack_Rating ) i->Attack_Rating = v[7];
+}
+
 static smCHAR *Spawn( sRUN *r , sMS *m , rsPLAYINFO *in , char *name , int spread )
 {
-	STG_AREA *src = NULL; sET *e = &m->et[r->step];
+	STG_AREA *src = NULL; sET *e = &m->et[r->step]; int boss = name!=NULL;
 	if ( r->ntrack>=TRACK_MAX ) return NULL;
 	if ( !name ) {
 		for ( int i=0; i<STAGE_AREA_MAX; i++ )
@@ -777,6 +836,7 @@ static smCHAR *Spawn( sRUN *r , sMS *m , rsPLAYINFO *in , char *name , int sprea
 		( e->z + ( spread ? rand()%( spread*2 )-spread : 0 ) )*fONE , NULL );
 	CurSala = 0;
 	if ( !c ) return NULL;
+	if ( r->id>TORRE_ID ) Harden( r , m , c , boss , !boss && r->ntrack%6==5 ? 220 : 100 );		// one in six is an elite
 	r->track[r->ntrack] = c; r->serial[r->ntrack] = c->dwObjectSerial; r->ntrack++;
 	return c;
 }
@@ -822,6 +882,7 @@ static void BossBars( sRUN *r , sMS *m )
 	for ( int i=0; i<AUTOPLAYER_MAX; i++ ) if ( chrAutoPlayer[i].Flag && chrAutoPlayer[i].Sala==r->sala && chrAutoPlayer[i].smCharInfo.Life[0]>0 ) alive++;
 	for ( int i=0; in && i<m->torre.guards && alive+i<12; i++ ) Spawn( r , m , in , NULL , 200 );
 	r->ntrack = room;					// only the boss counts: the guards leave with it
+	r->guards = 1;						// just called: BossGifts counts them every second
 	if ( r->bars>1 ) wsprintf( t , u8"%s quebrou a corrente e chamou guardas! Faltam %d barras de vida." , m->boss , r->bars );
 	else wsprintf( t , u8"%s está na última barra de vida! Quem dará o Golpe Final?" , m->boss );
 	Tell( r , t );
@@ -945,7 +1006,10 @@ int Masmorras_Damage( smCHAR *lpChar , int damage )
 	if ( damage<=0 || !lpChar->Sala ) return damage;
 	for ( sRUN *r=Runs; r<Runs+RUN_MAX; r++ ) {
 		if ( !r->on || r->id<=TORRE_ID || r->phase!=3 || r->sala!=lpChar->Sala || r->serial[0]!=lpChar->dwObjectSerial ) continue;
-		int most = lpChar->smCharInfo.Life[1]*8/100, life = lpChar->smCharInfo.Life[0];
+		int most = lpChar->smCharInfo.Life[1]*8/100, life = lpChar->smCharInfo.Life[0]; sMS *m = Find( r->id );
+		damage = (int)( (INT64)damage*100/( 100+35*( r->n-1 ) ) );		// friends help, but the boss measures them too
+		if ( m && ( m->torre.gift&GIFT_SHIELD ) && r->guards>0 ) damage /= 3;
+		if ( damage<1 ) damage = 1;
 		if ( most<1 ) most = 1;
 		if ( damage>most ) damage = most;
 		if ( r->bars>1 && damage>=life ) damage = life>1 ? life-1 : 0;
@@ -965,6 +1029,36 @@ int Masmorras_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 void Masmorras_OnKill( rsPLAYINFO *p , smCHAR *lpChar ) {}
 
 // one second of a run
+static void BossGifts( sRUN *r , sMS *m , rsPLAYINFO *in , DWORD now )
+{
+	smCHAR *c = r->track[0]; char t[200]; int g = m->torre.gift, alive = 0;
+	if ( !in || !r->ntrack || !r->bars || !Tracked( r , 0 ) || c->smCharInfo.Life[0]<=0 ) return;
+	for ( int i=0; i<AUTOPLAYER_MAX; i++ ) if ( &chrAutoPlayer[i]!=c && chrAutoPlayer[i].Flag && chrAutoPlayer[i].Sala==r->sala && chrAutoPlayer[i].smCharInfo.Life[0]>0 ) alive++;
+	if ( r->guards>0 && !alive && ( g&( GIFT_SHIELD|GIFT_HEAL ) ) ) { wsprintf( t , u8"Os guardas caíram: %s está sem proteção. Ataquem!" , m->boss ); Tell( r , t ); }
+	r->guards = alive;
+	if ( ( g&GIFT_HEAL ) && alive ) {
+		int life = c->smCharInfo.Life[0]+c->smCharInfo.Life[1]*3/200+1;		// 1.5% of the bar a second
+		c->smCharInfo.Life[0] = (short)( life>c->smCharInfo.Life[1] ? c->smCharInfo.Life[1] : life );
+	}
+	if ( ( g&GIFT_RAGE ) && (int)( now-r->rage )>=0 ) {
+		r->rage = now+40000;
+		if ( r->fury<150 ) {
+			r->fury += 8;
+			for ( int i=0; i<2; i++ ) {
+				c->smCharInfo.Attack_Damage[i] = r->attack[i]*( 100+r->fury )/100;
+				c->smMonsterInfo.SkillDamage[i] = (short)( r->skill[i]*( 100+r->fury )/100 );
+			}
+			wsprintf( t , u8"A fúria de %s cresceu: ele bate %d%% mais forte." , m->boss , r->fury ); Tell( r , t );
+		}
+	}
+	if ( ( g&GIFT_CALL ) && (int)( now-r->call )>=0 ) {
+		int room = r->ntrack;
+		r->call = now+35000;
+		for ( int i=0; i<m->torre.guards && alive+i<8; i++ ) if ( Spawn( r , m , in , NULL , 200 ) ) r->guards++;
+		r->ntrack = room;				// only the boss counts
+	}
+}
+
 static void RunStep( sRUN *r , DWORD now )
 {
 	sMS *m = Find( r->id ); rsPLAYINFO *in = NULL, *here[PARTY_PLAYER_MAX]; int n = 0;
@@ -1037,6 +1131,7 @@ static void RunStep( sRUN *r , DWORD now )
 		RunState( r , r->phase , 0 , 0 , 0 );
 		return;
 	}
+	if ( r->phase==3 && r->id>TORRE_ID ) BossGifts( r , m , in , now );
 	if ( in && (int)( now-r->stepStart )>=0 ) {		// 3 s for the screen after a new room
 		int need = r->quota-r->killed-r->ntrack;
 		if ( e->type==ET_CHEFE ) {
@@ -1046,6 +1141,11 @@ static void RunStep( sRUN *r , DWORD now )
 				if ( c && r->id>TORRE_ID ) {
 					r->bars = r->allBars = m->torre.bars+( r->n-1 )/2; r->fury = 0;		// 3 or 4 people: one more, 5 or 6: two
 					for ( int i=0; i<2; i++ ) { r->attack[i] = c->smCharInfo.Attack_Damage[i]; r->skill[i] = c->smMonsterInfo.SkillDamage[i]; }
+					r->guards = 0; r->rage = now+40000; r->call = now+20000;
+					char t[260]; int g = m->torre.gift;
+					wsprintf( t , u8"%s:%s%s%s%s" , m->boss , g&GIFT_SHIELD ? u8" os guardas o protegem, derrube-os primeiro." : "" , g&GIFT_HEAL ? u8" enquanto houver guardas, ele se cura." : "" ,
+						g&GIFT_RAGE ? u8" quanto mais a luta demora, mais forte ele bate." : "" , g&GIFT_CALL ? u8" ele não para de chamar guardas." : "" );
+					if ( g ) Tell( r , t );
 				}
 			}
 		}
@@ -1062,7 +1162,7 @@ static void RunStep( sRUN *r , DWORD now )
 					smCHAR *c = Spawn( r , m , in , NULL , 280 );
 					if ( c && e->type==ET_GUARDIAO && !r->elite ) {		// the guardian: three times the life
 						r->elite = 1;
-						int life = c->smCharInfo.Life[1]*3;		// the field holds 32767: above it the guardian came out weak
+						int life = c->smCharInfo.Life[1]*( r->id>TORRE_ID ? 5 : 3 );		// the field holds 32767: above it the guardian came out weak
 						c->smCharInfo.Life[0] = c->smCharInfo.Life[1] = (short)( life>32000 ? 32000 : life );
 					}
 				}

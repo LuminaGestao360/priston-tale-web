@@ -94,3 +94,23 @@ inline int AsaEvo_CanPut( const sAE_CFG &c , int form , int feathers , int purse
 
 // Of the purse, those dropped by monsters may be given to another player. What is spent takes the others first
 inline int AsaEvo_Loose( int loose , int purse ) { return loose>purse ? purse : loose; }
+
+// ---- THE AURA THAT EVOLVES (auras.md) ----
+// Every character also has one aura of its own, that changes form eight times beside the wing: it is born at the first form's
+// level and each form takes five steps, paid in Plumas at the price of a feather of the wing's same form. With the five, the
+// next form asks for that form's level and half its Lembrancas. Its EXP is small on purpose: the auras won by a feat stay
+// well above it (Auras.txt).
+#define ALMA_STEPS		5
+enum { ALMA_OK , ALMA_LAST , ALMA_LEVEL , ALMA_STEPS_MISSING , ALMA_LEMB };
+
+inline int AsaAlma_Lemb( const sAE_CFG &c , int f ) { return f>1 && f<=AE_FORMS ? c.form[f].lemb/2 : 0; }
+
+// What is missing for form f (2 to 8). steps: those put in the form before it
+inline int AsaAlma_Missing( const sAE_CFG &c , int f , int level , int steps , int lemb )
+{
+	if ( f<2 || f>AE_FORMS ) return ALMA_LAST;
+	if ( level<c.form[f].level ) return ALMA_LEVEL;
+	if ( steps<ALMA_STEPS ) return ALMA_STEPS_MISSING;
+	if ( lemb<AsaAlma_Lemb( c , f ) ) return ALMA_LEMB;
+	return ALMA_OK;
+}

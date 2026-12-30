@@ -11,6 +11,9 @@
 //   7 Mestre do Jogo         only the accounts named by *GM_ACCOUNT in server.ini: damage, EXP, gold and drop
 //                            (Auras.txt, "gm"), outside the players' cap. "/aura_gm off" plays as a common player.
 //   8 Filho dos Deuses       whoever completed the divine set (Divino.cpp): for good, and only a look, no bonus at all
+//   9 Aura da Alma           everybody from the first form's level: his own aura, that evolves (Asas.cpp). A small EXP
+//                            (Auras.txt, "alma", one number for each of its eight forms); it shows only when he has no other,
+//                            or picks it. Sent to the game as 9+form (10 to 17).
 // The GM accounts never enter a ranking, with the aura on or off: Estrela (here), Masmorras, Torneio, SOD.
 // One aura is shown (8 before the others, then the lowest number, or the one the player picks in the Guarda-roupa; he may also hide it, Asas.cpp),
 // but the bonuses of every one earned add up, shown or not, capped (Auras.txt, "teto").
@@ -25,6 +28,7 @@
 //   sod2 9 0
 //   sod3 7 0
 //   brilho 2                      EXP % for each strengthening of the aura (Asas.cpp)
+//   alma 1 1 2 2 3 3 4 5          EXP % of the aura that evolves, form 1 to 8
 //   gm 1000 1000 1000 1000        the GM aura: extra EXP %, gold %, drop % and damage %
 //   nivelmin 100                  lowest level that can be Estrela da Classe
 //
@@ -64,14 +68,16 @@ int  Asa_Hidden( rsPLAYINFO *p );
 int  Casamento_Glow( rsPLAYINFO *p , const char **mate );		// Casamento.cpp: a couple together
 int  Casamento_ExpPercent( rsPLAYINFO *p );
 int  Divino_SetDone( rsPLAYINFO *p );							// Divino.cpp
+int  Alma_Of( rsPLAYINFO *p , int *lpSteps );					// Asas.cpp: the aura that evolves
 
 #define AU_CLASSES	11
-#define AU_MAX		9
+#define AU_MAX		10
 #define AU_SON		8			// Filho dos Deuses
+#define AU_ALMA		9			// the aura that evolves
 static const char *AuName[AU_MAX] = { "", "Gloria Eterna", "Estrela da Classe", "Brasao do Castelo",
-	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras", "Mestre do Jogo", "Filho dos Deuses" };
+	"Chama do Sobrevivente", "Brasa do Sobrevivente", "Fulgor das Masmorras", "Mestre do Jogo", "Filho dos Deuses", "Aura da Alma" };
 
-struct sAU_CFG { int on, cap, glow, minLevel, gmExp, gmGold, gmDrop, gmDamage; int exp[AU_MAX], gold[AU_MAX]; };
+struct sAU_CFG { int on, cap, glow, minLevel, gmExp, gmGold, gmDrop, gmDamage; int exp[AU_MAX], gold[AU_MAX], alma[9]; };
 struct sAU_BEST { char name[32]; int level; INT64 exp; };
 
 static sAU_BEST Cand[AU_CLASSES+1];		// the best seen in each class (kept on disk)
@@ -98,6 +104,7 @@ static void AuConfig( sAU_CFG *c )
 	ZeroMemory( &Cfg , sizeof(Cfg) );
 	Cfg.on = 1; Cfg.cap = 40; Cfg.glow = 2; Cfg.minLevel = 100; Cfg.gmExp = 1000; Cfg.gmGold = 1000; Cfg.gmDrop = 1000; Cfg.gmDamage = 1000;
 	Cfg.exp[2] = 12; Cfg.exp[3] = 12; Cfg.gold[3] = 5; Cfg.exp[4] = 12; Cfg.exp[5] = 9; Cfg.exp[0] = 7;
+	{ static const int alma[9] = { 0 , 1 , 1 , 2 , 2 , 3 , 3 , 4 , 5 }; memcpy( Cfg.alma , alma , sizeof(alma) ); }
 	fp = fopen( "Auras.txt" , "r" );
 	if ( fp ) {
 		while ( fgets( line , sizeof(line) , fp ) ) {
@@ -114,6 +121,11 @@ static void AuConfig( sAU_CFG *c )
 			else if ( !lstrcmpi( k , "sod1" ) ) { Cfg.exp[4] = a; Cfg.gold[4] = b; }
 			else if ( !lstrcmpi( k , "sod2" ) ) { Cfg.exp[5] = a; Cfg.gold[5] = b; }
 			else if ( !lstrcmpi( k , "sod3" ) ) { Cfg.exp[0] = a; Cfg.gold[0] = b; }	// slot 0 holds the 3rd place
+			else if ( !lstrcmpi( k , "alma" ) ) {
+				int *v = Cfg.alma;
+				sscanf( line , "%*s %d %d %d %d %d %d %d %d" , v+1 , v+2 , v+3 , v+4 , v+5 , v+6 , v+7 , v+8 );
+				for ( int i=1; i<=8; i++ ) if ( v[i]<0 ) v[i] = 0;
+			}
 		}
 		fclose( fp );
 	}
@@ -308,6 +320,7 @@ static int AuEarned( rsPLAYINFO *p , int *sodPlace , int *sodArena )
 	*sodPlace = best;
 	if ( Masmorras_Place( p )>=0 ) mask |= 1<<6;
 	if ( Divino_SetDone( p ) ) mask |= 1<<AU_SON;
+	if ( Alma_Of( p , NULL ) ) mask |= 1<<AU_ALMA;
 	return mask;
 }
 
@@ -339,7 +352,8 @@ static void AuBonus( int slot , const sAU_CFG *c , int *exp , int *gold )
 		int pl = Place[slot]; int idx = pl==1 ? 4 : pl==2 ? 5 : 0;
 		e += c->exp[idx]; g += c->gold[idx];
 	}
-	if ( m & ~(1<<AU_SON) ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv*c->glow; }		// a strengthened aura (Asas.cpp)
+	if ( m & (1<<AU_ALMA) ) { int f = Alma_Of( &rsPlayInfo[slot] , NULL ); if ( f>0 && f<=8 ) e += c->alma[f]; }
+	if ( m & ~((1<<AU_SON)|(1<<AU_ALMA)) ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv*c->glow; }		// a strengthened aura (Asas.cpp)
 	*exp = e; *gold = g;
 }
 
@@ -468,7 +482,9 @@ static void AuRefresh( const sAU_CFG *c )
 		lstrcpyn( Said[i] , p->smCharInfo.szName , sizeof(Said[i]) );
 		if ( old>=0 && old!=top ) {
 			char msg[200];
-			if ( top ) wsprintf( msg , "Voce recebeu a aura %s!" , AuName[top] );
+			if ( top==AU_ALMA && old>0 ) wsprintf( msg , "Sua aura %s chegou ao fim. Voce volta a sua Aura da Alma." , AuName[old] );
+			else if ( top==AU_ALMA ) lstrcpy( msg , "Sua Aura da Alma nasceu! Abra o Guarda-roupa, aba Auras, para evolui-la." );
+			else if ( top ) wsprintf( msg , "Voce recebeu a aura %s!" , AuName[top] );
 			else wsprintf( msg , "Sua aura %s chegou ao fim." , AuName[old] );
 			AuTell( p , msg );
 			Aura_SendMap( p );		// at once on his own screen; the others see it at their next question
@@ -487,6 +503,7 @@ void Aura_SendMap( rsPLAYINFO *p )
 		if ( i>=0 && o==p ) continue;
 		if ( !o->lpsmSock || !o->TransInfoFlag || o->Position.Area!=p->Position.Area ) continue;
 		int wingLevel, auraLevel, aura = Aura_Shown( o ), wing = Asa_Of( o , &wingLevel , &auraLevel );
+		if ( aura==AU_ALMA ) aura = AU_ALMA+Alma_Of( o , &auraLevel );		// 10 to 17, with its steps as the strength
 		const char *mate = ""; int bodas = Casamento_Glow( o , &mate );
 		int feathers = Asas_Feathers( o ), hidden = wing && Asa_Hidden( o );
 		if ( hidden && o!=p ) wing = 0;			// himself is told: they still give their bonus

@@ -34,7 +34,8 @@ extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near on
 
 #define AURA_KINDS		8
 #define AURA_ALMA		10			// the aura that evolves: 10..17 (ptgfx.h)
-#define AURA_IS(k)		( ( (k)>=1 && (k)<=AURA_KINDS ) || ( (k)>=AURA_ALMA && (k)<AURA_ALMA+AURA_KINDS ) )
+#define AURA_SHOP		18			// the collection's: 18..22
+#define AURA_IS(k)		( ( (k)>=1 && (k)<=AURA_KINDS ) || ( (k)>=AURA_ALMA && (k)<AURA_ALMA+AURA_KINDS ) || ( (k)>=AURA_SHOP && (k)<AURA_SHOP+5 ) )
 #define AURA_MAX		64			// wearers known on the map
 #define AURA_DRAWN		12			// the nearest, at most
 #define AURA_FULL		4			// of those, how many with everything (the others: light)

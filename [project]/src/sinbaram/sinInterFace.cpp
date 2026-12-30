@@ -3411,16 +3411,17 @@ int cINTERFACE::GetWordTimeDisplay()
 {
 	float TempfHour = (float)dwGameHour;
 	//float TempfHour = (float)TestTime4;
-	if(TempfHour >= 23 || TempfHour < 4)
+	int TempMin = GameDayMinute();
+	if( GAME_IS_NIGHT( TempMin ) )
 		DayOrNightFlag = 2;
 	else 
 		DayOrNightFlag = 1;
 
 	if(DayOrNightFlag == 1 ){
-		sinGageTime2 = (int)(50.0f*((TempfHour-4.0f)/19.0f));
+		sinGageTime2 = (int)(50.0f*(TempMin-GAME_NIGHT_END)/(GAME_NIGHT_START-GAME_NIGHT_END));
 	}
 	else{
-		sinGageTime2 = (int)(50.0f*((TempfHour+1)/5.0f));
+		sinGageTime2 = (int)(50.0f*((TempMin+1440-GAME_NIGHT_START)%1440)/(1440-GAME_NIGHT_START+GAME_NIGHT_END));
 	}
 	if(sinGageTime2 >  50)sinGageTime2 = 50;
 	

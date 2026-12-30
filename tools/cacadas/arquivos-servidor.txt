@@ -1,4 +1,8 @@
 GameServer/Monster/HUNT_100_OlhardaNevasca.inf
+GameServer/Monster/HUNT_146_VigiadoLimiar.inf
+GameServer/Monster/HUNT_150_RainhadasCinzas.inf
+GameServer/Monster/HUNT_172_JuizdoSilencio.inf
+GameServer/Monster/HUNT_176_GuardiaoAfogado.inf
 GameServer/Monster/HUNT_28_OlhodaNevoa.inf
 GameServer/Monster/HUNT_32_ReisemCoroa.inf
 GameServer/Monster/HUNT_56_TitadasAreias.inf

@@ -179,6 +179,8 @@ static void MissionName( rsPLAYINFO *p , int date , int slot , char *out )		// o
 		if ( m->key[1][0] ) wsprintf( out , "Cacar %d em %s ou %s" , goal , m->name[0] , m->name[1] );
 		else wsprintf( out , "Cacar %d monstros em %s" , goal , m->name[0] );
 	}
+	// past the cap the mission is easier than "of your level": it says which level counts
+	else if ( kind==DK_TOUGH && p->smCharInfo.Level>DAILY_TOUGH_CAP ) wsprintf( out , "Cacar %d monstros do nivel %d ou acima" , goal , DAILY_TOUGH_CAP );
 	else wsprintf( out , DailyName[kind] , goal );
 }
 

@@ -162,7 +162,7 @@ void PtGfx_WeatherMap( BOOL bOn );
 #define PTAURA_BOSS		9			// PtAura.Kind of a boss of a whole map; Class: its colour
 #define PTAURA_GROUND	34.0f		// half its size, world units
 struct PtAura {
-	int		Kind;					// 1..8, as SrcServer\Aura.cpp; 10..17: the aura that evolves, form 1..8 (AuraLevel: its steps); 0: only wings
+	int		Kind;					// 1..8, as SrcServer\Aura.cpp; 10..17: the aura that evolves, form 1..8 (AuraLevel: its steps); 18..22: the collection's; 0: only wings
 	int		Class;					// 1..11 (JOB_CODE), for the star's colour
 	double	Pos[3];					// the feet, world units
 	float	Heights[PTAURA_GRID*PTAURA_GRID];	// the ground round them, relative to Pos[1]
@@ -184,7 +184,7 @@ struct PtAura {
 	BOOL	bThread;				// the thread of light from this one to the other
 	float	Mate[3];				// the other's feet, relative to Pos
 };
-#define PTWING_KINDS	14
+#define PTWING_KINDS	22
 #define PTLOVE_THREAD	260.0f		// how far the thread of light between a couple reaches
 #define PTWING_LEVELS	5
 #define PTWING_FEATHERS	80

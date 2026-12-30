@@ -56,7 +56,7 @@ ver_jogadores "$1"
 
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
-certo() { grep -aqF 'asa_esconder' "$T/server.exe" && grep -aqF 'Caiu uma MONTARIA' "$T/server.exe"; }
+certo() { grep -aqF 'asa_alma_passo' "$T/server.exe" && grep -aqF 'Caiu uma MONTARIA' "$T/server.exe"; }
 baixar 2>/dev/null
 # o programa e gerado uns 6 minutos depois de cada mudanca
 for i in $(seq 1 30); do
@@ -79,7 +79,7 @@ for f in server.exe SDL2.dll $LISTAS; do cp -f "$T/$f" "$DIR"/; done
 
 echo "4/4 Ligando o servidor (ate 2 minutos)..."
 if religar; then
-  echo "PRONTO! Servidor no ar com a asa do nivel 40. Mande o print desta tela na conversa."
+  echo "PRONTO! Servidor no ar com a Aura da Alma. Mande o print desta tela na conversa."
   exit 0
 fi
 echo "NAO ABRIU, voltando o anterior..."

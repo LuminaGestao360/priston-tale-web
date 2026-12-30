@@ -5659,12 +5659,14 @@ char *szClanName;
 	dsDrawOffset_Y = WinSizeY-600+PtHud_Slide();		// PaginaHud.cpp: out of sight while the page draws it
 	// widescreen.md: centred bottom HUD - the matching mouse shift is in dsMenuCursorPos
 	{ extern int dsHudShift_X; int dsHudCenterX(); dsHudShift_X = dsHudCenterX(); }
+	dsMoveOn = 1;		// janelas.md: the windows the player moved
 
 	if ( DispInterface ) sinDraw();
 
 	dsDrawOffset_X = 0;
 	dsDrawOffset_Y = 0;
 	{ extern int dsHudShift_X; dsHudShift_X = 0; }
+	dsMoveOn = 0;
 #endif
 
 	if ( BellatraEffectInitFlag )		//벨라트라 이펙트

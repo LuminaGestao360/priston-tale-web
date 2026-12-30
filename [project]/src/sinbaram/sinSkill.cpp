@@ -1614,6 +1614,7 @@ void cSKILL::DrawSkillText()
 		dsHudForceScope HudForce;		// widescreen.md: the box's text moves with the box
 		if(SkillInfoShowFlag == 2)
 			dsDrawOffsetArray = dsARRAY_TOP;
+		dsHudFit( SkillInfoBoxPosi.x , SkillInfoBoxPosi.y , SkillBoxSize.x*16 , SkillBoxSize.y*16 );
 		for(int i = 0 ; i < len ; i++){
 			for(int j = 0; j < len2 ; j++){
 				if(szSkillInfoBuffBack[i] == '\r'){

@@ -724,6 +724,7 @@ void cSHOP::Draw()
 				y = pCursorPos.y -(MyShopMouseItem.h/2);
 
 				dsDrawOffsetArray = dsARRAY_TOP;
+				dsMoveLeftScope Pointer( 0 );		// in the hand
 				DrawSprite(x , y , MyShopMouseItem.lpItem,0,0,MyShopMouseItem.w,MyShopMouseItem.h);
 				dsDrawColorBox( RGBA_MAKE(0,0,128,125) ,x ,y,MyShopMouseItem.w ,MyShopMouseItem.h);
 				DrawSprite(x , y , MyShopMouseItem.lpItem,0,0,MyShopMouseItem.w,MyShopMouseItem.h);

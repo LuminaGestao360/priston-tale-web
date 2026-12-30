@@ -606,3 +606,10 @@ data/Field/Ricarten/mv_feira.smd
 data/Field/Ricarten/mv_feira_l.smd
 data/Field/Ricarten/mv_pi_feira.smd
 data/Field/Ricarten/mv_tenda.bmp
+# Asa de graça no nivel 40 (asas.md), noite de 6 minutos e neon (multiverso.md) e torre refeita (torre.md). Asas, Cartas, Loja e Torre.txt ja estao na lista
+marca asa_esconder
+marca o para de chamar guardas.
+data/Field/Ricarten/mv_cristais.smd
+data/Field/Ricarten/mv_pi_cristais.smd
+data/Field/Ricarten/mv_ilha_gelo.smd
+data/Field/Ricarten/mv_torre.bmp

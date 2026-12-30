@@ -92,7 +92,7 @@ echo "Relogio da VPS: $(date '+%d/%m %H:%M %z')   Brasilia: $(TZ=UTC+3 date '+%d
 echo "EXP fixa do beta: $(grep -a '^exp ' Beta.txt | tr -d '\r') (100 = nenhuma)"
 echo "EXP fixa no server.ini: $([ "$EXTRA" = sim ] && echo 'estava ligada, desliguei' || echo 'nenhuma')"
 echo "Hora da EXP: $(grep -aqF EVENTO-UP-2 server.exe && echo 'todo dia, 12h as 13h e 20h as 21h, +50%' || echo 'NAO ENTROU')"
-echo "Resto do beta (drop, gemas, ouro): $([ -f BetaEstado.txt ] && { grep -q '^1' BetaEstado.txt && echo ligado || echo encerrado; } || echo ligado)"
+echo "Resto do beta (drop, gemas, ouro): $([ -f BetaEstado.txt ] && { grep -q '^1' BetaEstado.txt && echo ligado || echo encerrado; } || { grep -q '^ligado 1' Beta.txt && echo ligado || echo encerrado; })"
 echo "Listas que faltavam e entraram:${FALTAM:- nenhuma}"
 N=0; for f in $LISTAS $(sed -n 's#^\[project\]/dist/server/\([A-Za-z]*\.txt\)$#\1#p' "$T/arquivos.txt"); do [ -n "$(find . -maxdepth 1 -iname "$f" -size +0 -print -quit)" ] || { echo "  FALTA $f"; N=1; }; done
 [ $N = 0 ] && echo "Sistemas: todos com o seu arquivo"

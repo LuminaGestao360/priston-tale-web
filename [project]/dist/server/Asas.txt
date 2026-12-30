@@ -48,3 +48,19 @@ cai fada 300
 cai dragao 300
 cai mare 4000
 cai fenix 150
+
+// a colecao (asas 15 a 22 e auras 10 a 14): precos em gemas e a chance, 1 em N, de um chefe de nivel 100+ deixar uma peca
+preco 15 6900
+preco 16 6900
+preco 17 9900
+preco 18 8900
+preco 19 8900
+preco 20 9900
+preco 21 10900
+preco 22 10900
+preco_aura 10 5900
+preco_aura 11 4900
+preco_aura 12 4900
+preco_aura 13 5900
+preco_aura 14 6900
+cai_colecao 1500

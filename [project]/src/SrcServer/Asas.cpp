@@ -656,7 +656,8 @@ static void AsaStrengthen( rsPLAYINFO *p , sASA *w , int n , int inGems )
 	char msg[160]; int lv, cost;
 	const char *what = n ? AsaName[n<0 || n>ASA_KINDS ? 0 : n] : "aura";
 	if ( n<0 || n>ASA_KINDS ) return;
-	if ( n ? !( AsaMask( p ) & (1<<n) ) : !( Aura_Mask( p ) & ~(1<<9) ) )		// the one that evolves grows by its own steps { AsaResult( p , FALSE , n ? "Voce ainda nao tem essas asas." : "Voce precisa estar com uma aura para fortalecer." ); return; }
+	if ( n ? !( AsaMask( p ) & (1<<n) ) : !( Aura_Mask( p ) & ~(1<<9) ) )		// the one that evolves grows by its own steps
+		{ AsaResult( p , FALSE , n ? "Voce ainda nao tem essas asas." : "Voce precisa estar com uma aura para fortalecer." ); return; }
 	lv = n ? AsaGlow( w ) : w->level[0];
 	if ( lv>=ASA_LEVELS ) { AsaResult( p , FALSE , "Ja esta no nivel maximo." ); return; }
 	cost = inGems ? AsaConfig()->gems[!n][lv] : AsaConfig()->cost[!n][lv];

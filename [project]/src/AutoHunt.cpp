@@ -2160,7 +2160,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Quests()
 	for ( int i=0; i<(int)( sizeof(list)/sizeof(list[0]) ); i++ )
 		if ( list[i]->CODE ) {
 			EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)list[i]->CODE, list[i]->State );
-			if ( list[i]->Monster[1]>0 ) EM_ASM( { Module['ptQuests'].count[$0] = [ $1, $2, $3 ]; }, (int)list[i]->CODE, (int)list[i]->Monster[0], (int)list[i]->Monster[1], list[i]->Kind );
+			if ( list[i]->Monster[1]>0 ) EM_ASM( { var c = []; c.push( $1, $2, $3 ); Module['ptQuests'].count[$0] = c; }, (int)list[i]->CODE, (int)list[i]->Monster[0], (int)list[i]->Monster[1], list[i]->Kind );
 		}
 	sQUEST_CHANGEJOB *job2[] = { &sinQuest_ChangeJob, &sinQuest_ChangeJob2 };
 	for ( int i=0; i<2; i++ )
@@ -2171,7 +2171,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Quests()
 		sQUEST_ELEMENTARY *q = i<8 ? &chaQuest.sHaQuestElementary[i] : &chaQuest.sHaQuest100LV;
 		if ( !q->CODE ) continue;
 		EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)q->CODE, q->State );
-		if ( q->Monster[1]>0 ) EM_ASM( { Module['ptQuests'].count[$0] = [ $1, $2, $3 ]; }, (int)q->CODE, (int)q->Monster[0], (int)q->Monster[1], q->Kind );
+		if ( q->Monster[1]>0 ) EM_ASM( { var c = []; c.push( $1, $2, $3 ); Module['ptQuests'].count[$0] = c; }, (int)q->CODE, (int)q->Monster[0], (int)q->Monster[1], q->Kind );
 	}
 	EM_ASM( { var f = Module['ptQuestsChanged']; if ( f ) try { f( Module['ptQuests'] ); } catch ( e ) {} } );
 }

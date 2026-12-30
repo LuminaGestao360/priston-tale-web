@@ -65,8 +65,8 @@ static BOOL NeonFazMapa( smSTAGE3D *st )
 		// many lights together stay a colour (never white): the strongest channel fills up, the weakest is taken down
 		float alto = p[0], baixo = p[0];
 		for ( int k=1; k<3; k++ ) { if ( p[k]>alto ) alto = p[k]; if ( p[k]<baixo ) baixo = p[k]; }
-		float forca = alto>0.0001f ? ( 1.0f-expf( -alto*1.1f ) )/( alto-baixo*0.75f ) : 0;
-		for ( int k=0; k<3; k++ ) o[k] = (BYTE)( 255.0f*( p[k]-baixo*0.75f )*forca );
+		float forca = alto>0.0001f ? ( 1.0f-expf( -alto*1.1f ) )/( alto-baixo*0.62f ) : 0;
+		for ( int k=0; k<3; k++ ) o[k] = (BYTE)( 255.0f*( p[k]-baixo*0.62f )*forca );
 		float y = p[4]>0.001f ? p[3]/p[4] : 200.0f;
 		y = ( y+256.0f )/1024.0f*255.0f;
 		o[3] = (BYTE)( y<0 ? 0 : y>255 ? 255 : y );

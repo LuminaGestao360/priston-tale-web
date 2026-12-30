@@ -54,3 +54,13 @@ curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/ma
 Medido no jogo de teste em tela de celular (844x390), sem placa de vídeo, com e sem os adornos nos mesmos pontos e câmeras: 5 vistas, cada uma com a visão curta e com a longa. O tempo por quadro ficou igual (média de 109 ms com e 112 ms sem, dentro da variação do teste), com 6% mais desenhos e 21% mais triângulos por quadro. São 6,4 MB baixados uma vez só. Falta medir em telefone de verdade.
 
 Cidades mais vivas: mesma medida, nas mesmas vistas. Ricarten ficou em 68 ms por quadro, antes e depois, com 4% mais desenhos e 8% mais triângulos (o total por quadro segue baixo, até 19 mil). Pillai ficou em 83 ms antes e 84 ms depois; essa medida é de antes da troca da pedra e de aumentar as flores. São uns 8 MB baixados uma vez, contando as pinturas que só foram trocadas.
+
+## A noite neon de Ricarten
+
+De noite a cidade inteira recebe luz ciano, rosa e violeta: ruas, paredes, telhados e pessoas, com névoa violeta, aurora no céu e pontos de luz subindo.
+
+- `[project]/src/NoiteNeon.h` (dentro de `weather.cpp`): junta as lâmpadas do mapa (`smLight`) e a lista `NoiteNeonLuzes.h` em uma imagem de 256x256 da cidade vista de cima. O programa de vídeo lê essa imagem uma vez por ponto da tela, então vale em todo nível gráfico e não tem limite de lâmpadas.
+- `NoiteNeonLuzes.h` é gerado por `tools/multiverso/neon.py` (`ricarten()`), junto com os fios. Mudou um fio ou letreiro, rode de novo e compile.
+- Cores e força: `s_NeonCor` e `NeonSoma` em `NoiteNeon.h`; céu em `s_SkyNeonFS` (`ptgfx_weather.cpp`).
+- Os fios de luz são separados por bairro (`_lotes`): com um centro só, sumiam nos gráficos de vista curta.
+- A noite vai das 22h às 5h30 do jogo, 6 minutos a cada 19 (`GAME_NIGHT_START`, `GAME_NIGHT_END` em `playmain.h`), no programa e no servidor.

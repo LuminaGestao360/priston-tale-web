@@ -159,11 +159,11 @@ static const char *s_SkyNeonFS =
 	"	const vec3 pink = vec3( 1.0, 0.16, 0.62 ), cyan = vec3( 0.10, 0.75, 1.0 ), violet = vec3( 0.42, 0.14, 0.86 );\n"
 	"	float h = exp( -max( e, 0.0 )*6.0 ), side = 0.5 + 0.5*sin( az*2.0 + 0.8 );\n"
 	"	vec3 c = vec3( 0.022, 0.012, 0.075 ) + violet*0.30*exp( -max( e, 0.0 )*3.4 ) + mix( cyan*0.30, pink*0.36, side )*h;\n"
-	"	float y0 = 0.25 + 0.07*sin( az*3.0 + uTime*0.05 ) + 0.045*sin( az*7.0 - uTime*0.08 );\n"
+	"	float y0 = 0.20 + 0.06*sin( az*3.0 + uTime*0.05 ) + 0.045*sin( az*7.0 - uTime*0.08 );\n"
 	"	float up = e - y0;\n"
-	"	float band = up<0.0 ? exp( -up*up*900.0 ) : exp( -up*7.0 );\n"
-	"	float rays = 0.55 + 0.45*sin( az*46.0 + 3.0*sin( az*9.0 + uTime*0.21 ) );\n"
-	"	c += mix( cyan, pink, clamp( up*3.2 + 0.25*sin( az*2.0 + uTime*0.04 ), 0.0, 1.0 ) )*band*rays*0.42;\n"
+	"	float band = up<0.0 ? exp( -up*up*420.0 ) : exp( -up*5.5 );\n"
+	"	float rays = ( 0.86 + 0.14*sin( az*46.0 + 3.0*sin( az*9.0 + uTime*0.21 ) ) )*( 0.55 + 0.45*sin( az*3.0 - uTime*0.06 ) );\n"
+	"	c += mix( cyan, pink, clamp( up*3.2 + 0.25*sin( az*2.0 + uTime*0.04 ), 0.0, 1.0 ) )*band*rays*0.36;\n"
 	"	oColor = vec4( c*uAmount, 0.6*uAmount );\n"
 	"}\n";
 static GLuint s_SkyNeonProg;

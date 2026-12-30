@@ -55,6 +55,18 @@ Pedido do dono (27/12/2026): as Plumas caem nas masmorras, que têm limite por d
 | 12 | Asas de Dragão | forma 8; só a aparência: chefes das masmorras 145 a 200, ou 6900 gemas |
 | 13 | Asas da Maré | forma 6; só a aparência: qualquer monstro onde a Maré subiu |
 | 14 | Asas de Fênix | forma 7; só a aparência: Grandes Caçadas de nível 100+, ou 8900 gemas |
+| 15 | Asas do Alvorecer | coleção: 6900 gemas, ou chefe de nível 100+ |
+| 16 | Asas do Guardião | coleção: 6900 gemas, ou chefe de nível 100+ |
+| 17 | Asas do Serafim | coleção: 9900 gemas, ou chefe de nível 100+ |
+| 18 | Asas de Geada | coleção: 8900 gemas, ou chefe de nível 100+ |
+| 19 | Asas da Tempestade | coleção: 8900 gemas, ou chefe de nível 100+ |
+| 20 | Asas do Relojoeiro | coleção: 9900 gemas, ou chefe de nível 100+ |
+| 21 | Asas da Serpe | coleção: 10900 gemas, ou chefe de nível 100+ |
+| 22 | Asas da Relíquia | coleção: 10900 gemas, ou chefe de nível 100+ |
+
+## A coleção (30/12/2026)
+
+O dono escolheu no catálogo de referência as asas 14, 17, 50, 55, 69, 81, 84 e 92 e as auras 8, 27, 33, 54 e 83 ("quero ele"). Tudo foi redesenhado por código, no estilo do jogo, só como inspiração: nenhuma imagem de fora entra no jogo. São as asas 15 a 22 (aparência com bônus leve, fora da Força do Mundo) e as auras 10 a 14 (`auras.md`). Compradas com gemas (`preco`, `preco_aura` no `Asas.txt`) ou, raramente, deixadas por um chefe de nível 100+ (`cai_colecao`, 1 em 1500, uma peça que ele ainda não tem). São para sempre, no personagem. Chat: `/asa_comprar N` (asas), `/asa_comprar_aura N` (auras). Preços e chances são do Claude.
 
 ## Bônus e brilho
 

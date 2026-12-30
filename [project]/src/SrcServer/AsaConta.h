@@ -9,7 +9,7 @@
 
 #define AE_FORMS		8
 #define AE_SETTINGS		4		// engaste: simples, forte, raro, lendario
-#define AE_WINGS		14		// the wings drawn (ASA_KINDS)
+#define AE_WINGS		22		// the wings drawn (ASA_KINDS)
 #define AE_CHAPTERS		12
 #define AE_FEATHERS		10		// in each form
 #define AE_FULL			( AE_FORMS*AE_FEATHERS )

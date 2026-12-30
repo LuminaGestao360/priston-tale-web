@@ -5,6 +5,9 @@
 //   4 Estrela     the star of the class (Aura.cpp, renewed at midnight)
 //   5 Castelo     the clan that holds the Bless Castle            6 Brasa    a clan placed 1st to 3rd in the SOD
 //   7 Masmorra    placed in the week's Masmorras      8 Gloria   Torneio champion      9 Mestre   *GM_ACCOUNT
+//   15 to 22: the collection (Alvorecer, Guardiao, Serafim, Geada, Tempestade, Relojoeiro, Serpe, Reliquia), a look with a
+//   light bonus: bought with gems, or now and then from a boss of level 100 up. Five auras of the collection the same
+//   way (10 to 14 among the auras; Aura.cpp). Both are for good, and both are bits of "owned" (the auras from bit 23)
 //   10 Corvo, 11 Fada, 12 Dragao, 13 Mare, 14 Fenix: forms too; as a look alone, before their time, they are also
 //      hunted (Asas_OnKill) and, some, bought with gems (Asas.txt)
 // The forms, the hunted and the bought ones are for good; the others last as long as the feat (as the auras do) and come
@@ -49,6 +52,8 @@
 //   /asa_fortalecer_gemas N    the same, paid in gems
 //   /asa_aura N         which of his auras the others see: n, 0 none, -1 the first. The bonus is the same with any
 //   /asa_comprar N      buys wings N with gems, for this character
+//   /asa_comprar_aura N buys the aura N of the collection (10 to 14) with gems, for this character
+//                                #PTDAILY|SC|prices of the collection's wings n:gems,..|its auras' n:gems,..   (with /asas_dados)
 //   After those two:    #PTDAILY|SR|OK or ERR|text
 // Who wears what goes to the game in the auras' answer (Aura.cpp, /auras_mapa).
 #include <windows.h>
@@ -98,7 +103,15 @@ int Forca_WingNow( rsPLAYINFO *p , int form , int *most );						// Forca.cpp
 
 static const char *AsaName[ASA_KINDS+1] = { "", "Asas de Folha", "Asas de Andorinha", "Asas de Cristal", "Asas da Estrela",
 	"Asas do Castelo", "Asas de Brasa", "Asas da Masmorra", "Asas da Gloria", "Asas do Mestre",
-	"Asas do Corvo", "Asas de Fada", "Asas de Dragao", "Asas da Mare", "Asas de Fenix" };
+	"Asas do Corvo", "Asas de Fada", "Asas de Dragao", "Asas da Mare", "Asas de Fenix",
+	"Asas do Alvorecer", "Asas do Guardiao", "Asas do Serafim", "Asas de Geada", "Asas da Tempestade",
+	"Asas do Relojoeiro", "Asas da Serpe", "Asas da Reliquia" };
+
+#define COL_WING	15				// the first of the collection's wings
+#define COL_AURA	10				// its auras, as they are picked (Aura.cpp)
+#define COL_AURAS	5
+#define COL_BIT( k )	( 1<<( 23+(k) ) )		// aura k (0 to 4) in sASA::owned
+static const char *ColAuraName[COL_AURAS] = { "Mandala dos Ciclos", "Anel do Eclipse", "Selo Arcano", "Selo Carmesim", "Estrela de Prata" };
 
 struct sASA { int chosen, owned, show, hidden; BYTE level[ASA_KINDS+1]; };		// level[0]: the aura; show: see Asa_AuraShow
 static sASA Asa[CONNECTMAX];			// read from the file once per character
@@ -132,7 +145,7 @@ static const char *AlmaName[AE_FORMS+1] = { "", "Aura de Folhas", "Aura de Fada"
 enum { AD_CORVO , AD_FADA , AD_DRAGAO , AD_MARE , AD_FENIX , AD_KINDS };
 static const char *AdName[AD_KINDS] = { "corvo", "fada", "dragao", "mare", "fenix" };
 struct sASA_CFG { int cost[2][ASA_LEVELS] , gems[2][ASA_LEVELS] ,		// [1]: the aura, which comes and goes, for less
-	 price[ASA_KINDS+1] , one[AD_KINDS]; sAE_CFG evo; };
+	 price[ASA_KINDS+1] , one[AD_KINDS] , auraPrice[COL_AURAS] , catalog; sAE_CFG evo; };
 
 static sASA_CFG *AsaConfig()
 {
@@ -148,6 +161,13 @@ static sASA_CFG *AsaConfig()
 	memcpy( c.one , one , sizeof(one) );
 	c.evo = AsaEvo_Default();
 	c.price[11] = 4900; c.price[12] = 6900; c.price[14] = 8900;
+	{
+		static const int wing[ASA_KINDS-COL_WING+1] = { 6900, 6900, 9900, 8900, 8900, 9900, 10900, 10900 };
+		static const int aura[COL_AURAS] = { 5900, 4900, 4900, 5900, 6900 };
+		for ( int i=COL_WING; i<=ASA_KINDS; i++ ) c.price[i] = wing[i-COL_WING];
+		memcpy( c.auraPrice , aura , sizeof(aura) );
+	}
+	c.catalog = 1500;
 	fp = fopen( "Asas.txt" , "r" );
 	if ( !fp ) return &c;
 	while ( fgets( line , sizeof(line) , fp ) ) {
@@ -160,6 +180,8 @@ static sASA_CFG *AsaConfig()
 			for ( int i=0; i<ASA_LEVELS; i++ ) if ( b[i]>=0 ) c.gems[aura][i] = b[i];		// 0: not for gems
 		}
 		else if ( !lstrcmpi( k , "preco" ) && sscanf( line , "%*s %d %d" , &a , b )==2 ) { if ( a>=10 && a<=ASA_KINDS && b[0]>=0 ) c.price[a] = b[0]; }
+		else if ( !lstrcmpi( k , "preco_aura" ) && sscanf( line , "%*s %d %d" , &a , b )==2 ) { if ( a>=COL_AURA && a<COL_AURA+COL_AURAS && b[0]>=0 ) c.auraPrice[a-COL_AURA] = b[0]; }
+		else if ( !lstrcmpi( k , "cai_colecao" ) && sscanf( line , "%*s %d" , &a )==1 ) c.catalog = a<0 ? 0 : a;
 		else if ( !lstrcmpi( k , "cai" ) && sscanf( line , "%*s %31s %d" , w , &a )==2 ) {
 			for ( int i=0; i<AD_KINDS; i++ ) if ( !lstrcmpi( w , AdName[i] ) ) c.one[i] = a<0 ? 0 : a;
 		}
@@ -203,6 +225,8 @@ static void AsaFile( rsPLAYINFO *p , char *szFile )
 	wsprintf( szFile , "DataServer\\Asas\\%02d\\%s.txt" , h%100 , name );
 }
 
+static int AsaGlow( sASA *w );
+
 // What the character has (NULL: not a player in the game)
 static sASA *AsaGet( rsPLAYINFO *p )
 {
@@ -219,14 +243,16 @@ static sASA *AsaGet( rsPLAYINFO *p )
 			if ( fscanf( fp , "%d" , &n )==1 ) {
 				w->owned = n;
 				int i;
-				for ( i=0; i<=ASA_KINDS && fscanf( fp , "%d" , &n )==1; i++ ) w->level[i] = (BYTE)( n<0 ? 0 : n>ASA_LEVELS ? ASA_LEVELS : n );
-				if ( i>ASA_KINDS && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<=9 ) {
+				for ( i=0; i<=ASA_SAVED && fscanf( fp , "%d" , &n )==1; i++ ) w->level[i] = (BYTE)( n<0 ? 0 : n>ASA_LEVELS ? ASA_LEVELS : n );
+				if ( i>ASA_SAVED && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<COL_AURA+COL_AURAS ) {
 					w->show = n;
 					if ( fscanf( fp , "%d" , &n )==1 ) w->hidden = n==1;		// a file from before it ends here
 				}
 			}
 			fclose( fp );
 		}
+		int glow = AsaGlow( w );		// one brilho for all the wings, the collection's too
+		for ( int i=ASA_SAVED+1; i<=ASA_KINDS; i++ ) w->level[i] = (BYTE)glow;
 		lstrcpyn( AsaFor[slot] , p->smCharInfo.szName , sizeof(AsaFor[slot]) );
 		AsaSerial[slot] = p->dwObjectSerial;
 	}
@@ -241,7 +267,7 @@ static int AsaSave( rsPLAYINFO *p , sASA *w )
 	fp = fopen( szTemp , "w" );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "%d\n%d\n" , w->chosen , w->owned );
-	for ( int i=0; i<=ASA_KINDS; i++ ) fprintf( fp , "%d " , w->level[i] );
+	for ( int i=0; i<=ASA_SAVED; i++ ) fprintf( fp , "%d " , w->level[i] );
 	fprintf( fp , "\n%d\n%d\n" , w->show , w->hidden );
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
@@ -333,7 +359,7 @@ static sEVO *EvoGet( rsPLAYINFO *p )
 		sAE_CFG *c = &AsaConfig()->evo;
 		ZeroMemory( e , sizeof(*e) );
 		e->form = AsaEvo_Start( p->smCharInfo.Level );
-		e->legacy = w->owned;
+		e->legacy = w->owned & 0x7FFF;		// wings 1 to 14: the collection is a look alone
 		for ( i=e->form+1; i<=AE_FORMS; i++ ) if ( Jornada_BossKills( p->smCharInfo.szName , c->form[i].map )>0 ) e->trophies |= 1<<i;
 	}
 	if ( !purse ) { e->purse = e->loose = hunted; e->feathers = 0; ZeroMemory( e->paid , sizeof(e->paid) ); }		// a file from before the purse
@@ -565,11 +591,16 @@ static void AsaSend( rsPLAYINFO *p )
 	wsprintf( msg , "#PTDAILY|SP|" );
 	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , c->cost[0][i] );
 	lstrcat( msg , "|" );
-	for ( i=10; i<=ASA_KINDS; i++ ) if ( c->price[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , c->price[i] );
+	for ( i=10; i<COL_WING; i++ ) if ( c->price[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , c->price[i] );
 	lstrcat( msg , "|" );
 	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , c->gems[0][i] );
 	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "|%d" , c->cost[1][i] );
 	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "|%d" , c->gems[1][i] );
+	SendQuickMessage2( p , msg );
+	lstrcpy( msg , "#PTDAILY|SC|" );
+	for ( i=COL_WING; i<=ASA_KINDS; i++ ) if ( c->price[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , c->price[i] );
+	lstrcat( msg , "|" );
+	for ( i=0; i<COL_AURAS; i++ ) if ( c->auraPrice[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , COL_AURA+i , c->auraPrice[i] );
 	SendQuickMessage2( p , msg );
 	int auras = Aura_Mask( p );
 	wsprintf( msg , "#PTDAILY|SA|%d|%d|" , auras , Aura_Shown( p ) );
@@ -645,7 +676,7 @@ static void AsaHide( rsPLAYINFO *p , sASA *w , int hide )
 
 static void AsaShowAura( rsPLAYINFO *p , sASA *w , int n )
 {
-	if ( n<-1 || n>9 || ( n>0 && !( Aura_Mask( p ) & (1<<n) ) ) ) return;
+	if ( n<-1 || n>=COL_AURA+COL_AURAS || ( n>0 && !( Aura_Mask( p ) & (1<<n) ) ) ) return;
 	w->show = n==0 ? -1 : n<0 ? 0 : n;
 	AsaSave( p , w );
 	Aura_SendMap( p );
@@ -656,7 +687,7 @@ static void AsaStrengthen( rsPLAYINFO *p , sASA *w , int n , int inGems )
 	char msg[160]; int lv, cost;
 	const char *what = n ? AsaName[n<0 || n>ASA_KINDS ? 0 : n] : "aura";
 	if ( n<0 || n>ASA_KINDS ) return;
-	if ( n ? !( AsaMask( p ) & (1<<n) ) : !( Aura_Mask( p ) & ~(1<<9) ) )		// the one that evolves grows by its own steps
+	if ( n ? !( AsaMask( p ) & (1<<n) ) : !( Aura_Mask( p ) & 0x1FF ) )		// the one that evolves grows by its own steps, and the collection's do not take brilho
 		{ AsaResult( p , FALSE , n ? "Voce ainda nao tem essas asas." : "Voce precisa estar com uma aura para fortalecer." ); return; }
 	lv = n ? AsaGlow( w ) : w->level[0];
 	if ( lv>=ASA_LEVELS ) { AsaResult( p , FALSE , "Ja esta no nivel maximo." ); return; }
@@ -699,6 +730,51 @@ static void AsaBuy( rsPLAYINFO *p , sASA *w , int n )
 	AsaUse( p , w , n );
 }
 
+// bit n: the aura n of the collection is his (Aura.cpp). A GM has them all
+int Asa_AurasOwned( rsPLAYINFO *p )
+{
+	sASA *w = p && p->smCharInfo.szName[0] ? AsaGet( p ) : NULL;
+	int mask = 0, gm = Aura_IsGm( p );
+	for ( int k=0; w && k<COL_AURAS; k++ ) if ( gm || ( w->owned & COL_BIT( k ) ) ) mask |= 1<<( COL_AURA+k );
+	return mask;
+}
+
+static void AsaBuyAura( rsPLAYINFO *p , sASA *w , int n )
+{
+	char msg[160]; int price, k = n-COL_AURA;
+	if ( k<0 || k>=COL_AURAS || ( price = AsaConfig()->auraPrice[k] )<=0 ) { AsaResult( p , FALSE , "Essa aura nao esta a venda." ); return; }
+	if ( w->owned & COL_BIT( k ) ) { AsaResult( p , FALSE , "Voce ja tem essa aura." ); return; }
+	if ( Loja_GetGems( p->szID )<price ) { AsaResult( p , FALSE , "Gemas insuficientes." ); return; }
+	int was = w->show;
+	w->owned |= COL_BIT( k ); w->show = n;		// bought: it is the one seen
+	if ( !AsaSave( p , w ) ) { w->owned &= ~COL_BIT( k ); w->show = was; AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
+	wsprintf( msg , "aura-%d" , n );
+	if ( !Loja_SpendGems( p , price , msg ) ) { w->owned &= ~COL_BIT( k ); w->show = was; AsaSave( p , w ); AsaResult( p , FALSE , "Nao consegui cobrar as gemas. Nada mudou." ); return; }
+	wsprintf( msg , "%s: a aura agora e sua, para sempre!" , ColAuraName[k] );
+	AsaResult( p , TRUE , msg );
+}
+
+// Now and then a boss of level 100 up leaves one piece of the collection he does not have yet
+static void ColDrop( rsPLAYINFO *p )
+{
+	int one = AsaConfig()->catalog, list[ASA_KINDS-COL_WING+1+COL_AURAS], count = 0, i; char msg[200];
+	sASA *w = AsaGet( p );
+	if ( one<=0 || !w || Aura_IsGm( p ) || ( rand()*32768u + rand() )%(unsigned)one ) return;
+	for ( i=COL_WING; i<=ASA_KINDS; i++ ) if ( !( w->owned & (1<<i) ) ) list[count++] = 1<<i;
+	for ( i=0; i<COL_AURAS; i++ ) if ( !( w->owned & COL_BIT( i ) ) ) list[count++] = COL_BIT( i );
+	if ( !count ) return;
+	int bit = list[rand()%count];
+	w->owned |= bit;
+	if ( !AsaSave( p , w ) ) { w->owned &= ~bit; return; }
+	const char *name = ""; char full[64];
+	for ( i=COL_WING; i<=ASA_KINDS; i++ ) if ( bit==(1<<i) ) name = AsaName[i];
+	for ( i=0; i<COL_AURAS; i++ ) if ( bit==COL_BIT( i ) ) { wsprintf( full , "aura %s" , ColAuraName[i] ); name = full; }
+	wsprintf( msg , "SORTE RARA! Voce ganhou: %s. Veja no Guarda-roupa." , name );
+	AsaResult( p , TRUE , msg );
+	wsprintf( msg , "%s encontrou: %s!" , p->smCharInfo.szName , name );
+	rsSetNoticeMessage( msg );
+}
+
 // A kill may win him the wings hunted there. One he already has is not rolled for.
 void Asas_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 {
@@ -713,6 +789,7 @@ void Asas_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 		else if ( e->mareOne>0 && Mare_Percent( lpChar , 0 )>0 && ( rand()*32768u + rand() )%(unsigned)e->mareOne==0 ) Asas_GivePlumes( p , 1 , TRUE , "a Mare trouxe" );
 	}
 	int boss = Chefes_IsBoss( lpChar ) || Masmorras_IsBoss( lpChar ) || ( m->wPlayClass[0]==MONSTER_CLASS_BOSS && !strstr( f->szName , "\\o_" ) );
+	if ( ( boss || Cacadas_WasBoss( lpChar ) ) && m->Level>=100 ) ColDrop( p );
 	if ( Cacadas_WasBoss( lpChar ) ) { if ( m->Level<100 ) return; kind = AD_FENIX; }
 	else if ( boss && f->FieldCode>=90 && f->FieldCode<=93 ) kind = AD_DRAGAO;		// the four dungeons of level 145 to 200
 	else if ( Mare_Percent( lpChar , 0 )>0 ) kind = AD_MARE;						// anything, where the Mare is up
@@ -963,6 +1040,7 @@ int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	else if ( !strncmp( szChatCommand , "/asa_esconder " , 14 ) ) AsaHide( p , w , atoi( szChatCommand+14 ) );
 	else if ( !strncmp( szChatCommand , "/asa_aura " , 10 ) ) AsaShowAura( p , w , atoi( szChatCommand+10 ) );
 	else if ( !strncmp( szChatCommand , "/asa_comprar " , 13 ) ) AsaBuy( p , w , atoi( szChatCommand+13 ) );
+	else if ( !strncmp( szChatCommand , "/asa_comprar_aura " , 18 ) ) AsaBuyAura( p , w , atoi( szChatCommand+18 ) );
 	else if ( !lstrcmpi( szChatCommand , "/asa_evoluir" ) ) EvoNext( p , w );
 	else if ( !lstrcmpi( szChatCommand , "/asa_engaste" ) ) EvoSetting( p );
 	else if ( !strncmp( szChatCommand , "/asa_pena " , 10 ) ) EvoFeather( p , atoi( szChatCommand+10 ) );

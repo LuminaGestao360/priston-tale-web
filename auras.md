@@ -13,6 +13,18 @@ O servidor decide quem tem aura e aplica o bônus. O navegador só desenha.
 | 7 | Mestre do Jogo | Só as contas `*GM_ACCOUNT` do server.ini | até `/aura_gm off` | +1000% (11x) de EXP, ouro, itens e dano, fora do teto |
 | 8 | Filho dos Deuses | Quem recebeu as quatro peças dos deuses e a armadura divina (`divinos.md`) | para sempre | nenhum: é só beleza |
 
+## Auras da coleção
+
+Para sempre, compradas com gemas ou achadas (`asas.md`, "A coleção"). EXP +3% (`colecao` no `Auras.txt`), uma vez só, por mais que o personagem tenha; não recebem brilho. São mais fracas que as conquistadas. Na ordem de exibição vêm depois das conquistadas e antes da Aura da Alma. No jogo vão como 18 a 22.
+
+| Escolha | Aura | Gemas |
+|---|---|---|
+| 10 | Mandala dos Ciclos | 5900 |
+| 11 | Anel do Eclipse | 4900 |
+| 12 | Selo Arcano | 4900 |
+| 13 | Selo Carmesim | 5900 |
+| 14 | Estrela de Prata | 6900 |
+
 ## A Aura da Alma (a que evolui)
 
 Pedido do dono (30/12/2026): auras que evoluem como as asas; as exclusivas continuam mais fortes e com visual único.

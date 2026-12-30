@@ -259,7 +259,7 @@ int Convite_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )		// Titulo.
 	if ( i<0 || i>=CONNECTMAX || lstrcmpi( Slot[i].id , p->szID ) ) return 0;
 	for ( int k=0; k<PrizeCount && n<max; k++ ) if ( Prize[k].title[0] && Prize[k].who>Slot[i].friends ) {
 		sTITLE_LEFT *t = &out[n++];
-		lstrcpy( t->text , Prize[k].title ); t->src = TIT_CONVITE; t->tier = TIT_COMUM; t->have = Slot[i].friends; t->need = Prize[k].who;
+		lstrcpy( t->text , Prize[k].title ); t->src = TIT_CONVITE; t->tier = TIT_COMUM; t->have = Slot[i].friends>0 ? Slot[i].friends : 0; t->need = Prize[k].who;
 	}
 	return n;
 }

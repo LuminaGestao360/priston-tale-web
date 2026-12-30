@@ -658,10 +658,10 @@ static void EvoNext( rsPLAYINFO *p , sASA *w )
 static void EvoBorn( rsPLAYINFO *p )
 {
 	char msg[160]; sAE_CFG *c = &AsaConfig()->evo; sEVO *e = EvoGet( p ); sASA *w = AsaGet( p );
-	if ( !e || !w || e->form || ( e->dwLemb && GetTickCount()-e->dwLemb<30000 ) ) return;		// a disk that refuses is not asked at every tick
+	if ( !e || !w || e->form || GetTickCount()-e->dwLemb<20000 ) return;		// see Asas_Look; a disk that refuses is not asked at every tick
 	sEVO was = *e;
 	e->form = 1; e->feathers = 0; e->purse += c->feather[1]; e->told = 0;
-	if ( !EvoSave( p , e ) ) { *e = was; e->dwLemb = GetTickCount() | 1; return; }
+	if ( !EvoSave( p , e ) ) { *e = was; e->dwLemb = GetTickCount(); return; }
 	if ( !w->chosen || !( AsaMask( p ) & (1<<w->chosen) ) ) { w->chosen = c->form[1].wing; w->hidden = 0; AsaSave( p , w ); }
 	Aura_SendMap( p );
 	wsprintf( msg , "Voce ganhou as %s e %d Plumas. Abra o Guarda-roupa, aba Evoluir asa, e coloque a primeira pena." , AsaName[c->form[1].wing] , c->feather[1] );
@@ -809,7 +809,11 @@ void Asas_Look( rsPLAYINFO *p )
 	char msg[160]; sEVO *e = EvoGet( p ); sAE_CFG *c = &AsaConfig()->evo;
 	if ( !e || e->told==e->form+1 || e->form>=AE_FORMS ) return;
 	int f = e->form+1;
-	if ( f==1 ) { if ( p->smCharInfo.Level>=c->form[1].level ) EvoBorn( p ); return; }
+	if ( f==1 ) {				// not as he comes in: his page would not show the notice yet
+		if ( !e->dwLemb ) e->dwLemb = GetTickCount() | 1;
+		else if ( p->smCharInfo.Level>=c->form[1].level ) EvoBorn( p );
+		return;
+	}
 	if ( AsaEvo_Missing( *c , f , p->smCharInfo.Level , e->feathers , e->purse , ( e->trophies>>f ) & 1 , 1 , c->form[f].lemb )!=AE_OK ) return;
 	if ( e->dwLemb && GetTickCount()-e->dwLemb<30000 ) return;		// his Lembrancas are in a file: not at every tick
 	e->dwLemb = GetTickCount();

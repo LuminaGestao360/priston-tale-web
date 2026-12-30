@@ -23,6 +23,7 @@ int PtWeb_BagRoom( DWORD dwCode );
 
 extern int	AttFlag;					// playmain.cpp: attack button held
 extern int	AutoCameraFlag;				// Winmain.cpp: the camera follows the walk
+extern int	PtCamByHand;				// Winmain.cpp: the player turned it; TRUE until the next walk
 extern int	rsCompString( char *src1 , char *src2 );
 extern char *rsGetWord( char *q , char *p );
 
@@ -202,7 +203,7 @@ static int Stuck( void *lpObj, DWORD dwSerial, int life, DWORD dwMaxMs )
 #define AH_MSG_ON		"> Auto ca\xE7" "a ligada."
 #define AH_MSG_OFF		"> Auto ca\xE7" "a desligada."
 #define AH_MSG_DEAD		"> Auto ca\xE7" "a desligada: o personagem morreu."
-#define AH_MSG_NOPOT	"> Auto ca\xE7" "a desligada: acabaram as po\xE7\xF5" "es de vida do cinto."
+#define AH_MSG_NOPOT	"> Auto ca\xE7" "a desligada: acabaram as po\xE7\xF5" "es de vida."
 #define AH_MSG_HELP		"> /auto  |  vida 50  |  mana 30  |  raio 640  |  skill on/off  |  coleta ouro/tudo/off"
 
 // The chat box takes a writable string.
@@ -242,7 +243,14 @@ void AutoHunt_Set( int on )
 	SayState();
 }
 
-// A potion of this kind (sinPL1 life / sinPM1 mana) from the belt, if there is one and the
+#ifdef PT_WEB
+sITEM *sinBagPotion( DWORD Kind );						// sinPotionBelt.h
+DWORD sinBeltWould( int Slot, int *lpCount );
+#else
+static sITEM *sinBagPotion( DWORD ) { return 0; }
+#endif
+
+// A potion of this kind (sinPL1 life / sinPM1 mana) from the belt, else from the bag, if there is one and the
 // character can drink now.
 static int DrinkPotion( DWORD dwKind )
 {
@@ -259,7 +267,11 @@ static int DrinkPotion( DWORD dwKind )
 		}
 		return FALSE;
 	}
-	return FALSE;
+	if ( cWareHouse.OpenFlag || cTrade.OpenFlag || cCraftItem.OpenFlag || cMyShop.OpenFlag || MyShopSendButton ) return FALSE;
+	sITEM *lpBag = sinBagPotion( dwKind );
+	if ( !lpBag || !sinActionPotion() ) return FALSE;
+	pUsePotion = lpBag;
+	return TRUE;
 }
 
 // Alive, here and an enemy: a monster, or a player the PVP rules let us strike now.
@@ -392,7 +404,7 @@ static int HasLifePotion()
 		sITEM *lpItem = &cInvenTory.InvenItem[idx-1];
 		if ( lpItem->Flag && lpItem->sItemInfo.PotionCount>0 && ( lpItem->CODE & sinITEM_MASK2 )==sinPL1 ) return TRUE;
 	}
-	return FALSE;
+	return sinBagPotion( sinPL1 )!=0;
 }
 
 static smCHAR *NearestMonster( int onlyHittingMe )
@@ -1262,19 +1274,24 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Attack( int button, int range )
 }
 
 // What is in the belt's three potion slots, for the phone's potion buttons (site mobile.js):
-// Module.ptBelt = [kind, count] x3; kind 1 life, 2 mana, 3 stamina, 0 empty or not a potion.
+// Module.ptBelt = [kind, count] x3; kind 1 life, 2 mana, 3 stamina, 0 empty or not a potion. An empty slot tells what its
+// key takes from the bag (sinPotionBelt.h).
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Belt()
 {
 	int kind[3] = { 0, 0, 0 }, count[3] = { 0, 0, 0 };
 	if ( lpCurPlayer && GameMode==2 ) {
 		for ( int i=0; i<3; i++ ) {
-			int idx = sInven[i+10].ItemIndex;
-			if ( !idx ) continue;
-			sITEM *lpItem = &cInvenTory.InvenItem[idx-1];
-			if ( !lpItem->Flag ) continue;
-			DWORD code = lpItem->CODE & sinITEM_MASK2;
+			int idx = sInven[i+10].ItemIndex, n = 0;
+			DWORD code;
+			if ( idx ) {
+				sITEM *lpItem = &cInvenTory.InvenItem[idx-1];
+				if ( !lpItem->Flag ) continue;
+				code = lpItem->CODE; n = lpItem->sItemInfo.PotionCount;
+			}
+			else code = sinBeltWould( i, &n );
+			code &= sinITEM_MASK2;
 			kind[i] = code==sinPL1 ? 1 : code==sinPM1 ? 2 : code==sinPS1 ? 3 : 0;
-			count[i] = kind[i] ? lpItem->sItemInfo.PotionCount : 0;
+			count[i] = kind[i] ? n : 0;
 		}
 	}
 	EM_ASM( { Module['ptBelt'] = Array( $0, $1, $2, $3, $4, $5 ); }, kind[0], count[0], kind[1], count[1], kind[2], count[2] );
@@ -1992,11 +2009,12 @@ static void GoTo_Frame()
 	// Monsters and people are walls for a character (CheckOtherPlayPosi), and the search does not know them: on a narrow
 	// way one standing there held the whole trip. This lets it through, as the game does with two that already overlap.
 	lpCurPlayer->OverLapPosi = TRUE;
-	AutoCameraFlag = TRUE;
+	AutoCameraFlag = PtCamByHand ? FALSE : TRUE;		// turned by the player on the way: it stays where they left it
 }
 
 static void GoBegin()
 {
+	PtCamByHand = FALSE;
 	GoMouseUp = FALSE; GoTripOnly = GoNoTrip = FALSE; GoShutN = 0; GoLeg = FALSE; GoLegField = -1; GoWant = -1; GoSame = 0;
 	dwGoWait = dwGoTrip = 0; dwGoJam = 0; GoJams = 0; dwGoSide = 0; GoFell = FALSE; GoInside = FALSE;
 	GoSeek = GoSeekWall = FALSE; lpSeekFor = 0;
@@ -2143,23 +2161,36 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Fields()
 
 
 #ifdef PT_WEB
-// The page's quest book (site missoes-jogo.js): how far the character is in the game's own rank-up
+// The page's missions window (site livro.js): how far the character is in the game's own rank-up
 // and level quests. Module.ptQuests = { rank, level, log, active: [code, state, ...] }:
 //   rank   = sinChar->ChangeJob (0 first rank ... 4 fifth rank);
 //   log    = sinQuest_levelLog (bits QUESTBIT_LEVEL_30 = 1, _55 = 2, _70 = 4, _80 = 8, _85 = 16, _90 = 32, _80_2 = 64, _90_2 = 128);
-//   active = pairs "quest code, its state" of every quest the character has under way.
+//   active = pairs "quest code, its state" of every quest the character has under way;
+//   count  = { quest code: [ killed, asked, monster code ] } of those that hunt;
+//   novice = haElementaryQuestLog (bits QUESTBIT_ELEMENTARY_A = 1 ... _G = 64, QUESTBIT_FURYOFPHANTOM = 128).
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_Quests()
 {
 	if ( !lpCurPlayer || GameMode!=2 || !sinChar ) return;
-	EM_ASM( { var o = {}; o.rank = $0; o.level = $1; o.log = $2; o.active = []; Module['ptQuests'] = o; },
+	EM_ASM( { var o = {}; o.rank = $0; o.level = $1; o.log = $2; o.active = []; o.count = {}; Module['ptQuests'] = o; },
 		sinChar->ChangeJob, sinChar->Level, (int)sinQuest_levelLog );
 	sQUEST_CHANGEJOB3 *list[] = { &sinQuest_ChangeJob3, &sinQuest_ChangeJob4, &sinQuest_ChangeJob5, &sinQuest_Level30, &sinQuest_Level55,
 		&sinQuest_Level55_2, &sinQuest_Level70, &sinQuest_Level80, &sinQuest_Level85, &sinQuest_Level90, &sinQuest_Level80_2, &sinQuest_Level90_2 };
 	for ( int i=0; i<(int)( sizeof(list)/sizeof(list[0]) ); i++ )
-		if ( list[i]->CODE ) EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)list[i]->CODE, list[i]->State );
+		if ( list[i]->CODE ) {
+			EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)list[i]->CODE, list[i]->State );
+			if ( list[i]->Monster[1]>0 ) EM_ASM( { var c = []; c.push( $1, $2, $3 ); Module['ptQuests'].count[$0] = c; }, (int)list[i]->CODE, (int)list[i]->Monster[0], (int)list[i]->Monster[1], list[i]->Kind );
+		}
 	sQUEST_CHANGEJOB *job2[] = { &sinQuest_ChangeJob, &sinQuest_ChangeJob2 };
 	for ( int i=0; i<2; i++ )
 		if ( job2[i]->CODE ) EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)job2[i]->CODE, job2[i]->State );
+	// the beginner's quests (HaQuest.cpp) and Fury's
+	EM_ASM( { Module['ptQuests'].novice = $0; }, (int)haElementaryQuestLog );
+	for ( int i=0; i<9; i++ ) {
+		sQUEST_ELEMENTARY *q = i<8 ? &chaQuest.sHaQuestElementary[i] : &chaQuest.sHaQuest100LV;
+		if ( !q->CODE ) continue;
+		EM_ASM( { Module['ptQuests'].active.push( $0, $1 ); }, (int)q->CODE, q->State );
+		if ( q->Monster[1]>0 ) EM_ASM( { var c = []; c.push( $1, $2, $3 ); Module['ptQuests'].count[$0] = c; }, (int)q->CODE, (int)q->Monster[0], (int)q->Monster[1], q->Kind );
+	}
 	EM_ASM( { var f = Module['ptQuestsChanged']; if ( f ) try { f( Module['ptQuests'] ); } catch ( e ) {} } );
 }
 

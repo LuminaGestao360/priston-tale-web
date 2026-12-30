@@ -157,7 +157,7 @@ primeira 20 10
 depois 10
 ''' + '''// forca NIVEL (um monstro) e fchefe NIVEL (uma barra de um chefe) | VIDA | ATAQUE | ATAQUE DA TECNICA | DEFESA | ABSORCAO | MIRA
 // rigor ID | NIVEL DO ANDAR | VIDA % | ATAQUE % | O QUE O CHEFE FAZ (soma de 1 protegido pelos guardas, 2 se cura, 4 furia, 8 chama guardas)
-// Os monstros usam a forca do nivel do andar ou da media do grupo, a maior (Masmorras.cpp, Harden)
+// Os monstros usam a forca do nivel do andar; com um grupo acima dele, sobem 60% da diferenca ate a media do grupo (Masmorras.cpp, ForceLevel)
 ''' + tabela()
     for i, a in enumerate(ANDARES):
         nome, origem, lv, esc = a['chefe']

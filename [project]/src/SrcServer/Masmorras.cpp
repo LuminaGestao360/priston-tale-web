@@ -108,7 +108,7 @@ static sMS *Find( int id )
 
 // ---- the tower measures who climbs it ----
 // Lines "forca LEVEL | ..." (a monster) and "fchefe LEVEL | ..." (one life bar of a boss) of Torre.txt: life, attack, skill, defence,
-// absorption and aim at that level. A floor's monsters take the numbers of its own level or of the group's, the higher, so that the
+// absorption and aim at that level. A floor's monsters take the numbers of its own level, or of a level nearer the group's when that is higher, so that the
 // first floor is still a fight for a level 150. Never weaker than the monster was on its map.
 #define FORCE_MAX 24
 struct sFORCE { int level, v[8]; };
@@ -792,12 +792,13 @@ static void Challenge( rsPLAYINFO *p , int id )
 }
 
 // one monster in the room, near its middle. name NULL: one of the dungeon's map
-// the level of the floor, or that of the group (the average of who is there), the higher
+// the level of the floor; for a stronger group (the average of who is there), 60% of the way from there to its own level. Why not all of it:
+// every floor would be the same fight for them, instead of each one harder than the last
 static int ForceLevel( sRUN *r , sMS *m )
 {
 	int sum = 0, n = 0;
 	for ( int k=0; k<r->n; k++ ) { rsPLAYINFO *q = FindUserFromName( r->name[k] ); if ( q && q->lpsmSock ) { sum += q->smCharInfo.Level; n++; } }
-	return n && sum/n>m->torre.level ? sum/n : m->torre.level;
+	return n && sum/n>m->torre.level ? m->torre.level+( sum/n-m->torre.level )*3/5 : m->torre.level;
 }
 
 // times: percent of life of an elite

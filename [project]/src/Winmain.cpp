@@ -324,6 +324,7 @@ POINT3D TraceCameraPosi;
 POINT3D TraceTargetPosi;
 int	PlayCameraMode = 1;
 int AutoCameraFlag = FALSE;
+int PtCamByHand = FALSE;			// the player turned the camera since the walk of the Guide began (AutoHunt.cpp)
 int	CameraInvRot = 0;					//카메라 회전 방향
 int	CameraSight = 0;					//카메라 시야 조절
 
@@ -2938,6 +2939,8 @@ void PlayMain()
 
 		if ( VRKeyBuff[VK_NEXT] ) { anx -= 16; AutoCameraFlag=FALSE; }
 		if ( VRKeyBuff[VK_PRIOR] ) { anx +=16; AutoCameraFlag=FALSE; }
+		if ( VRKeyBuff[VK_RIGHT] || VRKeyBuff[VK_LEFT] || VRKeyBuff[VK_NEXT] || VRKeyBuff[VK_PRIOR] ||
+			( VRKeyBuff[VK_CONTROL] && ( VRKeyBuff[VK_UP] || VRKeyBuff[VK_DOWN] ) ) ) PtCamByHand = TRUE;
 #ifdef PT_WEB
 		if ( CamTurnX || CamTurnY ) {
 			mv = CamTurnStep( &CamTurnX );
@@ -2950,6 +2953,7 @@ void PlayMain()
 			}
 			CaMovAngle = 0;
 			AutoCameraFlag = FALSE;
+			PtCamByHand = TRUE;
 		}
 #endif
 	}

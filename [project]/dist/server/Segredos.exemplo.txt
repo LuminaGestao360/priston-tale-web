@@ -1,6 +1,7 @@
 // Exemplo de Segredos.txt (Segredos.cpp, segredos.md). O arquivo de verdade tem as RESPOSTAS e fica so na VPS:
 // nunca ponha respostas de verdade aqui. Sem o Segredos.txt ao lado do server.exe, tudo isto fica desligado.
 // UTF-8. O servidor le de novo a cada 5 minutos. Mapas pelo nome do arquivo (os de Jornada.txt), separados por virgula.
+// O Segredos-extra.txt, ao lado dele, tem o mesmo formato e e lido depois: serve para juntar paginas novas.
 ligado 1
 
 // segredo N | titulo | mapas | sempre, noite ou dia | um ou casal | palavras aceitas, com virgula (@nome = o nome do personagem)
@@ -11,6 +12,13 @@ historia 1 | O que aparece depois de achado (ate 890 letras).
 lugar 1 | 0 | 0 | 300 | -9999
 // opcional: um titulo so deste segredo
 premio 1 | Titulo de Exemplo
+// @parado no lugar das palavras: nada se diz, fica-se parado 12 segundos no lugar (pede a linha lugar)
+segredo 2 | Outro titulo | fore-1 | noite | um | @parado
+pista 2 | Outra pista.
+historia 2 | Outra historia.
+lugar 2 | 0 | 0 | 300 | -9999
+// opcional: a pagina 2 so abre para quem ja achou a 1
+depois 2 | 1
 
 // titulo QUANTOS SEGREDOS | titulo
 titulo 5 | Titulo dos Cinco
@@ -33,3 +41,5 @@ raro_item BI179 | 10
 
 // mercador arquivo .npc | nome | mapas possiveis (um por dia) | boato que aparece no Livro
 mercador GameServer\NPC\segredo-minerio.npc | Baruk, o Minerador | dun-1,dun-2 | Boato de exemplo.
+// titulo de quem encontrou todos os mercadores
+titulo_mercadores Titulo de Exemplo

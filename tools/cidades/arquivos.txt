@@ -592,3 +592,17 @@ marca #PTDAILY|TOR|A|1
 [project]/dist/server/GameServer/Monster/TA_10_Aeternus.inf
 # World Boss maiores (cacadas.md): o tamanho sai do proprio server.exe, sem arquivo novo
 marca tamanho %d
+[project]/dist/server/GameServer/NPC/feira-rosa.npc
+[project]/dist/server/GameServer/NPC/feira-lino.npc
+[project]/dist/server/GameServer/NPC/feira-bento.npc
+[project]/dist/server/GameServer/NPC/feira-celeste.npc
+[project]/dist/server/GameServer/NPC/feira-tome.npc
+[project]/dist/server/GameServer/NPC/feira-clara.npc
+[project]/dist/server/GameServer/NPC/feira-gil.npc
+[project]/dist/server/GameServer/NPC/feira-dalva.npc
+[project]/dist/server/GameServer/NPC/feira-iris.npc
+[project]/dist/server/GameServer/NPC/feira-caio.npc
+data/Field/Ricarten/mv_feira.smd
+data/Field/Ricarten/mv_feira_l.smd
+data/Field/Ricarten/mv_pi_feira.smd
+data/Field/Ricarten/mv_tenda.bmp

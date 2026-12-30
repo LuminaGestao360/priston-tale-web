@@ -17,6 +17,7 @@ Quem fica onde, quando o dono pede para mudar um NPC de lugar. As posições fic
 | Aldren, Mago Lendário, e o Guardião de Gelo (Ricarten) | Perto do portão de saída, no canto aberto depois da árvore de Natal: x 2740, z -15610 e x 2830, z -15580, altura 155 | Veterano de enfeite, nível 190, com asas e a fera ao lado |
 | Stella (Jardim da Liberdade) | Onde sempre esteve: x 1681, z -13908 | Não fazia nada; agora dá 5 missões (contratos 301 a 305, níveis 1 a 15) |
 | Flautista Noa (Estrada do Vento, 1º mapa de Pillai) | Na chegada: x 1800, z 69780, altura 498 | O mapa não tinha NPC; dá 5 missões (contratos 311 a 315) |
+| Feirinha: 7 mercadores em Ricarten, 3 em Pillai | Ver `feirinha.md` | Pedido do dono: a cidade parecer viva para quem chega |
 | Lojas [TESTE] | Fora das duas cidades | Os itens estão na Loja |
 
 O casamento funciona em qualquer ponto de Ricarten ou Pillai: o servidor pede os dois na mesma cidade e perto um do outro, não perto do Sacerdote.

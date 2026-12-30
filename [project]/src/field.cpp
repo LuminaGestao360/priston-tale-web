@@ -891,6 +891,8 @@ int InitField()
 	sField[cnt].AddStageObject( "ricarten\\mv_ilha_fogo.ASE" );
 	sField[cnt].AddStageObject( "ricarten\\mv_ilha_outono.ASE" );
 	sField[cnt].AddStageObject( "ricarten\\mv_ilha_mar.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_feira.ASE" );		// feirinha.md
+	sField[cnt].AddStageObject( "ricarten\\mv_feira_l.ASE" );
 
 #ifdef	WORLDCUP_FIELD
 	////////////////////////////////////////////////////////////
@@ -1420,6 +1422,7 @@ int InitField()
 	sField[cnt].AddStageObject( "ricarten\\mv_pi_ilha_gelo.ASE" );
 	sField[cnt].AddStageObject( "ricarten\\mv_pi_ilha_fogo.ASE" );
 	sField[cnt].AddStageObject( "ricarten\\mv_pi_ilha_mar.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_pi_feira.ASE" );		// feirinha.md
 
 
 #ifdef	WORLDCUP_FIELD

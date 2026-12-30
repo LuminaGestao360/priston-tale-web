@@ -1,0 +1,14 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\TN-003\TN-003.INI"
+*·¹º§		100
+
+*ÀÌ¸§		"Gil, Mercador"
+*Name		"Gil, Mercador"
+
+*´ëÈ­		"Machado, martelo, garra e           braçadeira. Se faz barulho, eu      vendo!"
+
+// feirinha.md: so itens que as lojas das cidades ja vendem, pelo mesmo preco
+*¹«±âÆÇ¸Å	wa101 wa102 wa103 wh101 wh102 wh103 wc101 wc102 wc103 wv101 wv102 wv103
+
+// 0 = fica parado, sem virar
+*ÀÌµ¿¹üÀ§	0

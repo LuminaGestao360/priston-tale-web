@@ -1,0 +1,14 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\SN-003\SN-003.INI"
+*·¹º§		100
+
+*ÀÌ¸§		"Clara, Mercadora"
+*Name		"Clara, Mercadora"
+
+*´ëÈ­		"Poção fresquinha, feita hoje cedo!  Leva também um Teleport Core para   voltar rápido."
+
+// feirinha.md: so itens que as lojas das cidades ja vendem, pelo mesmo preco
+*ÀâÈ­ÆÇ¸Å	PL101 PL102 PL103 PS101 PS102 PS103 PM101 PM102 PM103 bi108
+
+// 0 = fica parado, sem virar
+*ÀÌµ¿¹üÀ§	0

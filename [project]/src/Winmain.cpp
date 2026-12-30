@@ -137,6 +137,7 @@ static void PtWeb_PollOptions()
 #include "playmain.h"
 #include "PaginaChat.h"
 #include "PaginaHud.h"			// up here, outside PT_WEB: the server compiles it too
+#include "Feirinha.h"			// the merchants' shop balloons; the server compiles it too
 #include "srcsound\\dxwav.h"
 #include "effectsnd.h"
 #include "fileread.h"
@@ -5518,6 +5519,10 @@ char *szClanName;
 						lpCharMsgSort[cnt]->szTradeMessage ,30 , lpDDS_clanMark, dwColor , selectedBox );
 				}
 			}
+		}
+		else if ( char *szFair = Feirinha_Balloon( lpCharMsgSort[cnt] ) ) {		// feirinha.md
+			DrawCharacterShopByeMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
+				szFair ,30 , 0 , dwColor , selectedBox );
 		}
 		else {
 			if ( DispMaster && !lpCharMsgSort[cnt]->smCharInfo.ClassClan ) {

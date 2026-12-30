@@ -1,0 +1,15 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\IceN-02\IceN-02.INI"
+*·¹º§		100
+
+*ÀÌ¸§		"Íris, Mercadora"
+*Name		"Íris, Mercadora"
+
+*´ëÈ­		"Aqui a magia tem preço justo:       cajados, mantos, contas e as peças  do Xamã."
+
+// feirinha.md: so itens que as lojas das cidades ja vendem, pelo mesmo preco
+*¹«±âÆÇ¸Å	wm101 wm102 wm103 wm104 wn101 wn102 wn103
+*¹æ¾î±¸ÆÇ¸Å	da202 da203 da204 da205 om101 om102 om103 om104
+
+// 0 = fica parado, sem virar
+*ÀÌµ¿¹üÀ§	0

@@ -8,6 +8,7 @@ r"""Arruma os NPCs das cidades nos .spc (npc-cidades.md), com o servidor PARADO:
 - poe o Tratador de Montarias e os bichos soltos na praca ao lado do armazem;
 - poe os tres veteranos lendarios e o companheiro de cada um em Ricarten;
 - poe o Elyon, Vigia da Torre, ao lado do Mural dos Herois em Ricarten;
+- poe os mercadores da feirinha nas duas cidades (feirinha.md);
 - poe a Flautista Noa na Estrada do Vento (a Stella do Jardim da Liberdade ja esta no mapa, so muda o arquivo dela).
 
   python3 npc_cidades.py aplicar /opt/priston BACKUP
@@ -61,6 +62,17 @@ NOVOS = [
     ("village-2.ase.spc", "vigia-torre.npc", "Elyon, Vigia da Torre", r"char\npc\veterano-mago\veterano-mago.INI", (3035, -17575, 236), 1024),
     # o cristal do Mural, sobre o pedestal de tools/multiverso/aeternum.py (LUGAR_MURAL, 34 de altura)
     ("village-2.ase.spc", "mural-torre.npc", "Mural dos Heróis", r"char\monster\Cstone\Cstone.INI", (3092, -17680, 267), 0),
+    # feirinha (feirinha.md): na frente das barracas de tools/multiverso/feira.py
+    ("village-2.ase.spc", "feira-rosa.npc", "Rosa, Mercadora", r"char\npc\MN-005\MN-005.INI", (-375, -17382, 205.5), 0),
+    ("village-2.ase.spc", "feira-lino.npc", "Lino, Mercador", r"char\npc\TN-009\TN-009.INI", (-264, -17384, 205.5), 0),
+    ("village-2.ase.spc", "feira-bento.npc", "Bento, Mercador", r"char\npc\MN-004\MN-004.INI", (63, -17383, 205.5), 0),
+    ("village-2.ase.spc", "feira-celeste.npc", "Celeste, Mercadora", r"char\npc\IceN-02\IceN-02.INI", (178, -17381, 205.5), 0),
+    ("village-2.ase.spc", "feira-tome.npc", "Tomé, Mercador", r"char\npc\TN-001\TN-001.INI", (2130, -18504, 329.4), 0),
+    ("village-2.ase.spc", "feira-clara.npc", "Clara, Mercadora", r"char\npc\SN-003\SN-003.INI", (2243, -18501, 329.4), 0),
+    ("village-2.ase.spc", "feira-gil.npc", "Gil, Mercador", r"char\npc\TN-003\TN-003.INI", (2863, -18503, 329.4), 0),
+    ("pilai.ase.spc", "feira-dalva.npc", "Dalva, Mercadora", r"char\npc\TN-005\TN-005.INI", (2100, 75072, 543.5), 2048),
+    ("pilai.ase.spc", "feira-caio.npc", "Caio, Mercador", r"char\npc\TN-009\TN-009.INI", (2426, 75075, 544.0), 2048),
+    ("pilai.ase.spc", "feira-iris.npc", "Íris, Mercadora", r"char\npc\IceN-02\IceN-02.INI", (2210, 75073, 544.1), 2048),
     ("forever-fall-01.ase.spc", "noa.npc", "Flautista Noa", r"char\npc\MN-009\MN-009.INI", (1800, 69780, 498), 0),
 ]
 # Refugio dos Companheiros (pets.md), no canto de pedra ao sul de Ricarten: lugares de tools/pets/npc_pets.py (angulo None = o do Sod_05)

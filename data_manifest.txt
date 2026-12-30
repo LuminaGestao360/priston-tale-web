@@ -31655,3 +31655,7 @@ Field/Ricarten/mv_portal_fogo.smd	477315	35ce45ef03116fb2
 Field/Ricarten/mv_runas_l.smd	578524	6d23925b545fa5de
 Field/Ricarten/mv_ilha_fogo.smd	18409	74038eb8a12e97f7
 Field/Ricarten/mv_mural.bmp	98358	316527b2a589a104
+Field/Ricarten/mv_feira.smd	143752	dd7c9ec2b6d50458
+Field/Ricarten/mv_feira_l.smd	103739	209e26fed6efc079
+Field/Ricarten/mv_pi_feira.smd	113278	fc41a0d476aa9e23
+Field/Ricarten/mv_tenda.bmp	196662	96d7ca1327493f64

@@ -1,0 +1,14 @@
+*속성		NPC
+*모양파일	"char\npc\TN-009\TN-009.INI"
+*레벨		100
+
+*이름		"Caio, Mercador"
+*Name		"Caio, Mercador"
+
+*대화		"Arcos e dardos de iniciante. Com boamira, qualquer um deles serve."
+
+// feirinha.md: so itens que as lojas das cidades ja vendem, pelo mesmo preco
+*무기판매	ws101 ws102 ws103 ws104 wt101 wt102 wt103 wt104
+
+// 0 = fica parado, sem virar
+*이동범위	0

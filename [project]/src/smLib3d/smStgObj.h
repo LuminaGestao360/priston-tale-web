@@ -13,6 +13,7 @@ struct smSTAGE_OBJ3D {
 	smSTAGE_OBJ3D *LinkObj;
 	int sum;
 	int LastDrawTime;
+	int Marco;						// city adornments (mv_*, multiverso.md): 1 each piece tested by itself, 2 also seen from afar
 
 };
 

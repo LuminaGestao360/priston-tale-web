@@ -38,7 +38,8 @@ static const char *s_FallVS =
 	WX_GLSL
 	"uniform vec3 uBox; uniform vec3 uCentre; uniform vec3 uShift; uniform vec3 uVel;\n"
 	"uniform float uStreak; uniform float uTime; uniform float uPx; uniform int uSnow; uniform float uSize;\n"
-	"out vec2 vC; out float vA;\n"
+	"uniform float uMotes;\n"
+	"out vec2 vC; out float vA; out vec3 vCor;\n"
 	"float wxHash( int n ) {\n"
 	"	uint x = uint(n)*747796405u + 2891336453u;\n"
 	"	x = ((x >> ((x >> 28u) + 4u)) ^ x)*277803737u;\n"
@@ -47,6 +48,8 @@ static const char *s_FallVS =
 	"}\n"
 	"void main() {\n"
 	"	int id = gl_VertexID/6, k = gl_VertexID - id*6;\n"
+	"	int cor = id - (id/3)*3;\n"
+	"	vCor = cor==0 ? vec3( 0.25, 0.85, 1.0 ) : cor==1 ? vec3( 1.0, 0.30, 0.78 ) : vec3( 0.66, 0.42, 1.0 );\n"
 	"	float side = ( k==1 || k==2 || k==4 ) ? 1.0 : -1.0;\n"
 	"	float end = ( k==2 || k==4 || k==5 ) ? 1.0 : 0.0;\n"
 	"	vec3 q = fract( vec3( wxHash(id*3), wxHash(id*3+1), wxHash(id*3+2) ) + uShift ) - 0.5;\n"
@@ -55,6 +58,7 @@ static const char *s_FallVS =
 	"	vA = ( 1.0 - smoothstep( 0.3, 0.5, max( abs(q.x), abs(q.z) ) ) )*( 1.0 - smoothstep( 0.38, 0.5, abs(q.y) ) );\n"
 	"	if ( uSnow!=0 ) {\n"
 	"		float s = wxHash( id*3+7 );\n"
+	"		if ( uMotes>0.0 ) vA *= 0.35 + 0.65*( 0.5 + 0.5*sin( uTime*(0.8+s*1.7) + s*90.0 ) );\n"
 	"		p.x += sin( uTime*(0.6+s) + s*40.0 )*12.0;\n"	// flakes sway as they fall
 	"		p.z += cos( uTime*(0.5+s*0.8) + s*30.0 )*12.0;\n"
 	"		vec3 c = uRot*p;\n"
@@ -81,12 +85,13 @@ static const char *s_FallVS =
 	"}\n";
 
 static const char *s_FallFS =
-	"in vec2 vC; in float vA;\n"
-	"uniform vec4 uColor; uniform int uSnow;\n"
+	"in vec2 vC; in float vA; in vec3 vCor;\n"
+	"uniform vec4 uColor; uniform int uSnow; uniform float uMotes;\n"
 	"out vec4 oColor;\n"
 	"void main() {\n"
 	"	float a = uSnow!=0 ? 1.0 - smoothstep( 0.3, 1.0, length( vC ) )\n"
 	"	                   : ( 1.0 - abs( vC.x ) )*mix( 0.15, 1.0, vC.y );\n"	// brightest at the head
+	"	if ( uMotes>0.0 ) { float d = length( vC ); oColor = vec4( mix( vCor, vec3( 1.0 ), exp( -d*d*22.0 ) ), uColor.a*vA*exp( -d*d*4.5 )*( 1.0 - smoothstep( 0.8, 1.0, d ) ) ); return; }\n"
 	"	oColor = vec4( uColor.rgb, uColor.a*a*vA );\n"
 	"}\n";
 
@@ -134,6 +139,36 @@ static const char *s_OvercastFS =
 static GLuint s_OvercastProg;
 static GLint s_uOvercast;
 
+// the sky over the neon city: its glow on the horizon (pink, violet, cyan round about) and an aurora
+static const char *s_SkyNeonVS =
+	WX_GLSL
+	"out vec3 vD;\n"
+	"void main() {\n"
+	"	vec2 p = vec2( gl_VertexID==1 ? 3.0 : -1.0, gl_VertexID==2 ? 3.0 : -1.0 );\n"
+	"	vec2 px = ( p*0.5 + 0.5 )*uScreen;\n"
+	"	vD = vec3( ( px.x/uProj.z - 1.0 )/uProj.x, ( 1.0 - px.y/uProj.w )/uProj.y, 1.0 )*uRot;\n"
+	"	gl_Position = vec4( p, 0.0, 1.0 );\n"
+	"}\n";
+static const char *s_SkyNeonFS =
+	"in vec3 vD;\n"
+	"uniform float uAmount; uniform float uTime;\n"
+	"out vec4 oColor;\n"
+	"void main() {\n"
+	"	vec3 d = normalize( vD );\n"
+	"	float e = d.y, az = atan( d.x, d.z );\n"
+	"	const vec3 pink = vec3( 1.0, 0.16, 0.62 ), cyan = vec3( 0.10, 0.75, 1.0 ), violet = vec3( 0.42, 0.14, 0.86 );\n"
+	"	float h = exp( -max( e, 0.0 )*6.0 ), side = 0.5 + 0.5*sin( az*2.0 + 0.8 );\n"
+	"	vec3 c = vec3( 0.022, 0.012, 0.075 ) + violet*0.30*exp( -max( e, 0.0 )*3.4 ) + mix( cyan*0.30, pink*0.36, side )*h;\n"
+	"	float y0 = 0.20 + 0.06*sin( az*3.0 + uTime*0.05 ) + 0.045*sin( az*7.0 - uTime*0.08 );\n"
+	"	float up = e - y0;\n"
+	"	float band = up<0.0 ? exp( -up*up*420.0 ) : exp( -up*5.5 );\n"
+	"	float rays = ( 0.86 + 0.14*sin( az*46.0 + 3.0*sin( az*9.0 + uTime*0.21 ) ) )*( 0.55 + 0.45*sin( az*3.0 - uTime*0.06 ) );\n"
+	"	c += mix( cyan, pink, clamp( up*3.2 + 0.25*sin( az*2.0 + uTime*0.04 ), 0.0, 1.0 ) )*band*rays*0.36;\n"
+	"	oColor = vec4( c*uAmount, 0.6*uAmount );\n"
+	"}\n";
+static GLuint s_SkyNeonProg;
+static GLint s_uSkyNeonAmount, s_uMotes;
+
 static const char *s_SkyVS =
 	WX_GLSL
 	"uniform vec3 uDir; uniform float uSize;\n"
@@ -168,7 +203,7 @@ static const char *s_SkyFS =
 	"}\n";
 
 struct WxUniforms { GLint Rot, Proj, ZQ, Screen, Box, Centre, Shift, Vel, Streak, Time, Px, Snow, Color, Size; };
-static WxUniforms s_uFall, s_uSplash, s_uSky;
+static WxUniforms s_uFall, s_uSplash, s_uSky, s_uSkyNeon;
 static GLint s_uSkyDir, s_uSkySize, s_uSkyAmount, s_uSkyCore, s_uSkyGlow, s_uSkyHalo, s_uSkyLit, s_uSkySide;
 
 static void GetUniforms( GLuint prog, WxUniforms &u )
@@ -204,6 +239,7 @@ static BOOL Init()
 	}
 	GetUniforms( W.Prog, s_uFall );
 	GetUniforms( W.SplashProg, s_uSplash );
+	s_uMotes = glGetUniformLocation( W.Prog, "uMotes" );
 	W.SkyProg = PtGfx_CompileProgram( s_SkyVS, s_SkyFS, NULL, 0 );
 	if ( W.SkyProg ) {
 		GetUniforms( W.SkyProg, s_uSky );
@@ -220,6 +256,9 @@ static BOOL Init()
 	s_OvercastProg = PtGfx_CompileProgram( s_OvercastVS, s_OvercastFS, NULL, 0 );
 	if ( s_OvercastProg ) s_uOvercast = glGetUniformLocation( s_OvercastProg, "uColor" );
 	else PtGL_Log( "weather: overcast shader failed, the sky stays blue" );
+	s_SkyNeonProg = PtGfx_CompileProgram( s_SkyNeonVS, s_SkyNeonFS, NULL, 0 );
+	if ( s_SkyNeonProg ) { GetUniforms( s_SkyNeonProg, s_uSkyNeon ); s_uSkyNeonAmount = glGetUniformLocation( s_SkyNeonProg, "uAmount" ); }
+	else PtGL_Log( "weather: neon sky shader failed" );
 	glGenVertexArrays( 1, &W.VAO );
 	glGenBuffers( 1, &W.VBO );
 	PtGL_Log( "weather: ready" );
@@ -251,6 +290,11 @@ void PtGfx_WeatherWorld( BOOL bOn )
 	PtWeatherState &W = g_PtWeather;
 	if ( !bOn && W.bVolume ) {						// fog banks end with the world
 		W.bVolume = FALSE;
+		PtGfx_InvalidateDeviceState();
+	}
+	if ( !bOn && W.bNeon ) {						// and the neon light
+		PtGfx_Flush();
+		W.bNeon = FALSE;
 		PtGfx_InvalidateDeviceState();
 	}
 	if ( W.bWorld==bOn ) return;
@@ -420,15 +464,15 @@ static void SetCamera( const WxUniforms &u, const PtWeatherScene *s, PtSurface *
 
 // Drops (or flakes) in a box in front of the camera: box size, how far the box
 // centre is ahead of the camera, velocity, count.
-static void DrawFall( const PtWeatherScene *s, PtSurface *rt, BOOL bSnow, float amount )
+static void DrawFall( const PtWeatherScene *s, PtSurface *rt, BOOL bSnow, float amount, BOOL bMotes = FALSE )
 {
 	const WxUniforms &u = s_uFall;
 	const float boxXZ = bSnow ? 1000.0f : 1300.0f, boxY = bSnow ? 760.0f : 900.0f;
 	const double box[3] = { boxXZ, boxY, boxXZ };
 	const BOOL bAir = bSnow && s->AirColor[3]>0;
-	const double fall = bAir ? s->AirFall : bSnow ? 55.0 : 760.0;
+	const double fall = bMotes ? -13.0 : bAir ? s->AirFall : bSnow ? 55.0 : 760.0;
 	const double vel[3] = { s->Wind[0], -fall, s->Wind[1] };
-	int n = (int)( amount*( bSnow ? 15000.0f : 7000.0f ) );
+	int n = (int)( amount*( bMotes ? 420.0f : bSnow ? 15000.0f : 7000.0f ) );
 	if ( n<=0 ) return;
 
 	// box centre: ahead of the camera along the ground, a little below it
@@ -455,9 +499,11 @@ static void DrawFall( const PtWeatherScene *s, PtSurface *rt, BOOL bSnow, float 
 	glUniform1f( u.Time, (float)fmod( s->Time, 10000.0 ) );
 	glUniform1f( u.Px, rt->Height()/600.0f );
 	glUniform1i( u.Snow, bSnow ? 1 : 0 );
-	glUniform1f( u.Size, bAir ? s->AirSize : 1.0f );
+	glUniform1f( u.Size, bMotes ? 2.6f : bAir ? s->AirSize : 1.0f );
+	glUniform1f( s_uMotes, bMotes ? 1.0f : 0.0f );
 	float l = s->Light;
-	if ( bAir ) glUniform4f( u.Color, s->AirColor[0], s->AirColor[1], s->AirColor[2], s->AirColor[3] );
+	if ( bMotes ) glUniform4f( u.Color, 1.0f, 1.0f, 1.0f, 0.9f );
+	else if ( bAir ) glUniform4f( u.Color, s->AirColor[0], s->AirColor[1], s->AirColor[2], s->AirColor[3] );
 	else if ( bSnow ) glUniform4f( u.Color, 0.96f*l, 0.97f*l, 1.0f*l, 0.9f );
 	else glUniform4f( u.Color, 0.74f*l, 0.79f*l, 0.86f*l, 0.55f );
 	glDrawArrays( GL_TRIANGLES, 0, n*6 );
@@ -494,7 +540,7 @@ static void DrawSplashes( const PtWeatherScene *s, PtSurface *rt )
 void PtGfx_WeatherDraw( const PtWeatherScene *s )
 {
 	PtSurface *rt = g_PtGL.pRenderTarget;
-	if ( !s || !rt || ( s->Rain<=0.002f && s->Snow<=0.002f && !s->nSplashes ) ) return;
+	if ( !s || !rt || ( s->Rain<=0.002f && s->Snow<=0.002f && !s->nSplashes && s->Motes<=0.01f ) ) return;
 	if ( s->ProjW==0 || s->ProjH==0 || s->CenterX<=0 || s->CenterY<=0 ) return;
 	if ( !Init() ) return;
 	PtGfx_Flush();
@@ -516,6 +562,10 @@ void PtGfx_WeatherDraw( const PtWeatherScene *s )
 	DrawSplashes( s, rt );
 	if ( s->Rain>0.002f ) DrawFall( s, rt, FALSE, s->Rain );
 	if ( s->Snow>0.002f ) DrawFall( s, rt, TRUE, s->Snow );
+	if ( s->Motes>0.01f ) {
+		glBlendFunc( GL_SRC_ALPHA, GL_ONE );
+		DrawFall( s, rt, TRUE, s->Motes, TRUE );
+	}
 
 	rt->m_bGPUNewer = TRUE;
 	PtGfx_InvalidateDeviceState();
@@ -561,6 +611,60 @@ void PtGfx_SkyOvercast( const PtWeatherScene *s, const float color[3], float amo
 	glDrawArrays( GL_TRIANGLES, 0, 3 );
 
 	rt->m_bGPUNewer = TRUE;
+	PtGfx_InvalidateDeviceState();
+}
+
+void PtGfx_SkyNeon( const PtWeatherScene *s, float amount, float time )
+{
+	PtSurface *rt = g_PtGL.pRenderTarget;
+	if ( !s || !rt || amount<0.004f || s->ProjW==0 || s->ProjH==0 || s->CenterX<=0 || s->CenterY<=0 ) return;
+	if ( !Init() || !s_SkyNeonProg ) return;
+	PtGfx_Flush();
+
+	glBindVertexArray( g_PtWeather.VAO );
+	PtGfx_ScissorToViewport();
+	if ( s->ClipHalfH>0 && s->ClipHalfH<s->CenterY ) {
+		glEnable( GL_SCISSOR_TEST );
+		PtGfx_Scissor( 0, (int)( s->CenterY - s->ClipHalfH ), rt->Width(), (int)( 2*s->ClipHalfH ) );
+	}
+	glDisable( GL_CULL_FACE );
+	glDisable( GL_DEPTH_TEST );
+	glDepthMask( GL_FALSE );
+	glEnable( GL_BLEND );
+	glBlendFunc( GL_ONE, GL_ONE_MINUS_SRC_ALPHA );
+	glColorMask( 1, 1, 1, 0 );
+	glUseProgram( s_SkyNeonProg );
+	SetCamera( s_uSkyNeon, s, rt );
+	glUniform1f( s_uSkyNeon.Time, time );
+	glUniform1f( s_uSkyNeonAmount, amount );
+	glDrawArrays( GL_TRIANGLES, 0, 3 );
+
+	rt->m_bGPUNewer = TRUE;
+	PtGfx_InvalidateDeviceState();
+}
+
+void PtGfx_NeonMap( const unsigned char *rgba, int n )
+{
+	PtWeatherState &W = g_PtWeather;
+	PtGfx_Flush();
+	if ( !W.NeonTex ) glGenTextures( 1, &W.NeonTex );
+	glActiveTexture( GL_TEXTURE0 + PTNEON_UNIT );
+	glBindTexture( GL_TEXTURE_2D, W.NeonTex );
+	glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, n, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+	glActiveTexture( GL_TEXTURE0 );
+}
+
+void PtGfx_NeonWorld( float amount, float u, float v, float k, float camY )
+{
+	PtWeatherState &W = g_PtWeather;
+	if ( !W.NeonTex ) return;
+	PtGfx_Flush();
+	W.Neon[0] = amount; W.Neon[1] = u; W.Neon[2] = v; W.Neon[3] = k; W.NeonY = camY;
+	W.bNeon = TRUE;
 	PtGfx_InvalidateDeviceState();
 }
 

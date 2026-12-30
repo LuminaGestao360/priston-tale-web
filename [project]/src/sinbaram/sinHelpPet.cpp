@@ -274,7 +274,7 @@ void cHELPPET::KeyDown()
 	//메세지 테스트 키 
 	int len = 0; 
 	if(smConfig.DebugMode){                                                                
-		if(sinGetKeyClick('B')){		
+		if(sinGetKeyClick('B') && !cCharStatus.OpenFlag){		
 			len = lstrlen(szPetMessageCommand[38+sinTestMessageIndex]);
 			if(len){
 				PetMessageHelp(szPetMessageCommand[38+sinTestMessageIndex]);

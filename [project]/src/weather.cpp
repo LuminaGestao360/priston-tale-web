@@ -270,14 +270,14 @@ static float Daylight()
 }
 
 // ---- the sun and the moon ----
-// The game's day: the sun rises at GAME_HOUR_DAY (4:00) and is down when it gets
-// dark (GAME_HOUR_DARKNESS, 23:00); the moon is up from 20:00 to 7:00 and goes
+// The game's day: the sun rises at GAME_NIGHT_END (5:30) and is down when it gets
+// dark (GAME_NIGHT_START, 22:00); the moon is up from 20:00 to 7:00 and goes
 // through its phases in 8 game days. A game minute is GAME_WORLDTIME_MIN ms, so a
 // whole day takes about 19 real minutes: the sun visibly moves, shadows turn with
 // it. The sun casts the shadows by day, the moon (fainter, softer) by night; clouds
 // take both away. The page can hold the clock for testing: Module.ptSunHour = 0..24.
-#define SUN_RISE		((double)GAME_HOUR_DAY)
-#define SUN_SET			((double)GAME_HOUR_DARKNESS)
+#define SUN_RISE		( GAME_NIGHT_END/60.0 )
+#define SUN_SET			( GAME_NIGHT_START/60.0 )
 #define MOON_RISE		20.0
 #define MOON_SET		31.0			// 7:00 the next morning
 #define SHADOW_MIN_ELEV	18.0f			// a lower light: shadows stop growing (the shadow map's depth, ptgfx_shadow.cpp)
@@ -389,6 +389,8 @@ static void SunAndMoon()
 	PtGfx_ShadowLight( d, ( sunS>=moonS ? sunS : moonS )*clear, sunS>=moonS ? 1.0f : 2.6f );
 }
 
+#include "NoiteNeon.h"
+
 void PtWeather_DrawSky( BOOL bIntro )
 {
 	if ( !bIntro && Indoors() ) return;
@@ -396,6 +398,7 @@ void PtWeather_DrawSky( BOOL bIntro )
 	memset( &s, 0, sizeof(s) );
 	smRender_GetWeatherCamera( &s );			// the sky's camera (HoSky sets the player's view)
 	PtGfx_SkyOvercast( &s, s_FogNow, s_Cur.Overcast );			// under it the sun hardly shows (Sun)
+	if ( !bIntro ) PtGfx_SkyNeon( &s, s_NeonAr*( 1.0f - 0.5f*s_Cur.Overcast ), (float)fmod( s_Time, 10000.0 ) );
 	PtGfx_SkyLights( &s, &s_Sun, &s_Moon );
 #ifdef PT_WEB
 	static int s_Test = -1;
@@ -505,6 +508,8 @@ void PtWeather_Frame( BOOL bIntro )
 		s_RainSound = FALSE;
 	}
 
+	if ( bIntro ) s_NeonLuz = s_NeonAr = 0;
+	else NeonQuadro();
 	Report( bIntro );
 	PtGfx_WeatherOpenAir( !bIntro && !Indoors() );
 
@@ -517,9 +522,13 @@ void PtWeather_Frame( BOOL bIntro )
 		tint[i] = s_Cur.Tint[i] + ( 1.0f - s_Cur.Tint[i] )*0.5f*( 1.0f - day ) + flash*flashCol[i];
 		// fog catches some moonlight: at night it stays a lighter grey than the dark world
 		fog[i] = s_Cur.Fog[i]*( 0.15f + 0.85f*day ) + flash*0.4f*flashCol[i];
+		static const float neon[3] = { 0.17f, 0.06f, 0.30f };		// Ricarten at night: the haze glows violet
+		fog[i] += ( neon[i] - fog[i] )*0.85f*s_NeonAr;
 		s_FogNow[i] = fog[i];
 	}
-	PtGfx_WeatherLook( tint, fog, s_Cur.Density );
+	float dens = 0.00024f*s_NeonAr;
+	if ( dens<s_Cur.Density ) dens = s_Cur.Density;
+	PtGfx_WeatherLook( tint, fog, dens );
 }
 
 // Splashes: rain landing on the ground around the player (the intro: in front of
@@ -565,7 +574,8 @@ static void UpdateSplashes( smSTAGE3D *g0, smSTAGE3D *g1, double cx, double cz )
 
 void PtWeather_Draw( BOOL bIntro, smSTAGE3D *ground0, smSTAGE3D *ground1 )
 {
-	if ( s_Cur.Rain<0.002f && s_Cur.Snow<0.002f && !s_nSplash ) return;
+	float motes = bIntro || PtWeather_NoFlakes ? 0.0f : s_NeonAr*( 1.0f - s_Cur.Rain );
+	if ( s_Cur.Rain<0.002f && s_Cur.Snow<0.002f && !s_nSplash && motes<0.01f ) return;
 
 	PtWeatherScene s;
 	memset( &s, 0, sizeof(s) );
@@ -593,6 +603,7 @@ void PtWeather_Draw( BOOL bIntro, smSTAGE3D *ground0, smSTAGE3D *ground1 )
 	s.nSplashes = s_nSplash;
 
 	s.Time = (float)s_Time;
+	s.Motes = motes;
 	s.Rain = s_Cur.Rain;
 	s.Snow = PtWeather_NoFlakes ? 0.0f : s_Cur.Snow;		// the player can turn the falling snow off
 	float a = (float)( s_Time*0.015 );					// the wind turns slowly
@@ -750,6 +761,10 @@ static float FogGroundAt( double x, double z, float fallback )
 
 void PtWeather_WorldBegin( BOOL bIntro, double camX, double camY, double camZ, smSTAGE3D *ground0, smSTAGE3D *ground1 )
 {
+	if ( !bIntro && s_NeonLuz>0.004f ) {
+		if ( s_NeonNovo ) { PtGfx_NeonMap( s_NeonMapa, NEON_N ); s_NeonNovo = FALSE; }
+		PtGfx_NeonWorld( s_NeonLuz, (float)( ( camX - NEON_X0 )/NEON_SIDE ), (float)( ( camZ - NEON_Z0 )/NEON_SIDE ), (float)( 1.0/NEON_SIDE ), (float)camY );
+	}
 #ifdef PT_WEB
 	// the page can turn them off (Module.ptFogBanks = false), to compare
 	static int s_Allowed = 1;

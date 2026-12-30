@@ -20,10 +20,14 @@ extern	smPAT3D *PatIceFoot[ ICE_FOOT_PAT_MAX ];
 //#define	GAME_WORLDTIME_MIN		200
 
 //게임내 에서의 밤낮 변화 시간
-#define GAME_HOUR_DAY			4
-#define GAME_HOUR_GLOW			22
-#define GAME_HOUR_DARKNESS		23
-#define GAME_HOUR_NIGHT			24
+// in game minutes of the day (0..1439; one is GAME_WORLDTIME_MIN ms). The night goes from 22:00 to
+// 5:30: 450 of them, 6 real minutes of every 19. The sunset sky comes before it, from 20:00.
+#define GAME_NIGHT_END			330
+#define GAME_SUNSET_START		1200
+#define GAME_NIGHT_START		1320
+#define GAME_IS_NIGHT( m )		( (m)>=GAME_NIGHT_START || (m)<GAME_NIGHT_END )
+
+int GameDayMinute();		// the client's clock (playmain.cpp)
 
 
 extern DWORD	dwBattleTime;				//최근 전투 시간

@@ -3,6 +3,7 @@
 // It is ONE wing, that changes form eight times. In each form it takes ten feathers (penas), paid in Plumas, and every feather
 // gives something of its own (AsaPena_Sum, sinAsaBonus.h). With the ten of them, the next form asks for a level, the trophy of
 // the boss that closes its chapters of the Jornada, a setting (engaste) and Lembrancas. It never fails and nothing is ever lost.
+// The first form asks for nothing but the level: the wing is born by itself (EvoBorn, Asas.cpp), and the way up starts there.
 // The Plumas are one purse: dungeons, hunts, the Mare, monsters of level 145 up, the seals and the shop fill it.
 #pragma once
 
@@ -15,7 +16,7 @@
 
 struct sAE_FORM {
 	int wing;						// which of the wings drawn it is
-	int level, plumes, setting, lemb;		// plumes: Plumas paid at the change itself (only the first form, that has no feathers before it); setting 0: none
+	int level, plumes, setting, lemb;		// plumes: Plumas paid at the change itself, 0 in all; setting 0: none
 	int chapter[2];					// the seals of these chapters
 	const char *map;				// the trophy: the first boss in this map's own list
 	const char *boss;
@@ -27,7 +28,7 @@ inline sAE_CFG AsaEvo_Default()
 {
 	sAE_CFG c = { {
 		{ 0 } ,
-		{ 1  , 40  , 8  , 0 , 100   , { 1 , 1 }   , "ruin-1"     , "Guilty Gorden" } ,
+		{ 1  , 40  , 0  , 0 , 0     , { 1 , 1 }   , "ruin-1"     , "Guilty Gorden" } ,
 		{ 11 , 60  , 0  , 1 , 300   , { 2 , 2 }   , "dun-3"      , "Bloody Rose" } ,
 		{ 2  , 80  , 0  , 1 , 600   , { 3 , 3 }   , "Dun-6a"     , "Fury" } ,
 		{ 10 , 100 , 0  , 2 , 1000  , { 4 , 5 }   , "Boss"       , "Kelvezu" } ,
@@ -71,6 +72,7 @@ inline int AsaEvo_Missing( const sAE_CFG &c , int f , int level , int feathers ,
 	if ( f<1 || f>AE_FORMS ) return AE_LAST;
 	const sAE_FORM &w = c.form[f];
 	if ( level<w.level ) return AE_LEVEL;
+	if ( f==1 ) return AE_OK;		// a gift, whatever an older Asas.txt says
 	if ( ( f>1 && feathers<AE_FEATHERS ) || purse<w.plumes ) return AE_PLUMES;
 	if ( !trophy ) return AE_TROPHY;
 	if ( w.setting && settings<=0 ) return AE_SETTING;

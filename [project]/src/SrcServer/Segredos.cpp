@@ -177,7 +177,8 @@ static int DayCode() { SYSTEMTIME st; GetLocalTime( &st ); return st.wYear*10000
 
 // ---- settings ----
 static int HourOf( const char *s ) { return !lstrcmpi( s , "noite" ) ? 1 : !lstrcmpi( s , "dia" ) ? 2 : 0; }
-static int HourOk( int hour ) { int night = dwGameHour>=23 || dwGameHour<4; return !hour || ( hour==1 )==( night!=0 ); }
+extern DWORD dwServ_NightDay;		// OnSever.cpp: the same night the players see
+static int HourOk( int hour ) { int night = dwServ_NightDay!=0; return !hour || ( hour==1 )==( night!=0 ); }
 
 static sSG_SECRET *SecretOf( int id )
 {

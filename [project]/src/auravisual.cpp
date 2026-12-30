@@ -83,7 +83,7 @@ int PtAura_MyFeathers() { return MyFeathers; }
 
 static int Level( const char *p ) { int n = p ? atoi( p+1 ) : 0; return n<0 ? 0 : n>PTWING_LEVELS ? PTWING_LEVELS : n; }
 
-void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse|feathers"
+void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse|feathers|hidden"
 {
 	const char *p = szLine+8, *bar = strchr( p , '|' );
 	char name[32];
@@ -100,11 +100,13 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	char mate[32] = "";
 	if ( bar6 ) lstrcpyn( mate , bar6+1 , bar7 && bar7-bar6<(int)sizeof(mate) ? (int)( bar7-bar6 ) : (int)sizeof(mate) );
 	int feathers = bar7 ? atoi( bar7+1 ) : 0;
+	const char *bar8 = bar7 ? strchr( bar7+1 , '|' ) : NULL;		// hidden: his own, that he does not want seen but still give their bonus
 	if ( feathers<0 || feathers>PTWING_FEATHERS ) feathers = 0;
 	int couple = mate[0] ? Level( bar5 ) : 0;
 	if ( kind<0 || kind>AURA_KINDS ) kind = 0;
 	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
 	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; MyFeathers = feathers; dwMyWait = 0; }
+	if ( bar8 && atoi( bar8+1 ) ) wing = 0;
 	if ( !kind && !wing && !couple ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {

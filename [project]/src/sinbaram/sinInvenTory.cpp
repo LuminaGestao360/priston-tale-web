@@ -982,11 +982,13 @@ DWORD dwForceOrbTime = 0;
 int   ForceOrbEffectIndex = 0;
 #ifdef PT_WEB
 static void BagSortMain();		// sinBagSort.h
+static void BagSellMain();		// sinBagSell.h
 #endif
 void cINVENTORY::Main()
 {		
 #ifdef PT_WEB
 	BagSortMain();
+	BagSellMain();
 #endif
 	dwForceOrbTime++; 
 	if(dwForceOrbTime > 8){   
@@ -11495,4 +11497,5 @@ int cINVENTORY::SendFindinvestigatorTaleEtoEventItem()
 #ifdef PT_WEB
 #include "sinBagSort.h"		// the bag organizer, for the page
 #include "sinTouchBag.h"	// the bag under a finger, for the page
+#include "sinBagSell.h"		// sells many items at once, for the page
 #endif

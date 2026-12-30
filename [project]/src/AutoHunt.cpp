@@ -2349,8 +2349,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Stats()
 	return sinChar->StatePoint;
 }
 
-// Spends count points on one of them: 1 strength, 2 spirit, 3 talent, 4 agility, 5 health. One a step, so that the
-// server's check of the damage is not flooded. Returns how many it will spend.
+// Spends count points on one of them: 1 strength, 2 spirit, 3 talent, 4 agility, 5 health, in the next step and
+// all at once, so that the server's check of the damage gets one message. Returns how many it will spend.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_StatAdd( int stat , int count )
 {
 	if ( !TouchReady() || stat<1 || stat>5 || count<1 || TouchStatLeft ) return 0;
@@ -2361,8 +2361,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_StatAdd( int stat , int count )
 	return count;
 }
 
-extern int PointButtonPosi;			// sinCharStatus.cpp: the button of the status window under the pointer
-extern int sinPointButtonDown;
+extern int sinPointButtonDown;			// sinCharStatus.cpp
+int StatPointClick( int Posi , int Count );
 void TouchBag_Frame();				// sinTouchBag.h
 static DWORD dwTouchTrace = 0;		// since when the hand's click is going for its target from the same place
 static void *lpTouchTrace = 0;
@@ -2559,17 +2559,9 @@ static void Touch_Frame()
 	}
 
 	if ( TouchStatLeft>0 ) {
-		TouchStatLeft--;
-		if ( sinChar->StatePoint<=0 ) TouchStatLeft = 0;
-		else {
-			int open = cCharStatus.OpenFlag , posi = PointButtonPosi , chat = ChatKindIndexNum , notice = NoticeChatIndexNum;
-			ChatKindIndexNum = NoticeChatIndexNum = 0;
-			cCharStatus.OpenFlag = 1;
-			PointButtonPosi = TouchStat;
-			cCharStatus.LButtonDown( 0 , 0 );
-			cCharStatus.OpenFlag = open; PointButtonPosi = posi; ChatKindIndexNum = chat; NoticeChatIndexNum = notice;
-			sinPointButtonDown = 0;
-		}
+		StatPointClick( TouchStat , TouchStatLeft );
+		TouchStatLeft = 0;
+		sinPointButtonDown = 0;
 	}
 
 	// Something in the way of the last steps (an item inside a hedge): the click would run on the spot for ever

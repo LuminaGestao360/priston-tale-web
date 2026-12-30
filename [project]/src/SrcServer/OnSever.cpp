@@ -10601,7 +10601,7 @@ int srAutoPlayMain()
 	if ( (srAutoPlayCount&0x3FF)==0 ) {
 		dwServ_GameTimeHour = GetGameTimeHour();
 		//밤낮 확인하여 세팅
-		if ( dwServ_GameTimeHour>=GAME_HOUR_DAY && dwServ_GameTimeHour<GAME_HOUR_DARKNESS )
+		if ( !GAME_IS_NIGHT( ( ( GetCurrentTime()-dwOffsetTime )/GAME_WORLDTIME_MIN )%1440 ) )
 			dwServ_NightDay = FALSE;
 		else
 			dwServ_NightDay = TRUE;

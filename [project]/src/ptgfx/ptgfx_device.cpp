@@ -33,7 +33,7 @@ static const char *s_VS =
 	"uniform vec2 uSFarK; uniform vec3 uSFarO;\n"
 	PTSHADOW_GLSL
 	// weather fog banks (ptgfx_weather.cpp): the vertex's place relative to the camera
-	"uniform int uWxVol; uniform mat3 uWxRot; uniform vec4 uWxProj;\n"
+	"uniform int uWxVol; uniform int uNeonOn; uniform mat3 uWxRot; uniform vec4 uWxProj;\n"
 	"out vec4 vDiffuse; out vec4 vSpecular; out float vEyeW; out vec3 vShadow; out vec3 vShadow2; out float v2D;\n"
 	"out vec3 vWxRel;\n"
 	"out vec2 vTex0; out vec2 vTex1; out vec2 vTex2; out vec2 vTex3;\n"
@@ -43,7 +43,7 @@ static const char *s_VS =
 	"	vShadow = sp*0.5 + 0.5;\n"
 	"	vShadow2 = uSRecv!=0 ? vec3( sp.xy*uSFarK.x + uSFarO.xy, sp.z*uSFarK.y + uSFarO.z )*0.5 + 0.5 : vec3( -1.0 );\n"
 	"	float w = aPos.w > 0.0 ? 1.0/aPos.w : 1.0;\n"
-	"	vWxRel = uWxVol!=0 ? uWxRot*vec3( (aPos.x/uWxProj.z - 1.0)*w/uWxProj.x, (1.0 - aPos.y/uWxProj.w)*w/uWxProj.y, w ) : vec3( 0.0 );\n"
+	"	vWxRel = ( uWxVol!=0 || uNeonOn!=0 ) ? uWxRot*vec3( (aPos.x/uWxProj.z - 1.0)*w/uWxProj.x, (1.0 - aPos.y/uWxProj.w)*w/uWxProj.y, w ) : vec3( 0.0 );\n"
 	// D3D pixel centres are at integer coordinates, OpenGL's at .5 (of a GPU pixel)
 	"	float x = (aPos.x+uHalfPix.x)/uScreen.x*2.0-1.0;\n"
 	"	float y = (aPos.y+uHalfPix.y)/uScreen.y*2.0-1.0;\n"		// render targets are top-down
@@ -84,6 +84,7 @@ static const char *s_FS =
 	"uniform vec4 uWxGCol; uniform vec4 uWxHt; uniform sampler2D uWxNoise; uniform sampler2D uWxHeight;\n"
 	"uniform vec4 uWxStill; uniform vec2 uWxStillUV;\n"		// still ground fog: as uWxGround, and its noise coordinates
 	"uniform vec4 uWxSnow; uniform vec2 uWxSnowUV;\n"		// lying snow: x amount (0: not this draw); its drifts' noise coordinates
+	"uniform int uNeonOn; uniform vec4 uNeon; uniform float uNeonY; uniform sampler2D uNeonMap;\n"		// the neon night (NoiteNeon.h)
 	"in vec3 vWxRel;\n"
 	"out vec4 oColor;\n"
 	"vec2 coord( int i ) {\n"
@@ -402,6 +403,17 @@ static const char *s_FS =
 	"			cur.rgb *= mix( vec3( 1.0 ), vec3( 0.86, 0.93, 1.1 ), clamp( snow*( 1.0 - sl )*2.5, 0.0, 1.0 ) );\n"	// snow in shade turns blue
 	"		}\n"
 	"	}\n"
+	// the neon night of Ricarten: the coloured light of the lamps, tubes and signs above or beside this
+	// pixel, on its own picture's light and dark (the vertex light is nearly black at night)
+	"	if ( uNeonOn!=0 ) {\n"
+	"		vec4 nm = textureLod( uNeonMap, vWxRel.xz*uNeon.w + uNeon.yz, 0.0 );\n"
+	"		float nh = ( vWxRel.y + uNeonY - ( nm.a*1024.0 - 256.0 ) )/340.0;\n"
+	"		vec3 nb = mix( t0.rgb, vec3( dot( t0.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.45 );\n"
+	"		nb = nb*nb*1.35 + nb*0.42 + 0.015;\n"
+	"		nb = mix( nb, vec3( 0.85 ), snow );\n"
+	"		vec3 nl = clamp( nb*nm.rgb*uNeon.x*exp( -nh*nh ), 0.0, 1.0 );\n"
+	"		cur.rgb += nl*( 1.0 - clamp( cur.rgb, 0.0, 1.0 ) );\n"
+	"	}\n"
 	"	if ( uFogMode==1 ) cur.rgb = mix( uFogColor.rgb, cur.rgb, vSpecular.a );\n"						// vertex fog
 	"	else if ( uFogMode==2 ) {\n"																		// table fog (eye distance)
 	"		float f = clamp( (uFogRange.y - vEyeW) / max( uFogRange.y - uFogRange.x, 0.0001 ), 0.0, 1.0 );\n"
@@ -528,7 +540,7 @@ struct PtDrawState {
 	WORD	BlendS, BlendD;
 	BYTE	ZWrite, bBlend, bScissor, Specular;
 	BYTE	ColorKey, AlphaFunc, AlphaRef, FogMode;
-	BYTE	WxMode, SRecv, WxVol, WxSnow;	// weather, shadow receiver, fog banks, lying snow
+	BYTE	WxMode, SRecv, WxVol, WxSnow, Neon;	// weather, shadow receiver, fog banks, lying snow
 	int		Scissor[4];						// game pixels
 	DWORD	TFactor, FogColor;
 	float	FogRange[2];
@@ -600,6 +612,7 @@ public:
 	GLint		u_SRecv, u_SRot, u_SProj, u_SEye, u_SLightR, u_SLightU, u_SLightD, u_ShadowDark, u_ShadowSoft;		// shadows
 	GLint		u_WxMode, u_WxTint, u_WxFog;		// weather
 	GLint		u_WxVol, u_WxRot, u_WxProj, u_WxBank, u_WxGround, u_WxBankUV, u_WxGroundUV, u_WxGCol, u_WxHt;	// fog banks
+	GLint		u_NeonOn, u_Neon, u_NeonY;
 	GLint		u_WxStill, u_WxStillUV, u_WxSnow, u_WxSnowUV;
 	GLint		u_HalfPix, u_Sharp, u_ScaleXY;		// render scale (widescreen.md)
 	GLint		u_UVBox;							// a 2D quad's texture range (widescreen.md round 5)
@@ -611,7 +624,7 @@ public:
 		UC_Keyed, UC_TexAlpha, UC_Sharp, UC_TFactor, UC_Specular, UC_ColorKey, UC_AlphaFunc, UC_AlphaRef, UC_FogMode,
 		UC_FogColor, UC_FogRange, UC_WxMode, UC_WxTint, UC_WxFog, UC_SRecv, UC_SRot, UC_SProj, UC_SEye, UC_SLightR,
 		UC_SLightU, UC_SLightD, UC_ShadowDark, UC_ShadowSoft, UC_SFarOn, UC_SFarK, UC_SFarO, UC_UVBox,
-		UC_WxVol, UC_WxRot, UC_WxProj, UC_WxBank, UC_WxGround, UC_WxBankUV, UC_WxGroundUV, UC_WxGCol, UC_WxHt, UC_WxStill, UC_WxStillUV, UC_WxSnow, UC_WxSnowUV, UC_COUNT };
+		UC_WxVol, UC_WxRot, UC_WxProj, UC_WxBank, UC_WxGround, UC_WxBankUV, UC_WxGroundUV, UC_WxGCol, UC_WxHt, UC_WxStill, UC_WxStillUV, UC_WxSnow, UC_WxSnowUV, UC_NeonOn, UC_Neon, UC_NeonY, UC_COUNT };
 	struct UCache { int n; BYTE d[48]; };
 	UCache		m_UC[UC_COUNT];
 	BOOL UCChanged( int slot, const void *p, int bytes )
@@ -757,6 +770,11 @@ public:
 		glUniform1i( glGetUniformLocation( m_Prog, "uWxNoise" ), PTFOG_NOISE_UNIT );
 		glUniform1i( glGetUniformLocation( m_Prog, "uWxHeight" ), PTFOG_HEIGHT_UNIT );
 		glUniform1i( u_WxVol, 0 );
+		u_NeonOn = glGetUniformLocation( m_Prog, "uNeonOn" );
+		u_Neon = glGetUniformLocation( m_Prog, "uNeon" );
+		u_NeonY = glGetUniformLocation( m_Prog, "uNeonY" );
+		glUniform1i( glGetUniformLocation( m_Prog, "uNeonMap" ), PTNEON_UNIT );
+		glUniform1i( u_NeonOn, 0 );
 		u_HalfPix = glGetUniformLocation( m_Prog, "uHalfPix" );
 		u_Sharp = glGetUniformLocation( m_Prog, "uSharp" );
 		u_ScaleXY = glGetUniformLocation( m_Prog, "uScaleXY" );
@@ -880,6 +898,18 @@ public:
 		U2f( UC_WxSnowUV, u_WxSnowUV, W.SnowUV[0], W.SnowUV[1] );
 	}
 
+	// the neon night: the world's screen vertices, not glows
+	void ApplyNeon( BOOL on )
+	{
+		const PtWeatherState &W = g_PtWeather;
+		U1i( UC_NeonOn, u_NeonOn, on ? 1 : 0 );
+		if ( !on ) return;
+		UMat3( UC_WxRot, u_WxRot, W.Rot );
+		U4f( UC_WxProj, u_WxProj, W.Proj[0], W.Proj[1], W.Proj[2], W.Proj[3] );
+		U4f( UC_Neon, u_Neon, W.Neon[0], W.Neon[1], W.Neon[2], W.Neon[3] );
+		U1f( UC_NeonY, u_NeonY, W.NeonY );
+	}
+
 	static GLenum BlendFactor( DWORD b, BOOL bSrc )
 	{
 		switch ( b ) {
@@ -998,7 +1028,7 @@ public:
 
 		const PtWeatherState &W = g_PtWeather;
 		D.WxMode = 0;
-		if ( W.bWorld && ( W.bLook || W.bVolume ) ) D.WxMode = ( m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] && m_RS[D3DRENDERSTATE_DESTBLEND]==D3DBLEND_ONE ) ? 2 : 1;
+		if ( W.bWorld && ( W.bLook || W.bVolume || W.bNeon ) ) D.WxMode = ( m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] && m_RS[D3DRENDERSTATE_DESTBLEND]==D3DBLEND_ONE ) ? 2 : 1;
 
 		m_bStateDirty = FALSE;
 	}
@@ -1197,6 +1227,7 @@ public:
 			SendState( S );
 			ApplyShadow( S.SRecv );
 			ApplyFogVolume( S.WxVol, S.WxSnow );
+			ApplyNeon( S.Neon );
 			U4f( UC_UVBox, u_UVBox, S.UVBox[0], S.UVBox[1], S.UVBox[2], S.UVBox[3] );
 			BindLayout( S.FVF );
 			glDrawArrays( S.Mode, B.First, B.Bytes/S.Stride );
@@ -1480,6 +1511,7 @@ public:
 			D.SRecv = ReceivesShadow( posSize==4 ) ? 1 : 0;
 			D.WxVol = InFogVolume( posSize==4 ) ? 1 : 0;
 			D.WxSnow = D.WxVol && TakesSnow() ? 1 : 0;
+			D.Neon = g_PtWeather.bNeon && g_PtWeather.bWorld && g_PtWeather.bCam && posSize==4 && D.WxMode==1 ? 1 : 0;
 			// (only the sharp sampling of stage 0 looks at the box)
 			for ( int k=0; k<4; k++ ) D.UVBox[k] = D.Sharp[0] ? box[k] : 0.0f;
 			D.Mode = mode==GL_POINTS ? GL_POINTS : mode==GL_LINES || mode==GL_LINE_STRIP ? GL_LINES : GL_TRIANGLES;

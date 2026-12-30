@@ -31642,11 +31642,9 @@ Field/old/Ruin/o_ruin-1.smd	8587973	3d7b5a61b80c2dbe
 Field/old/Ruin/o_ruin-2.smd	10155415	3a5dcc15a5dc99ec
 Field/old/Ruin/o_ruin-3.smd	10660348	2919f35cf3abc274
 Field/old/Ruin/o_ruin-4.smd	11987198	b4d74068ae9b1ba6
-Field/Ricarten/mv_cristais.smd	651446	2acbb8bf15f2941d
 Field/Ricarten/mv_fundo.bmp	822	8ee054299e6ebf8b
 Field/Ricarten/mv_letreiros.bmp	786486	14443d33274885e9
 Field/Ricarten/mv_neon.bmp	12342	89ff347b9fee67ca
-Field/Ricarten/mv_pi_cristais.smd	339434	27c1098dc582d631
 Field/Ricarten/mv_portal_roxo.smd	530660	d3e8501cc8be7afb
 Field/Ricarten/mv_runas_o.smd	499099	a40179d20cd0d2c1
 Field/Ricarten/mv_torre.bmp	393270	59255460a005a384
@@ -31659,3 +31657,5 @@ Field/Ricarten/mv_feira.smd	143752	dd7c9ec2b6d50458
 Field/Ricarten/mv_feira_l.smd	103739	209e26fed6efc079
 Field/Ricarten/mv_pi_feira.smd	113278	fc41a0d476aa9e23
 Field/Ricarten/mv_tenda.bmp	196662	96d7ca1327493f64
+Field/Ricarten/mv_cristais.smd	701518	855c8b12c4ef212d
+Field/Ricarten/mv_pi_cristais.smd	369022	f5400e4cb8304352

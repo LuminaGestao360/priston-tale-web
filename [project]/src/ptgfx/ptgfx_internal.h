@@ -317,9 +317,13 @@ struct PtWeatherState {
 	BOOL	bMap;					// the map itself is being drawn (PtGfx_WeatherMap)
 	float	Lying, SnowUV[2];		// snow lying on the map; its drifts' noise coordinates of the camera (PTSNOW_TILE)
 	GLuint	NoiseTex, HeightTex;
+	BOOL	bNeon;					// the neon night (PtGfx_NeonWorld)
+	float	Neon[4], NeonY;			// amount, the camera in the picture (u, v), 1 / side; the camera's height
+	GLuint	NeonTex;
 };
 #define PTFOG_NOISE_UNIT	10		// texture units of the fog's noise and the height grid (stages 0-7, shadows 8-9)
 #define PTFOG_HEIGHT_UNIT	11
+#define PTNEON_UNIT			12
 extern PtWeatherState g_PtWeather;
 
 // GLSL shared by the device and caster shaders: screen vertex (x, y pixels, z, rhw)

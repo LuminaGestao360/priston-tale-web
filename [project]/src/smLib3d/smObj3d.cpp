@@ -34,6 +34,7 @@ extern int smMergeLight( smRGB *light, int r,int g,int b );
 smPOINT3D	smTestVertex;
 smVERTEX	smWorldVertex[ RENDER_VERTEX_MAX ];
 
+int			smPatPieces = 0;		// 1: RenderD3D leaves the test to each piece (smStgObj.cpp, Marco)
 DWORD		smObjFixPos = 0;			//렌더링 좌표 고정
 
 
@@ -2774,7 +2775,7 @@ int smPAT3D::RenderD3D( POINT3D *camera , POINT3D *angle, SMotionStEndInfo *lpFr
 	if ( smMaterialGroup ) {
 		smRender.SetMaterialGroup( smMaterialGroup );
 		if ( smMaterialGroup->ReformTexture ) {
-			if ( TestScreenView( x , y , z ,  Bound , &Angle , angle )==TRUE ) {
+			if ( smPatPieces || TestScreenView( x , y , z ,  Bound , &Angle , angle )==TRUE ) {
 				SetFrame( Frame, lpFrameInfo );
 
 				for( cnt=0; cnt<nObj3d ; cnt++ )
@@ -2815,7 +2816,7 @@ int smPAT3D::RenderD3D( POINT3D *camera , POINT3D *angle, SMotionStEndInfo *lpFr
 		}
 	}
 
-	if ( TestScreenView( x , y , z ,  Bound , &Angle , angle )==TRUE ) {
+	if ( smPatPieces || TestScreenView( x , y , z ,  Bound , &Angle , angle )==TRUE ) {
 		SetFrame( Frame, lpFrameInfo );
 
 		for( cnt=0; cnt<nObj3d ; cnt++ ) {

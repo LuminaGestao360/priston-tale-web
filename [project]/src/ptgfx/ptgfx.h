@@ -102,9 +102,16 @@ struct PtWeatherScene {
 	float	AirFall, AirSize;	// falling at this speed (below 0: rising) and this many times a flake's size
 	const float *Splashes;		// per splash: x, y, z (world units, relative to Cam), age 0..1
 	int		nSplashes;
+	float	Motes;				// motes of light rising (the neon night of Ricarten), 0..1
 };
 // tint: colour the world is multiplied by; fog: colour and density (per world unit)
 void PtGfx_WeatherLook( const float tint[3], const float fog[3], float density );
+// The neon night of Ricarten (NoiteNeon.h): the city's coloured light seen from above, n x n RGBA (alpha: the
+// height it comes from, (y+256)/1024), and where the camera is in it (u, v), 1/side, and the camera's height.
+// For the world's draws after the sky, until PtGfx_WeatherWorld( FALSE ).
+void PtGfx_NeonMap( const unsigned char *rgba, int n );
+void PtGfx_NeonWorld( float amount, float u, float v, float k, float camY );
+void PtGfx_SkyNeon( const PtWeatherScene *s, float amount, float time );		// the city's glow and an aurora on the sky
 void PtGfx_WeatherOpenAir( BOOL bOn );		// outdoors: the skies' own dark fog (HoSky.cpp) only near the edge of the view
 void PtGfx_WeatherWorld( BOOL bOn );
 void PtGfx_WeatherDraw( const PtWeatherScene *s );

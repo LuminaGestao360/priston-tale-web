@@ -402,6 +402,19 @@ static int LeftToday( rsPLAYINFO *p )
 	return used<Limit ? Limit-used : 0;
 }
 
+// Asas.cpp, for the page's "Evoluir asa": how many dungeons he may still win today, and the one that gives him the most Plumas
+int Masmorras_ForWings( rsPLAYINFO *p , int *limit , int *plumes , char *name , int size )
+{
+	CheckLoad();
+	*limit = Limit; *plumes = 0; name[0] = 0;
+	for ( int i=0; i<MsCount; i++ ) {
+		sMS *m = &Ms[i];
+		if ( m->id>TORRE_ID || m->plumes<=*plumes || p->smCharInfo.Level<m->minLevel || ( m->maxLevel && p->smCharInfo.Level>m->maxLevel ) ) continue;
+		*plumes = m->plumes; lstrcpyn( name , m->name , size );
+	}
+	return LeftToday( p );
+}
+
 // The page reads UTF-8. A text with accents needs u8"": the server is compiled with the Korean charset (.949), which turns them into "?".
 static void Notice( rsPLAYINFO *p , const char *text )
 {

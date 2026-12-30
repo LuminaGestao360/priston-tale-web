@@ -22,6 +22,7 @@ Pedido do dono (27/12/2026): as Plumas caem nas masmorras, que têm limite por d
 - O atributo das penas vale com qualquer aparência, ou sem nenhuma, e não vale no Torneio nem nos mapas de PvP. Tabela em `sinbaram/sinAsaBonus.h` (`AsaPena_Sum`), somada pelo jogo em `SetItemToChar`.
 - **Plumas**: uma bolsa só por personagem. De onde vêm:
   - **Masmorras** (`pluma` no `Masmorras.txt`): 4 a 30 por vitória, conforme a masmorra, e metade a mais no tempo rápido. São 3 vitórias por dia e por conta (`masmorras.md`).
+  - **Torre Aeternum** (`plumas` no `Torre.txt`): 10 + 3 x andar na primeira vitória de cada andar, e 3 + andar nas duas vitórias por dia que dão prêmio.
   - **Grandes Caçadas**: nível da faixa dividido por 20, o dobro na primeira do dia.
   - **Monstros de nível 145 ou mais**: 1 a cada 100. **Onde a Maré subiu**: 1 a cada 250. **Mapas da Jornada**: 1 a cada 500.
   - **Selos da Jornada**: 1 (Bronze), mais 2 (Prata), mais 3 (Ouro), uma vez cada.
@@ -32,6 +33,7 @@ Pedido do dono (27/12/2026): as Plumas caem nas masmorras, que têm limite por d
 - Evoluir nunca falha, e a forma nunca se perde. A asa evoluída é vestida na hora só se ele estava com a forma anterior (ou sem asa): quem escolheu outra aparência continua com ela. O brilho passa de forma em forma. Uma conta GM evolui de graça.
 - **O desenho cresce com as penas**: a asa fica até 12% maior, brilha mais e ganha uma pena dourada subindo por forma completa. As penas vão no fim da linha `#PTAURA`.
 - **Quem já jogava** começa na forma do seu nível na primeira vez que entra (40 Folha, 80 Andorinha, 120 Cristal) e, se já tinha uma asa rara, ela continua contando na Força. As raras caçadas ou compradas depois disso são só aparência. As plumas que já tinha caçado, e as dos Selos que ainda não gastou, foram para a bolsa.
+- **Meta do dia**: a linha `EVO|H` diz quantas masmorras ainda valem hoje, qual dá mais Plumas para o nível dele e quantos minutos faltam para o chefe do próximo troféu. A página usa isso para dizer em quantos dias de masmorra a forma se completa.
 - Regras puras, sem o jogo: `SrcServer/AsaConta.h`, com o teste em `tools/asas/teste.cpp`. Números: `Asas.txt`. O resto: `SrcServer/Asas.cpp` (as linhas `#PTDAILY|EVO|` estão descritas no começo).
 - Fica em `DataServer\Asas\NN\<personagem>.evo`: forma, asas raras de antes (bits) e troféus (bits); engastes; as plumas da caçada de cada forma, de antes da bolsa; e a quarta linha, `2 bolsa as-que-pode-dar penas` e quantas Plumas de Selo já recebeu de cada forma.
 - Chat: `/asa_pena N`, `/asa_evoluir`, `/asa_engaste`, `/asa_comprar_plumas N`, `/asa_dar_pluma N NOME` e, para o GM testar, `/asa_forma N` (0 a 8) e `/asa_plumas N`.

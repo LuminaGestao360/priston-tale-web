@@ -152,9 +152,11 @@ def main():
 //   golpe ID | AGING | ARMA DE CADA CLASSE (ordem do jogo) para quem deu o Golpe Final na conquista do andar
 //   final ID | ITENS, um deles sorteado para o Golpe Final nas outras vitorias com premio
 // premios N: vitorias com premio por dia, por conta. primeira A B: Lembrancas da primeira vitoria de cada andar = A + B x andar. depois N: das outras
+// plumas A B C: Plumas para a asa. Primeira vitoria de cada andar = A + B x andar; as outras com premio = C + andar
 premios 2
 primeira 20 10
 depois 10
+plumas 10 3 3
 ''' + '''// forca NIVEL (um monstro) e fchefe NIVEL (uma barra de um chefe) | VIDA | ATAQUE | ATAQUE DA TECNICA | DEFESA | ABSORCAO | MIRA
 // rigor ID | NIVEL DO ANDAR | VIDA % | ATAQUE % | O QUE O CHEFE FAZ (soma de 1 protegido pelos guardas, 2 se cura, 4 furia, 8 chama guardas)
 // Os monstros usam a forca do nivel do andar; com um grupo acima dele, sobem 60% da diferenca ate a media do grupo (Masmorras.cpp, ForceLevel)

@@ -370,6 +370,31 @@ static int HoursOf( sBOSS_MONSTER *b , char *out )
 	return count;
 }
 
+// Asas.cpp: minutes until the first boss in the list of that map comes. 0: it is there now; -1: no such map, or no hour
+int Chefes_NextOf( const char *szMap )
+{
+	SYSTEMTIME st; char want[80]; int best = -1, now;
+	GetLocalTime( &st ); now = st.wHour*60+st.wMinute;
+	wsprintf( want , "\\%s." , szMap );			// with both ends, so that "ruin-1" is not "o_ruin-1"
+	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
+		STG_AREA *a = &StageArea[i]; char file[128];
+		if ( !a->lpStage || !a->lpField || a->rsMonsterList.BossMonsterCount<1 ) continue;
+		lstrcpyn( file , a->lpField->szName , sizeof(file) );
+		_strlwr( file ); _strlwr( want );
+		if ( !strstr( file , want ) ) continue;
+		sBOSS_MONSTER *b = &a->rsMonsterList.sBossMonsters[0];
+		if ( !b->MasterMonster ) return -1;
+		if ( Alive( PlaceOf( a , b ) ) ) return 0;
+		for ( int k=0; k<b->OpenTimeCount; k++ ) {
+			int at = b->bOpenTime[k]*60+OpenBossTimeMin, wait = at-now;
+			if ( wait<=0 ) wait = 24*60+b->bOpenTime[k]*60+OpenBossTimeNext-now;
+			if ( best<0 || wait<best ) best = wait;
+		}
+		return best;
+	}
+	return -1;
+}
+
 void Chefes_Send( rsPLAYINFO *p )
 {
 	char msg[250], hours[80], name[70]; SYSTEMTIME st; STG_AREA *a = NULL;

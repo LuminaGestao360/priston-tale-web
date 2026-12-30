@@ -4724,7 +4724,9 @@ int SetGameMode( int mode )
 {
 	int OldMode;
 	
+	extern void AutoHunt_Enter();		// AutoHunt.cpp
 	OldMode = GameMode;
+	if ( mode==2 && OldMode!=2 ) AutoHunt_Enter();
 	GameMode = mode;
 	//신바람에 캐릭터 포인터 설정
 

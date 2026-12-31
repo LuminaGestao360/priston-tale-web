@@ -208,6 +208,8 @@ static void ListTester( rsPLAYINFO *p )
 	fclose( fp );
 }
 
+void Efeitos_SendState( rsPLAYINFO *p );		// Efeitos.cpp: this server can end an effect
+
 static void SendState( rsPLAYINFO *p )
 {
 	char msg[80]; int on = Beta_On();
@@ -294,6 +296,7 @@ int Beta_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) {		// the page asks when the character is in the world
 		int i = (int)( p-rsPlayInfo ), on = Beta_On();
 		SendState( p );
+		Efeitos_SendState( p );
 		if ( on ) {
 			if ( i>=0 && i<CONNECTMAX ) {
 				if ( !Slot[i].listed ) { ListTester( p ); Slot[i].listed = 1; }

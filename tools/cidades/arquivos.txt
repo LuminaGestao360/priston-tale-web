@@ -762,3 +762,5 @@ data/image/Sinimage/Quest/haQuestundead_Epass_M.sin
 data/image/Sinimage/Quest/haQuestundead_Epass_T.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_M.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_T.sin
+# Cancelar premium, pacote, pocao ou Force (efeitos.md)
+marca /efeito_cancelar

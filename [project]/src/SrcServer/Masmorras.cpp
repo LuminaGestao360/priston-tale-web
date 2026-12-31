@@ -57,6 +57,7 @@
 #include "onserver.h"
 #include "Chama.h"
 #include "Guarda.h"
+#include "Titulo.h"
 #include "Torre.h"
 
 int CurSala = 0;		// onserver.h
@@ -462,6 +463,20 @@ void Masmorras_Title( rsPLAYINFO *p , char *out , int size )
 		for ( char *q=strtok( names , "," ); q; q=strtok( NULL , "," ) )
 			if ( !lstrcmpi( Trim( q ) , p->smCharInfo.szName ) ) { lstrcpyn( out , m->title , size ); deep = m->minLevel; break; }
 	}
+}
+
+int Masmorras_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )		// Titulo.cpp: all but the one he carries today
+{
+	char mine[48]; int n = 0;
+	Masmorras_Title( p , mine , sizeof(mine) );
+	for ( int i=0; i<MsCount && n<max; i++ ) {
+		sMS *m = &Ms[i];
+		if ( !m->title[0] || m->id<1 || m->id>MS_MAX || !lstrcmpi( m->title , mine ) ) continue;
+		sTITLE_LEFT *t = &out[n++];
+		lstrcpyn( t->text , m->title , sizeof(t->text) ); lstrcpyn( t->what , m->name , sizeof(t->what) );
+		t->src = TIT_MASMORRA; t->tier = TIT_EPICO; t->param = m->minLevel;
+	}
+	return n;
 }
 
 static void PayDay( rsPLAYINFO *p , sMC *c )

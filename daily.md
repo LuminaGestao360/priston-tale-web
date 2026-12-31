@@ -19,4 +19,6 @@ Só o servidor muda (precisa compilar o server.exe, ver `gm-account.md`).
 
 Código: `SrcServer/Daily.cpp` (contagem no `Daily_OnKill`, chamado onde o abate é creditado em `OnSever.cpp`) e `rsAddPostBoxItem` em `record.cpp`.
 
-Limites desta versão: a missão de "ajudar num chefe" conta só quem dá o golpe final (ou o crédito do abate), e a de Sheltoms não existe ainda.
+Limites desta versão: a missão de Sheltoms não existe ainda.
+
+O chefe conta para todos que ajudaram: quem tirou 2% da vida ou acertou 10 golpes, e o grupo dele por perto (`Chefes_HelpKill`, `Chefes.cpp`). Vale também para os contratos de chefe. As missões que não têm mapa certo dizem um bom mapa para o nível, e a de chefe diz onde e quando vem o próximo (`#PTDAILY|DIA|M`). Do nível 140 para cima, "do seu nível" quer dizer 140 ou mais, e a missão diz isso.

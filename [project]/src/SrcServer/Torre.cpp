@@ -29,6 +29,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 #include "Guarda.h"
+#include "Titulo.h"
 #include "Torre.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -279,6 +280,21 @@ int Torre_Titles( rsPLAYINFO *p , char out[][48] , int max )
 		else wsprintf( out[n++] , "Heroi do %do Andar" , hero );
 	}
 	return n;
+}
+
+int Torre_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )		// Titulo.cpp: of the first floor nobody has beaten yet
+{
+	int top = Floors(), d = 1;
+	Load();
+	while ( d<=top && Hero[d].date[0] ) d++;
+	if ( d>top || max<2 ) return 0;
+	if ( d==top ) lstrcpy( out[0].text , "Conquistador da Aeternum" );
+	else wsprintf( out[0].text , "Heroi do %do Andar" , d );
+	wsprintf( out[1].text , "Golpe Final do %do Andar" , d );
+	out[0].src = out[1].src = TIT_TORRE; out[0].param = out[1].param = d;
+	out[0].tier = d==top ? TIT_LENDARIO : TIT_EPICO; out[1].tier = TIT_EPICO; out[1].have = 0;
+	lstrcpy( out[0].what , "h" ); lstrcpy( out[1].what , "g" );
+	return 2;
 }
 
 // The character was deleted and its name is free again: he stays on the wall, but the new owner of the name is no hero

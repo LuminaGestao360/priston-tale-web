@@ -72,3 +72,9 @@ Os Guardas de Ricarten e de Pillai com `*계급`, Derik, Ray, Minuren e a Guia R
 - Verkan (Ricarten) e o Mestre de Pillai atendem **todas** as classes. Antes cada um só atendia as da sua cidade, e o outro abria nada.
 - Na troca dos níveis 20, 40 e 60 o Mestre diz o que falta (`sinSkillMasterExplain`, `sinSubMain.cpp`): o nível, as habilidades sem nenhum ponto ou os itens da missão. Com tudo certo, manda tocar no botão. A fala sai na caixa dele, no chat e num aviso da página (`Module.ptNpcSay`, `autohunt.js` do site), porque a janela de habilidades cobre a caixa.
 - O botão só vem com 1 ponto em cada habilidade já liberada. Clicar de novo em menos de 5 segundos também escondia o botão; agora isso só vale com missão em andamento, para não entregar duas vezes.
+
+## Limpeza das lojas (2026-12-30)
+
+- Lojas de poção sem tintura, rojão, "Unknown Key" e poções 105 (o jogo não tem).
+- Saem do mapa (lista `FORA` do `npc_cidades.py`): Cuepy e Hopy Costumes, Molly's Disguises e a Garota do Evento.
+- O Sheltom Peddler virou "Mercador de Runas": só runas e ferramentas de runa, todas com preço.

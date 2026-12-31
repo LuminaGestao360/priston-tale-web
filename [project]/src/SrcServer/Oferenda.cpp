@@ -128,6 +128,16 @@ static int OferSave( const char *szID , sOFER *o )
 	return Guarda_Fechar( fp , szFile );
 }
 
+int Vip_LembPct( rsPLAYINFO *p );		// Vip.cpp: 0, 10, 20 or 30
+
+// The n-th Lembranca of today's online (or hunt) count, plus the VIP's share of extra ones
+static void OferEarn( rsPLAYINFO *p , sOFER *o , int n )
+{
+	int pct = Vip_LembPct( p );
+	int add = 1 + n*pct/100 - (n-1)*pct/100;
+	if ( o->lemb<LimWallet ) o->lemb = o->lemb+add>LimWallet ? LimWallet : o->lemb+add;
+}
+
 // the box that today's claim opens (1..7)
 static int OferNext( sOFER *o )
 {
@@ -177,7 +187,7 @@ void Oferenda_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	OferLimits();
 	if ( o.active<1440 ) {
 		o.active++;
-		if ( o.active<=LimHunt && o.lemb<LimWallet ) o.lemb++;
+		if ( o.active<=LimHunt ) OferEarn( lpPlayInfo , &o , o.active );
 	}
 	OferSave( lpPlayInfo->szID , &o );
 }
@@ -197,7 +207,7 @@ void Oferenda_Tick()
 		OferLoad( p->szID , &o );
 		if ( o.lastOn==stamp || o.online>=LimOnline ) continue;		// two characters of one account count once
 		o.lastOn = stamp; o.online++;
-		if ( o.lemb<LimWallet ) o.lemb++;
+		OferEarn( p , &o , o.online );
 		OferSave( p->szID , &o );
 	}
 }

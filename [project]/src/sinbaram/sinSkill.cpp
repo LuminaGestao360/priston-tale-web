@@ -2017,6 +2017,13 @@ void cSKILL::CheckSkillMastery()
 
 			}
 
+			// Tiers 1 to 3 (slots 1-12) at 100% maturation have no delay. Tiers 4 and 5 keep their own.
+			if ( j<=12 && sinSkill.UseSkill[j].UseSkillMastery>=10000 && !sinAddSkillDelay )
+			{
+				sinSkill.UseSkill[j].GageLength = 35;
+				SkillCountTime2[j] = 0;
+			}
+
 			if(sinSkill.UseSkill[j].GageLength >=35){
 				sinSkill.UseSkill[j].GageLength = 35;
 				sinSkill.UseSkill[j].GageLength2 = 35;
@@ -2489,7 +2496,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
+			lstrcpy(szTempSkillDoc,Area17);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 			wsprintf(szTempSkillDoc2,"%d\r",Mechanic_Bomb_Attack_Range[pSkill->Point+i-1]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
@@ -2905,7 +2912,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
+			lstrcpy(szTempSkillDoc,Area17);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 			wsprintf(szTempSkillDoc2,"%d\r",G_Pike_Range[pSkill->Point+i-1]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
@@ -2981,7 +2988,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
+			lstrcpy(szTempSkillDoc,Area17);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 			wsprintf(szTempSkillDoc2,"%d\r",VenomSpear_Range[pSkill->Point+i-1]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);

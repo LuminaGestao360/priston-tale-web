@@ -223,7 +223,7 @@ char *UseItemGroupName = "Item compat\355vel\r";  // Item compatível\r
 
 char *PoisonName = "Res. a Veneno:\r";
 char *FireName = "Elemento Fogo:\r";
-char *AttackAreaName = "Alcance:\r";
+char *AttackAreaName = "\301rea de ataque:\r";
 char *Attack_RateName = "Taxa de Ataque:\r";
 char *Max_DamageIncre = "B\364nus no dano Max.:\r";  // Bônus no dano Max.:\r
 char *DamageAddName = "B\364nus no dano:\r";  // Bônus no dano:\r
@@ -232,7 +232,7 @@ char *IncreBlock = "B\364nus no Bloqueio:\r";  // Bônus no Bloqueio:\r
 char *CountinueTime = "Dura\347\343o:\r";  // Duração:\r
 char *UseManaName = "Custo de MP:\r";
 char *DamageName = "Poder de Ataque:\r";
-char *ShootingRangeName = "Alcance:\r";
+char *ShootingRangeName = "Dist\342ncia:\r";
 char *IncreAsorb = "B\364nus na Absor\347\343o:\r";  // Bônus na Absorção:\r
 char *SecName = "seg.";
 char *PlusDamageName = "Dano Adicional:\r";
@@ -292,7 +292,7 @@ char *StunRage = "Alcance do recuo:\r";
 char *RecvPotion7 = "Po\347\343o";  // Poção
 
 //모라이온 2차스킬
-char *PartyArea7 ="Alcance no grupo:\r";
+char *PartyArea7 ="\301rea no grupo:\r";
 char *Area17 ="\301\162ea:\r";
 char *AddAttack_Rate9 ="Taxa de ATQ:\r";
 char *PiercingRange ="Alcance do Piercing:\r";
@@ -305,9 +305,9 @@ char *LightningDamage = "Dano por Raio:\r";
 char *AddManaRegen = "Regen de Mana ad.:\r";
 char *LightNum = "# de Raios:\r";
 char *ReturnDamage = "Dano refletido:\r";
-char *Area18 = "Alcance:\r";
+char *Area18 = "\301rea:\r";
 char *IncreMana5 = "Aumento na Mana:\r";
-char *Area19 = "Alcance:\r";
+char *Area19 = "\301rea:\r";
 char *HelpTitle8 = " A J U D A ";
 char *QuestTitle8 = " D E S A F I O ";
 char *ResearchTitle8 = "B U S C A";
@@ -404,7 +404,7 @@ char *GolemLife4="HP+For\347a:\r";  // HP+Força:\r
 
 
 char *SubAbsorb4="Redu\347\343o da Abs.:\r";  // Redução da Abs.:\r
-char *AreaDamage4="Alcance do ATQ:\r";
+char *AreaDamage4="Dano na \341rea:\r";
 char *MaxAttackNum4="Acertos max.:\r";
 char *LifeUp4="Vitalidade adicional:\r";
 
@@ -432,7 +432,7 @@ char *MonsterSubSpeed4="Redu\347\343o da vel. do ATQ:\r";  // Redução da vel. 
 
 char *AddLifeRegen4="Regen de HP ad.:\r";
 char *AddManaRegen4="Regen de MP ad.:\r";
-char *MagicArea4="Alcance m\341gico:\r";  // Alcance mágico:\r
+char *MagicArea4="\301rea m\341gica:\r";
 char *ChainNum4="No. de inimigos afetados:\r";
 char *ChainRange4="Efeito nos inimigos feridos:\r";
 char *UndeadDamageAbsorb4="Abs ad. contra mortos vivos:\r";

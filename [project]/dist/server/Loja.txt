@@ -4,64 +4,116 @@
 # Nome: o que aparece na janela. Sem | e sem ; no nome. Vale na hora, sem reiniciar o servidor.
 # Nada que de dano ou defesa de armadura: so visual, conforto, tempo e materiais.
 
+# Aba VIP: tres niveis, 30 dias. So conforto e visual, nada de poder (vip.md).
+VIP|BRONZE30|990|VIP Bronze (30 dias)
+VIP|PRATA30|1990|VIP Prata (30 dias)
+VIP|OURO30|2990|VIP Ouro (30 dias)
+
 Kits|KIT01|80|Kit Novato (1 hora cada)|antes:100 limite:1 kit:BI179,BI178,BI177,BI108
-Kits|KIT02|145|Kit Caçador (1 hora cada)|antes:180 limite:1 kit:BI180,BI178,BI181,BI182
-Kits|KIT03|145|Kit Caçador Longo (3 horas cada)|antes:180 limite:1 kit:BI134,BI119,BI121
+Kits|KIT02|150|Kit Caçador (1 hora cada)|antes:180 limite:1 kit:BI180,BI178,BI181,BI182
+Kits|KIT03|150|Kit Caçador Longo (3 horas cada)|antes:180 limite:1 kit:BI134,BI119,BI121
 Kits|KIT04|80|5 Núcleos de Teleporte|antes:100 limite:3 kit:BI108*5
 Kits|KIT05|110|Kit Aventureiro (EXP, Fênix e Núcleos)|antes:140 limite:2 kit:BI179*2,BI177,BI108*3
 
-Premium|BI179|20|Poção de EXP +30% (1 hora)
-Premium|BI113|80|Poção de EXP +30% (1 dia)
-Premium|BI115|330|Poção de EXP +30% (7 dias)
-Premium|BI124|220|Poção de EXP +50% (1 dia)
-Premium|BI125|540|Poção de EXP +50% (7 dias)
-Premium|BI180|120|Poção de EXP +100% (1 hora)
-Premium|BI143|760|Poção de EXP +100% (1 dia)
-Premium|BI144|3150|Poção de EXP +100% (7 dias)
-Premium|BI150|8450|Poção de EXP +100% (30 dias)
-Premium|BI178|20|Terceiro Olho (1 hora)
-Premium|BI112|80|Terceiro Olho (1 dia)
-Premium|BI114|300|Terceiro Olho (7 dias)
-Premium|BI177|40|Fênix (1 hora)
-Premium|BI134|90|Fênix (3 horas)
-Premium|BI132|180|Fênix (1 dia)
-Premium|BI133|680|Fênix (7 dias)
-Premium|BI151|1760|Fênix (30 dias)
-Premium|BI181|20|Presa de Vampiro (1 hora)
-Premium|BI119|40|Presa de Vampiro (3 horas)
-Premium|BI120|80|Presa de Vampiro (1 dia)
-Premium|BI186|40|Super Presa de Vampiro (1 hora)
-Premium|BI187|120|Super Presa de Vampiro (3 horas)
-Premium|BI188|240|Super Presa de Vampiro (1 dia)
-Premium|BI182|20|Poção Recarga de Mana (1 hora)
-Premium|BI121|50|Poção Recarga de Mana (3 horas)
-Premium|BI122|120|Poção Recarga de Mana (1 dia)
-Premium|BI183|30|Poção Redução de Mana (1 hora)
-Premium|BI128|140|Poção Redução de Mana (1 dia)
-Premium|BI129|680|Poção Redução de Mana (7 dias)
-Premium|BI191|140|Poção Redução de Vigor (1 dia)
-Premium|BI192|680|Poção Redução de Vigor (7 dias)
-Premium|BI109|20|Poção do Cabeção (3 horas)
-Premium|BI106|30|Lâmina Fatal (1 hora)
-Premium|SP140|20|Poção Bola de Futebol (3 horas)
-Premium|BC124|130|Impulso de Mana (1 hora)
-Premium|BC127|130|Impulso de Vigor (1 hora)
+Experiencia|BI179|20|Poção de EXP +30% (1 hora)
+Experiencia|BI113|80|Poção de EXP +30% (1 dia)
+Experiencia|BI115|330|Poção de EXP +30% (7 dias)
+Experiencia|BI124|220|Poção de EXP +50% (1 dia)
+Experiencia|BI125|540|Poção de EXP +50% (7 dias)
+Experiencia|BI180|120|Poção de EXP +100% (1 hora)
+Experiencia|BI143|760|Poção de EXP +100% (1 dia)
+Experiencia|BI144|3150|Poção de EXP +100% (7 dias)
+Experiencia|BI150|8450|Poção de EXP +100% (30 dias)
+Experiencia|BI178|20|Terceiro Olho (1 hora)
+Experiencia|BI112|80|Terceiro Olho (1 dia)
+Experiencia|BI114|300|Terceiro Olho (7 dias)
+Experiencia|BI201|30|Pacote Bronze (3 horas)
+Experiencia|BI202|60|Pacote Bronze (1 dia)
+Experiencia|BI203|210|Pacote Bronze (7 dias)
+Experiencia|BI204|600|Pacote Bronze (30 dias)
+Experiencia|BI205|60|Pacote Prata (3 horas)
+Experiencia|BI206|100|Pacote Prata (1 dia)
+Experiencia|BI207|390|Pacote Prata (7 dias)
+Experiencia|BI208|1170|Pacote Prata (30 dias)
+Experiencia|BI209|90|Pacote Ouro (3 horas)
+Experiencia|BI210|130|Pacote Ouro (1 dia)
+Experiencia|BI211|560|Pacote Ouro (7 dias)
+Experiencia|BI212|1640|Pacote Ouro (30 dias)
+Experiencia|BI223|110|Pacote Superior (3 horas)
+Experiencia|BI224|220|Pacote Superior (1 dia)
+Experiencia|BI225|720|Pacote Superior (7 dias)
 
-Pacotes|BI201|30|Pacote Bronze (3 horas)
-Pacotes|BI202|60|Pacote Bronze (1 dia)
-Pacotes|BI203|210|Pacote Bronze (7 dias)
-Pacotes|BI204|600|Pacote Bronze (30 dias)
-Pacotes|BI205|60|Pacote Prata (3 horas)
-Pacotes|BI206|100|Pacote Prata (1 dia)
-Pacotes|BI207|390|Pacote Prata (7 dias)
-Pacotes|BI208|1170|Pacote Prata (30 dias)
-Pacotes|BI209|90|Pacote Ouro (3 horas)
-Pacotes|BI210|130|Pacote Ouro (1 dia)
-Pacotes|BI211|560|Pacote Ouro (7 dias)
-Pacotes|BI212|1640|Pacote Ouro (30 dias)
-Pacotes|BI223|110|Pacote Superior (3 horas)
-Pacotes|BI224|220|Pacote Superior (1 dia)
-Pacotes|BI225|720|Pacote Superior (7 dias)
+Efeitos|BI177|40|Fênix (1 hora)
+Efeitos|BI134|90|Fênix (3 horas)
+Efeitos|BI132|180|Fênix (1 dia)
+Efeitos|BI133|680|Fênix (7 dias)
+Efeitos|BI151|1760|Fênix (30 dias)
+Efeitos|BI181|20|Presa de Vampiro (1 hora)
+Efeitos|BI119|40|Presa de Vampiro (3 horas)
+Efeitos|BI120|80|Presa de Vampiro (1 dia)
+Efeitos|BI186|40|Super Presa de Vampiro (1 hora)
+Efeitos|BI187|120|Super Presa de Vampiro (3 horas)
+Efeitos|BI188|240|Super Presa de Vampiro (1 dia)
+Efeitos|BI182|20|Poção Recarga de Mana (1 hora)
+Efeitos|BI121|50|Poção Recarga de Mana (3 horas)
+Efeitos|BI122|120|Poção Recarga de Mana (1 dia)
+Efeitos|BI183|30|Poção Redução de Mana (1 hora)
+Efeitos|BI128|140|Poção Redução de Mana (1 dia)
+Efeitos|BI129|680|Poção Redução de Mana (7 dias)
+Efeitos|BI191|140|Poção Redução de Vigor (1 dia)
+Efeitos|BI192|680|Poção Redução de Vigor (7 dias)
+Efeitos|BI106|30|Lâmina Fatal (1 hora)
+Efeitos|BC124|130|Impulso de Mana (1 hora)
+Efeitos|BC127|130|Impulso de Vigor (1 hora)
+Efeitos|DB134|30|Botas da Velocidade (1 hora)
+Efeitos|DB131|320|Botas da Velocidade (7 dias)
+Efeitos|DB132|620|Botas da Velocidade (30 dias)
+Efeitos|OA231|270|Super Braceletes (7 dias)
+Efeitos|OA232|620|Super Braceletes (30 dias)
+Efeitos|BI107|30|Pergaminho de Desvio (1 hora)
+
+Combate|FO101|10|Força Lucidy
+Combate|FO102|10|Força Sereneo
+Combate|FO103|10|Força Fadeo
+Combate|FO104|10|Força Sparky
+Combate|FO105|10|Força Raident
+Combate|FO106|10|Força Transparo
+Combate|FO107|20|Força Murky
+Combate|FO108|30|Força Devine
+Combate|FO109|40|Força Celesto
+Combate|FO110|50|Força Mirage
+Combate|FO111|130|Força Inferna
+Combate|FO112|180|Força Enigma
+Combate|FO113|240|Força Bellum
+Combate|FO121|10|Força Lucidy Mágica
+Combate|FO122|10|Força Sereneo Mágica
+Combate|FO123|10|Força Fadeo Mágica
+Combate|FO124|10|Força Sparky Mágica
+Combate|FO125|10|Força Raident Mágica
+Combate|FO126|10|Força Transparo Mágica
+Combate|FO127|20|Força Murky Mágica
+Combate|FO128|30|Força Devine Mágica
+Combate|FO129|40|Força Celesto Mágica
+Combate|FO130|50|Força Mirage Mágica
+Combate|FO131|130|Força Inferna Mágica
+Combate|GP101|10|Cristal Hopy
+Combate|GP102|10|Cristal Hobgoblin
+Combate|GP103|10|Cristal Decoy
+Combate|GP104|10|Cristal Bargon
+Combate|GP105|10|Cristal HeadCutter
+Combate|GP106|10|Cristal Figon
+Combate|GP107|10|Cristal KingHopy
+Combate|GP108|10|Cristal Hulk
+Combate|GP109|20|Cristal Místico
+Combate|GP110|20|Santo Guardião
+Combate|GP111|10|Cristal Web
+Combate|GP112|20|Cristal Sombrio
+Combate|GP113|20|Cristal de Ferro
+Combate|GP117|20|Cristal Skeleton
+Combate|GP118|40|Cristal do Caos
+Combate|GP119|50|Cristal Inferna
+Combate|GP120|40|Cristal Extremo
+Combate|GP121|40|Cristal Marvel
 
 Montarias|SP180|2500|Cavalo
 Montarias|SP187|2500|Galinha
@@ -215,101 +267,38 @@ Trajes|DA240|290|Traje de Festa Prateado (robe masculino)
 Trajes|DA241|140|Traje de Festa Prateado (robe feminino)
 Trajes|DA242|290|Traje de Festa Prateado (robe feminino)
 
-Cabelos|BI116|260|Tintura de Cabelo A
-Cabelos|BI117|260|Tintura de Cabelo B
-Cabelos|BI118|260|Tintura de Cabelo C
-Cabelos|BI213|260|Tintura de Cabelo D
-Cabelos|BI214|260|Tintura de Cabelo E
-Cabelos|BI215|260|Tintura de Cabelo F
-Cabelos|BI216|260|Tintura de Cabelo G
-Cabelos|BI217|260|Tintura de Cabelo H
-Cabelos|BI218|260|Tintura de Cabelo I
-Cabelos|BI219|260|Tintura de Cabelo J
-Cabelos|BI220|260|Tintura de Cabelo K
-Cabelos|BI221|260|Tintura de Cabelo L
-Cabelos|BI222|260|Tintura de Cabelo M
+Oficina|BI110|170|Pedra de Aging
+Oficina|BI161|990|Super Pedra de Aging
+Oficina|BI111|140|Minério de Cobre
+Oficina|BI160|330|Minério de Cobre Antigo
+Oficina|BI185|890|Minério de Cobre Superior
+Oficina|BI189|470|Pedra de Reset de Mix
+Oficina|BI190|230|Pedra de Redistribuição
+Oficina|BI136|450|Mestre Aging: arma
+Oficina|BI137|450|Mestre Aging: escudo
+Oficina|BI138|450|Mestre Aging: armadura
+Oficina|BI162|450|Mestre Aging: braceletes
+Oficina|BI163|450|Mestre Aging: luvas
+Oficina|BI164|450|Mestre Aging: botas
+Oficina|BI139|380|Mestre da 1ª classe
+Oficina|BI140|530|Mestre da 2ª classe
+Oficina|BI141|680|Mestre da 3ª classe
 
-Forcas|FO101|10|Força Lucidy
-Forcas|FO102|10|Força Sereneo
-Forcas|FO103|10|Força Fadeo
-Forcas|FO104|10|Força Sparky
-Forcas|FO105|10|Força Raident
-Forcas|FO106|10|Força Transparo
-Forcas|FO107|20|Força Murky
-Forcas|FO108|30|Força Devine
-Forcas|FO109|40|Força Celesto
-Forcas|FO110|50|Força Mirage
-Forcas|FO111|130|Força Inferna
-Forcas|FO112|180|Força Enigma
-Forcas|FO113|240|Força Bellum
-Forcas|FO121|10|Força Lucidy Mágica
-Forcas|FO122|10|Força Sereneo Mágica
-Forcas|FO123|10|Força Fadeo Mágica
-Forcas|FO124|10|Força Sparky Mágica
-Forcas|FO125|10|Força Raident Mágica
-Forcas|FO126|10|Força Transparo Mágica
-Forcas|FO127|20|Força Murky Mágica
-Forcas|FO128|30|Força Devine Mágica
-Forcas|FO129|40|Força Celesto Mágica
-Forcas|FO130|50|Força Mirage Mágica
-Forcas|FO131|130|Força Inferna Mágica
+Redistribuicao|BI101|170|Pedra Azul
+Redistribuicao|BI102|140|Pedra Vermelha
+Redistribuicao|BI103|260|Pedra Verde
+Redistribuicao|BI145|50|Pedra da Força
+Redistribuicao|BI146|50|Pedra do Espírito
+Redistribuicao|BI147|50|Pedra do Talento
+Redistribuicao|BI148|50|Pedra da Agilidade
+Redistribuicao|BI149|50|Pedra da Saúde
 
-Acessorios|DB134|30|Botas da Velocidade (1 hora)
-Acessorios|DB131|320|Botas da Velocidade (7 dias)
-Acessorios|DB132|620|Botas da Velocidade (30 dias)
-Acessorios|OA231|270|Super Braceletes (7 dias)
-Acessorios|OA232|620|Super Braceletes (30 dias)
-
-Aging|BI110|170|Pedra de Aging
-Aging|BI161|990|Super Pedra de Aging
-Aging|BI111|140|Minério de Cobre
-Aging|BI160|330|Minério de Cobre Antigo
-Aging|BI185|890|Minério de Cobre Superior
-Aging|BI189|470|Pedra de Reset de Mix
-Aging|BI190|230|Pedra de Redistribuição
-Aging|BI101|170|Pedra Azul
-Aging|BI102|140|Pedra Vermelha
-Aging|BI103|260|Pedra Verde
-Aging|BI145|45|Pedra da Força
-Aging|BI146|45|Pedra do Espírito
-Aging|BI147|45|Pedra do Talento
-Aging|BI148|45|Pedra da Agilidade
-Aging|BI149|45|Pedra da Saúde
-
-Mestres|BI136|450|Mestre Aging: arma
-Mestres|BI137|450|Mestre Aging: escudo
-Mestres|BI138|450|Mestre Aging: armadura
-Mestres|BI162|450|Mestre Aging: braceletes
-Mestres|BI163|450|Mestre Aging: luvas
-Mestres|BI164|450|Mestre Aging: botas
-Mestres|BI139|380|Mestre da 1ª classe
-Mestres|BI140|530|Mestre da 2ª classe
-Mestres|BI141|680|Mestre da 3ª classe
-
+Servicos|BI109|20|Poção do Cabeção (3 horas)
+Servicos|SP140|20|Poção Bola de Futebol (3 horas)
 Servicos|BI184|530|Pedra da Gravidade
 Servicos|BI108|20|Núcleo de Teleporte
 Servicos|BI104|20|Perg. do Renascimento
-Servicos|BI107|30|Pergaminho de Desvio (1 hora)
 Servicos|BI123|10|Rojão
-
-Outros|GP101|10|Cristal Hopy
-Outros|GP102|10|Cristal Hobgoblin
-Outros|GP103|10|Cristal Decoy
-Outros|GP104|10|Cristal Bargon
-Outros|GP105|10|Cristal HeadCutter
-Outros|GP106|10|Cristal Figon
-Outros|GP107|10|Cristal KingHopy
-Outros|GP108|10|Cristal Hulk
-Outros|GP109|20|Cristal Místico
-Outros|GP110|20|Santo Guardião
-Outros|GP111|10|Cristal Web
-Outros|GP112|20|Cristal Sombrio
-Outros|GP113|20|Cristal de Ferro
-Outros|GP117|20|Cristal Skeleton
-Outros|GP118|40|Cristal do Caos
-Outros|GP119|50|Cristal Inferna
-Outros|GP120|40|Cristal Extremo
-Outros|GP121|40|Cristal Marvel
 
 # Aba Lembrancas: pagas com Lembrancas (moeda gratis: tempo online e caca, ate 720 por dia).
 Lembrancas|BI104|100|Perg. do Renascimento|limite:5
@@ -347,12 +336,6 @@ Lembrancas|BI102|2500|Pedra Vermelha|limite:1
 Lembrancas|BI101|3000|Pedra Azul|limite:1
 Lembrancas|BI111|2000|Minério de Cobre|limite:1
 Lembrancas|BI110|2500|Pedra de Aging|limite:1
-
-# Aba Passe: Passe do Viajante (so conforto; nada de poder). VIP7/VIP30 = Passe com esses dias; ABA2/ABA3 = so uma aba do armazem por 30 dias.
-Passe|VIP7|690|Passe do Viajante (7 dias)
-Passe|VIP30|1990|Passe do Viajante (30 dias)
-Passe|ABA2|990|Armazém aba 2 (30 dias)
-Passe|ABA3|990|Armazém aba 3 (30 dias)
 
 # Aba Plumas: vao direto para a asa (Asas.cpp, asas.md). PLUMA<n> = n Plumas; a aba Evoluir asa vende os mesmos pacotes.
 Plumas|PLUMA20|390|20 Plumas

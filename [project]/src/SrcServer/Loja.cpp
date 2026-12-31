@@ -58,6 +58,7 @@ int Vip_ProductDays( const char *szCode , int *which );		// Vip.cpp
 int Asas_GivePlumes( rsPLAYINFO *p , int n , int loose , const char *why );		// Asas.cpp
 int Vip_Buy( rsPLAYINFO *lpTo , const char *szCode );
 void Vip_SendData( rsPLAYINFO *p );
+int Vip_Desconto( rsPLAYINFO *p );
 
 // "PLUMA60": 60 Plumas for the wing (Asas.cpp), not an item. 0: another code
 static int LojaPlumes( const char *szCode )
@@ -68,6 +69,15 @@ static int LojaPlumes( const char *szCode )
 
 // Items whose tab is "lembrancas" are paid with Lembrancas (free currency from hunting), not gems.
 static int LojaIsLemb( sLOJA_ITEM *it ) { return lstrcmpi( it->szTab , "lembrancas" )==0; }
+
+// What this account pays: VIP Prata and Ouro get a discount on what costs gems (not on VIP itself nor on Plumas,
+// which the window of the wings also sells).
+static int LojaPrice( rsPLAYINFO *p , sLOJA_ITEM *it )
+{
+	if ( LojaIsLemb( it ) || Vip_ProductDays( it->szCode , NULL ) || LojaPlumes( it->szCode ) ) return it->Price;
+	int price = it->Price - it->Price*Vip_Desconto( p )/100;
+	return price>0 ? price : 1;
+}
 
 // An account ID as a file name: letters, digits, '_' and '-' only (a GM types it).
 static int LojaSafeID( const char *szID )
@@ -286,8 +296,10 @@ static void LojaSendData( rsPLAYINFO *lpPlayInfo )
 			char t[20]; wsprintf( t , "%s%s*%d" , k ? "," : "" , list[i].Kit[k] , list[i].KitQty[k] );
 			lstrcat( kit , t );
 		}
-		wsprintf( ex , "~%d;%d;%d;%s" , list[i].OldPrice , list[i].DayLimit , list[i].DayLimit ? LojaDayGet( lpPlayInfo->szID , list[i].szCode ) : 0 , kit );
-		wsprintf( rec , "%d;%s;%d;%s;%u;%s%s" , i+1 , list[i].szTab , list[i].Price , list[i].szCode , (unsigned)list[i].dwCode , list[i].szName , ex );
+		int price = LojaPrice( lpPlayInfo , &list[i] );
+		int old = list[i].OldPrice ? list[i].OldPrice : price<list[i].Price ? list[i].Price : 0;		// struck through
+		wsprintf( ex , "~%d;%d;%d;%s" , old , list[i].DayLimit , list[i].DayLimit ? LojaDayGet( lpPlayInfo->szID , list[i].szCode ) : 0 , kit );
+		wsprintf( rec , "%d;%s;%d;%s;%u;%s%s" , i+1 , list[i].szTab , price , list[i].szCode , (unsigned)list[i].dwCode , list[i].szName , ex );
 		if ( pack[0] && lstrlen( pack )+1+lstrlen( rec )>230 ) {
 			wsprintf( msg , "#PTDAILY|L|I|%s" , pack );
 			SendQuickMessage2( lpPlayInfo , msg );
@@ -333,6 +345,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	if ( szCode[0] && lstrcmpi( szCode , it->szCode )!=0 ) { LojaError( lpPlayInfo , "a Loja mudou. Abra a Loja de novo." ); return; }
 	int lemb = LojaIsLemb( it );
 	int gems = lemb ? Oferenda_GetLemb( lpPlayInfo->szID ) : LojaGetGems( lpPlayInfo->szID );
+	it->Price = LojaPrice( lpPlayInfo , it );		// the VIP discount (the list was just read, so this is only this purchase)
 	if ( gems<it->Price ) { LojaError( lpPlayInfo , lemb ? "lembrancas insuficientes." : "gemas insuficientes." ); return; }
 	if ( it->DayLimit && LojaDayGet( lpPlayInfo->szID , it->szCode )>=it->DayLimit ) { LojaError( lpPlayInfo , "limite diario deste item atingido. Volte amanha." ); return; }
 	rsPLAYINFO *lpTo = lpPlayInfo;
@@ -346,9 +359,9 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	wsprintf( doc , szGift && szGift[0] ? "Presente da Loja de %s" : "Compra na Loja (%s)" , szGift && szGift[0] ? lpPlayInfo->smCharInfo.szName : it->szCode );		// plain letters: the game's font shows no UTF-8
 	int vipProduct = Vip_ProductDays( it->szCode , NULL ), plumes = LojaPlumes( it->szCode );
 	if ( vipProduct ) {		// the Passe: no item, the server keeps the expiry date (Vip.cpp)
-		if ( lemb ) { LojaError( lpPlayInfo , "o Passe so se compra com gemas." ); return; }
+		if ( lemb ) { LojaError( lpPlayInfo , "o VIP so se compra com gemas." ); return; }
 		if ( !LojaCharge( lpPlayInfo , lemb , it->Price ) ) { LojaError( lpPlayInfo , "nao consegui cobrar. Nada mudou." ); return; }
-		if ( !Vip_Buy( lpTo , it->szCode ) ) { LojaRefund( lpPlayInfo , lemb , it->Price ); LojaError( lpPlayInfo , "nao consegui ativar o Passe." ); return; }
+		if ( !Vip_Buy( lpTo , it->szCode ) ) { LojaRefund( lpPlayInfo , lemb , it->Price ); LojaError( lpPlayInfo , "nao consegui ativar o VIP." ); return; }
 	} else if ( plumes ) {	// Plumas: straight into the purse of the wing
 		if ( !LojaCharge( lpPlayInfo , lemb , it->Price ) ) { LojaError( lpPlayInfo , "nao consegui cobrar. Nada mudou." ); return; }
 		if ( !Asas_GivePlumes( lpTo , plumes , FALSE , lpTo!=lpPlayInfo ? "presente da Loja" : "compra na Loja" ) ) { LojaRefund( lpPlayInfo , lemb , it->Price ); LojaError( lpPlayInfo , "nao consegui entregar as Plumas. Nada foi cobrado." ); return; }
@@ -371,7 +384,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	if ( it->DayLimit ) LojaDayAdd( lpPlayInfo->szID , it->szCode );
 	if ( lpTo!=lpPlayInfo && !plumes ) {
 		char gm[160];
-		wsprintf( gm , "> Loja: %s lhe deu um presente! Veja o Distribuidor de Itens." , lpPlayInfo->smCharInfo.szName );
+		wsprintf( gm , vipProduct ? "> Loja: %s lhe deu VIP de presente! Digite /vip." : "> Loja: %s lhe deu um presente! Veja o Distribuidor de Itens." , lpPlayInfo->smCharInfo.szName );
 		SendQuickMessage2( lpTo , gm );
 	}
 	gems -= it->Price;
@@ -379,7 +392,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	LojaLog( msg );
 	wsprintf( msg , "#PTDAILY|L|OK|%d|%d" , id , gems );
 	SendQuickMessage2( lpPlayInfo , msg );
-	if ( vipProduct ) SendQuickMessage2( lpPlayInfo , "> Loja: Passe ativado! Digite /vip para ver os dias." );
+	if ( vipProduct ) SendQuickMessage2( lpPlayInfo , "> Loja: VIP ativado! Digite /vip para ver os dias." );
 	else if ( plumes ) SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! As Plumas ja estao com a asa." );
 	else SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! Retire o item no Distribuidor de Itens da cidade." );
 }

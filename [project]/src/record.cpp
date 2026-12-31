@@ -3169,13 +3169,7 @@ int rsRecordMemoryBuffToFile( rsPLAYINFO *lpPlayInfo , char *szName ,  char *lpR
 
 
 
-		fp = fopen( szFile , "wb" );
-		if ( fp ) {
-			fwrite( lpRecordMemBuff , size , 1, fp );
-			fclose( fp );
-			//((TRANS_RECORD_DATA *)lpRecordMemBuff)->size = 0;
-			return TRUE;
-		}
+		if ( Armazem_WriteFile( szFile , lpRecordMemBuff , size , 0 , 0 ) ) return TRUE;		// whole, or the old one stays
 	}
 
 	return FALSE;
@@ -3266,6 +3260,7 @@ int rsRecordMemoryBuff_CheckInvenItem( rsPLAYINFO *lpPlayInfo , int Mode )
 					if ( rsGetTradePotionInfo( lpPlayInfo , sRecordItem.sItemInfo.CODE )==TRUE ) {
 						flag = 0;
 					}
+					else flag = -1;			// the other kinds were not traded
 				}
 				else {
 					flag=-1;
@@ -3579,6 +3574,7 @@ skip_Warehouse:
 	}
 
 	Armazem_CheckTabs( lpPlayInfo , WareOpen , Mode );		// the same check for tabs 2 and 3
+	Entregas_Completar( lpPlayInfo );		// what was handed over and is in none of them
 
 	return TRUE;
 }

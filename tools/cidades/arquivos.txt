@@ -762,3 +762,4 @@ data/image/Sinimage/Quest/haQuestundead_Epass_M.sin
 data/image/Sinimage/Quest/haQuestundead_Epass_T.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_M.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_T.sin
+marca ENTREGAS-1

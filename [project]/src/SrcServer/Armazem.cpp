@@ -229,6 +229,17 @@ int Armazem_CheckTabs( rsPLAYINFO *p , int Ware1 , int Mode )
 	return TRUE;
 }
 
+// Gold in tab 1 as it is on disk, -1 = it cannot be read
+int Armazem_Ouro( rsPLAYINFO *p )
+{
+	ARM_BIG( sWAREHOUSE , w );
+	ARM_BIG( TRANS_WAREHOUSE , t );
+	if ( !ArmReadFile( p->szID , 1 , &t ) ) return 0;
+	if ( !t.DataSize ) return 0;
+	if ( !ArmDecode( &t , &w ) ) return -1;
+	return w.Money>ARM_EMPTY_MONEY ? w.Money-ARM_EMPTY_MONEY : 0;
+}
+
 //////////////////////////////////////////// opening a tab ////////////////////////////////////////////
 
 // The packet that opens the window: which tab, and what the account may do in each.

@@ -287,6 +287,18 @@ static int EntTradeOwns( rsPLAYINFO *p , TRANS_TRADE_ITEMKEY *k )
 	return TRUE;
 }
 
+// One side of a trade came and waits. The next save may come without these items: they are kept whole from now on.
+static void EntTradeHold( sENTREGAS *e , rsPLAYINFO *p , rsPLAYINFO *p2 , TRANS_TRADE_ITEMKEY *k )
+{
+	sITEMINFO it;
+	memcpy( &e->Held , k , sizeof(e->Held) );
+	if ( !e->HeldFlag ) e->dwHeldTime = dwPlayServTime;
+	e->HeldFlag = TRUE;
+	e->dwHeldTo = p2->dwObjectSerial;
+	for ( int i=0; i<MAX_TRADE_ITEM; i++ )
+		if ( k->dwItemCode[i] && !EntIsPotion( k->dwItemCode[i] ) && EntWhole( p , k->dwItemCode[i] , k->dwItemKey[i] , k->dwItemSum[i] , &it ) ) Entrega_Item( p , &it );
+}
+
 // The other side never came. Nothing changed hands, but this client has already put its side away.
 static void EntTradeOff( rsPLAYINFO *p )
 {
@@ -319,15 +331,12 @@ void Entrega_Troca( rsPLAYINFO *p , rsPLAYINFO *p2 , TRANS_TRADE_ITEMKEY *k )
 	}
 	sENTREGAS *e = Ent( p ) , *e2 = Ent( p2 );
 	if ( !e2->HeldFlag || e2->dwHeldTo!=p->dwObjectSerial || dwPlayServTime-e2->dwHeldTime>ENT_TRADE_MS ) {
-		memcpy( &e->Held , k , sizeof(e->Held) );
-		if ( !e->HeldFlag ) e->dwHeldTime = dwPlayServTime;
-		e->HeldFlag = TRUE;
-		e->dwHeldTo = p2->dwObjectSerial;
+		EntTradeHold( e , p , p2 , k );
 		return;
 	}
 	if ( !EntTradeOwns( p , k ) || !EntTradeOwns( p2 , &e2->Held ) ) {
 		EntLog( p , "troca recusada: alguem nao tem o que ofereceu" , p2->dwObjectSerial , 0 , 0 );
-		if ( !e->HeldFlag ) { memcpy( &e->Held , k , sizeof(e->Held) ); e->HeldFlag = TRUE; }
+		if ( !e->HeldFlag ) EntTradeHold( e , p , p2 , k );
 		EntTradeOff( p );
 		EntTradeOff( p2 );
 		return;

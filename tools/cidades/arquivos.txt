@@ -652,3 +652,5 @@ marca CACADAS-MISSOES-2
 [project]/dist/server/GameServer/Monster/HUNT_150_RainhadasCinzas.inf
 [project]/dist/server/GameServer/Monster/HUNT_172_JuizdoSilencio.inf
 [project]/dist/server/GameServer/Monster/HUNT_176_GuardiaoAfogado.inf
+# Livro dos Segredos (segredos.md)
+marca segredos_dizer

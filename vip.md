@@ -1,11 +1,12 @@
 # VIP (Bronze, Prata e Ouro)
 
-O VIP vende **conforto e visual**. Nunca dano, defesa, EXP, ouro, drop, nem vantagem em PvP, castelo, SOD ou torneio. O servidor decide e guarda a validade; o navegador só mostra.
+O VIP vende **conforto, visual e um bônus pequeno de EXP** (escolha do dono em 31/12/2026). Nunca dano, defesa, ouro, drop, nem vantagem em PvP, castelo, SOD ou torneio. O servidor decide e guarda a validade; o navegador só mostra.
 
 ## Níveis (30 dias cada, só gemas)
 
 | Vantagem | Bronze (990) | Prata (1990) | Ouro (2990) |
 |---|---|---|---|
+| EXP dos monstros (soma com poção ou pacote) | +5% | +10% | +15% |
 | Armazém | aba 2 | abas 2 e 3 | abas 2 e 3 |
 | Cidades no Atlas | sem limite | sem limite | sem limite |
 | Caças sem Core por dia | 3 | 5 | 10 |
@@ -14,7 +15,7 @@ O VIP vende **conforto e visual**. Nunca dano, defesa, EXP, ouro, drop, nem vant
 | Lojinha aberta com o dono fora | 4 dias (sem VIP: 3) | 5 dias | 7 dias |
 | Visuais (Guarda-roupa) | nenhum | Black Tie | Black Tie, Romântico, Vampiro |
 
-Os números estão em `Vip.cpp` (`Vip_LembPct`, `Vip_Desconto`, `Vip_LojinhaDias`), no `Atlas.cpp` (caças: `vip_cacas` do `Atlas.txt` é o da Prata; Bronze 3/5 disso, Ouro o dobro) e na tabela `VIP_PERKS` do `loja.js` do site: mude nos três.
+Os números estão em `Vip.cpp` (`Vip_ExpPct`, `Vip_LembPct`, `Vip_Desconto`, `Vip_LojinhaDias`), no `Atlas.cpp` (caças: `vip_cacas` do `Atlas.txt` é o da Prata; Bronze 3/5 disso, Ouro o dobro) e na tabela `VIP_PERKS` do `loja.js` do site: mude nos três.
 
 ## Regras
 - Vale para todos os personagens da conta. Conta GM (`*GM_ACCOUNT`) é Ouro para sempre.

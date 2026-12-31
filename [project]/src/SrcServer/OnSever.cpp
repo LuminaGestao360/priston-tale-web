@@ -1126,6 +1126,7 @@ int	rsRecordAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Lev
 //관리자 인지 조사
 int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
 int FixedEvents_ExpPercent();		// FixedEvents.cpp
+int Vip_ExpPct( rsPLAYINFO *p );		// Vip.cpp
 int FixedEvents_DropPercent();
 void FixedEvents_Tick();
 int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cpp
@@ -9979,6 +9980,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			ExpUp += 20;
 		}
 
+		ExpUp += Vip_ExpPct( lprsPlayInfo );		// VIP Bronze, Prata, Ouro: 5, 10, 15%
 		ExpUp += rsBeginnerBuff_ExpUp( lprsPlayInfo );		// the helper NPCs' blessing
 
 		//시간별 경험치 분배 ( 베트남 )

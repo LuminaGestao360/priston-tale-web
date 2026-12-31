@@ -1,7 +1,8 @@
 // Vip.cpp - VIP levels: 1 Bronze, 2 Prata, 3 Ouro. See vip.md.
 // Server side only. The server decides and keeps the expiry dates; the browser never does.
-// VIP sells comfort and looks only: warehouse tabs, trips, Lembrancas earned faster, a discount in the Loja,
-// a longer offline shop and some costumes while it is active. It never changes damage, defence, EXP, gold or drops.
+// VIP sells comfort, looks and a small EXP bonus from monsters (5 / 10 / 15%, the owner's choice): warehouse tabs,
+// trips, Lembrancas earned faster, a discount in the Loja, a longer offline shop and some costumes while it is
+// active. It never changes damage, defence, gold or drops.
 //
 // Per account: DataServer\Vip\<nn>\<account>.txt, lines "bronze <date>", "prata <date>", "ouro <date>",
 // "aba2 <date>", "aba3 <date>" (UNIX seconds, server clock). An old file's "passe <date>" counts as Prata.
@@ -51,6 +52,16 @@ static int VipSafeID( const char *szID )
 
 static __int64 VipNow() { return (__int64)time( NULL ); }
 
+// The level is asked at every monster killed: kept for 30 seconds instead of reading the file each time
+struct sVIPCACHE { char id[32]; int lv; __int64 until; };
+static sVIPCACHE VipCache[1024];
+static sVIPCACHE *VipCacheOf( const char *szID )
+{
+	unsigned h = 0;
+	for ( const char *p=szID; *p; p++ ) h = h*31 + (unsigned char)tolower(*p);
+	return &VipCache[h%1024];
+}
+
 static void VipFile( const char *szID , char *szFile )
 {
 	unsigned h = 0; const char *p;
@@ -85,6 +96,7 @@ static int VipSave( const char *szID , sVIP *v )
 {
 	char szFile[128]; FILE *fp;
 	if ( !VipSafeID( szID ) ) return FALSE;
+	VipCacheOf( szID )->until = 0;		// a new purchase counts at once
 	VipFile( szID , szFile );
 	fp = Guarda_Abrir( szFile );
 	if ( !fp ) return FALSE;
@@ -192,6 +204,20 @@ int Vip_Level( rsPLAYINFO *p )
 }
 
 int Vip_Active( rsPLAYINFO *p ) { return Vip_Level( p )>0; }
+
+// Extra EXP from monsters, in percent (OnSever.cpp adds it to the potions' bonus)
+int Vip_ExpPct( rsPLAYINFO *p )
+{
+	static const int n[4] = { 0 , 5 , 10 , 15 };
+	if ( !p || !VipSafeID( p->szID ) ) return 0;
+	sVIPCACHE *c = VipCacheOf( p->szID );
+	if ( c->until<=VipNow() || lstrcmpi( c->id , p->szID ) ) {
+		lstrcpyn( c->id , p->szID , sizeof(c->id) );
+		c->lv = Vip_Level( p );
+		c->until = VipNow()+30;
+	}
+	return n[c->lv];
+}
 
 // what each level gives (index = level); vip.md and the Loja's window say the same
 int Vip_LembPct( rsPLAYINFO *p )  { static const int n[4] = { 0 , 10 , 20 , 30 }; return n[Vip_Level( p )]; }		// Oferenda.cpp

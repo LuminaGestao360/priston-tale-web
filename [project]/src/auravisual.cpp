@@ -52,6 +52,7 @@ struct WEARER {
 	int		WingLevel, AuraLevel;	// strengthened, 0..PTWING_LEVELS
 	int		Feathers;				// of the wing that evolves, 0..PTWING_FEATHERS
 	int		Couple;					// 1..5: petals while the spouse is close
+	int		Vip;					// 1..3: the VIP mark (SrcServer\Vip.cpp)
 	char	Mate[32];
 	float	Love;					// 0..1, that comes and goes softly
 	int		Round;					// the answer it last came in
@@ -106,14 +107,18 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	const char *bar8 = bar7 ? strchr( bar7+1 , '|' ) : NULL;		// hidden: his own, that he does not want seen but still give their bonus
 	if ( feathers<0 || feathers>PTWING_FEATHERS ) feathers = 0;
 	int couple = mate[0] ? Level( bar5 ) : 0;
+	const char *bar9 = bar8 ? strchr( bar8+1 , '|' ) : NULL;
+	int vip = bar9 ? atoi( bar9+1 ) : 0;
+	if ( vip<0 || vip>3 ) vip = 0;
 	if ( !AURA_IS( kind ) ) kind = 0;
 	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
 	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; MyFeathers = feathers; dwMyWait = 0; }
 	if ( bar8 && atoi( bar8+1 ) ) wing = 0;
-	if ( !kind && !wing && !couple ) return;
+	if ( !kind && !wing && !couple && !vip ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {
 			Wearer[i].Couple = couple;
+			Wearer[i].Vip = vip;
 			lstrcpyn( Wearer[i].Mate , couple ? mate : "" , sizeof(Wearer[i].Mate) );
 			if ( Wearer[i].Kind!=kind ) { Wearer[i].Kind = kind; Wearer[i].Fade = 0; }
 			if ( Wearer[i].Wing!=wing ) { Wearer[i].Wing = wing; Wearer[i].Fold = 1; }		// the new ones open; the aura stays lit
@@ -129,6 +134,7 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	w->Wing = wing;
 	w->WingLevel = wingLevel; w->AuraLevel = auraLevel; w->Feathers = feathers;
 	w->Couple = couple;
+	w->Vip = vip;
 	lstrcpyn( w->Mate , couple ? mate : "" , sizeof(w->Mate) );
 	w->Round = Round;
 }
@@ -473,6 +479,7 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		Self.Feathers = MyFeathers;
 		Self.Fade = 1;
 		Self.Couple = mine ? mine->Couple : 0;
+		Self.Vip = mine ? mine->Vip : 0;
 		lstrcpyn( Self.Mate , mine ? mine->Mate : "" , sizeof(Self.Mate) );
 		lstrcpyn( Self.Name , lpCurPlayer->smCharInfo.szName , sizeof(Self.Name) );
 		if ( n<AURA_DRAWN ) n++;
@@ -526,6 +533,7 @@ void PtAura_Draw( smSTAGE3D *ground0, smSTAGE3D *ground1 )
 		if ( w->Love>1 ) w->Love = 1;
 		if ( w->Love<0 ) w->Love = 0;
 		a->Couple = w->Couple; a->Love = w->Love;
+		a->Vip = w->Vip;
 		a->bThread = far_<PTLOVE_THREAD && lstrcmpi( w->Name , w->Mate )<0;
 		if ( a->Kind && ( !w->HaveGround || abs( c->pX-w->GroundX )>3*fONE || abs( c->pZ-w->GroundZ )>3*fONE || abs( c->pY-w->GroundY )>2*fONE ) ) {
 			LookGround( w->Heights, ground0, ground1, c->pX, c->pY, c->pZ, PTAURA_GROUND*a->Wide );

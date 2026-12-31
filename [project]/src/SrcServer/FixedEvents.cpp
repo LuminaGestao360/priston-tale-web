@@ -17,6 +17,35 @@
 #include "onserver.h"
 
 int	rsSetNoticeMessage( char *szMessage );
+int	SendSaveClientData( rsPLAYINFO *lpPlayInfo );
+int	rsSendServerNoticeToUser( rsPLAYINFO *lpPlayInfo );
+
+// The update script (tools/asas/atualizar.sh) warns who is playing before it stops the server: it writes one line to
+// DataServer\aviso.txt, which becomes a notice for everyone online and asks their games to save.
+static void UpdateNoticeTick()
+{
+	static DWORD dwLast = 0;
+	char line[200]; int cnt; size_t len;
+
+	if ( (dwPlayServTime-dwLast)<1000 ) return;
+	dwLast = dwPlayServTime;
+
+	FILE *fp = fopen( "DataServer\\aviso.txt" , "rb" );
+	if ( !fp ) return;
+	len = fread( line , 1 , sizeof(line)-1 , fp );
+	fclose( fp );
+	if ( remove( "DataServer\\aviso.txt" ) ) return;		// still there: it would repeat every second
+	line[len] = 0;
+	line[strcspn( line , "\r\n" )] = 0;
+	if ( !line[0] || !rsPlayInfo ) return;
+
+	rsSetNoticeMessage( line );
+	for ( cnt=0; cnt<CONNECTMAX; cnt++ )
+		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szName[0] ) {
+			rsSendServerNoticeToUser( &rsPlayInfo[cnt] );		// now: their games only ask for notices every 7 s or so
+			SendSaveClientData( &rsPlayInfo[cnt] );
+		}
+}
 
 struct sFIXED_EVENT {
 	const char *name;
@@ -70,6 +99,7 @@ void FixedEvents_Tick()
 	static const char *volatile szMark = "EVENTO-UP-2"; (void)szMark;		// tools/testes/atualizar.sh looks for it in server.exe
 	int i, day, minute; char msg[160];
 
+	UpdateNoticeTick();
 	if ( (dwPlayServTime-dwLast)<5000 ) return;
 	dwLast = dwPlayServTime;
 

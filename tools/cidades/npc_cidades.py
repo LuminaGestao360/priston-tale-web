@@ -2,6 +2,7 @@
 r"""Arruma os NPCs das cidades nos .spc (npc-cidades.md), com o servidor PARADO:
 
 - tira os NPCs [TESTE] de Ricarten e Pillai;
+- tira os NPCs antigos que vendiam item de graca ou nao faziam sentido (lista FORA);
 - leva o Sacerdote do Templo de Ricarten para a ponte estreita (posicao em tools/casamento/npc_casamento.py);
 - leva a Ajudante Pria de Ricarten para perto do portao de saida;
 - tira o Cacador Owen de Ricarten de dentro da arvore de Natal;
@@ -81,6 +82,10 @@ for _spc, _tratador, _pos in P.CIDADES.values():
 MAPAS = ("village-2.ase.spc", "pilai.ase.spc", "forever-fall-01.ase.spc")
 
 
+# trajes de 1 dia e de festa a preco zero (hoje sao da loja de gemas) e o sorteio coreano de premios
+FORA = ("event-costume-cuepy.npc", "event-costume-hopy.npc", "mollydisguises.npc", "eventgirl.npc")
+
+
 def arquivo(rec):
     if struct.unpack_from("<i", rec, 4)[0] == 0:
         return ""
@@ -137,10 +142,16 @@ def main():
                 sys.exit("ERRO: tamanho estranho em " + path)
             data = bytearray(antes)
             tirados = 0
+            antigos = 0
             for i in range(NREC):
                 rec = data[i * REC:(i + 1) * REC]
                 if is_test(rec):
                     tirados += 1
+                    if modo == "aplicar":
+                        data[i * REC:(i + 1) * REC] = bytes(REC)
+                        continue
+                if arquivo(rec) in FORA:
+                    antigos += 1
                     if modo == "aplicar":
                         data[i * REC:(i + 1) * REC] = bytes(REC)
                         continue
@@ -151,6 +162,7 @@ def main():
                         x, h, z = struct.unpack_from("<3i", data, i * REC + 476)
                         print("%s: %s em x %d, z %d, altura %d" % (spc, npc, x // 256, z // 256, h // 256))
             print("%s: %d NPCs de teste %s" % (spc, tirados, "tirados" if modo == "aplicar" else "agora"))
+            print("%s: %d NPCs antigos %s" % (spc, antigos, "tirados" if modo == "aplicar" else "agora"))
             por_novos(data, spc, modo)
             if modo == "aplicar" and bytes(data) != antes:
                 novos.append((path, bytes(data)))

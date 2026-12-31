@@ -27,7 +27,7 @@
 #include "Guarda.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
-int Vip_Active( rsPLAYINFO *p );		// Vip.cpp
+int Vip_Level( rsPLAYINFO *p );		// Vip.cpp
 
 struct sATLASRULE { int free, towns, vipTowns, vipHunts; };
 
@@ -81,7 +81,8 @@ int Atlas_ChatCommand( rsPLAYINFO *p , char *s )
 	if ( !town && !hunt && lstrcmpi( s , "/atlas_estado" ) ) return FALSE;
 	if ( !AtlasFile( p->szID , szFile ) ) return TRUE;
 	AtlasRule( &r );
-	vip = Vip_Active( p ) ? 1 : 0;
+	int lv = Vip_Level( p );
+	vip = lv ? 1 : 0;
 	fp = fopen( szFile , "r" );
 	if ( fp ) {
 		if ( fscanf( fp , "%d %d %d" , &day , &towns , &hunts )!=3 ) day = 0;
@@ -89,7 +90,7 @@ int Atlas_ChatCommand( rsPLAYINFO *p , char *s )
 	}
 	if ( day!=today || towns<0 || hunts<0 ) towns = hunts = 0;
 	most = p->smCharInfo.Level<=r.free ? -1 : vip ? r.vipTowns : r.towns;
-	mostHunts = vip ? r.vipHunts : 0;
+	mostHunts = lv==1 ? r.vipHunts*3/5 : lv==2 ? r.vipHunts : lv==3 ? r.vipHunts*2 : 0;		// Bronze 3, Prata 5, Ouro 10
 	if ( ( town && most>=0 ) || hunt ) {
 		if ( town && towns<1000 ) towns++;
 		if ( hunt && hunts<1000 ) hunts++;
@@ -100,7 +101,7 @@ int Atlas_ChatCommand( rsPLAYINFO *p , char *s )
 		}
 	}
 	wsprintf( msg , "#PTDAILY|ATL|%d|%d|%d|%d|%d|%d" , vip , most<0 ? -1 : most>towns ? most-towns : 0 ,
-		mostHunts>hunts ? mostHunts-hunts : 0 , r.towns , r.vipHunts , r.free );
+		mostHunts>hunts ? mostHunts-hunts : 0 , r.towns , vip ? mostHunts : r.vipHunts , r.free );
 	SendQuickMessage2( p , msg );
 	return TRUE;
 }

@@ -99,6 +99,13 @@ static DWORD dwAhTrackSerial = 0;
 static DWORD dwAhTrackStart = 0;
 static int   AhTrackLife = 0;
 
+// An item has no number of its own, and its place in scItems is used again: gold where another gold was given up on was
+// left alone for a minute. Its place on the ground tells the two apart.
+static DWORD LootSerial( scITEM *lpItem )
+{
+	return (DWORD)lpItem->ItemCode ^ (DWORD)( lpItem->pX>>FLOATNS )*31 ^ (DWORD)( lpItem->pZ>>FLOATNS )*7919;
+}
+
 static int IsIgnored( void *lpObj, DWORD dwSerial )
 {
 	for ( int i=0; i<AH_IGNORE_MAX; i++ )
@@ -124,6 +131,7 @@ static void Ignore( void *lpObj, DWORD dwSerial, DWORD dwMs )
 #define AH_KILL_MAX		8
 #define AH_DROP_WAIT	2500		// ms to wait at a kill for its drop
 #define AH_KILL_KEEP	30000		// ms an item near a kill spot is still worth going back for
+#define AH_DROP_NEAR	350			// a monster this close is worth more than waiting for the drop
 #define AH_KILL_NEAR	128			// how near a kill spot an item counts as its drop
 struct sAH_KILL { int x, z; DWORD dwWaitUntil; DWORD dwUntil; };
 static sAH_KILL AhKill[AH_KILL_MAX];
@@ -162,6 +170,36 @@ static int WaitingForDrop()
 	return FALSE;
 }
 
+// What this hunt has brought, for the window: from turning it on to turning it off (then it stays, as the last one)
+static DWORD dwAhFrom = 0, dwAhUntil = 0;	// 0: none yet / still going
+static int   AhKills = 0;
+static double AhExp = 0, AhGold = 0;
+static INT64 AhLastExp = 0;
+static int   AhLastGold = 0;
+static DWORD dwAhNoRoom = 0;				// when something was left on the ground for want of room
+// Where the character died hunting, or on the way to a hunt, to go back to (PtWeb_AutoHuntBack)
+static struct { int Field, x, z, Point, Hunt; } AhDied = { -1, 0, 0, 0, 0 };
+
+static void HuntBegins()
+{
+	dwAhFrom = dwPlayTime|1; dwAhUntil = 0;
+	AhKills = 0; AhExp = AhGold = 0; dwAhNoRoom = 0;
+	AhLastExp = GetXorExp64( sinChar ); AhLastGold = sinChar->Money;
+	AhDied.Field = -1;
+}
+
+static void HuntEnds() { if ( dwAhFrom && !dwAhUntil ) dwAhUntil = dwPlayTime|1; }
+
+// Only what comes in: what is lost dying or spent does not lower it
+static void HuntCount()
+{
+	INT64 exp = GetXorExp64( sinChar );
+	int gold = sinChar->Money;
+	if ( exp>AhLastExp ) AhExp += (double)( exp-AhLastExp );
+	if ( gold>AhLastGold ) AhGold += gold-AhLastGold;
+	AhLastExp = exp; AhLastGold = gold;
+}
+
 // Each frame: note where the monster being fought is, and when it dies, its spot.
 static void WatchFight()
 {
@@ -172,6 +210,7 @@ static void WatchFight()
 			lpAhFight->smCharInfo.Life[0]<=0 ||
 			( lpAhFight->MotionInfo && lpAhFight->MotionInfo->State==CHRMOTION_STATE_DEAD );
 		if ( dead ) {
+			AhKills++;
 			AddKill( AhFightX, AhFightZ );
 			SeekAddSpot( AhFightX, AhFightZ );
 			if ( !MsTraceMode ) lpCurPlayer->MoveFlag = FALSE;	// stand there, not walk on toward the mouse
@@ -228,6 +267,7 @@ void AutoHunt_Set( int on )
 	on = on ? TRUE : FALSE;
 	if ( on==AutoHunt.On ) return;
 	AutoHunt.On = on;
+	if ( on ) HuntBegins(); else HuntEnds();
 	lpAhFight = 0;
 	memset( AhKill, 0, sizeof(AhKill) );
 	AhPaused = FALSE;
@@ -240,6 +280,18 @@ void AutoHunt_Set( int on )
 		CancelAttack();
 	}
 	Say( on ? AH_MSG_ON : AH_MSG_OFF );
+	SayState();
+}
+
+// A character enters the world (SetGameMode, Winmain.cpp). The hunt and the walk of the one before went on in this one.
+void AutoHunt_Enter()
+{
+	GoStop( "stopped" );
+	AutoHunt.On = AhPaused = FALSE;
+	lpAhFight = 0; dwAhFrom = dwAhUntil = 0; AhDied.Field = -1;
+	memset( AhKill, 0, sizeof(AhKill) );
+	memset( AhIgnore, 0, sizeof(AhIgnore) );
+	memset( SeekSpot, 0, sizeof(SeekSpot) );
 	SayState();
 }
 
@@ -301,12 +353,14 @@ static int IsTarget( smCHAR *lpChar )
 struct sAH_THREAT { smCHAR *lpChar; DWORD dwSerial; DWORD dwUntil; };
 static sAH_THREAT AhThreat[AH_THREAT_MAX];
 
-static int IsNearMe( smCHAR *lpChar )
+static int IsClose( smCHAR *lpChar, int reach )
 {
 	int dx = ( lpChar->pX - lpCurPlayer->pX )>>FLOATNS;
 	int dz = ( lpChar->pZ - lpCurPlayer->pZ )>>FLOATNS;
-	return dx*dx+dz*dz <= AH_THREAT_NEAR*AH_THREAT_NEAR;
+	return dx*dx+dz*dz <= reach*reach;
 }
+
+static int IsNearMe( smCHAR *lpChar ) { return IsClose( lpChar, AH_THREAT_NEAR ); }
 
 static int IsSwinging( smCHAR *lpChar )
 {
@@ -355,7 +409,7 @@ static scITEM *NearestLoot()
 		scITEM *lpItem = &scItems[cnt];
 		if ( !lpItem->Flag || !lpItem->ItemCode ) continue;
 		if ( !PtLoot_Wants( lpItem->ItemCode, AutoHunt.LootMask ) || PtLoot_WasThrown( lpItem ) ) continue;
-		if ( IsIgnored( lpItem, (DWORD)lpItem->ItemCode ) ) continue;
+		if ( IsIgnored( lpItem, LootSerial( lpItem ) ) ) continue;
 		int dx = ( lpItem->pX - lpCurPlayer->pX )>>FLOATNS;
 		int dz = ( lpItem->pZ - lpCurPlayer->pZ )>>FLOATNS;
 		if ( abs(dx)>farReach || abs(dz)>farReach ) continue;
@@ -374,7 +428,8 @@ static scITEM *NearestLoot()
 #ifdef PT_WEB
 	if ( lpBest && ( (DWORD)lpBest->ItemCode & sinITEM_MASK2 )!=sinGG1 &&			// no room for it: it stays there, and he goes on
 		( sinChar->Weight[0]>=sinChar->Weight[1] || PtWeb_BagRoom( (DWORD)lpBest->ItemCode )==-1 ) ) {
-		Ignore( lpBest, (DWORD)lpBest->ItemCode, 15000 );
+		Ignore( lpBest, LootSerial( lpBest ), 15000 );
+		dwAhNoRoom = dwPlayTime|1;
 		return 0;
 	}
 #endif
@@ -806,7 +861,12 @@ void AutoHunt_Frame()
 
 	int state = lpCurPlayer->MotionInfo->State;
 	if ( state==CHRMOTION_STATE_DEAD || sinGetLife()<=0 ) {
+		AhDied.Field = CurFieldIdx(); AhDied.x = lpCurPlayer->pX>>FLOATNS; AhDied.z = lpCurPlayer->pZ>>FLOATNS;
+		AhDied.Point = AhDied.Hunt = TRUE;
 		AutoHunt.On = FALSE;
+		AhPaused = FALSE;
+		HuntEnds();
+		SeekStop();
 		AttAutoCont = FALSE;
 		CancelAttack();
 		Say( AH_MSG_DEAD );
@@ -818,6 +878,7 @@ void AutoHunt_Frame()
 	// any damage (dm_SendTransDamage, Damage.cpp)
 	dwLastMouseMoveTime = dwPlayTime;
 
+	HuntCount();
 	WatchFight();
 	WatchThreats();
 
@@ -827,6 +888,7 @@ void AutoHunt_Frame()
 	if ( AutoHunt.StopNoPotion && !HasLifePotion() ) {
 		AutoHunt.On = FALSE;
 		AhPaused = FALSE;
+		HuntEnds();
 		AttAutoCont = FALSE;
 		SeekStop();
 		Say( AH_MSG_NOPOT );
@@ -921,13 +983,13 @@ void AutoHunt_Frame()
 	}
 	if ( MsTraceMode && lpMsTraceItem ) {
 		dwSeekIdle = 0;
-		if ( Stuck( lpMsTraceItem, (DWORD)lpMsTraceItem->ItemCode, 0, 2500 ) &&
-			SeekAround( lpMsTraceItem, (DWORD)lpMsTraceItem->ItemCode, lpMsTraceItem->pX>>FLOATNS, lpMsTraceItem->pZ>>FLOATNS, TRUE ) ) {
+		if ( Stuck( lpMsTraceItem, LootSerial( lpMsTraceItem ), 0, 2500 ) &&
+			SeekAround( lpMsTraceItem, LootSerial( lpMsTraceItem ), lpMsTraceItem->pX>>FLOATNS, lpMsTraceItem->pZ>>FLOATNS, TRUE ) ) {
 			CancelAttack();
 			return;
 		}
-		if ( Stuck( lpMsTraceItem, (DWORD)lpMsTraceItem->ItemCode, 0, 6000 ) ) {
-			Ignore( lpMsTraceItem, (DWORD)lpMsTraceItem->ItemCode, 60000 );
+		if ( Stuck( lpMsTraceItem, LootSerial( lpMsTraceItem ), 0, 6000 ) ) {
+			Ignore( lpMsTraceItem, LootSerial( lpMsTraceItem ), 60000 );
 			CancelAttack();
 		}
 		return;
@@ -941,16 +1003,18 @@ void AutoHunt_Frame()
 		int lifeOk = lifeMax<=0 || sinGetLife()*100 >= lifeMax*( AutoHunt.LifePct ? AutoHunt.LifePct : 30 );
 		scITEM *lpLoot = lifeOk ? NearestLoot() : 0;
 		if ( lpLoot ) {
-			Stuck( lpLoot, (DWORD)lpLoot->ItemCode, 0, 6000 );
+			Stuck( lpLoot, LootSerial( lpLoot ), 0, 6000 );
 			MsTraceMode = TRUE;
 			lpMsTraceItem = lpLoot;
 			lpCharMsTrace = 0;
 			AutoCameraFlag = FALSE;
 			return;
 		}
-		// a monster just died: stay a moment for its drop before going for the next one
-		if ( AutoHunt.LootMask && WaitingForDrop() ) return;
 		lpTarget = NearestMonster( FALSE );
+		// A monster just died: with none close by, stay a moment for its drop. With one, on to it: the place is kept for
+		// AH_KILL_KEEP, and what falls there is picked up after this one. Standing for every drop took about half of the
+		// time among many monsters.
+		if ( AutoHunt.LootMask && WaitingForDrop() && ( !lpTarget || !IsClose( lpTarget, AH_DROP_NEAR ) ) ) return;
 	}
 	if ( !lpTarget ) { SeekNext(); return; }
 	dwSeekIdle = 0;
@@ -1060,6 +1124,30 @@ static int Doing()
 	return MsTraceMode && lpCharMsTrace || !dwSeekIdle ? 2 : 5;
 }
 
+static int LifePotions()
+{
+	int n = 0;
+	for ( int i=0; i<INVENTORY_MAXITEM; i++ ) {
+		sITEM *lpItem = &cInvenTory.InvenItem[i];
+		if ( lpItem->Flag && ( lpItem->CODE & sinITEM_MASK2 )==sinPL1 ) n += lpItem->sItemInfo.PotionCount;
+	}
+	return n;
+}
+
+// Back to where the character died hunting, or on with the walk that death ended. go 0: no, forget it. Returns as
+// PtWeb_GoToField.
+extern "C" int PtWeb_GoToField( int field, int hunt );
+extern "C" int PtWeb_GoToPoint( int field, int px, int pz, int hunt );
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_AutoHuntBack( int go )
+{
+	int field = AhDied.Field;
+	if ( !go ) { AhDied.Field = -1; return 0; }
+	if ( field<0 || !lpCurPlayer || GameMode!=2 || sinGetLife()<=0 ) return -1;
+	int r = AhDied.Point ? PtWeb_GoToPoint( field, AhDied.x, AhDied.z, AhDied.Hunt ) : PtWeb_GoToField( field, AhDied.Hunt );
+	if ( r>=0 ) AhDied.Field = -1;
+	return r;
+}
+
 // ...and what is set now (chat commands may have changed it too), to Module.ptAutoHuntInfo, at once.
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntState()
 {
@@ -1068,6 +1156,14 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntState()
 		o.name = $8 ? UTF8ToString( $8 ) : ''; o.doing = $9; Module['ptAutoHuntInfo'] = o; },
 		AutoHunt.On ? 1 : 0, AutoHunt.Range, AutoHunt.LifePct, AutoHunt.ManaPct, AutoHunt.UseSkill ? 1 : 0, AutoHunt.LootMask, inGame,
 		AutoHunt.On && AhPaused ? 1 : 0, inGame ? lpCurPlayer->smCharInfo.szName : 0, inGame ? Doing() : 0 );
+	if ( !inGame || !sinChar ) return;
+	// this hunt, or the last one: secs 0 when there was none. left: experience to the next level. died: the map to go back to, -1 none.
+	// full: 1 something stayed on the ground for want of room, 2 too heavy to run
+	double left = (double)( GetNextExp( sinChar->Level )-GetXorExp64( sinChar ) );
+	EM_ASM( { var o = Module['ptAutoHuntInfo']; o.secs = $0; o.kills = $1; o.exp = $2; o.gold = $3; o.left = $4; o.potions = $5; o.full = $6; o.died = $7; o.dead = $8; o.diedHunt = $9; },
+		dwAhFrom ? 1+(int)( ( dwAhUntil ? dwAhUntil : dwPlayTime|1 )-dwAhFrom )/1000 : 0, AhKills, AhExp, AhGold, left<0 ? 0.0 : left, LifePotions(),
+		sinChar->Weight[0]>sinChar->Weight[1] ? 2 : dwAhNoRoom && dwPlayTime-dwAhNoRoom<30000 ? 1 : 0, AhDied.Field,
+		sinGetLife()<=0 || ( lpCurPlayer->MotionInfo && lpCurPlayer->MotionInfo->State==CHRMOTION_STATE_DEAD ) ? 1 : 0, AhDied.Hunt ? 1 : 0 );
 }
 
 // One option of the page's window (AH_OPT_* in AutoHunt.h).
@@ -1470,12 +1566,12 @@ void PtWeb_BlowDraw( int x , int y , int z , int ax , int ay , int az )		// Winm
 // ---------------------------------------------------------------------------------------------
 // Titles under the names of the players on the map (server Titulo.cpp). The game asks the server for
 // the titles of this map's players every 20 seconds and when the map changes; the answer, lines
-// "#PTTITLE|-|" (start) and "#PTTITLE|name|title" (netplay.cpp hands them to PtWeb_TitleLine), is kept here
+// "#PTTITLE|-|" (start), "#PTTITLE|name|title" and "#PTTITLE|:tier|name" (netplay.cpp hands them to PtWeb_TitleLine), is kept here
 // and playmain.cpp draws each title small under the player's name (PtWeb_TitleOf).
 int SendChatMessageToServer( char *szChatMessage );		// netplay.cpp
 #ifdef PT_WEB
 #define PT_TITLE_MAX	96
-static struct { char name[32]; char text[48]; } PtTitles[PT_TITLE_MAX];
+static struct { char name[32]; char text[48]; int tier; } PtTitles[PT_TITLE_MAX];
 static int PtTitleCount = 0;
 
 // the Mestre das Ordens NPC (netplay.cpp, smTRANSCODE_WING_NPC code 9) asks the page to open the Ordem window
@@ -1498,19 +1594,30 @@ void PtWeb_TitleLine( const char *szLine )		// "#PTTITLE|name|text"
 	memcpy( name , p , bar-p ); name[bar-p] = 0;
 	lstrcpyn( text , bar+1 , sizeof(text) );
 	if ( name[0]=='-' && !name[1] ) { PtTitleCount = 0; return; }
+	if ( name[0]==':' ) {		// "#PTTITLE|:tier|name": how rare the title of that player is
+		for ( int i=0; i<PtTitleCount; i++ ) if ( !lstrcmpi( PtTitles[i].name , text ) ) PtTitles[i].tier = atoi( name+1 );
+		return;
+	}
 	for ( int i=0; i<PtTitleCount; i++ )
 		if ( !lstrcmpi( PtTitles[i].name , name ) ) { lstrcpy( PtTitles[i].text , text ); return; }
 	if ( PtTitleCount<PT_TITLE_MAX ) {
 		lstrcpy( PtTitles[PtTitleCount].name , name );
 		lstrcpy( PtTitles[PtTitleCount].text , text );
+		PtTitles[PtTitleCount].tier = 0;
 		PtTitleCount++;
 	}
 }
 
-const char *PtWeb_TitleOf( const char *szName )
+// color: common, rare, epic, legendary and "Procurado" (Titulo.h; the same colours in titulos.js of the site)
+const char *PtWeb_TitleOf( const char *szName , DWORD *color )
 {
+	static const DWORD tint[6] = { RGB(236,208,138) , RGB(236,208,138) , RGB(140,205,255) , RGB(214,160,255) , RGB(255,168,64) , RGB(255,96,84) };
 	for ( int i=0; i<PtTitleCount; i++ )
-		if ( !lstrcmpi( PtTitles[i].name , szName ) ) return PtTitles[i].text;
+		if ( !lstrcmpi( PtTitles[i].name , szName ) ) {
+			int t = PtTitles[i].tier;
+			*color = tint[ t>=0 && t<6 ? t : 0 ];
+			return PtTitles[i].text;
+		}
 	return NULL;
 }
 
@@ -1897,7 +2004,11 @@ static void GoTo_Frame()
 	else if ( GoMouseUp ) { GoStop( "stopped" ); return; }
 
 	int state = lpCurPlayer->MotionInfo->State;
-	if ( state==CHRMOTION_STATE_DEAD ) { GoStop( "dead" ); return; }		// (Life[0] is kept scrambled: not a test)
+	if ( state==CHRMOTION_STATE_DEAD ) {
+		if ( !GoSeek && !GoTouch ) { AhDied.Field = GoTarget; AhDied.x = GoPointX; AhDied.z = GoPointZ; AhDied.Point = GoPoint && !GoInside; AhDied.Hunt = GoHunt; }
+		GoStop( "dead" );
+		return;
+	}		// (Life[0] is kept scrambled: not a test)
 	if ( !GoSeek && !GoTouch ) DrinkWhenLow( state );
 	if ( lpCurPlayer->PlayStunCount || state==CHRMOTION_STATE_ATTACK || state==CHRMOTION_STATE_SKILL || state==CHRMOTION_STATE_EAT ||
 		state==CHRMOTION_STATE_FALLDOWN ) {
@@ -2072,6 +2183,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToField( int field, int hunt )
 	if ( r==0 ) { if ( hunt && sField[field].State!=FIELD_STATE_VILLAGE ) HuntHere(); return 0; }
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
 	GoTarget = field; GoHunt = hunt ? TRUE : FALSE; GoPoint = FALSE; GoTouch = FALSE;
+	AhDied.Field = -1;
 	GoBegin();
 	GoReport( "walking" );
 	return r;
@@ -2086,6 +2198,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_GoToPoint( int field, int px, int pz, 
 	if ( AutoHunt.On ) AutoHunt_Set( FALSE );
 	GoTarget = field; GoHunt = hunt ? TRUE : FALSE;
 	GoPoint = TRUE; GoPointX = px; GoPointZ = pz; GoPointNear = GO_POINT_NEAR; GoTouch = FALSE;
+	AhDied.Field = -1;
 	GoBegin();
 	GoReport( "walking" );
 	return r;
@@ -2380,8 +2493,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Stats()
 	return sinChar->StatePoint;
 }
 
-// Spends count points on one of them: 1 strength, 2 spirit, 3 talent, 4 agility, 5 health. One a step, so that the
-// server's check of the damage is not flooded. Returns how many it will spend.
+// Spends count points on one of them: 1 strength, 2 spirit, 3 talent, 4 agility, 5 health, in the next step and
+// all at once, so that the server's check of the damage gets one message. Returns how many it will spend.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_StatAdd( int stat , int count )
 {
 	if ( !TouchReady() || stat<1 || stat>5 || count<1 || TouchStatLeft ) return 0;
@@ -2392,8 +2505,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_StatAdd( int stat , int count )
 	return count;
 }
 
-extern int PointButtonPosi;			// sinCharStatus.cpp: the button of the status window under the pointer
-extern int sinPointButtonDown;
+extern int sinPointButtonDown;			// sinCharStatus.cpp
+int StatPointClick( int Posi , int Count );
 void TouchBag_Frame();				// sinTouchBag.h
 static DWORD dwTouchTrace = 0;		// since when the hand's click is going for its target from the same place
 static void *lpTouchTrace = 0;
@@ -2590,17 +2703,9 @@ static void Touch_Frame()
 	}
 
 	if ( TouchStatLeft>0 ) {
-		TouchStatLeft--;
-		if ( sinChar->StatePoint<=0 ) TouchStatLeft = 0;
-		else {
-			int open = cCharStatus.OpenFlag , posi = PointButtonPosi , chat = ChatKindIndexNum , notice = NoticeChatIndexNum;
-			ChatKindIndexNum = NoticeChatIndexNum = 0;
-			cCharStatus.OpenFlag = 1;
-			PointButtonPosi = TouchStat;
-			cCharStatus.LButtonDown( 0 , 0 );
-			cCharStatus.OpenFlag = open; PointButtonPosi = posi; ChatKindIndexNum = chat; NoticeChatIndexNum = notice;
-			sinPointButtonDown = 0;
-		}
+		StatPointClick( TouchStat , TouchStatLeft );
+		TouchStatLeft = 0;
+		sinPointButtonDown = 0;
 	}
 
 	// Something in the way of the last steps (an item inside a hedge): the click would run on the spot for ever

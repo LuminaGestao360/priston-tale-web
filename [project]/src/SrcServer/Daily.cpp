@@ -15,6 +15,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 #include "Guarda.h"
+#include "Contratos.h"
 
 int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the map's boss list
 
@@ -178,6 +179,8 @@ static void MissionName( rsPLAYINFO *p , int date , int slot , char *out )		// o
 		if ( m->key[1][0] ) wsprintf( out , "Cacar %d em %s ou %s" , goal , m->name[0] , m->name[1] );
 		else wsprintf( out , "Cacar %d monstros em %s" , goal , m->name[0] );
 	}
+	// past the cap the mission is easier than "of your level": it says which level counts
+	else if ( kind==DK_TOUGH && p->smCharInfo.Level>DAILY_TOUGH_CAP ) wsprintf( out , "Cacar %d monstros do nivel %d ou acima" , goal , DAILY_TOUGH_CAP );
 	else wsprintf( out , DailyName[kind] , goal );
 }
 
@@ -344,7 +347,7 @@ static void ChestText( const char *szKind , char *out , int max )
 // /diarias_dados : the same, in lines for the game page's missions window (site daily.js);
 // the web client hands lines starting with #PTDAILY| to the page instead of the chat (netplay.cpp).
 // #PTDAILY|DIA|P|day chest|week chest|month chest		each CODE:qty,CODE:qty (ChestText)
-// #PTDAILY|DIA|M|mission 0-3|field;name[|field;name]	where the mission of the map of the day happens
+// #PTDAILY|DIA|M|mission 0-3|field;name[|field;name]	where to do it: the map of the day, a good map for the level, or the next bosses
 // #PTDAILY|levelOk|need|closed|weekDays|weekNeed|monthDays|monthNeed|name;count;goal|...	always the last of these
 static int Daily_DataCommand( rsPLAYINFO *lpPlayInfo )
 {
@@ -357,8 +360,31 @@ static int Daily_DataCommand( rsPLAYINFO *lpPlayInfo )
 	wsprintf( msg , "#PTDAILY|DIA|P|%s|%s|%s" , chest[0] , chest[1] , chest[2] );
 	SendQuickMessage2( lpPlayInfo , msg );
 	for ( i=0; ok && i<DAILY_MISSIONS; i++ ) {
-		sDAILY_MAP *m = KindOf( d.date , i )==DK_MAP ? MapOf( d.date , lpPlayInfo->smCharInfo.Level ) : NULL;
-		if ( !m ) continue;
+		int kind = KindOf( d.date , i ), lv = lpPlayInfo->smCharInfo.Level;
+		sDAILY_MAP *m = kind==DK_MAP ? MapOf( d.date , lv ) : NULL;
+		if ( !m ) {			// the others happen anywhere: a good map for this character, or where the next boss comes
+			int field = -1, minutes = 0, had = -1; char map[90] = "";
+			msg[0] = 0;
+			if ( kind==DK_BOSS )
+				for ( int n=0; n<2; n++ ) {
+					char where[70] = "";
+					field = Chefes_Next( lpPlayInfo , lv-30 , lv , had , &minutes , where , sizeof(where) );
+					if ( field<0 && !n ) field = Chefes_Next( lpPlayInfo , 1 , lv+15 , -1 , &minutes , where , sizeof(where) );
+					if ( field<0 ) break;
+					had = field;
+					if ( !n ) wsprintf( msg , "#PTDAILY|DIA|M|%d" , i );
+					if ( minutes ) wsprintf( part , "|%d;%s, chefe em %d min" , field , where , minutes );
+					else wsprintf( part , u8"|%d;%s, o chefe está lá" , field , where );
+					lstrcat( msg , part );
+				}
+			else if ( kind!=DK_ALL ) {
+				field = Missoes_Best( lpPlayInfo , kind==DK_TOUGH ? ( lv<DAILY_TOUGH_CAP ? lv : DAILY_TOUGH_CAP ) : lv-10 , 255 );
+				Chefes_MapName( field , map , sizeof(map) );
+				if ( field>=0 && map[0] ) wsprintf( msg , "#PTDAILY|DIA|M|%d|%d;%s" , i , field , map );
+			}
+			if ( msg[0] ) SendQuickMessage2( lpPlayInfo , msg );
+			continue;
+		}
 		wsprintf( msg , "#PTDAILY|DIA|M|%d|%d;%s" , i , FieldOf( m->key[0] ) , m->name[0] );
 		if ( m->key[1][0] ) { wsprintf( part , "|%d;%s" , FieldOf( m->key[1] ) , m->name[1] ); lstrcat( msg , part ); }
 		SendQuickMessage2( lpPlayInfo , msg );

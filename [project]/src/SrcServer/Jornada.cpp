@@ -29,6 +29,7 @@
 #include "onserver.h"
 #include "Chama.h"
 #include "Guarda.h"
+#include "Titulo.h"
 #include "AsaConta.h"
 
 #define JOR_CAP_MAX		16
@@ -423,35 +424,35 @@ static void CheckGrade( rsPLAYINFO *p , sJORPLAYER *pl )
 	Notice( p , "forca" , text );
 }
 
-// a chapter is concluded with Bronze on every map, mastered with Gold on every map
-static void CheckChapter( rsPLAYINFO *lpPlayInfo , sJORPLAYER *pl , int cap )
+// The lowest seal among the maps of a chapter (0: some map without Bronze, or no maps)
+static int ChapterLow( sJORPLAYER *pl , int cap )
 {
-	int maps = 0, low = 3; char text[200], doc[128];
+	int maps = 0, low = 3;
 	for ( int i=0; i<MapCount; i++ ) {
 		if ( Maps[i].cap!=cap ) continue;
 		maps++;
 		int s = MapSeal( pl , &Maps[i] );
 		if ( s<low ) low = s;
 	}
-	if ( !maps || low<1 ) return;
-	int *c = FindCap( pl , Caps[cap].num , 1 );
-	if ( !c ) return;
-	for ( int gold=0; gold<2; gold++ ) {
-		if ( c[1+gold] || low<( gold ? 3 : 1 ) ) continue;
-		c[1+gold] = 1;
-		Ascii( Caps[cap].name , doc , 60 );
-		wsprintf( text , gold ? "Capitulo %d dominado (Ouro em todos os mapas)! Premios no Distribuidor de Itens." :
-			"Capitulo %d concluido! Premios no Distribuidor de Itens." , Caps[cap].num );
-		lstrcat( doc , gold ? " - Ouro" : " - Jornada" );
-		for ( int i=0; i<PrizeCount; i++ ) {
-			if ( Prizes[i].cap!=cap || Prizes[i].gold!=gold ) continue;
-			if ( lstrcmpi( Prizes[i].code , "TITULO" )==0 ) continue;		// titles are shown from the chapter flags
-			if ( lstrcmpi( Prizes[i].code , "LEMBRANCAS" )==0 ) { Oferenda_AddLemb( lpPlayInfo->szID , Prizes[i].qty ); continue; }
-			for ( int q=0; q<Prizes[i].qty && q<JOR_QTY_MAX; q++ ) Premio_Dar( lpPlayInfo , Prizes[i].code , doc );
-		}
-		if ( gold ) Vip_AddFreeDays( lpPlayInfo , JOR_PASSE_DAYS , "capitulo dominado" );		// free days of the Passe, once per chapter (capped, Vip.cpp)
-		Notice( lpPlayInfo , gold ? "dominado" : "capitulo" , text );
+	return maps ? low : 0;
+}
+
+// the prizes of a chapter just concluded (all Bronze) or mastered (all Gold). Its flag is already written down.
+static void ChapterPrizes( rsPLAYINFO *lpPlayInfo , int cap , int gold )
+{
+	char text[240], doc[128];
+	Ascii( Caps[cap].name , doc , 60 );
+	lstrcat( doc , gold ? " - Ouro" : " - Jornada" );
+	for ( int i=0; i<PrizeCount; i++ ) {
+		if ( Prizes[i].cap!=cap || Prizes[i].gold!=gold ) continue;
+		if ( lstrcmpi( Prizes[i].code , "TITULO" )==0 ) continue;		// titles are shown from the chapter flags
+		if ( lstrcmpi( Prizes[i].code , "LEMBRANCAS" )==0 ) { Oferenda_AddLemb( lpPlayInfo->szID , Prizes[i].qty ); continue; }
+		for ( int q=0; q<Prizes[i].qty && q<JOR_QTY_MAX; q++ ) Premio_Dar( lpPlayInfo , Prizes[i].code , doc );
 	}
+	if ( gold ) Vip_AddFreeDays( lpPlayInfo , JOR_PASSE_DAYS , "capitulo dominado" );		// free days of the Passe, once per chapter (capped, Vip.cpp)
+	wsprintf( text , gold ? "Cap\303\255tulo %d dominado, Ouro em todos os mapas: %s! Pr\303\252mios no Distribuidor de Itens." :
+		"Cap\303\255tulo %d conclu\303\255do: %s! Pr\303\252mios no Distribuidor de Itens." , Caps[cap].num , Caps[cap].name );
+	Notice( lpPlayInfo , gold ? "dominado" : "capitulo" , text );
 }
 
 static void StageKey( smCHAR *lpChar , char *key , int size )
@@ -465,9 +466,6 @@ static void StageKey( smCHAR *lpChar , char *key , int size )
 	while ( b[n] && b[n]!='.' && n<size-1 ) { key[n] = b[n]; n++; }
 	key[n] = 0;
 }
-
-// Call when lpPlayInfo's character killed lpChar (OnSever.cpp, where the kill is credited).
-void Mural_OnGold( rsPLAYINFO *p , const char *key , const char *mapName );		// Mural.cpp
 
 // the maps of the Jornada, for the Mural: main key and display name; 0 when i is past the last map
 int Jornada_MapInfo( int i , char *key , int ksize , char *name , int nsize )
@@ -511,39 +509,80 @@ static int ChapterTop( int cap )
 	return n;
 }
 
+void Mural_OnGold( rsPLAYINFO *p , const char *key , const char *mapName );		// Mural.cpp
+
+// what the player reads when a map gives a seal, with what the next one asks for
+static void SealNotice( rsPLAYINFO *p , sJORMAP *m , int seal , int first )
+{
+	char text[240];
+	if ( first ) wsprintf( text , "PRIMEIRO SELO! %s em %s. Abra a Jornada no Menu para ver seu caminho." , SealName[seal] , m->name );
+	else if ( seal>=3 ) wsprintf( text , "Selo de Ouro em %s! Mapa dominado." , m->name );
+	else {
+		wsprintf( text , "Selo de %s em %s! Para %s: %d monstros" , SealName[seal] , m->name , seal==1 ? "a Prata" : "o Ouro" , m->need[seal] );
+		if ( m->boss[seal] ) wsprintf( text+lstrlen( text ) , m->boss[seal]==1 ? " e %d chefe" : " e %d chefes" , m->boss[seal] );
+		lstrcat( text , "." );
+	}
+	Notice( p , first ? "primeiro" : "selo" , text );
+}
+
+// Gives every seal of map "only" (NULL: of every map) that the counts are already worth and closes the chapters they close.
+// Everything is written down before anything is given: a file that cannot be written gives nothing, instead of giving the
+// same prizes again at the next monster. TRUE: something was won.
+static int Settle( rsPLAYINFO *p , sJORPLAYER *pl , sJORMAP *only , int save )
+{
+	char text[200]; int rose = 0, closed = 0, first = 0;
+	unsigned char was[JOR_MAP_MAX]; char now[JOR_CAP_MAX][2];
+	ZeroMemory( now , sizeof(now) );
+	for ( int i=0; i<MapCount; i++ ) {
+		sJORMAP *m = &Maps[i];
+		was[i] = 0xFF;
+		if ( only && m!=only ) continue;
+		sJORREC *r = FindRec( pl , m->key[0] , 0 );
+		int seal = r ? SealOf( m , r->kills , r->bosses ) : 0;
+		if ( r && seal>r->seal ) { was[i] = (unsigned char)r->seal; r->seal = seal; rose++; }
+	}
+	if ( rose && !pl->firstSeal ) { pl->firstSeal = 1; first = 1; }
+	for ( int c=0; c<CapCount; c++ ) {
+		if ( only && ( c!=only->cap || !rose ) ) continue;
+		int low = ChapterLow( pl , c );
+		if ( low<1 ) continue;
+		int *done = FindCap( pl , Caps[c].num , 1 );
+		if ( !done ) continue;
+		if ( !done[1] ) { done[1] = 1; now[c][0] = 1; closed++; }
+		if ( low>=3 && !done[2] ) { done[2] = 1; now[c][1] = 1; closed++; }
+	}
+	if ( !save && !rose && !closed ) return FALSE;
+	if ( !PlayerSave( p , pl ) || ( !rose && !closed ) ) return FALSE;
+
+	for ( int i=0; i<MapCount; i++ ) {
+		if ( was[i]==0xFF ) continue;
+		sJORMAP *m = &Maps[i]; int seal = MapSeal( pl , m );
+		SealNotice( p , m , seal , first ); first = 0;
+		if ( seal==3 ) { char pm[64]; Ascii( m->name , pm , sizeof(pm) ); Mural_OnGold( p , m->key[0] , pm ); }
+		Cartas_On( p , "selo" , seal );
+		Chama_Add( p , CH_SELO , seal-was[i] );
+		for ( int s=was[i]+1; s<=seal && s<=3; s++ ) {
+			wsprintf( text , "selo de %s" , SealName[s] );
+			Aventura_Prize( p , AV_BRONZE+s-1 , ChapterTop( m->cap ) , text );
+		}
+	}
+	for ( int c=0; c<CapCount; c++ ) for ( int gold=0; gold<2; gold++ ) if ( now[c][gold] ) ChapterPrizes( p , c , gold );
+	if ( rose ) { CheckGrade( p , pl ); Forca_Seals( p ); Asas_OnSeal( p ); }
+	if ( closed ) Titulo_Refresh( p );
+	return TRUE;
+}
+
 // adds one kill (and/or one boss) of map m to a character, gives the seals and saves
 static void Credit( rsPLAYINFO *lpPlayInfo , sJORMAP *m , int kill , int boss )
 {
-	char text[200]; sJORPLAYER *pl; sJORREC *r;
-	pl = new sJORPLAYER;		// ~5 KB: kept off the stack of the server loop
+	sJORPLAYER *pl = new sJORPLAYER;		// ~5 KB: kept off the stack of the server loop
 	if ( !pl ) return;
 	PlayerLoad( lpPlayInfo->smCharInfo.szName , pl );
-	r = FindRec( pl , m->key[0] , 1 );
+	sJORREC *r = FindRec( pl , m->key[0] , 1 );
 	if ( r ) {
 		if ( kill && r->kills<JOR_KILL_MAX ) r->kills++;
 		if ( boss && r->bosses<JOR_KILL_MAX ) r->bosses++;
-		int seal = SealOf( m , r->kills , r->bosses ), was = r->seal;
-		if ( seal>r->seal ) {
-			r->seal = seal;
-			if ( !pl->firstSeal ) {
-				pl->firstSeal = 1;
-				wsprintf( text , "PRIMEIRO SELO! Bronze em %s. Abra a Jornada no Hub para ver seu caminho." , m->name );
-				Notice( lpPlayInfo , "primeiro" , text );
-			}
-			else {
-				wsprintf( text , "Selo de %s em %s!" , SealName[seal] , m->name );
-				Notice( lpPlayInfo , "selo" , text );
-			}
-			if ( seal==3 ) { char pm[64]; Ascii( m->name , pm , sizeof(pm) ); Mural_OnGold( lpPlayInfo , m->key[0] , pm ); }
-			CheckChapter( lpPlayInfo , pl , m->cap );
-		}
-		if ( !PlayerSave( lpPlayInfo , pl ) ) seal = was;		// not written down: no EXP, or it could be taken again
-		if ( seal>was ) { CheckGrade( lpPlayInfo , pl ); Forca_Seals( lpPlayInfo ); Asas_OnSeal( lpPlayInfo ); }
-		if ( seal>was ) { Cartas_On( lpPlayInfo , "selo" , seal ); Chama_Add( lpPlayInfo , CH_SELO , seal-was ); }
-		for ( int s=was+1; s<=seal && s<=3; s++ ) {
-			wsprintf( text , "selo de %s" , s==1 ? "Bronze" : s==2 ? "Prata" : "Ouro" );
-			Aventura_Prize( lpPlayInfo , AV_BRONZE+s-1 , ChapterTop( m->cap ) , text );
-		}
+		Settle( lpPlayInfo , pl , m , TRUE );
 	}
 	delete pl;
 }
@@ -637,6 +676,7 @@ void Jornada_OnGroupKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 	Divino_OnKill( lpPlayInfo , Caps[m->cap].num );
 }
 
+// Call when lpPlayInfo's character killed lpChar (OnSever.cpp, where the kill is credited).
 void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 {
 	if ( !lpPlayInfo || !lpChar || !lpPlayInfo->smCharInfo.szName[0] ) return;
@@ -658,6 +698,7 @@ void Jornada_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar )
 //   #PTDAILY|J|P|num;0=conclude 1=master;label;title(1/0)             a prize
 //   #PTDAILY|J|M|num;key;name;kills;bosses;seal;b;s;g;cb;cs;cg        a map of chapter num
 //   #PTDAILY|J|G|grade;strength;strength of this grade;of the next (0 = last);stat points;skill points;life
+//   #PTDAILY|J|K|stat points a grade;life a grade;need1,need2,...     what each grade asks for
 //   #PTDAILY|J|Z|firstSeal                                            end: the window draws
 //   #PTDAILY|J|N|kind;text                                            a notice (seal, chapter), any time
 void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
@@ -669,6 +710,7 @@ void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
 	pl = new sJORPLAYER;
 	if ( !pl ) return;
 	PlayerLoad( lpPlayInfo->smCharInfo.szName , pl );
+	Settle( lpPlayInfo , pl , NULL , FALSE );		// limits lowered in Jornada.txt, or a map taken out of a chapter: what is owed comes now
 	wsprintf( msg , "#PTDAILY|J|A|%d;%d" , CapCount , MapCount );
 	SendQuickMessage2( lpPlayInfo , msg );
 	for ( int c=0; c<CapCount; c++ ) {
@@ -687,7 +729,7 @@ void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
 				lstrcmpi( Prizes[i].code , "TITULO" )==0 ? 1 : 0 );
 			SendQuickMessage2( lpPlayInfo , msg );
 		}
-		wsprintf( msg , "#PTDAILY|J|P|%d;1;%d dias do Passe do Viajante;0" , Caps[c].num , JOR_PASSE_DAYS );
+		wsprintf( msg , "#PTDAILY|J|P|%d;1;%d dias de VIP Bronze;0" , Caps[c].num , JOR_PASSE_DAYS );
 		SendQuickMessage2( lpPlayInfo , msg );
 		for ( int i=0; i<MapCount; i++ ) {
 			sJORMAP *m = &Maps[i];
@@ -704,10 +746,66 @@ void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
 		wsprintf( msg , "#PTDAILY|J|G|%d;%d;%d;%d;%d;%d;%d" , g , Strength( pl ) , g ? GradeNeed[g-1] : 0 , g<SELO_GRAU_MAX ? GradeNeed[g] : 0 ,
 			g*SELO_STATUS , g/2 , g*SELO_VIDA );
 		SendQuickMessage2( lpPlayInfo , msg );
+		wsprintf( msg , "#PTDAILY|J|K|%d;%d;" , SELO_STATUS , SELO_VIDA );
+		for ( int i=0; i<SELO_GRAU_MAX; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , GradeNeed[i] );
+		SendQuickMessage2( lpPlayInfo , msg );
 	}
 	wsprintf( msg , "#PTDAILY|J|Z|%d" , pl->firstSeal );
 	SendQuickMessage2( lpPlayInfo , msg );
 	delete pl;
+}
+
+// The title of prize i as plain text, without the "Titulo:" lead
+static void TitleText( int i , char *out , int size )
+{
+	const char *t = Prizes[i].label, *colon = strchr( t , ':' );
+	if ( colon ) t = colon+1;
+	while ( *t==' ' ) t++;
+	Ascii( t , out , size<48 ? size : 48 );
+}
+
+// the rarity of a chapter's title: the later the chapter the rarer, and mastering is one step over concluding
+static int TitleTier( int chapter , int gold )
+{
+	int t = ( chapter<=4 ? TIT_COMUM : chapter<=8 ? TIT_RARO : TIT_EPICO )+( gold ? 1 : 0 );
+	return t>TIT_LENDARIO ? TIT_LENDARIO : t;
+}
+
+// which chapter gives this title (0: none); gold: for mastering it (Titulo.cpp)
+int Jornada_TitleChapter( const char *szTitle , int *gold , int *tier )
+{
+	char plain[96];
+	CheckLoad();
+	for ( int i=0; i<PrizeCount; i++ ) {
+		if ( lstrcmpi( Prizes[i].code , "TITULO" )!=0 ) continue;
+		TitleText( i , plain , sizeof(plain) );
+		if ( !lstrcmpi( plain , szTitle ) ) {
+			int num = Caps[Prizes[i].cap].num;
+			*gold = Prizes[i].gold; *tier = TitleTier( num , *gold );
+			return num;
+		}
+	}
+	return 0;
+}
+
+int Jornada_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )
+{
+	int n = 0; sJORPLAYER *pl = new sJORPLAYER;
+	if ( !pl ) return 0;
+	CheckLoad();
+	PlayerLoad( p->smCharInfo.szName , pl );
+	for ( int i=0; i<PrizeCount && n<max; i++ ) {
+		if ( lstrcmpi( Prizes[i].code , "TITULO" )!=0 ) continue;
+		int cap = Prizes[i].cap, gold = Prizes[i].gold, *c = FindCap( pl , Caps[cap].num , 0 );
+		if ( c && c[1+gold] ) continue;
+		sTITLE_LEFT *t = &out[n++];
+		TitleText( i , t->text , sizeof(t->text) );
+		lstrcpyn( t->what , Caps[cap].name , sizeof(t->what) );
+		t->src = TIT_JORNADA; t->tier = TitleTier( Caps[cap].num , gold ); t->param = Caps[cap].num*2+gold;
+		for ( int k=0; k<MapCount; k++ ) if ( Maps[k].cap==cap ) { t->need++; if ( MapSeal( pl , &Maps[k] )>=( gold ? 3 : 1 ) ) t->have++; }
+	}
+	delete pl;
+	return n;
 }
 
 // The titles this character has earned (chapter concluded / mastered, prizes with code TITULO), as plain
@@ -725,10 +823,8 @@ int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max )
 		if ( lstrcmpi( Prizes[i].code , "TITULO" )!=0 ) continue;
 		int *c = FindCap( pl , Caps[Prizes[i].cap].num , 0 );
 		if ( !c || !c[1+( Prizes[i].gold ? 1 : 0 )] ) continue;
-		char plain[96]; const char *t = Prizes[i].label, *colon = strchr( t , ':' );
-		if ( colon ) t = colon+1;
-		while ( *t==' ' ) t++;
-		Ascii( t , plain , sizeof(plain) );
+		char plain[96];
+		TitleText( i , plain , sizeof(plain) );
 		lstrcpyn( out[n] , plain , 48 );
 		if ( out[n][0] ) n++;
 	}

@@ -11,6 +11,7 @@
 //   #PTDAILY|H|P|n;x;z;life                         every 2 seconds while it moves or is hit: the boss of the n-th B line (from 0) is here now
 //   #PTDAILY|H|G|kind;ms;radius;x;z;x;z...          a blow that falls in so many ms: kind 0 = on the circles, 1 = everywhere but in the
 //                                                    circle. The game draws them on the ground (AutoHunt.cpp), the page warns
+//   #PTDAILY|H|N|text                                to everybody: a WORLD BOSS was born ("Nome surgiu em Mapa!")
 //   #PTDAILY|H|F|phase;what the boss says            the fight begins (1) or the boss changes (2, 3)
 //   #PTDAILY|H|E|field;minute;tomorrow;now           end of the map's bosses; minute = the minute of the hour at which every
 //                                                    boss comes today, tomorrow = the same for tomorrow, now = minutes since midnight
@@ -29,6 +30,7 @@
 #include "..\\effectsnd.h"
 #include "onserver.h"
 #include "Ordem.h"
+#include "Contratos.h"
 #include "ChefesTamanho.h"
 
 #define CH_STAY		60		// minutes that a boss waits with nobody near
@@ -181,6 +183,137 @@ static void Tell( STG_AREA *a )
 	for ( int i=0; i<CONNECTMAX; i++ ) if ( Seen[i].area==a->lpField->FieldCode ) Seen[i].serial = 0;
 }
 
+// ---------- "WORLD BOSS": everybody online hears where one was born ----------
+// The bosses of the maps come by the dozen every hour, so only the great ones are announced: those that come at most
+// WB_HOURS times a day, Babel and Valento. The Grandes Cacadas announce theirs too (Cacadas.cpp).
+#define WB_HOURS	6
+static const struct { const char *key , *name; } WbMap[] = {		// the names of the game's map (atlas.js of the site)
+	{ "village-2" , "Ricarten" },
+	{ "pilai" , "Pillai" },
+	{ "village-1" , "Navisko" },
+	{ "ice_ura" , "Eura" },
+	{ "castle" , "Bless Castle" },
+	{ "sod-1" , "Bellatra" },
+	{ "fore-1" , "Jardim da Liberdade" },
+	{ "forever-fall-01" , "Estrada do Vento" },
+	{ "fore-2" , "Floresta de Bambu" },
+	{ "forever-fall-02" , "Vale da Tranquilidade" },
+	{ "forever-fall-03" , "Terra do Crep\372sculo" },
+	{ "fore-3" , "Floresta Ac\341cia" },
+	{ "forever-fall-04" , "Floresta dos Esp\355ritos" },
+	{ "ruin-4" , "Ref\372gio dos Anci\365es" },
+	{ "ruin-3" , "Castelo dos Perdidos" },
+	{ "ruin-2" , "Vila Ruinen" },
+	{ "ruin-1" , "Terra Amaldi\347oada" },
+	{ "de-1" , "Terra Esquecida" },
+	{ "de-2" , "O\341sis" },
+	{ "de-3" , "Campo de Batalha dos Anci\365es" },
+	{ "de-4" , "Terra Proibida" },
+	{ "dun-1" , "Pris\343o Antiga 1" },
+	{ "dun-2" , "Pris\343o Antiga 2" },
+	{ "dun-3" , "Pris\343o Antiga 3" },
+	{ "tcave" , "Caverna dos Cogumelos" },
+	{ "mcave" , "Caverna das Abelhas" },
+	{ "dcave" , "Santu\341rio Sombrio" },
+	{ "dun-4" , "Templo Maldito 1" },
+	{ "greedy" , "Lago da Gan\342ncia" },
+	{ "dun-5" , "Templo Maldito 2" },
+	{ "dun-6a" , "Templo Maldito 3" },
+	{ "dun-7" , "Torre Sem Fim 1" },
+	{ "dun-8" , "Torre Sem Fim 2" },
+	{ "iron-1" , "Trilhos do Caos" },
+	{ "iron-2" , "Cora\347\343o de Perum" },
+	{ "ice1" , "Vale de Gallubia" },
+	{ "ice_2" , "Santu\341rio Congelado" },
+	{ "boss" , "Covil de Kelvezu" },
+	{ "lostisland" , "Ilha Perdida" },
+	{ "dun-9" , "Torre Sem Fim 3" },
+	{ "endless_4" , "Torre Sem Fim 4" },
+	{ "lost_temple" , "Templo Perdido" },
+	{ "slab" , "Laborat\363rio Secreto" },
+	{ "ancientw" , "Arma Ancestral" },
+	{ "mine-1" , "Mina de Gelo" },
+	{ "seaa" , "Mar do Abismo" },
+	{ "stemple" , "Templo do Abismo" },
+	{ "heartoffire" , "Cora\347\343o de Fogo" },
+	{ "crystalnest" , "Ninho de Cristal" },
+	{ "landofnurwn" , "Terra de Nurwn" },
+	{ "oblivion" , "Praia do Esquecimento" },
+	{ "o_fore-1" , "Eco do Jardim da Liberdade" },
+	{ "o_forever-fall-01" , "Eco da Estrada do Vento" },
+	{ "llcave1" , "Ninho dos Lagartos" },
+	{ "o_fore-2" , "Eco da Floresta de Bambu" },
+	{ "o_forever-fall-02" , "Eco do Vale da Tranquilidade" },
+	{ "llcave2" , "Covil das Feras" },
+	{ "o_fore-3" , "Eco da Floresta Ac\341cia" },
+	{ "o_forever-fall-03" , "Eco da Terra do Crep\372sculo" },
+	{ "o_ruin-4" , "Sombra do Ref\372gio dos Anci\365es" },
+	{ "o_forever-fall-04" , "Sombra da Floresta dos Esp\355ritos" },
+	{ "o_ruin-3" , "Sombra do Castelo dos Perdidos" },
+	{ "o_ruin-2" , "Sombra da Vila Ruinen" },
+	{ "o_ruin-1" , "Sombra da Terra Amaldi\347oada" },
+	{ "lldungeon1" , "Sal\365es dos Her\363is Esquecidos" },
+	{ "o_de-1" , "F\372ria da Terra Esquecida" },
+	{ "o_de-2" , "F\372ria do O\341sis" },
+	{ "o_de-3" , "F\372ria do Campo de Batalha" },
+	{ "o_de-4" , "F\372ria da Terra Proibida" },
+	{ "lldungeon2" , "Trono de Eragon" },
+};
+static char WbText[1024] = "";		// born since the last tick, told together
+
+// "forest\\fore-1.ase" is "fore-1"
+static const char *WbMapName( const char *szName )
+{
+	char key[48]; const char *b = szName, *p; int n = 0;
+	for ( p=szName; *p; p++ ) if ( *p=='\\' || *p=='/' ) b = p+1;
+	while ( b[n] && b[n]!='.' && n<47 ) { key[n] = b[n]; n++; }
+	key[n] = 0;
+	for ( int i=0; i<(int)( sizeof(WbMap)/sizeof(WbMap[0]) ); i++ ) if ( !lstrcmpi( WbMap[i].key , key ) ) return WbMap[i].name;
+	return NULL;
+}
+
+static void WbSend( const char *text )		// Latin-1
+{
+	char chat[250], page[250] , utf[220];
+	wsprintf( chat , "WORLD BOSS> %.200s" , text );
+	Conversa_Utf8( text , utf , sizeof(utf) );
+	wsprintf( page , "#PTDAILY|H|N|%s" , utf );
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i];
+		if ( !p->lpsmSock || !p->dwObjectSerial || !p->smCharInfo.szName[0] ) continue;
+		SendQuickMessage2( p , chat );
+		SendQuickMessage2( p , page );
+	}
+}
+
+static void WbFlush()
+{
+	if ( WbText[0] ) WbSend( WbText );
+	WbText[0] = 0;
+}
+
+// "Name surgiu em Map!" (Latin-1). Several born in the same moment go in one notice.
+void Chefes_World( const char *name , const char *map )
+{
+	char one[120];
+	wsprintf( one , "%.40s surgiu em %.60s!" , name , map );
+	if ( WbText[0] && lstrlen( WbText )+lstrlen( one )>190 ) WbFlush();
+	if ( WbText[0] ) lstrcat( WbText , " " );
+	lstrcat( WbText , one );
+}
+
+static void WbBorn( STG_AREA *a , sBOSS_MONSTER *b )
+{
+	smCHAR_INFO *m = b->MasterMonster;
+	DWORD mask = 0; int hours = 0;
+	if ( !m || !a->lpField ) return;
+	for ( int i=0; i<b->OpenTimeCount && i<32; i++ ) if ( b->bOpenTime[i]<24 ) mask |= 1<<b->bOpenTime[i];
+	for ( int h=0; h<24; h++ ) if ( mask&(1<<h) ) hours++;
+	if ( hours>WB_HOURS && m->dwCharSoundCode!=snCHAR_SOUND_BABEL && lstrcmpi( m->szName , "Valento" ) ) return;
+	const char *map = WbMapName( a->lpField->szName );
+	if ( map ) Chefes_World( m->szName , map );
+}
+
 void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c )
 {
 	sCH_PLACE *p = PlaceOf( a , b );
@@ -190,6 +323,7 @@ void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c )
 	p->set = FALSE;
 	Chefes_Grand( c );
 	Tell( a );
+	WbBorn( a , b );
 }
 
 // Is this monster one that a map's timetable brought (and not one of its helpers)? Also true just after it fell.
@@ -235,6 +369,31 @@ static int HoursOf( sBOSS_MONSTER *b , char *out )
 	if ( mask==0xFFFFFF ) return TRUE;
 	for ( int h=0; h<24; h++ ) if ( mask&(1<<h) ) wsprintf( out+lstrlen( out ) , count++ ? ",%d" : "%d" , h );
 	return count;
+}
+
+// Asas.cpp: minutes until the first boss in the list of that map comes. 0: it is there now; -1: no such map, or no hour
+int Chefes_NextOf( const char *szMap )
+{
+	SYSTEMTIME st; char want[80]; int best = -1, now;
+	GetLocalTime( &st ); now = st.wHour*60+st.wMinute;
+	wsprintf( want , "\\%s." , szMap );			// with both ends, so that "ruin-1" is not "o_ruin-1"
+	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
+		STG_AREA *a = &StageArea[i]; char file[128];
+		if ( !a->lpStage || !a->lpField || a->rsMonsterList.BossMonsterCount<1 ) continue;
+		lstrcpyn( file , a->lpField->szName , sizeof(file) );
+		_strlwr( file ); _strlwr( want );
+		if ( !strstr( file , want ) ) continue;
+		sBOSS_MONSTER *b = &a->rsMonsterList.sBossMonsters[0];
+		if ( !b->MasterMonster ) return -1;
+		if ( Alive( PlaceOf( a , b ) ) ) return 0;
+		for ( int k=0; k<b->OpenTimeCount; k++ ) {
+			int at = b->bOpenTime[k]*60+OpenBossTimeMin, wait = at-now;
+			if ( wait<=0 ) wait = 24*60+b->bOpenTime[k]*60+OpenBossTimeNext-now;
+			if ( best<0 || wait<best ) best = wait;
+		}
+		return best;
+	}
+	return -1;
 }
 
 // ---------- hunting spots ----------
@@ -402,7 +561,7 @@ int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster );
 #define GP_LATE		300			// ms given to who left at the last moment: his place comes late
 #define GP_MOBS		12
 
-struct sGP_BOSS { char map[24]; int level; char plan[3][8]; char say[3][150]; };
+struct sGP_BOSS { char map[40]; int level; char plan[3][8]; char say[3][150]; };
 static sGP_BOSS Gp[GP_MAX]; static int GpCount = 0;
 static int GpRadius = 170, GpWait = 3, GpEvery[3] = { 14 , 11 , 8 }, GpPower = 200, GpMost = 60;
 static DWORD dwGp = 0;
@@ -414,6 +573,9 @@ struct sGP_FIGHT {
 	smCHAR *mob[GP_MOBS]; DWORD mobSerial[GP_MOBS]; int mobs;
 };
 static sGP_FIGHT Fight[STAGE_AREA_MAX][rsBOSS_MONSTER_MAX];
+#define GP_HUNTS	5
+static sGP_FIGHT Hunt[GP_HUNTS+1];		// the bosses of the Grandes Cacadas: by name ("chefe @Name"), as they change maps
+smCHAR *Cacadas_Boss( int band , STG_AREA **area , const char **name );		// Cacadas.cpp
 
 static char *Clean( char *s )
 {
@@ -457,10 +619,15 @@ static void GpLoad()
 	}
 	fclose( fp );
 	for ( int i=0; i<STAGE_AREA_MAX; i++ ) for ( int n=0; n<rsBOSS_MONSTER_MAX; n++ ) Fight[i][n].of = NULL;		// looked for again
+	for ( int b=0; b<=GP_HUNTS; b++ ) Hunt[b].of = NULL;
 }
 
-static sGP_BOSS *GpOf( STG_AREA *a , smCHAR *boss )
+static sGP_BOSS *GpOf( STG_AREA *a , smCHAR *boss , const char *name )
 {
+	if ( name ) {
+		for ( int i=0; i<GpCount; i++ ) if ( Gp[i].map[0]=='@' && !lstrcmpi( Gp[i].map+1 , name ) ) return &Gp[i];
+		return NULL;
+	}
 	const char *b = a->lpField->szName; int len = 0;
 	for ( const char *p=b; *p; p++ ) if ( *p=='\\' || *p=='/' ) b = p+1;
 	while ( b[len] && b[len]!='.' ) len++;
@@ -519,12 +686,11 @@ static void GpFall( sGP_FIGHT *f , smCHAR *boss , rsPLAYINFO **who , int count )
 	}
 }
 
-static void GpTick( STG_AREA *a , sCH_PLACE *p , sGP_FIGHT *f )
+static void GpTick( STG_AREA *a , smCHAR *boss , DWORD serial , const char *name , sGP_FIGHT *f )
 {
 	rsPLAYINFO *who[64]; char msg[200];
-	smCHAR *boss = p->boss;
-	if ( f->serial!=p->serial ) { ZeroMemory( f , sizeof(*f) ); f->serial = p->serial; }
-	if ( !f->of && !( f->of = GpOf( a , boss ) ) ) return;
+	if ( f->serial!=serial ) { ZeroMemory( f , sizeof(*f) ); f->serial = serial; }
+	if ( !f->of && !( f->of = GpOf( a , boss , name ) ) ) return;
 	if ( boss->smCharInfo.Life[1]<=0 ) return;
 	int life = (int)( (__int64)boss->smCharInfo.Life[0]*100/boss->smCharInfo.Life[1] );
 	if ( !f->phase && life>=100 ) return;
@@ -549,6 +715,113 @@ static void GpTick( STG_AREA *a , sCH_PLACE *p , sGP_FIGHT *f )
 	if ( (int)( dwPlayServTime-f->next )>=0 ) GpAnnounce( f , boss , who , count );
 }
 
+// ---------- who helped to bring a boss down ----------
+// The game credits a kill to one player and his party. For the daily missions and the contracts a boss counts for everyone
+// who took CH_HELP percent of its life or hit it CH_HELPHITS times, and for their parties (the priestess who healed). The
+// list of who hit it is thrown away as it falls, before the kill is credited (OnSever.cpp), so a copy is kept here.
+#define CH_HELP		2
+#define CH_HELPHITS	10
+#define CH_FALLEN	32
+int Jornada_IsBoss( smCHAR *lpChar );							// Jornada.cpp
+void Daily_OnKill( rsPLAYINFO *p , smCHAR *lpChar );			// Daily.cpp
+void Contratos_OnKill( rsPLAYINFO *p , smCHAR *lpChar );		// Contratos.cpp
+struct sCH_FALL { smCHAR *boss; DWORD serial; int count; DWORD user[ATTACK_DAMAGE_LIST_MAX]; };
+static sCH_FALL Fallen[CH_FALLEN];
+static int FallenNext = 0;
+
+static sCH_FALL *FallOf( smCHAR *c )
+{
+	for ( int i=0; i<CH_FALLEN; i++ ) if ( Fallen[i].boss==c && Fallen[i].serial==c->dwObjectSerial ) return &Fallen[i];
+	return NULL;
+}
+
+// Called for every monster that lies dead, while it lies there: the first time counts.
+void Chefes_Helpers( smCHAR *c )
+{
+	if ( !c || !c->lpAttackDamageList || c->lpMasterPlayInfo || !Jornada_IsBoss( c ) || FallOf( c ) ) return;
+	sCH_FALL *f = &Fallen[FallenNext];
+	FallenNext = ( FallenNext+1 )%CH_FALLEN;
+	f->boss = c; f->serial = c->dwObjectSerial; f->count = 0;
+	int need = c->smCharInfo.Life[1]*CH_HELP/100;
+	for ( int k=0; k<ATTACK_DAMAGE_LIST_MAX; k++ ) {
+		ATTACK_DAMAGE_LIST *d = &c->lpAttackDamageList[k];
+		if ( d->dwUserCode && ( d->DamageCount>=need || d->Count>=CH_HELPHITS ) ) f->user[f->count++] = d->dwUserCode;
+	}
+}
+
+static int Near( rsPLAYINFO *a , rsPLAYINFO *b )		// of one party and close enough to share it, as in Grupo_OnKill
+{
+	if ( !a->dwPartyInfo || !b->dwPartyInfo || !a->lpPartyMaster || a->lpPartyMaster!=b->lpPartyMaster ) return FALSE;
+	__int64 x = ( a->Position.x-b->Position.x )>>FLOATNS , z = ( a->Position.z-b->Position.z )>>FLOATNS;
+	return x*x+z*z<PARTY_GETTING_DIST;
+}
+
+// The kill was credited to killer and to his party (OnSever.cpp, Grupo.cpp): now the others.
+void Chefes_HelpKill( rsPLAYINFO *killer , smCHAR *c )
+{
+	static char took[CONNECTMAX];
+	sCH_FALL *f = killer && c && c->lpExt1 ? FallOf( c ) : NULL;
+	if ( !f ) return;
+	int field = ((STG_AREA *)c->lpExt1)->lpField->FieldCode;
+	ZeroMemory( took , sizeof(took) );
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i];
+		if ( !p->lpsmSock || !p->dwObjectSerial || p->Position.Area!=field ) continue;
+		for ( int k=0; k<f->count; k++ ) if ( f->user[k]==p->dwObjectSerial ) { took[i] = 1; break; }
+	}
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i];
+		if ( took[i] || !p->lpsmSock || !p->dwObjectSerial || p->Position.Area!=field ) continue;
+		for ( int k=0; k<CONNECTMAX; k++ ) if ( took[k]==1 && Near( &rsPlayInfo[k] , p ) ) { took[i] = 2; break; }
+	}
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i];
+		if ( !took[i] || p==killer || Near( killer , p ) || !p->smCharInfo.szName[0] ) continue;
+		Daily_OnKill( p , c );
+		Contratos_OnKill( p , c );
+	}
+	f->boss = NULL;
+}
+
+// ---------- where to look for a boss ----------
+// The map with the next boss between two levels that the character may enter, -1 = none: minutes 0 = it is there now.
+// skip: a map already told (-1 = none). name: the map's, in UTF-8.
+int Chefes_Next( rsPLAYINFO *p , int lvA , int lvB , int skip , int *minutes , char *name , int size )
+{
+	SYSTEMTIME st; int best = -1;
+	GetLocalTime( &st );
+	int now = st.wHour*60+st.wMinute;
+	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
+		STG_AREA *a = &StageArea[i];
+		if ( !a->lpStage || !a->lpField || a->lpField->FieldCode==skip || !Missoes_MayEnter( p , a->lpField ) ) continue;
+		const char *map = WbMapName( a->lpField->szName );
+		if ( !map ) continue;
+		for ( int n=0; n<a->rsMonsterList.BossMonsterCount && n<rsBOSS_MONSTER_MAX; n++ ) {
+			sBOSS_MONSTER *b = &a->rsMonsterList.sBossMonsters[n];
+			if ( !b->MasterMonster || (int)b->MasterMonster->Level<lvA || (int)b->MasterMonster->Level>lvB ) continue;
+			int wait = Alive( &Place[i][n] ) ? 0 : 9999;
+			for ( int h=0; wait && h<b->OpenTimeCount && h<32; h++ ) {
+				if ( b->bOpenTime[h]>=24 ) continue;
+				int t = b->bOpenTime[h]*60+OpenBossTimeMin;
+				if ( t<=now ) t = 1440+b->bOpenTime[h]*60+OpenBossTimeNext;
+				if ( t-now<wait ) wait = t-now;
+			}
+			if ( wait==9999 || ( best>=0 && wait>=*minutes ) ) continue;
+			best = a->lpField->FieldCode; *minutes = wait;
+			if ( name ) Conversa_Utf8( map , name , size );
+		}
+	}
+	return best;
+}
+
+// the name of a map of the world in UTF-8, "" when it has none there
+void Chefes_MapName( int field , char *name , int size )
+{
+	const char *map = field>=0 && field<FIELD_MAX ? WbMapName( sField[field].szName ) : NULL;
+	name[0] = 0;
+	if ( map ) Conversa_Utf8( map , name , size );
+}
+
 // GM: "/chefe_gm" brings the map's first boss now
 int Chefes_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 {
@@ -560,7 +833,7 @@ int Chefes_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		rsOpenBossMonster( a , &a->rsMonsterList.sBossMonsters[0] );
 		return TRUE;
 	}
-	SendQuickMessage2( p , (char *)"> Este mapa nao tem chefe." );
+	SendQuickMessage2( p , (char *)"> Este mapa n\343o tem chefe." );
 	return TRUE;
 }
 
@@ -574,12 +847,17 @@ void Chefes_Tick()
 		GpLoad();
 		for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
 			if ( !StageArea[i].lpStage || !StageArea[i].lpField ) continue;
-			for ( int n=0; n<rsBOSS_MONSTER_MAX; n++ ) if ( !Place[i][n].gone && Alive( &Place[i][n] ) ) GpTick( &StageArea[i] , &Place[i][n] , &Fight[i][n] );
+			for ( int n=0; n<rsBOSS_MONSTER_MAX; n++ ) if ( !Place[i][n].gone && Alive( &Place[i][n] ) ) GpTick( &StageArea[i] , Place[i][n].boss , Place[i][n].serial , NULL , &Fight[i][n] );
+		}
+		for ( int b=1; b<=GP_HUNTS; b++ ) {
+			STG_AREA *a; const char *name; smCHAR *c = Cacadas_Boss( b , &a , &name );
+			if ( c ) GpTick( a , c , c->dwObjectSerial , name , &Hunt[b] );
 		}
 	}
 	if ( (dwPlayServTime-dwLast)<2000 ) return;
 	dwLast = dwPlayServTime;
 	if ( !loaded ) { loaded = TRUE; FellLoad(); }
+	WbFlush();
 	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
 		if ( !StageArea[i].lpStage || !StageArea[i].lpField ) continue;
 		for ( int n=0; n<rsBOSS_MONSTER_MAX; n++ ) {

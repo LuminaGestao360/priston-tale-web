@@ -10,7 +10,7 @@ import math, os, re, sys
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, 'tools', p) for p in ('masmorras', 'curva')]
-from curva import chefe as curva_chefe                                 # noqa: E402
+from curva import chefe as curva_chefe, comum as curva_comum, faixa                                 # noqa: E402
 from faixas import CHEFES, MON, SRV, base, campo, comum, nivel, tier    # noqa: E402
 
 # Os chefes de desafio das masmorras dao a forca ate o nivel 109; do 117 em diante vale a curva (curva.md).
@@ -81,6 +81,35 @@ ANDARES = [
          texto='No topo não há tesouro nem trono. Só Aeternus, que sonha a torre inteira, e que acorda toda vez que alguém chega.',
          memoria='"Ele não caiu. Sorriu, apontou para cima, e o teto se abriu em mais degraus."'),
 ]
+# o rigor de cada andar: vida % e ataque % sobre a forca do nivel, e o que o chefe faz (1 protegido pelos guardas, 2 se cura com guardas
+# vivos, 4 furia que cresce com o tempo, 8 chama guardas sem parar; somam)
+RIGOR = [(100, 100, 1), (105, 103, 8), (110, 106, 2), (115, 109, 4), (120, 112, 9), (125, 115, 5), (130, 118, 10), (135, 121, 12), (145, 125, 7), (160, 130, 15)]
+# monstro comum de cada nivel ate o 110: vida, ataque, defesa, absorcao, mira (mediana dos monstros dos mapas, alisada). Do 117 em diante, curva.py
+COMUM = {10: (130, 10, 70, 4, 350), 20: (240, 15, 90, 6, 420), 30: (400, 26, 150, 8, 550), 40: (560, 36, 250, 9, 700), 50: (800, 50, 340, 10, 780),
+         60: (1200, 68, 470, 12, 880), 70: (2000, 86, 590, 14, 1080), 80: (3500, 120, 640, 17, 1250), 90: (5800, 160, 820, 21, 1420),
+         100: (6900, 232, 860, 24, 1480), 110: (9500, 319, 1020, 29, 1700)}
+
+
+def linha(k, lv, vida, at, sk, df, ab, mira):
+    return '%s %d | %d | %d %d | %d %d | %d | %d | %d\n' % (k, lv, vida, *at, *sk, df, ab, mira)
+
+
+def tabela():
+    """Forca por nivel: um monstro da torre aguenta 1,35 vez o do mapa e bate 1,25; uma barra de um chefe vale 5 monstros e ele bate 1,6."""
+    t = ''
+    for lv, (vida, at, df, ab, mira) in COMUM.items():
+        t += linha('forca', lv, vida * 1.35, faixa(at * 1.25), faixa(at * 1.35), df, ab, mira)
+    for lv in range(120, 201, 10):
+        c = curva_comum(lv, True)
+        t += linha('forca', lv, c['vida'], c['at'], c['sk'], c['df'], c['ab'], forca(lv)[5])
+    for lv, (vida, at, df, ab, mira) in COMUM.items():
+        t += linha('fchefe', lv, vida * 5, faixa(at * 1.6), faixa(at * 1.8), df * 1.1, ab, mira * 1.05)
+    for lv in range(120, 201, 10):
+        v = forca(lv)
+        t += linha('fchefe', lv, v[0], v[1], v[2], v[3], v[4], v[5])
+    return t
+
+
 # a arma do Golpe Final da conquista, por classe, na ordem do JOB_CODE: prefixo do item
 ARMAS = ['wa1', 'wc1', 'ws1', 'wp1', 'wt1', 'ws2', 'wm1', 'wm1', 'wd1', 'wn1', 'wv1']
 
@@ -123,10 +152,15 @@ def main():
 //   golpe ID | AGING | ARMA DE CADA CLASSE (ordem do jogo) para quem deu o Golpe Final na conquista do andar
 //   final ID | ITENS, um deles sorteado para o Golpe Final nas outras vitorias com premio
 // premios N: vitorias com premio por dia, por conta. primeira A B: Lembrancas da primeira vitoria de cada andar = A + B x andar. depois N: das outras
+// plumas A B C: Plumas para a asa. Primeira vitoria de cada andar = A + B x andar; as outras com premio = C + andar
 premios 2
 primeira 20 10
 depois 10
-'''
+plumas 10 3 3
+''' + '''// forca NIVEL (um monstro) e fchefe NIVEL (uma barra de um chefe) | VIDA | ATAQUE | ATAQUE DA TECNICA | DEFESA | ABSORCAO | MIRA
+// rigor ID | NIVEL DO ANDAR | VIDA % | ATAQUE % | O QUE O CHEFE FAZ (soma de 1 protegido pelos guardas, 2 se cura, 4 furia, 8 chama guardas)
+// Os monstros usam a forca do nivel do andar; com um grupo acima dele, sobem 60% da diferenca ate a media do grupo (Masmorras.cpp, ForceLevel)
+''' + tabela()
     for i, a in enumerate(ANDARES):
         nome, origem, lv, esc = a['chefe']
         assert len(nome) < 31 and all(len(a[k].encode()) < 198 for k in ('texto', 'memoria')) and len(a['salas']) <= 6, nome
@@ -146,7 +180,8 @@ depois 10
         t += f"desafio {n} | {sum(q for k, _, _, q in s if k != 'resistir')} | 0 | {nome}\n"
         t += f"drops {n} | {d}\nmemoria {n} | {a['memoria']}\n"
         t += ''.join(f"etapa {n} | {k} | {px} | {pz} | {q}\n" for k, px, pz, q in s)
-        t += f"regra {n} | {a['monstros']} | {a['vidas']} | {a['minutos']}\nbau {n} | {a['bau']}\n"
+        t += f"regra {n} | {a['monstros']} | {a['vidas']} | {a['minutos'] + 5}\nbau {n} | {a['bau']}\n"
+        t += f"rigor {n} | {lv} | {' | '.join(map(str, RIGOR[i]))}\n"
         t += f"torre {n} | {a['barras']} | {a['guardas']} | {a['furia']}\ngolpe {n} | {aging} | {' '.join(arma)}\n"
         t += f"final {n} | {(a['shel'] or 'os112 os113 os114').upper()}\n"
         print('%2d %-28s nivel %3d vida %5d x%d ataque %d-%d defesa %d absorve %d mira %d  %s' % (i + 1, nome, lv, vida, a['barras'], *at, df, ab, mira, ' '.join(arma)))

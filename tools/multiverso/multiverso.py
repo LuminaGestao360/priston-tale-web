@@ -288,8 +288,8 @@ def ilhas():
 def tudo():
     i = ilhas(); pi = Mapa('forever-fall/pilai.smd'); leste, oeste, da_fonte, altar = vida.ricarten(halo); pillai, pillai_sul = vida.pillai()
     flutua = lambda nome, p, fase, giro=0, escala=1.: [Objeto(i[nome].move(giro=giro, escala=escala), p, None, (16, 3, fase))]
-    base = ilha(300, 420, Mat('field\\forever-fall\\la_1_01.bmp'), Mat('field\\forever-fall\\na01_06.bmp'), 9, 6, 8)
-    aet = aeternum.torre(base, cristal(34, 150, 'roxo'), halo(170, 'roxo'), lambda r: anel(r, 9, 16, PEDRA, 24, 12), luz('brilho_roxo'), OURO)
+    base = ilha(424, 420, Mat('field\\forever-fall\\la_1_01.bmp'), Mat('field\\forever-fall\\na01_06.bmp'), 9, 6, 8); base.partes = [p for p in base.partes if p[2][0].endswith('la_1_01.bmp')]   # so o gramado: a rocha e da torre
+    aet = aeternum.torre(base, cristal(38, 170, 'roxo'), halo(230, 'roxo'), lambda r: anel(r, 10, 18, PEDRA, 32, 14), luz('brilho_roxo'), OURO)
     return {
         'mv_astrolabio': astrolabio((1760, 720, -19700)),
         'mv_portal_roxo': altar + portal((734, 590, -20760), 250, 'roxo', 0, 'roxo') + [Objeto(disco(110, luz('runas')), (835, 212, -19300))],

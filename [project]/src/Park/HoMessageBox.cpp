@@ -1061,6 +1061,23 @@ void HoMessage::DrawTwoLineMessage(int x, int y, char *message1, char *message2,
 
  	int lineSize = messageLen;
 	messageWidth = lineSize;
+	int textW1 = messageTempLen1*6, textW2 = messageTempLen2*6;
+#ifdef PT_WEB
+	// the real width of each line: at 6 pixels a letter a long title ran out of the frame
+	{
+		HDC hdcM = GetLabelMeasureDC();
+		SIZE size;
+		if(hFont != NULL)
+			SelectObject( hdcM , hFont );
+		size.cx = 0; size.cy = 0;
+		if(messageTempLen1 > 0 && GetTextExtentPoint32(hdcM, MessageOne, messageTempLen1, &size)) textW1 = size.cx;
+		size.cx = 0;
+		if(messageTempLen2 > 0 && GetTextExtentPoint32(hdcM, MessageTwo, messageTempLen2, &size)) textW2 = size.cx;
+		int wide = textW1 + (clanMark != NULL ? 6*3 : 0);
+		if(wide < textW2) wide = textW2;
+		messageWidth = (wide+5)/6;
+	}
+#endif
  	x -= messageWidth/2*6+18/2;
 	y -= messageHeight*14+8*2+8;
 	
@@ -1082,7 +1099,7 @@ void HoMessage::DrawTwoLineMessage(int x, int y, char *message1, char *message2,
     	if(messageTempLen1 > 1)
 	{
  		if(clanMark == NULL)
-   			dsTextLineOut(hdc, x+9+messageWidth*6/2-messageTempLen1*6/2, y+5+2, MessageOne, messageTempLen1);
+   			dsTextLineOut(hdc, x+9+messageWidth*6/2-textW1/2, y+5+2, MessageOne, messageTempLen1);
 		else
    			dsTextLineOut(hdc, x+9+6*3, y+5+2, MessageOne, messageTempLen1);
 	}
@@ -1093,7 +1110,7 @@ void HoMessage::DrawTwoLineMessage(int x, int y, char *message1, char *message2,
 		SetTextColor( hdc, color2);
 	
 	if(messageTempLen2 > 0)
-  		dsTextLineOut(hdc, x+9+messageWidth*6/2-messageTempLen2*6/2, y+5+2+16, MessageTwo, messageTempLen2);
+  		dsTextLineOut(hdc, x+9+messageWidth*6/2-textW2/2, y+5+2+16, MessageTwo, messageTempLen2);
 	
 	lpDDSBack->ReleaseDC(hdc);
 

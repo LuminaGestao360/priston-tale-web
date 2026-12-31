@@ -9,9 +9,10 @@ gemas 490 990 1900 2900 4900
 gemas_aura 90 190 290 390 490
 //
 // A asa que evolui: forma N nivel plumas lembrancas (1 Folha, 2 Fada, 3 Andorinha, 4 Corvo, 5 Cristal, 6 Mare, 7 Fenix, 8 Dragao)
-// plumas = o que a propria troca de forma custa: so a primeira, que ainda nao tem penas. As outras pedem as 10 penas da forma de antes
+// A forma 1 nasce sozinha no nivel dela, de graca, com as Plumas da primeira pena: so o nivel dela conta aqui
+// plumas = o que a propria troca de forma custa, alem das 10 penas da forma de antes
 // A forca de cada forma esta no Forca.txt; os capitulos e o chefe do trofeu, em SrcServer/AsaConta.h
-forma 1 40 8 100
+forma 1 40 0 0
 forma 2 60 0 300
 forma 3 80 0 600
 forma 4 100 0 1000
@@ -47,3 +48,19 @@ cai fada 300
 cai dragao 300
 cai mare 4000
 cai fenix 150
+
+// a colecao (asas 15 a 22 e auras 10 a 14): precos em gemas e a chance, 1 em N, de um chefe de nivel 100+ deixar uma peca
+preco 15 6900
+preco 16 6900
+preco 17 9900
+preco 18 8900
+preco 19 8900
+preco 20 9900
+preco 21 10900
+preco 22 10900
+preco_aura 10 5900
+preco_aura 11 4900
+preco_aura 12 4900
+preco_aura 13 5900
+preco_aura 14 6900
+cai_colecao 1500

@@ -10,14 +10,17 @@
 //   lembrancas 20                for each one who took part, once per hunt and account
 //   premio FAIXA CODIGO[:QTD]    items too (FAIXA 1/2/3), to the Item Distributor
 //   primeira CODIGO[:QTD]        and these in the account's first hunt of the day
-//   faixa N | NIVEL MIN | NIVEL MAX     who may take part; over the maximum the boss takes no damage
+//   faixa N | NIVEL MIN | NIVEL MAX     (N 1 to 5) who may take part; over the maximum the boss takes no damage
 //   cacada N | mapa[,outro] | NOME DO MAPA | CHEFE (*Name of the .inf) | NOME NA TELA | HISTORIA
 //
 // Page lines (few '|' fields, so that an older missions window ignores them):
-//   #PTDAILY|H|S|state;minutes;next hour;length;lembrancas;your level;prize taken       state 0 = closed (next hour), 1 = opens within 10 minutes, 2 = open
+//   #PTDAILY|H|S|state;minutes;next hour;length;lembrancas;your level;prize taken;hours "12,16";hunts won;first prize of the day taken       state 0 = closed (next hour), 1 = opens within 10 minutes, 2 = open
 //   #PTDAILY|H|H|range;min;max;field;x;z;boss;life;map;name      boss 0 = still to appear, 1 = alive (life in %), 2 = defeated (life = minutes until it comes back, 0 = it does not)
 //   #PTDAILY|H|T|range;story        #PTDAILY|H|Z                 end: the window draws
+//   #PTDAILY|H|I|range;CODE:qty,CODE:qty;CODE:qty        what the prize of that range holds; and what the first of the day adds
 //   #PTDAILY|H|A|name;map                               the boss of this player's range has appeared
+//   #PTDAILY|H|Y|life;share;sure;place;hunters           the fight, to who is in it: the boss's life in %, his part of the damage in %, prize already his (0/1)
+//   #PTDAILY|H|D|place;share;hunters;name 1;share 1;name 2;share 2;name 3;share 3        after the fall, before W: how it was
 //   #PTDAILY|H|W|name;lembrancas;first of the day                this player's prize
 #include <windows.h>
 #include <stdio.h>
@@ -35,7 +38,7 @@
 #include "onserver.h"
 #include "Guarda.h"
 
-#define CA_BANDS	3
+#define CA_BANDS	5
 #define CA_HUNTS	24
 #define CA_HOURS	12
 #define CA_ITEMS	16
@@ -44,6 +47,8 @@
 #define CA_HITS		10		// ...or hits that count as much (a beginner beside strong players, a crowd)
 #define CA_MAXHIT	15		// one hit takes at most this much of its life (per thousand)
 #define CA_CROWD	60		// percent of life that each hunter after the first is worth
+#define CA_SURE		100		// how many a boss remembers...
+#define CA_GONE		180000	// ...and for how long (ms) after they left its map: who fell or lost the connection keeps the prize
 
 struct sCA_BAND { int min, max; };
 struct sCA_HUNT { int band; char keys[96]; char map[48]; char boss[32]; char name[48]; char text[200]; };
@@ -63,13 +68,18 @@ struct sCA_RUN {
 	smCHAR *boss; DWORD serial;
 	int down; DWORD fell;	// defeated, and when
 	int hunters;			// players on its map who have hit it
+	char sure[CA_SURE][32]; DWORD seen[CA_SURE]; int sures;		// who has already done his part, and when he was last on the map
 };
 static sCA_RUN Run[CA_BANDS+1];
 static int RunSlot = 0;			// yyyymmddhh of the open hunt, 0 = none
+static DWORD Said[CONNECTMAX];		// the last fight line of each player, so that it is sent only when it changes
 static int TestStart = -1;		// a GM's rehearsal: minute of the day it began
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 void Chefes_Grand( smCHAR *c );			// Chefes.cpp: as big as a boss of the whole map
+void Chefes_Helpers( smCHAR *c );			// Chefes.cpp: keeps who helped to bring a boss down
+void Conversa_Utf8( const char *in , char *out , int size );		// the page reads UTF-8, the game Latin-1
+void Chefes_World( const char *name , const char *map );		// Chefes.cpp: tells everybody (Latin-1)
 extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lpPlayInfo );	// OnSever.cpp
 int rsSetNoticeMessage( char *szMessage );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
@@ -150,6 +160,17 @@ static void Load()
 		}
 	}
 	fclose( fp );
+}
+
+// Cacadas.txt is UTF-8, the game's chat is Latin-1
+static void Latin( const char *in , char *out , int size )
+{
+	int n = 0;
+	for ( const unsigned char *p=(const unsigned char *)in; *p && n<size-1; p++ ) {
+		if ( (*p==0xC2 || *p==0xC3) && (p[1]&0xC0)==0x80 ) { out[n++] = (char)( ((*p&3)<<6) | (p[1]&63) ); p++; }
+		else out[n++] = (char)*p;
+	}
+	out[n] = 0;
 }
 
 // "fore-1,fore-2" has the map file "forest\fore-1.ase"
@@ -269,14 +290,17 @@ static void CallBoss( int b )
 	int x = r->x<<FLOATNS, z = r->z<<FLOATNS;
 	smCHAR *c = OpenMonsterFromName( h->boss , x , a->lpStage->GetHeight( x , z ) , z , NULL );
 	if ( !c ) return;
-	r->boss = c; r->serial = c->dwObjectSerial; r->hunters = 0;
+	r->boss = c; r->serial = c->dwObjectSerial; r->hunters = 0; r->sures = 0;
 	Chefes_Grand( c );
 	c->dwUpdateCharInfoTime = 0; c->ReopenCount = 1000;
 	if ( !c->lpAttackDamageList ) {		// the server keeps who hit it and how much (rsRecordCharDamage)
 		c->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];
 		if ( c->lpAttackDamageList ) ZeroMemory( c->lpAttackDamageList , sizeof(ATTACK_DAMAGE_LIST)*ATTACK_DAMAGE_LIST_MAX );
 	}
-	char msg[160];
+	char msg[160], name[48], map[48];
+	Latin( h->name , name , sizeof(name) );
+	Latin( h->map , map , sizeof(map) );
+	Chefes_World( name , map );
 	wsprintf( msg , "#PTDAILY|H|A|%s;%s" , h->name , h->map );
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
@@ -292,12 +316,67 @@ static ATTACK_DAMAGE_LIST *HitsOf( smCHAR *lpChar , rsPLAYINFO *p )
 	return NULL;
 }
 
-static void CountHunters( sCA_RUN *r )
+static int SureOf( sCA_RUN *r , rsPLAYINFO *p )
 {
-	int field = r->boss->lpExt1 ? ((STG_AREA *)r->boss->lpExt1)->lpField->FieldCode : -1;
-	r->hunters = 0;
-	for ( int i=0; i<CONNECTMAX; i++ )
-		if ( rsPlayInfo[i].Position.Area==field && HitsOf( r->boss , &rsPlayInfo[i] ) ) r->hunters++;
+	for ( int i=0; i<r->sures; i++ ) if ( !lstrcmpi( r->sure[i] , p->smCharInfo.szName ) ) return i;
+	return -1;
+}
+
+static int DidPart( smCHAR *boss , ATTACK_DAMAGE_LIST *hits )
+{
+	return hits->DamageCount>=boss->smCharInfo.Life[1]*CA_SHARE/100 || hits->Count>=CA_HITS;
+}
+
+static int AllDamage( smCHAR *boss )
+{
+	int all = 0;
+	for ( int k=0; k<ATTACK_DAMAGE_LIST_MAX; k++ ) if ( boss->lpAttackDamageList[k].dwUserCode ) all += boss->lpAttackDamageList[k].DamageCount;
+	return all;
+}
+
+static int PlaceOf( smCHAR *boss , int damage )
+{
+	int n = 1;
+	for ( int k=0; k<ATTACK_DAMAGE_LIST_MAX; k++ ) if ( boss->lpAttackDamageList[k].dwUserCode && boss->lpAttackDamageList[k].DamageCount>damage ) n++;
+	return n;
+}
+
+static int Share( int damage , int all ) { return all>0 ? (int)( (__int64)damage*100/all ) : 0; }
+
+// The fight, every 2 seconds: how many hunt, who has done his part, and a line to each of them.
+static void Follow( sCA_RUN *r )
+{
+	int field = r->boss->lpExt1 ? ((STG_AREA *)r->boss->lpExt1)->lpField->FieldCode : -1, all, life, n = 0;
+	if ( !r->boss->lpAttackDamageList || r->boss->smCharInfo.Life[1]<=0 ) return;
+	all = AllDamage( r->boss );
+	life = (int)( (__int64)r->boss->smCharInfo.Life[0]*100/r->boss->smCharInfo.Life[1] );
+	if ( life<1 ) life = 1;
+	for ( int i=0; i<CONNECTMAX; i++ ) if ( rsPlayInfo[i].Position.Area==field && HitsOf( r->boss , &rsPlayInfo[i] ) ) n++;
+	r->hunters = n;
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i]; char msg[80];
+		if ( !p->lpsmSock || !p->dwObjectSerial || !p->smCharInfo.szName[0] || p->Position.Area!=field ) continue;
+		int s = SureOf( r , p );
+		ATTACK_DAMAGE_LIST *hits = HitsOf( r->boss , p );
+		if ( s<0 && hits && r->sures<CA_SURE && DidPart( r->boss , hits ) ) { s = r->sures++; lstrcpyn( r->sure[s] , p->smCharInfo.szName , 32 ); }
+		if ( s>=0 ) r->seen[s] = dwPlayServTime;
+		if ( !hits ) continue;
+		int part = Share( hits->DamageCount , all ), place = PlaceOf( r->boss , hits->DamageCount );
+		DWORD now = (DWORD)( life+part*128+( s>=0 )*16384+( place&127 )*32768+( n&127 )*4194304 );
+		if ( now==Said[i] ) continue;
+		Said[i] = now;
+		wsprintf( msg , "#PTDAILY|H|Y|%d;%d;%d;%d;%d" , life , part , s>=0 , place , n );
+		SendQuickMessage2( p , msg );
+	}
+}
+
+// The boss of a range that is being hunted now, for the blows it announces (Chefes.cpp)
+smCHAR *Cacadas_Boss( int band , STG_AREA **area , const char **name )
+{
+	if ( band<1 || band>CA_BANDS || !RunSlot || Run[band].hunt<0 || Run[band].down || !BossAlive( &Run[band] ) || !Run[band].boss->lpExt1 ) return NULL;
+	*area = (STG_AREA *)Run[band].boss->lpExt1;
+	*name = Cfg.hunt[Run[band].hunt].boss;
+	return Run[band].boss;
 }
 
 // Minutes until a fallen boss comes back for who came late; 0 = not in this hunt (it needs 5 minutes to be fought).
@@ -322,19 +401,19 @@ void Cacadas_Tick()
 		int left = 0;
 		for ( int b=1; b<=CA_BANDS; b++ ) if ( Run[b].hunt>=0 && !Run[b].down ) left++;
 		RunClose();
-		if ( left ) rsSetNoticeMessage( "A Grande Cacada terminou. O chefe que ficou de pe voltou para a nevoa." );
+		if ( left ) rsSetNoticeMessage( "A Grande Ca\347ada terminou. O chefe que ficou de p\351 voltou para a n\351voa." );
 	}
 	if ( state==1 && warned!=hour ) {
 		char msg[120];
 		warned = hour;
-		wsprintf( msg , "Grande Cacada em %d minutos! Um chefe para cada faixa de nivel, premio para todos que ajudarem." , minutes );
+		wsprintf( msg , "Grande Ca\347ada em %d minutos! Um chefe para cada faixa de n\355vel, pr\352mio para todos que ajudarem." , minutes );
 		rsSetNoticeMessage( msg );
 	}
 	if ( state!=2 ) return;
 	warned = -1;
 	if ( !RunSlot ) {
 		RunOpen( slot , day , index );
-		rsSetNoticeMessage( "A Grande Cacada comecou! Abra Cacadas no menu e va ate o chefe do seu nivel." );
+		rsSetNoticeMessage( "A Grande Ca\347ada come\347ou! Abra Ca\347adas no menu e v\341 at\351 o chefe do seu n\355vel." );
 	}
 	for ( int b=1; b<=CA_BANDS; b++ ) {
 		sCA_RUN *r = &Run[b];
@@ -343,7 +422,8 @@ void Cacadas_Tick()
 		if ( r->down ) continue;
 		if ( BossAlive( r ) ) {
 			r->boss->ReopenCount = 1000;		// (else the server removes a monster with nobody near, and it came back whole)
-			CountHunters( r );
+			r->boss->dwLastTransTime = dwPlayServTime;	// (else one that nobody fought for 5 minutes leaves just as the first hunter comes near)
+			Follow( r );
 		}
 		else CallBoss( b );
 	}
@@ -365,7 +445,7 @@ int Cacadas_CanHit( rsPLAYINFO *p , smCHAR *lpChar )
 	if ( (dwPlayServTime-dwSaid)>4000 ) {
 		char msg[120];
 		dwSaid = dwPlayServTime;
-		wsprintf( msg , "> Este chefe e da cacada dos niveis %d a %d. O seu golpe nao o fere." , Cfg.band[b].min , Cfg.band[b].max );
+		wsprintf( msg , "> Este chefe \351 da ca\347ada dos n\355veis %d a %d. O seu golpe n\343o o fere." , Cfg.band[b].min , Cfg.band[b].max );
 		SendQuickMessage2( p , msg );
 	}
 	return FALSE;
@@ -462,7 +542,7 @@ static int Reward( rsPLAYINFO *p , int band , const char *name )
 	if ( first ) GiveItems( p , 0 );
 	wsprintf( msg , "#PTDAILY|H|W|%s;%d;%d" , name , Cfg.lemb , first );
 	SendQuickMessage2( p , msg );
-	wsprintf( msg , "> Grande Cacada: +%d Lembrancas e itens no Distribuidor de Itens." , Cfg.lemb );
+	wsprintf( msg , "> Grande Ca\347ada: +%d Lembran\347as e itens no Distribuidor de Itens." , Cfg.lemb );
 	SendQuickMessage2( p , msg );
 	Asas_OnHunt( p , Cfg.band[band].max , first );
 	if ( first ) Aventura_Prize( p , AV_HUNT , Cfg.band[band].max , "Grande Cacada" );
@@ -478,22 +558,33 @@ static int PartySize( rsPLAYINFO *p )
 // A monster fell (OnSever.cpp, before the list of who hit it is thrown away).
 void Cacadas_OnDeath( smCHAR *lpChar )
 {
-	int band, winners = 0, top = 0; char best[40] = "", msg[240];
+	int band, winners = 0, all; char msg[300], name[48], who[3][32], page[3][70];
+	Chefes_Helpers( lpChar );				// before anyone throws the list away: a boss counts for all who helped, in the missions too
 	sCA_RUN *r = RunOf( lpChar , &band );
 	if ( !r ) return;
 	ATTACK_DAMAGE_LIST *list = lpChar->lpAttackDamageList;
 	if ( !list || !list[0].dwUserCode ) { r->boss = 0; return; }		// it left without a fight: it comes back
 	static char took[CONNECTMAX];
-	int need = lpChar->smCharInfo.Life[1]*CA_SHARE/100, field = lpChar->lpExt1 ? ((STG_AREA *)lpChar->lpExt1)->lpField->FieldCode : -1;
+	ATTACK_DAMAGE_LIST *best[3] = { 0 , 0 , 0 };
+	int field = lpChar->lpExt1 ? ((STG_AREA *)lpChar->lpExt1)->lpField->FieldCode : -1;
 	r->down = TRUE; r->fell = dwPlayServTime;
 	ZeroMemory( took , sizeof(took) );
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
 		ATTACK_DAMAGE_LIST *hits = HitsOf( lpChar , p );
-		if ( !hits || p->Position.Area!=field ) continue;
-		if ( hits->DamageCount>=need || hits->Count>=CA_HITS ) took[i] = 1;
-		if ( hits->DamageCount>top ) { top = hits->DamageCount; lstrcpyn( best , p->smCharInfo.szName , sizeof(best) ); }
+		if ( hits && p->Position.Area==field && DidPart( lpChar , hits ) ) took[i] = 1;
+		if ( hits )
+			for ( int k=0; k<3; k++ ) if ( !best[k] || hits->DamageCount>best[k]->DamageCount ) {
+				for ( int j=2; j>k; j-- ) { best[j] = best[j-1]; lstrcpy( who[j] , who[j-1] ); }
+				best[k] = hits; lstrcpyn( who[k] , p->smCharInfo.szName , 32 );
+				break;
+			}
+		// he did his part and then fell, or his connection did: the prize stays his for some minutes
+		int s = p->lpsmSock && p->dwObjectSerial ? SureOf( r , p ) : -1;
+		if ( s>=0 && ( dwPlayServTime-r->seen[s] )<CA_GONE ) took[i] = 1;
 	}
+	all = AllDamage( lpChar );
+	for ( int k=0; k<3; k++ ) { page[k][0] = 0; if ( best[k] ) Conversa_Utf8( who[k] , page[k] , sizeof(page[k]) ); }
 	// whoever is in the party of one who took part helped too (the priestess who healed)
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
@@ -502,26 +593,48 @@ void Cacadas_OnDeath( smCHAR *lpChar )
 			if ( took[k]==1 && PartySize( &rsPlayInfo[k] )>1 && rsPlayInfo[k].lpPartyMaster==p->lpPartyMaster ) { took[i] = 2; break; }
 	}
 	for ( int i=0; i<CONNECTMAX; i++ ) {
-		int lv = rsPlayInfo[i].smCharInfo.Level;
-		if ( took[i] && lv>=Cfg.band[band].min && lv<=Cfg.band[band].max && Reward( &rsPlayInfo[i] , band , Cfg.hunt[r->hunt].name ) ) winners++;
+		rsPLAYINFO *p = &rsPlayInfo[i]; int lv = p->smCharInfo.Level;
+		if ( !took[i] || lv<Cfg.band[band].min || lv>Cfg.band[band].max ) continue;
+		ATTACK_DAMAGE_LIST *hits = HitsOf( lpChar , p );
+		wsprintf( msg , "#PTDAILY|H|D|%d;%d;%d" , hits ? PlaceOf( lpChar , hits->DamageCount ) : 0 , hits ? Share( hits->DamageCount , all ) : 0 , r->hunters );
+		for ( int k=0; k<3; k++ ) if ( best[k] ) wsprintf( msg+lstrlen( msg ) , ";%.45s;%d" , page[k] , Share( best[k]->DamageCount , all ) );
+		SendQuickMessage2( p , msg );
+		if ( Reward( p , band , Cfg.hunt[r->hunt].name ) ) winners++;
 	}
 	delete lpChar->lpAttackDamageList;		// (else the game sends its own list of the ten best to everyone near)
 	lpChar->lpAttackDamageList = 0;
-	wsprintf( msg , "Grande Cacada: %s caiu! Destaque: %s. Cacadores premiados: %d." , Cfg.hunt[r->hunt].boss , best , winners );
+	Latin( Cfg.hunt[r->hunt].name , name , sizeof(name) );
+	wsprintf( msg , "Grande Ca\347ada: %s caiu! Destaque: %s. Ca\347adores premiados: %d." , name , best[0] ? who[0] : "ningu\351m" , winners );
 	rsSetNoticeMessage( msg );
 	r->boss = 0;
 }
 
+// "PL104:3,PM104:3"
+static void ItemsText( int band , char *out , int size )
+{
+	out[0] = 0;
+	for ( int i=0; i<Cfg.itemCount; i++ ) {
+		char one[32];
+		if ( Cfg.item[i].band!=band ) continue;
+		wsprintf( one , "%s%s:%d" , out[0] ? "," : "" , Cfg.item[i].code , Cfg.item[i].qty );
+		if ( lstrlen( out )+lstrlen( one )<size ) lstrcat( out , one );
+	}
+}
+
 static void SendData( rsPLAYINFO *p )
 {
-	char msg[260], file[128]; int minutes, slot, hour, index, day, state, last = 0, x1, x2;
+	char msg[260], file[128], hours[48] = "", items[90], firsts[90]; int minutes, slot, hour, index, day, state, last, first, won; SYSTEMTIME st;
 	Load();
 	Chefes_Send( p );
 	if ( !Cfg.huntCount ) return;
 	state = HuntState( &minutes , &slot , &hour , &index , &day );
-	if ( state==2 ) AccRead( p , file , &last , &x1 , &x2 );
-	wsprintf( msg , "#PTDAILY|H|S|%d;%d;%d;%d;%d;%d;%d" , state , minutes , hour , Cfg.length , Cfg.lemb , p->smCharInfo.Level , state==2 && last==slot );
+	AccRead( p , file , &last , &first , &won );
+	GetLocalTime( &st );
+	for ( int i=0; i<Cfg.hourCount; i++ ) wsprintf( hours+lstrlen( hours ) , i ? ",%d" : "%d" , Cfg.hours[i] );
+	wsprintf( msg , "#PTDAILY|H|S|%d;%d;%d;%d;%d;%d;%d;%s;%d;%d" , state , minutes , hour , Cfg.length , Cfg.lemb , p->smCharInfo.Level , state==2 && last==slot ,
+		hours , won , first==st.wYear*10000+st.wMonth*100+st.wDay );
 	SendQuickMessage2( p , msg );
+	ItemsText( 0 , firsts , sizeof(firsts) );
 	for ( int b=1; b<=CA_BANDS; b++ ) {
 		int open = state==2 && RunSlot==slot, i = open ? Run[b].hunt : PickHunt( b , day , index ), life = 100, boss = 0, x = 0, z = 0;
 		if ( i<0 ) continue;
@@ -541,6 +654,9 @@ static void SendData( rsPLAYINFO *p )
 			x , z , boss , life , h->map , h->name );
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|H|T|%d;%s" , b , h->text );
+		SendQuickMessage2( p , msg );
+		ItemsText( b , items , sizeof(items) );
+		wsprintf( msg , "#PTDAILY|H|I|%d;%s;%s" , b , items , firsts );
 		SendQuickMessage2( p , msg );
 	}
 	SendQuickMessage2( p , "#PTDAILY|H|Z" );

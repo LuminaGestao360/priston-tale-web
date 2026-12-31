@@ -37,6 +37,8 @@
 
 extern smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lpPlayInfo );	// OnSever.cpp
 int Masmorras_Running( rsPLAYINFO *p );				// Masmorras.cpp
+int Pvp_IsField( int field );						// Pvp.cpp
+extern int FieldLimitLevel_Table[];				// field.cpp
 void Nomes_Latin( char *s );						// Nomes.cpp
 
 #define MS_REACH	260			// how near is "there"
@@ -111,6 +113,46 @@ static STG_AREA *AreaOf( int field )
 	for ( int i=0; i<STAGE_AREA_MAX; i++ )
 		if ( StageArea[i].lpStage && StageArea[i].lpField && StageArea[i].lpField->FieldCode==field ) return &StageArea[i];
 	return NULL;
+}
+
+// ---------- where to hunt ----------
+void Chefes_MapName( int field , char *name , int size );		// Chefes.cpp
+
+int Missoes_MayEnter( rsPLAYINFO *p , sFIELD *f )
+{
+	int need = f->LimitLevel>FieldLimitLevel_Table[f->FieldCode] ? f->LimitLevel : FieldLimitLevel_Table[f->FieldCode];
+	return need<=(int)p->smCharInfo.Level && !Pvp_IsField( f->FieldCode ) && f->FieldCode!=rsCASTLE_FIELD && f->FieldCode!=rsSOD_FIELD;
+}
+
+int Missoes_Best( rsPLAYINFO *p , int lvA , int lvB )
+{
+	int best = -1, score = 0, want = (int)p->smCharInfo.Level; char name[70];
+	if ( want<lvA ) want = lvA;
+	if ( want>lvB ) want = lvB;
+	for ( int i=0; i<STAGE_AREA_MAX; i++ ) {
+		STG_AREA *a = &StageArea[i]; int all = 0, in = 0, sum = 0;
+		if ( !a->lpStage || !a->lpField || !Missoes_MayEnter( p , a->lpField ) ) continue;
+		for ( int k=0; k<a->rsMonsterList.Counter; k++ ) {
+			rsSTG_MONSTER *m = &a->rsMonsterList.rsMonster[k];
+			if ( !m->lpCharInfo || m->lpCharInfo->wPlayClass[0]==MONSTER_CLASS_BOSS ) continue;
+			all++;
+			if ( (int)m->lpCharInfo->Level>=lvA && (int)m->lpCharInfo->Level<=lvB ) { in++; sum += m->lpCharInfo->Level; }
+		}
+		if ( !in || in*10<all*6 ) continue;						// most of the map has to count
+		Chefes_MapName( a->lpField->FieldCode , name , sizeof(name) );
+		if ( !name[0] ) continue;
+		int off = abs( sum/in-want ), s = 1000-off*10+in*20/all;		// near his level, and with few that do not count
+		if ( best<0 || s>score ) { best = a->lpField->FieldCode; score = s; }
+	}
+	return best;
+}
+
+int Missoes_Where( rsPLAYINFO *p , sCT *ct )
+{
+	int minutes;
+	if ( ct->maps[0] || ct->kind!=CT_KILL ) return -1;
+	if ( ct->boss ) return Chefes_Next( p , ct->lvA , ct->lvB , -1 , &minutes , NULL , 0 );
+	return Missoes_Best( p , ct->lvA , ct->lvB );
 }
 
 static double Far( int x , int z , int x2 , int z2 ) { return sqrt( (double)( x-x2 )*( x-x2 )+(double)( z-z2 )*( z-z2 ) ); }
@@ -204,11 +246,11 @@ static void Hold( rsPLAYINFO *p , sMSLIVE *w , sCT *ct , double d , int x , int 
 	if ( w->run!=ct->id ) {
 		if ( w->run || d>MS_CIRCLE-80 || p->smCharInfo.Life[0]<=0 || (int)( dwPlayServTime-w->rest )<0 || Masmorras_Running( p ) ) return;
 		w->run = ct->id; w->start = w->wave = dwPlayServTime; w->away = 0; w->mobs = 0;
-		Contratos_Notice( p , "Eles vem vindo! Fique no lugar ate o tempo acabar." );
+		Contratos_Notice( p , u8"Eles vêm vindo! Fique no lugar até o tempo acabar." );
 	}
 	int gone = (int)( ( dwPlayServTime-w->start )/1000 );
-	if ( p->smCharInfo.Life[0]<=0 ) { Stop( w , MS_REST ); Contratos_Notice( p , "Voce caiu, e o lugar se perdeu. Volte e tente de novo." ); return; }
-	if ( d>MS_CIRCLE ) { if ( ++w->away>MS_AWAY ) { Stop( w , MS_REST ); Contratos_Notice( p , "Voce saiu, e o lugar se perdeu. Volte e tente de novo." ); return; } }
+	if ( p->smCharInfo.Life[0]<=0 ) { Stop( w , MS_REST ); Contratos_Notice( p , u8"Você caiu, e o lugar se perdeu. Volte e tente de novo." ); return; }
+	if ( d>MS_CIRCLE ) { if ( ++w->away>MS_AWAY ) { Stop( w , MS_REST ); Contratos_Notice( p , u8"Você saiu, e o lugar se perdeu. Volte e tente de novo." ); return; } }
 	else w->away = 0;
 	if ( gone>=ct->goal ) { Stop( w , 0 ); Done( p , ct , x , z ); return; }
 	if ( (int)( dwPlayServTime-w->wave )>=0 ) {
@@ -252,7 +294,7 @@ static void Duel( rsPLAYINFO *p , sMSLIVE *w , sCT *ct , double d , int x , int 
 		w->run = ct->id; w->start = dwPlayServTime; w->away = 0;
 		w->mob[0] = c; w->serial[0] = c->dwObjectSerial; w->mobs = 1;
 		char t[120];
-		wsprintf( t , "%s apareceu!" , ct->foeName[0] ? ct->foeName : "Quem voce procura" );
+		wsprintf( t , "%s apareceu!" , ct->foeName[0] ? ct->foeName : u8"Quem você procura" );
 		Contratos_Notice( p , t );
 		return;
 	}
@@ -263,7 +305,7 @@ static void Duel( rsPLAYINFO *p , sMSLIVE *w , sCT *ct , double d , int x , int 
 		if ( dwPlayServTime-w->start<MS_DUEL*1000 ) return;
 	}
 	Stop( w , MS_REST );
-	Contratos_Notice( p , "Ele voltou para a nevoa. Volte ao lugar para chama-lo de novo." );
+	Contratos_Notice( p , u8"Ele voltou para a névoa. Volte ao lugar para chamá-lo de novo." );
 }
 
 static int Heat( double d ) { return d<=MS_REACH ? 5 : d<=500 ? 4 : d<=1000 ? 3 : d<=2000 ? 2 : 1; }
@@ -315,7 +357,7 @@ static void Follow( rsPLAYINFO *p , sMSLIVE *w , int send )			// once a second
 			if ( w->run==ct->id && ct->kind==CT_HOLD ) { left = ct->goal-(int)( ( dwPlayServTime-w->start )/1000 ); if ( left<0 ) left = 0; }
 			if ( w->run==ct->id && ct->kind==CT_DUEL ) left = 0;			// he is here
 		}
-		int field = here ? (int)p->Position.Area : Missoes_Field( ct );
+		int field = here ? (int)p->Position.Area : ct->maps[0] ? Missoes_Field( ct ) : on ? Missoes_Where( p , ct ) : -1;
 		if ( len<170 ) {
 			wsprintf( line+len , "%s%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" , len ? "|" : "" , ct->id , ct->kind , c->kills[i] , ct->goal , field , sx , sz , radius , left , heat );
 			len = lstrlen( line );
@@ -323,7 +365,7 @@ static void Follow( rsPLAYINFO *p , sMSLIVE *w , int send )			// once a second
 	}
 	if ( w->run && !running && dwPlayServTime-w->start>1500 ) {			// he left the map, or let the contract go
 		Stop( w , MS_REST );
-		Contratos_Notice( p , "Voce saiu do mapa. O lugar espera a sua volta." );
+		Contratos_Notice( p , u8"Você saiu do mapa. O lugar espera a sua volta." );
 	}
 	if ( ( send || running ) && lstrcmp( line , w->said ) ) {
 		char msg[300];
@@ -347,11 +389,14 @@ static void Follow( rsPLAYINFO *p , sMSLIVE *w , int send )			// once a second
 // Once per timer tick, from OnSever.cpp beside Novidades_Tick.
 void Missoes_Tick()
 {
-	static DWORD dwLast = 0; static int turn = 0;
+	static DWORD dwLast = 0, dwSave = 0; static int turn = 0;
+	static const char *volatile szMark = "Eles vem vindo! CACADAS-MISSOES-2";		// lets the update scripts check what this server.exe has
+	(void)szMark;
 	if ( ( dwPlayServTime-dwLast )<1000 ) return;
 	dwLast = dwPlayServTime; turn = !turn;
 	Contratos_CheckLoad();
 	MarcosLoad();
+	if ( ( dwPlayServTime-dwSave )>=60000 ) { dwSave = dwPlayServTime; Contratos_SaveAll(); }		// a restart loses a minute of hunting at most
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		rsPLAYINFO *p = &rsPlayInfo[i];
 		if ( !Ordem_Playing( p ) || !p->TransInfoFlag ) { if ( Live[i].player ) { Stop( &Live[i] , 0 ); Live[i].player = 0; } continue; }
@@ -389,8 +434,8 @@ int Marcos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	sCTCHAR *c = Contratos_Get( p );
 	STG_AREA *a = AreaOf( (int)p->Position.Area );
 	sMARCO *m = MarcoHere( p , c , a );
-	if ( !m || p->smCharInfo.Life[0]<=0 ) { Contratos_Notice( p , "Voce olha em volta, e nada chama a atencao." ); return TRUE; }
-	if ( MarcoFar( p , m , a )>MK_LOOK ) { Contratos_Notice( p , "Ainda nao e aqui. Chegue mais perto." ); return TRUE; }
+	if ( !m || p->smCharInfo.Life[0]<=0 ) { Contratos_Notice( p , u8"Você olha em volta, e nada chama a atenção." ); return TRUE; }
+	if ( MarcoFar( p , m , a )>MK_LOOK ) { Contratos_Notice( p , u8"Ainda não é aqui. Chegue mais perto." ); return TRUE; }
 	int b = m->n-1;
 	c->marks[b/32] |= 1u<<( b%32 );
 	Contratos_Save( c );

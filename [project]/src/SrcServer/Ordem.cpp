@@ -35,6 +35,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 #include "Guarda.h"
+#include "Titulo.h"
 #include "Ordem.h"
 
 int Jornada_IsBoss( smCHAR *lpChar );		// Jornada.cpp: bosses by class or by the map's boss list
@@ -514,6 +515,20 @@ void Ordem_Title( rsPLAYINFO *p , char *out , int size )
 	if ( !c->joined || c->rank<1 ) return;
 	lstrcpyn( out , OrdemPost[c->rank+1] , size );
 	if ( c->rank!=4 && lstrlen( out )+10<size ) lstrcat( out , " da Ordem" );
+}
+
+int Ordem_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )		// Titulo.cpp: only the next post
+{
+	if ( !p || !p->smCharInfo.szName[0] || max<1 ) return 0;
+	sORDCHAR *c = Ordem_Get( p );
+	int post = c->joined ? c->rank+2 : 2;		// the first post (Iniciado) shows no title
+	if ( post>ORD_POSTS ) return 0;
+	Ordem_CheckLoad();
+	lstrcpyn( out->text , OrdemPost[post] , sizeof(out->text) );
+	if ( post!=5 ) lstrcat( out->text , " da Ordem" );
+	out->src = TIT_ORDEM; out->param = Need[post].level;
+	out->tier = post>=9 ? TIT_LENDARIO : post>=7 ? TIT_EPICO : post>=5 ? TIT_RARO : TIT_COMUM;
+	return 1;
 }
 
 void Ordem_OnKill( rsPLAYINFO *p , smCHAR *lpChar )

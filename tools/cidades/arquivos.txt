@@ -9,6 +9,8 @@ marca /segredos_dados
 marca ORDEM-3
 marca CONTRATOS-48
 marca SEGURANCA-2
+marca #PTDAILY|V|S|
+marca Da para renovar nos ultimos
 [project]/dist/server/Contratos.txt
 [project]/dist/server/GameServer/NPC/Stella.npc
 [project]/dist/server/GameServer/NPC/casamento.npc
@@ -606,3 +608,49 @@ data/Field/Ricarten/mv_feira.smd
 data/Field/Ricarten/mv_feira_l.smd
 data/Field/Ricarten/mv_pi_feira.smd
 data/Field/Ricarten/mv_tenda.bmp
+# Asa de graça no nivel 40 (asas.md), noite de 6 minutos e neon (multiverso.md) e torre refeita (torre.md). Asas, Cartas, Loja e Torre.txt ja estao na lista
+marca asa_esconder
+marca o para de chamar guardas.
+data/Field/Ricarten/mv_cristais.smd
+data/Field/Ricarten/mv_pi_cristais.smd
+data/Field/Ricarten/mv_ilha_gelo.smd
+data/Field/Ricarten/mv_torre.bmp
+# pocoes (PL, PM, PS ate a Mystic) em todas as lojas, e mana liberada para compra
+marca POCOES-MANA
+[project]/dist/server/GameServer/NPC/Bcn01.npc
+[project]/dist/server/GameServer/NPC/Bcn02.npc
+[project]/dist/server/GameServer/NPC/Bcn03.npc
+[project]/dist/server/GameServer/NPC/Bcn04.npc
+[project]/dist/server/GameServer/NPC/Marina.npc
+[project]/dist/server/GameServer/NPC/acasia-store.NPC
+[project]/dist/server/GameServer/NPC/dungeon-keeper.npc
+[project]/dist/server/GameServer/NPC/flypitcher-store.npc
+[project]/dist/server/GameServer/NPC/navisko-store.npc
+[project]/dist/server/GameServer/NPC/phillay-store.npc
+[project]/dist/server/GameServer/NPC/ricarden-store.NPC
+[project]/dist/server/GameServer/NPC/ruiden-store.NPC
+[project]/dist/server/GameServer/NPC/yura-store.npc
+[project]/dist/server/Vip.txt
+# mercador de runas e precos das ferramentas de runa
+[project]/dist/server/GameServer/NPC/Sheltom-Peddler.NPC
+[project]/dist/server/GameServer/OpenItem/BI264.txt
+[project]/dist/server/GameServer/OpenItem/BI265.txt
+[project]/dist/server/GameServer/OpenItem/BI266.txt
+[project]/dist/server/GameServer/OpenItem/BI267.txt
+[project]/dist/server/GameServer/OpenItem/BI268.txt
+[project]/dist/server/GameServer/OpenItem/BI269.txt
+[project]/dist/server/GameServer/OpenItem/BI270.txt
+[project]/dist/server/GameServer/OpenItem/BI296.txt
+[project]/dist/server/GameServer/OpenItem/BI297.txt
+[project]/dist/server/GameServer/OpenItem/BI525.txt
+# Asas: Plumas tambem na torre e cobranca conferida (asas.md, torre.md). O Asas.txt e o Torre.txt ja estao acima
+marca andar da torre vencido
+# Grandes Cacadas ate o nivel 200 (cacadas.md). Cacadas.txt, MonsterLoad.txt e MonsterLimit.txt ja estao acima
+marca CACADAS-MISSOES-2
+[project]/dist/server/Golpes.txt
+[project]/dist/server/GameServer/Monster/HUNT_146_VigiadoLimiar.inf
+[project]/dist/server/GameServer/Monster/HUNT_150_RainhadasCinzas.inf
+[project]/dist/server/GameServer/Monster/HUNT_172_JuizdoSilencio.inf
+[project]/dist/server/GameServer/Monster/HUNT_176_GuardiaoAfogado.inf
+# Livro dos Segredos (segredos.md)
+marca segredos_dizer

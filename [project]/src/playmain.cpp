@@ -98,6 +98,8 @@ DWORD	dwGameWorldTime = 0;			//게임의 월드시간
 DWORD	dwGameHour = 12;					//게임의 시
 DWORD	dwGameMin  = 0;					//게임의 분
 DWORD	dwGameTimeOffset = 0;
+int GameDayMinute() { return (int)( ( dwGameWorldTime+dwGameTimeOffset )%1440 ); }
+
 
 int DarkLight = 0;
 extern int PtNovoEscuro( int Campo );		// field.cpp
@@ -775,6 +777,10 @@ int DrawLightImage( smSTAGE3D *lpStage , int x, int y, int z )
 }
 
 
+#ifdef PT_GFX_GL
+extern BOOL PtNeon_Lampada( int x, int z, int *r, int *g, int *b );	// NoiteNeon.h: Ricarten's lamps at night
+#endif
+
 int DrawLightImage()
 {
 	smFACE2D face2d;
@@ -809,7 +815,11 @@ int DrawLightImage()
 			face2d.width  = size;
 			face2d.height = size;
 			face2d.Transparency = 255;
-			face2d.r = 255; face2d.g = 255; face2d.b = 255;
+			int r = 255, g = 255, b = 255;
+#ifdef PT_GFX_GL
+			if ( PtNeon_Lampada( DrawLightSmall[cnt].smLight->x, DrawLightSmall[cnt].smLight->z, &r, &g, &b ) ) face2d.width = face2d.height = size*2;
+#endif
+			face2d.r = r; face2d.g = g; face2d.b = b;
 			face2d.x = DrawLightSmall[cnt].smLight->x;
 			face2d.y = DrawLightSmall[cnt].smLight->y;
 			face2d.z = DrawLightSmall[cnt].smLight->z;
@@ -847,7 +857,11 @@ int DrawLightImage()
 			face2d.width  = size;
 			face2d.height = size;
 			face2d.Transparency = 255;
-			face2d.r = 255; face2d.g = 255; face2d.b = 255;
+			int r = 255, g = 255, b = 255;
+#ifdef PT_GFX_GL
+			if ( PtNeon_Lampada( DrawLight[cnt].smLight->x, DrawLight[cnt].smLight->z, &r, &g, &b ) ) face2d.width = face2d.height = size*5/4;
+#endif
+			face2d.r = r; face2d.g = g; face2d.b = b;
 			face2d.x = DrawLight[cnt].smLight->x;
 			face2d.y = DrawLight[cnt].smLight->y;
 			face2d.z = DrawLight[cnt].smLight->z;
@@ -896,13 +910,17 @@ int SetStageDynLight(smSTAGE3D *lpStage , int x, int y, int z)
 		type = lpStage->smLight[cnt].type;
 
 		if ( dist<0x300000 && (type&smLIGHT_TYPE_DYNAMIC) && abs(dx)<0x2000 && abs(dz)<0x2000 ) {
+			int r = lpStage->smLight[cnt].r, g = lpStage->smLight[cnt].g, b = lpStage->smLight[cnt].b;
+#ifdef PT_GFX_GL
+			PtNeon_Lampada( lpStage->smLight[cnt].x, lpStage->smLight[cnt].z, &r, &g, &b );
+#endif
 			if ( (lpStage->smLight[cnt].type&smLIGHT_TYPE_NIGHT) && NightDayTime ) {
 
 				//######################################################################################
 				//작 성 자 : 오 영 석
 				smRender.AddDynamicLight( lpStage->smLight[cnt].type,
 										  lpStage->smLight[cnt].x,lpStage->smLight[cnt].y,lpStage->smLight[cnt].z,
-										  lpStage->smLight[cnt].r,lpStage->smLight[cnt].g,lpStage->smLight[cnt].b,
+										  r,g,b,
 										  0, lpStage->smLight[cnt].Range );
 				//######################################################################################
 			}
@@ -913,9 +931,9 @@ int SetStageDynLight(smSTAGE3D *lpStage , int x, int y, int z)
 					smRender.AddDynamicLight( lpStage->smLight[cnt].type,
 											  lpStage->smLight[cnt].x,lpStage->smLight[cnt].y,lpStage->smLight[cnt].z,
 											  //r,g,b,
-											  (lpStage->smLight[cnt].r*DarkLevel)>>8,
-											  (lpStage->smLight[cnt].g*DarkLevel)>>8,
-											  (lpStage->smLight[cnt].b*DarkLevel)>>8,
+											  (r*DarkLevel)>>8,
+											  (g*DarkLevel)>>8,
+											  (b*DarkLevel)>>8,
 											  0 , lpStage->smLight[cnt].Range );
 					//######################################################################################
 				}
@@ -2933,11 +2951,11 @@ int PlayPat3D()
 #endif
 
 		if ( WeatherMode==0 ) {
-			if ( dwGameHour<GAME_HOUR_DAY || dwGameHour>=GAME_HOUR_NIGHT ) {
+			if ( GAME_IS_NIGHT( GameDayMinute() ) ) {
 				BackSel = 2;
 			}
 			else {
-				if ( dwGameHour>=GAME_HOUR_DAY && dwGameHour<GAME_HOUR_GLOW ) 
+				if ( GameDayMinute()<GAME_SUNSET_START ) 
 					BackSel = 0;
 				else
 					BackSel = 1;
@@ -3018,7 +3036,7 @@ int PlayPat3D()
 
 
 					case FIELD_STATE_FOREST:
-						if ( dwGameHour<GAME_HOUR_DAY || dwGameHour>=GAME_HOUR_DARKNESS ) {
+						if ( GAME_IS_NIGHT( GameDayMinute() ) ) {
 							esPlayEffectBgm( 2 );			//밤
 						}
 						else {
@@ -3057,7 +3075,7 @@ int PlayPat3D()
 	if ( (PlayCounter&0x3)==0 ) {
 		//밤 낮의 변화
 		if ( StageField[lpCurPlayer->OnStageField]->State!=FIELD_STATE_ROOM &&
-		(dwGameHour<GAME_HOUR_DAY || dwGameHour>=GAME_HOUR_DARKNESS || 
+		( GAME_IS_NIGHT( GameDayMinute() ) || 
 			StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_DUNGEON) )
 		{
 			NightDayTime = 1;
@@ -3220,7 +3238,7 @@ int PlayPat3D()
 
 			//반디불 
 			if ( lpCurPlayer->OnStageField>=0 && StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_FOREST &&
-				 ( dwGameHour<GAME_HOUR_DAY || dwGameHour>=GAME_HOUR_DARKNESS ) && (PlayCounter&0x1FF)==0 ) {
+				 GAME_IS_NIGHT( GameDayMinute() ) && (PlayCounter&0x1FF)==0 ) {
 
 				if ( ((dwPlayTime>>3)&1)==0 ) {
 					StartEffect( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ , EFFECT_BANDI1 );
@@ -4749,7 +4767,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 
 			if ( !SizeMode && chrEachMaster->smCharInfo.State && !EachTradeButton ) {
 				lpD3DDevice->BeginScene();
-				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 );
+				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 , w-10 );
 				lpD3DDevice->EndScene();
 			}
 
@@ -4771,7 +4789,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 
 			if ( !SizeMode && chrEachMaster->smCharInfo.State ) {
 				lpD3DDevice->BeginScene();
-				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 );
+				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 , w-10 );
 				lpD3DDevice->EndScene();
 			}
 		}
@@ -4918,18 +4936,35 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 			SetTextColor( hdc, dwColor );
 
 			dsTextLineOut( hdc , MidX-dist , MidY-(h>>1)+h-16 , chrEachPlayer.smCharInfo.szName , len );
+
+			// a monster's level and how much life is left, under the bar
+			if ( chrEachPlayer.smCharInfo.State==TRUE && !EachTradeButton && chrEachMaster->smCharInfo.Life[1]>0 ) {
+				char szFoe[48];
+				int left = chrEachMaster->smCharInfo.Life[0];
+				int percent = left>0 ? (int)((((long long)left)*100 + chrEachMaster->smCharInfo.Life[1]-1) / chrEachMaster->smCharInfo.Life[1]) : 0;
+				if ( percent>100 ) percent = 100;
+				int flen = wsprintf( szFoe , "Nv %d  -  %d%%" , chrEachMaster->smCharInfo.Level , percent );
+				SIZE fsize; fsize.cx = 0; fsize.cy = 0;
+				GetTextExtentPoint32( hdc , szFoe , flen , &fsize );
+				int fy = MidY-(h>>1)+h+3 + 16*WinSizeY/600;
+				SetTextColor( hdc, RGB(0,0,0) );
+				dsTextLineOut( hdc , MidX-(fsize.cx>>1)+1 , fy+1 , szFoe , flen );
+				SetTextColor( hdc, RGB(255,230,170) );
+				dsTextLineOut( hdc , MidX-(fsize.cx>>1) , fy , szFoe , flen );
+			}
 #ifdef PT_WEB
 			// the title the player chose (server Titulo.cpp), small and soft under the name
 			if ( chrEachPlayer.smCharInfo.State!=TRUE && chrEachPlayer.smCharInfo.State!=FALSE ) {
-				extern const char *PtWeb_TitleOf( const char *szName );		// AutoHunt.cpp
-				const char *szTitle = PtWeb_TitleOf( chrEachPlayer.smCharInfo.szName );
+				extern const char *PtWeb_TitleOf( const char *szName , DWORD *color );		// AutoHunt.cpp
+				DWORD tint = 0;
+				const char *szTitle = PtWeb_TitleOf( chrEachPlayer.smCharInfo.szName , &tint );
 				if ( szTitle ) {
 					SIZE tsize; int tlen = lstrlen( szTitle );
 					tsize.cx = 0; tsize.cy = 0;
 					GetTextExtentPoint32( hdc , szTitle , tlen , &tsize );
 					SetTextColor( hdc, RGB(0,0,0) );
 					dsTextLineOut( hdc , MidX-(tsize.cx>>1)+1 , MidY-(h>>1)+h-1 , (char *)szTitle , tlen );
-					SetTextColor( hdc, RGB(236,208,138) );
+					SetTextColor( hdc, tint );
 					dsTextLineOut( hdc , MidX-(tsize.cx>>1) , MidY-(h>>1)+h-2 , (char *)szTitle , tlen );
 				}
 			}

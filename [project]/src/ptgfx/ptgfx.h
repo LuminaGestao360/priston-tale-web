@@ -102,9 +102,16 @@ struct PtWeatherScene {
 	float	AirFall, AirSize;	// falling at this speed (below 0: rising) and this many times a flake's size
 	const float *Splashes;		// per splash: x, y, z (world units, relative to Cam), age 0..1
 	int		nSplashes;
+	float	Motes;				// motes of light rising (the neon night of Ricarten), 0..1
 };
 // tint: colour the world is multiplied by; fog: colour and density (per world unit)
 void PtGfx_WeatherLook( const float tint[3], const float fog[3], float density );
+// The neon night of Ricarten (NoiteNeon.h): the city's coloured light seen from above, n x n RGBA (alpha: the
+// height it comes from, (y+256)/1024), and where the camera is in it (u, v), 1/side, and the camera's height.
+// For the world's draws after the sky, until PtGfx_WeatherWorld( FALSE ).
+void PtGfx_NeonMap( const unsigned char *rgba, int n );
+void PtGfx_NeonWorld( float amount, float u, float v, float k, float camY );
+void PtGfx_SkyNeon( const PtWeatherScene *s, float amount, float time );		// the city's glow and an aurora on the sky
 void PtGfx_WeatherOpenAir( BOOL bOn );		// outdoors: the skies' own dark fog (HoSky.cpp) only near the edge of the view
 void PtGfx_WeatherWorld( BOOL bOn );
 void PtGfx_WeatherDraw( const PtWeatherScene *s );
@@ -155,7 +162,7 @@ void PtGfx_WeatherMap( BOOL bOn );
 #define PTAURA_BOSS		9			// PtAura.Kind of a boss of a whole map; Class: its colour
 #define PTAURA_GROUND	34.0f		// half its size, world units
 struct PtAura {
-	int		Kind;					// 1..8, as SrcServer\Aura.cpp; 0: only wings
+	int		Kind;					// 1..8, as SrcServer\Aura.cpp; 10..17: the aura that evolves, form 1..8 (AuraLevel: its steps); 18..22: the collection's; 0: only wings
 	int		Class;					// 1..11 (JOB_CODE), for the star's colour
 	double	Pos[3];					// the feet, world units
 	float	Heights[PTAURA_GRID*PTAURA_GRID];	// the ground round them, relative to Pos[1]
@@ -176,8 +183,9 @@ struct PtAura {
 	float	Love;					// 0..1, how much of that shows: comes and goes softly
 	BOOL	bThread;				// the thread of light from this one to the other
 	float	Mate[3];				// the other's feet, relative to Pos
+	int		Vip;					// 1..3: VIP Bronze, Prata, Ouro (SrcServer\Vip.cpp): a crown and a ring; 0 none
 };
-#define PTWING_KINDS	14
+#define PTWING_KINDS	22
 #define PTLOVE_THREAD	260.0f		// how far the thread of light between a couple reaches
 #define PTWING_LEVELS	5
 #define PTWING_FEATHERS	80

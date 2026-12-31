@@ -23,8 +23,9 @@ Código: `[project]/src/AutoHunt.cpp` e `AutoHunt.h`. É chamado uma vez por qua
    morreram. Usa a caminhada do Guia com a caça ligada (`GoSeek`), sem avisar a página, e para assim que aparece um
    alvo ou alguém bate nele. Com "Ficar perto de onde liguei", só volta ao ponto de partida.
 
-Depois de matar, a caça espera até 2,5 s no lugar pelo drop (o servidor só põe os itens no chão
-quando a animação de morte termina), a não ser que outro monstro a ataque. Ela guarda onde os
+Depois de matar, com outro monstro a até 350 (`AH_DROP_NEAR`) ela segue para ele e volta para o drop em seguida. Sem nenhum
+perto, espera até 2,5 s no lugar (o servidor só põe os itens no chão quando a animação de morte termina). Antes esperava
+sempre, e no meio de muitos monstros perdia uns 2 s por morte. Ela guarda onde os
 últimos monstros morreram por 30 s e volta para pegar os itens perto desses lugares mesmo além
 do raio (até o dobro).
 
@@ -47,6 +48,17 @@ estamina (%), 3 mana mínima para a skill (%), 4 ficar perto de onde ligou (dist
 5 desligar sem poção de vida, 6 não pegar monstro com outro jogador do lado (grupo não conta),
 7 atacar primeiro quem está batendo, 8 monstros para usar área, 9 vida para a cura, 10 combo em sequência. `_PtWeb_AutoHuntState` também manda `paused`, `doing` (o que está
 fazendo, `Doing`) e `name` (o personagem), e a página guarda as opções por personagem.
+
+## O resumo e a volta depois da morte
+
+`_PtWeb_AutoHuntState` manda também o que a caça de agora (ou a última) rendeu: `secs`, `kills`, `exp`, `gold`, `left` (EXP para
+o próximo nível), `potions` (poções de vida no cinto e na mochila), `full` (1 algo ficou no chão por falta de lugar, 2 peso
+demais, e ele só anda). Ao morrer caçando, ou na viagem, o lugar fica guardado: `died` (mapa, -1 nenhum), `dead`, `diedHunt`.
+`_PtWeb_AutoHuntBack(1)` volta para lá e caça; `(0)` esquece. A página pergunta, e nunca volta sozinha.
+
+Entrar no mundo com um personagem desliga a caça e a viagem (`AutoHunt_Enter`, chamado em `SetGameMode`): antes a de um
+personagem continuava no outro. Item no chão não tem número próprio e o lugar dele na memória é reusado: `LootSerial` junta o
+código e a posição.
 
 ## Habilidades escolhidas (site `autohunt.js`, aba Habilidades)
 

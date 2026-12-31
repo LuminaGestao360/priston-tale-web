@@ -5,6 +5,9 @@
 //   4 Estrela     the star of the class (Aura.cpp, renewed at midnight)
 //   5 Castelo     the clan that holds the Bless Castle            6 Brasa    a clan placed 1st to 3rd in the SOD
 //   7 Masmorra    placed in the week's Masmorras      8 Gloria   Torneio champion      9 Mestre   *GM_ACCOUNT
+//   15 to 22: the collection (Alvorecer, Guardiao, Serafim, Geada, Tempestade, Relojoeiro, Serpe, Reliquia), a look with a
+//   light bonus: bought with gems, or now and then from a boss of level 100 up. Five auras of the collection the same
+//   way (10 to 14 among the auras; Aura.cpp). Both are for good, and both are bits of "owned" (the auras from bit 23)
 //   10 Corvo, 11 Fada, 12 Dragao, 13 Mare, 14 Fenix: forms too; as a look alone, before their time, they are also
 //      hunted (Asas_OnKill) and, some, bought with gems (Asas.txt)
 // The forms, the hunted and the bought ones are for good; the others last as long as the feat (as the auras do) and come
@@ -12,7 +15,8 @@
 //
 // THE WING THAT EVOLVES. Each character has one wing, that changes form eight times: Folha, Fada, Andorinha, Corvo,
 // Cristal, Mare, Fenix, Dragao (AsaConta.h). In each form it takes ten feathers, paid in Plumas, and each gives something of
-// its own (AsaPena_Sum, sinAsaBonus.h). With the ten, the next form asks for a level, the trophy of the boss that closes its
+// its own (AsaPena_Sum, sinAsaBonus.h). The first form is a gift: it comes by itself at its level, with the Plumas of the first
+// feather (EvoBorn). With the ten, the next form asks for a level, the trophy of the boss that closes its
 // chapters, a setting (engaste, bought with Lembrancas until the crafts exist) and Lembrancas. The form is what counts in the
 // Forca do Mundo (Forca.cpp), whatever he wears. It is kept beside the other file, in <character>.evo.
 //   Plumas: won dungeons (Masmorras.cpp), Grandes Cacadas (Cacadas.cpp), monsters of level 145 up and those where the Mare is
@@ -22,8 +26,10 @@
 //                       #PTDAILY|EVO|A|life;defense;rating;mana;absorption     what all his feathers give
 //                       #PTDAILY|EVO|B|kind of each of the ten feathers (AP_)
 //                       #PTDAILY|EVO|L|Plumas:gems;..                          the packs of the shop
+//                       #PTDAILY|EVO|H|dungeons he may still win today;the day's limit;Plumas of the best one for his level;its name;
+//                                      minutes until the boss of the next form's trophy comes (0: it is there; -1: not known)
 //                       #PTDAILY|EVO|S|form;force of the wing now (tenths of a percent);most;GM;feathers in this form;Plumas;those he may give
-//   At any time:        #PTDAILY|EVO|N|pluma, pena, trofeu, pronta or evoluiu;form (pena: the last one put in);text
+//   At any time:        #PTDAILY|EVO|N|pluma, pena, trofeu, pronta, nasceu or evoluiu;form (pena: the last one put in);text
 //   /asa_pena N                    puts in up to N feathers
 //   /asa_comprar_plumas N          buys the pack of N Plumas
 //   /asa_plumas N                  GM: N Plumas for himself, to test
@@ -35,15 +41,21 @@
 // The player picks one in the page's Guarda-roupa. DataServer\Asas\<hash>\<character>.txt keeps the wings chosen, the ones
 // owned (bits) and how far each has been strengthened (first the aura, then wings 1, 2...). A choice is checked against what
 // the character may use every time it is shown. Nothing goes in the character's save. Older files have only the first number.
-//   /asas_dados         answers  #PTDAILY|S|chosen|mask|level1|level2|level3     (bit n of mask: wings n may be used)
+//   /asas_dados         answers  #PTDAILY|S|chosen|mask|level1|level2|level3|hidden     (bit n of mask: wings n may be used)
 //                                #PTDAILY|SN|lembrancas|gems|aura now|0 to 5 for the aura and each wings, as digits|character's level
 //                                #PTDAILY|SP|costs of strengthening 1,2,..|prices n:gems,..|the same in gems|the aura's costs|the aura's in gems
 //                                #PTDAILY|SA|auras earned (bits)|the one shown, 0 none|n:minutes left,..   (-1: no date)|EXP percent he gets with them
+//   After them, the aura that evolves:  #PTDAILY|ALMA|form;steps;Plumas for a step;his Plumas;level of the next;Lembrancas of the next
+//   /asa_alma_passo     one step of the aura that evolves, paid in Plumas
+//   /asa_alma_evoluir   its next form                     /asa_alma_forma N   GM: form N (1 to 8), to test
 //   /asa_usar N         picks (0: none) and answers the same
+//   /asa_esconder N     1: nobody sees his wings, that go on giving their bonus; 0: seen again (the form of his wing, if none was picked)
 //   /asa_fortalecer N   strengthens wings N (0: the aura) by one, paid in Lembrancas (Oferenda.cpp). It never fails.
 //   /asa_fortalecer_gemas N    the same, paid in gems
 //   /asa_aura N         which of his auras the others see: n, 0 none, -1 the first. The bonus is the same with any
 //   /asa_comprar N      buys wings N with gems, for this character
+//   /asa_comprar_aura N buys the aura N of the collection (10 to 14) with gems, for this character
+//                                #PTDAILY|SC|prices of the collection's wings n:gems,..|its auras' n:gems,..   (with /asas_dados)
 //   After those two:    #PTDAILY|SR|OK or ERR|text
 // Who wears what goes to the game in the auras' answer (Aura.cpp, /auras_mapa).
 #include <windows.h>
@@ -75,6 +87,10 @@ int Casamento_ExpPercent( rsPLAYINFO *p );		// Casamento.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );					// Torneio.cpp
 int Masmorras_ExpPercent( rsPLAYINFO *p );				// Masmorras.cpp
 void Aura_SendMap( rsPLAYINFO *p );
+void Aura_Won( rsPLAYINFO *p , int n );
+void Conversa_Utf8( const char *in , char *out , int size );		// Conversa.cpp
+int Masmorras_ForWings( rsPLAYINFO *p , int *limit , int *plumes , char *name , int size );		// Masmorras.cpp
+int Chefes_NextOf( const char *szMap );					// Chefes.cpp
 int Oferenda_GetLemb( const char *szID );				// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
 int Loja_GetGems( const char *szID );					// Loja.cpp
@@ -93,9 +109,17 @@ int Forca_WingNow( rsPLAYINFO *p , int form , int *most );						// Forca.cpp
 
 static const char *AsaName[ASA_KINDS+1] = { "", "Asas de Folha", "Asas de Andorinha", "Asas de Cristal", "Asas da Estrela",
 	"Asas do Castelo", "Asas de Brasa", "Asas da Masmorra", "Asas da Gloria", "Asas do Mestre",
-	"Asas do Corvo", "Asas de Fada", "Asas de Dragao", "Asas da Mare", "Asas de Fenix" };
+	"Asas do Corvo", "Asas de Fada", "Asas de Dragao", "Asas da Mare", "Asas de Fenix",
+	"Asas do Alvorecer", "Asas do Guardiao", "Asas do Serafim", "Asas de Geada", "Asas da Tempestade",
+	"Asas do Relojoeiro", "Asas da Serpe", "Asas da Reliquia" };
 
-struct sASA { int chosen, owned, show; BYTE level[ASA_KINDS+1]; };		// level[0]: the aura; show: see Asa_AuraShow
+#define COL_WING	15				// the first of the collection's wings
+#define COL_AURA	10				// its auras, as they are picked (Aura.cpp)
+#define COL_AURAS	5
+#define COL_BIT( k )	( 1<<( 23+(k) ) )		// aura k (0 to 4) in sASA::owned
+static const char *ColAuraName[COL_AURAS] = { "Mandala dos Ciclos", "Anel do Eclipse", "Selo Arcano", "Selo Carmesim", "Estrela de Prata" };
+
+struct sASA { int chosen, owned, show, hidden; BYTE level[ASA_KINDS+1]; };		// level[0]: the aura; show: see Asa_AuraShow
 static sASA Asa[CONNECTMAX];			// read from the file once per character
 static char AsaFor[CONNECTMAX][32];
 static DWORD AsaSerial[CONNECTMAX];	// of this visit: he may have been here before, and changed his wings from another place since
@@ -116,11 +140,18 @@ static sEVO Evo[CONNECTMAX];
 static char EvoFor[CONNECTMAX][32];
 static DWORD EvoSerial[CONNECTMAX];
 
+struct sALMA { int form, steps; };		// the aura that evolves: form 0 while not born
+static sALMA Alma[CONNECTMAX];
+static char AlmaFor[CONNECTMAX][32];
+static DWORD AlmaSerial[CONNECTMAX];
+static const char *AlmaName[AE_FORMS+1] = { "", "Aura de Folhas", "Aura de Fada", "Aura de Vento", "Aura de Corvo",
+	"Aura de Cristal", "Aura da Mare", "Aura de Fenix", "Aura de Dragao" };
+
 // ---- Asas.txt (server folder, read again every 5 minutes) ----
 enum { AD_CORVO , AD_FADA , AD_DRAGAO , AD_MARE , AD_FENIX , AD_KINDS };
 static const char *AdName[AD_KINDS] = { "corvo", "fada", "dragao", "mare", "fenix" };
 struct sASA_CFG { int cost[2][ASA_LEVELS] , gems[2][ASA_LEVELS] ,		// [1]: the aura, which comes and goes, for less
-	 price[ASA_KINDS+1] , one[AD_KINDS]; sAE_CFG evo; };
+	 price[ASA_KINDS+1] , one[AD_KINDS] , auraPrice[COL_AURAS] , catalog; sAE_CFG evo; };
 
 static sASA_CFG *AsaConfig()
 {
@@ -136,6 +167,13 @@ static sASA_CFG *AsaConfig()
 	memcpy( c.one , one , sizeof(one) );
 	c.evo = AsaEvo_Default();
 	c.price[11] = 4900; c.price[12] = 6900; c.price[14] = 8900;
+	{
+		static const int wing[ASA_KINDS-COL_WING+1] = { 6900, 6900, 9900, 8900, 8900, 9900, 10900, 10900 };
+		static const int aura[COL_AURAS] = { 5900, 4900, 4900, 5900, 6900 };
+		for ( int i=COL_WING; i<=ASA_KINDS; i++ ) c.price[i] = wing[i-COL_WING];
+		memcpy( c.auraPrice , aura , sizeof(aura) );
+	}
+	c.catalog = 1500;
 	fp = fopen( "Asas.txt" , "r" );
 	if ( !fp ) return &c;
 	while ( fgets( line , sizeof(line) , fp ) ) {
@@ -148,6 +186,8 @@ static sASA_CFG *AsaConfig()
 			for ( int i=0; i<ASA_LEVELS; i++ ) if ( b[i]>=0 ) c.gems[aura][i] = b[i];		// 0: not for gems
 		}
 		else if ( !lstrcmpi( k , "preco" ) && sscanf( line , "%*s %d %d" , &a , b )==2 ) { if ( a>=10 && a<=ASA_KINDS && b[0]>=0 ) c.price[a] = b[0]; }
+		else if ( !lstrcmpi( k , "preco_aura" ) && sscanf( line , "%*s %d %d" , &a , b )==2 ) { if ( a>=COL_AURA && a<COL_AURA+COL_AURAS && b[0]>=0 ) c.auraPrice[a-COL_AURA] = b[0]; }
+		else if ( !lstrcmpi( k , "cai_colecao" ) && sscanf( line , "%*s %d" , &a )==1 ) c.catalog = a<0 ? 0 : a;
 		else if ( !lstrcmpi( k , "cai" ) && sscanf( line , "%*s %31s %d" , w , &a )==2 ) {
 			for ( int i=0; i<AD_KINDS; i++ ) if ( !lstrcmpi( w , AdName[i] ) ) c.one[i] = a<0 ? 0 : a;
 		}
@@ -191,6 +231,8 @@ static void AsaFile( rsPLAYINFO *p , char *szFile )
 	wsprintf( szFile , "DataServer\\Asas\\%02d\\%s.txt" , h%100 , name );
 }
 
+static int AsaGlow( sASA *w );
+
 // What the character has (NULL: not a player in the game)
 static sASA *AsaGet( rsPLAYINFO *p )
 {
@@ -207,11 +249,16 @@ static sASA *AsaGet( rsPLAYINFO *p )
 			if ( fscanf( fp , "%d" , &n )==1 ) {
 				w->owned = n;
 				int i;
-				for ( i=0; i<=ASA_KINDS && fscanf( fp , "%d" , &n )==1; i++ ) w->level[i] = (BYTE)( n<0 ? 0 : n>ASA_LEVELS ? ASA_LEVELS : n );
-				if ( i>ASA_KINDS && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<=8 ) w->show = n;
+				for ( i=0; i<=ASA_SAVED && fscanf( fp , "%d" , &n )==1; i++ ) w->level[i] = (BYTE)( n<0 ? 0 : n>ASA_LEVELS ? ASA_LEVELS : n );
+				if ( i>ASA_SAVED && fscanf( fp , "%d" , &n )==1 && n>=-1 && n<COL_AURA+COL_AURAS ) {
+					w->show = n;
+					if ( fscanf( fp , "%d" , &n )==1 ) w->hidden = n==1;		// a file from before it ends here
+				}
 			}
 			fclose( fp );
 		}
+		int glow = AsaGlow( w );		// one brilho for all the wings, the collection's too
+		for ( int i=ASA_SAVED+1; i<=ASA_KINDS; i++ ) w->level[i] = (BYTE)glow;
 		lstrcpyn( AsaFor[slot] , p->smCharInfo.szName , sizeof(AsaFor[slot]) );
 		AsaSerial[slot] = p->dwObjectSerial;
 	}
@@ -226,8 +273,8 @@ static int AsaSave( rsPLAYINFO *p , sASA *w )
 	fp = fopen( szTemp , "w" );
 	if ( !fp ) return FALSE;
 	fprintf( fp , "%d\n%d\n" , w->chosen , w->owned );
-	for ( int i=0; i<=ASA_KINDS; i++ ) fprintf( fp , "%d " , w->level[i] );
-	fprintf( fp , "\n%d\n" , w->show );
+	for ( int i=0; i<=ASA_SAVED; i++ ) fprintf( fp , "%d " , w->level[i] );
+	fprintf( fp , "\n%d\n%d\n" , w->show , w->hidden );
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
 	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
@@ -239,6 +286,7 @@ void Asas_Forget( const char *szName )
 {
 	for ( int i=0; i<CONNECTMAX; i++ ) {
 		if ( !lstrcmpi( AsaFor[i] , szName ) ) { AsaFor[i][0] = 0; AsaSerial[i] = 0; ZeroMemory( &Asa[i] , sizeof(Asa[i]) ); }
+		if ( !lstrcmpi( AlmaFor[i] , szName ) ) { AlmaFor[i][0] = 0; AlmaSerial[i] = 0; ZeroMemory( &Alma[i] , sizeof(Alma[i]) ); }
 		if ( !lstrcmpi( EvoFor[i] , szName ) ) { EvoFor[i][0] = 0; EvoSerial[i] = 0; ZeroMemory( &Evo[i] , sizeof(Evo[i]) ); }
 	}
 }
@@ -317,7 +365,7 @@ static sEVO *EvoGet( rsPLAYINFO *p )
 		sAE_CFG *c = &AsaConfig()->evo;
 		ZeroMemory( e , sizeof(*e) );
 		e->form = AsaEvo_Start( p->smCharInfo.Level );
-		e->legacy = w->owned;
+		e->legacy = w->owned & 0x7FFF;		// wings 1 to 14: the collection is a look alone
 		for ( i=e->form+1; i<=AE_FORMS; i++ ) if ( Jornada_BossKills( p->smCharInfo.szName , c->form[i].map )>0 ) e->trophies |= 1<<i;
 	}
 	if ( !purse ) { e->purse = e->loose = hunted; e->feathers = 0; ZeroMemory( e->paid , sizeof(e->paid) ); }		// a file from before the purse
@@ -330,8 +378,9 @@ static sEVO *EvoGet( rsPLAYINFO *p )
 
 static void EvoNotice( rsPLAYINFO *p , const char *kind , int f , const char *text )
 {
-	char msg[240];
-	wsprintf( msg , "#PTDAILY|EVO|N|%s;%d;%s" , kind , f , text );
+	char msg[320], page[260];
+	Conversa_Utf8( text , page , sizeof(page) );		// a player's name may have accents: the page reads UTF-8, the game Latin-1
+	wsprintf( msg , "#PTDAILY|EVO|N|%s;%d;%s" , kind , f , page );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "> %s" , text );
 	SendQuickMessage2( p , msg );
@@ -376,6 +425,116 @@ static int AsaGlow( sASA *w )
 	return g;
 }
 
+static void AsaResult( rsPLAYINFO *p , int ok , const char *szText );
+
+// ---- the aura that evolves: <character>.alma ("form steps") ----
+static void AlmaFile( rsPLAYINFO *p , char *szFile )
+{
+	AsaFile( p , szFile );
+	lstrcpy( szFile+lstrlen( szFile )-3 , "alma" );
+}
+
+// NULL: not a player in the game yet. Nothing is written until he takes a step: at the first form's level it is simply his
+static sALMA *AlmaGet( rsPLAYINFO *p )
+{
+	int slot = AsaSlot( p );
+	if ( slot<0 || !p->smCharInfo.szName[0] || !p->TransInfoFlag || p->smCharInfo.Level<1 ) return NULL;
+	sALMA *a = &Alma[slot];
+	if ( AlmaSerial[slot]!=p->dwObjectSerial || lstrcmpi( AlmaFor[slot] , p->smCharInfo.szName ) ) {
+		char szFile[128]; FILE *fp;
+		ZeroMemory( a , sizeof(*a) );
+		AlmaFile( p , szFile );
+		fp = fopen( szFile , "r" );
+		if ( fp ) {
+			if ( fscanf( fp , "%d %d" , &a->form , &a->steps )!=2 || a->form<1 || a->form>AE_FORMS || a->steps<0 || a->steps>ALMA_STEPS ) a->form = a->steps = 0;
+			fclose( fp );
+		}
+		lstrcpyn( AlmaFor[slot] , p->smCharInfo.szName , sizeof(AlmaFor[slot]) );
+		AlmaSerial[slot] = p->dwObjectSerial;
+	}
+	if ( !a->form && p->smCharInfo.Level>=AsaConfig()->evo.form[1].level ) a->form = 1;
+	return a;
+}
+
+static int AlmaSave( rsPLAYINFO *p , sALMA *a )
+{
+	char szFile[128], szTemp[140]; FILE *fp;
+	AlmaFile( p , szFile );
+	wsprintf( szTemp , "%s.tmp" , szFile );
+	fp = fopen( szTemp , "w" );
+	if ( !fp ) return FALSE;
+	fprintf( fp , "%d %d\n" , a->form , a->steps );
+	int ok = !ferror( fp );
+	if ( fclose( fp ) ) ok = FALSE;
+	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
+	return Guarda_Trocar( szTemp , szFile );
+}
+
+// The form of p's aura that evolves (0: not born), and the steps in it (Aura.cpp)
+int Alma_Of( rsPLAYINFO *p , int *lpSteps )
+{
+	sALMA *a = p ? AlmaGet( p ) : NULL;
+	if ( lpSteps ) *lpSteps = a ? a->steps : 0;
+	return a ? a->form : 0;
+}
+
+static void AlmaStep( rsPLAYINFO *p )
+{
+	char msg[200]; sALMA *a = AlmaGet( p ); sEVO *e = EvoGet( p ); sAE_CFG *c = &AsaConfig()->evo;
+	if ( !a || !e ) return;
+	if ( !a->form ) { wsprintf( msg , "Sua aura nasce no nivel %d." , c->form[1].level ); AsaResult( p , FALSE , msg ); return; }
+	if ( a->steps>=ALMA_STEPS ) { AsaResult( p , FALSE , a->form<AE_FORMS ? "Os cinco passos estao feitos. Agora evolua a aura." : "A sua aura ja esta completa." ); return; }
+	int cost = Aura_IsGm( p ) ? 0 : c->feather[a->form];
+	if ( e->purse<cost ) { wsprintf( msg , "Faltam Plumas: o passo pede %d e voce tem %d." , cost , e->purse ); AsaResult( p , FALSE , msg ); return; }
+	sEVO was = *e;
+	e->purse -= cost; e->loose = AsaEvo_Loose( e->loose , e->purse );
+	if ( cost && !EvoSave( p , e ) ) { *e = was; AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
+	a->steps++;
+	if ( !AlmaSave( p , a ) ) { a->steps--; *e = was; EvoSave( p , e ); AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
+	wsprintf( msg , "Sua aura ficou mais forte: passo %d de %d." , a->steps , ALMA_STEPS );
+	AsaResult( p , TRUE , msg );
+	Aura_SendMap( p );
+}
+
+static void AlmaNext( rsPLAYINFO *p )
+{
+	char msg[200]; sALMA *a = AlmaGet( p ); sAE_CFG *c = &AsaConfig()->evo;
+	if ( !a || !a->form ) return;
+	int f = a->form+1, gm = Aura_IsGm( p ), lemb = gm ? 0 : AsaAlma_Lemb( *c , f );
+	int miss = gm && f<=AE_FORMS ? ALMA_OK : AsaAlma_Missing( *c , f , p->smCharInfo.Level , a->steps , Oferenda_GetLemb( p->szID ) );
+	switch ( miss ) {
+	case ALMA_LAST:				lstrcpy( msg , "Sua aura ja esta na ultima forma." ); break;
+	case ALMA_LEVEL:			wsprintf( msg , "Essa forma pede o nivel %d." , c->form[f].level ); break;
+	case ALMA_STEPS_MISSING:	wsprintf( msg , "Faltam passos: voce fez %d de %d." , a->steps , ALMA_STEPS ); break;
+	case ALMA_LEMB:				lstrcpy( msg , "Faltam Lembrancas. Voce ganha cacando." ); break;
+	}
+	if ( miss!=ALMA_OK ) { AsaResult( p , FALSE , msg ); return; }
+	sALMA was = *a;
+	a->form = f; a->steps = 0;
+	if ( !AlmaSave( p , a ) ) { *a = was; AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
+	if ( lemb && !Oferenda_SpendLemb( p->szID , lemb ) ) {
+		*a = was; AlmaSave( p , a );
+		AsaResult( p , FALSE , "Nao consegui cobrar as Lembrancas. Nada mudou." );
+		return;
+	}
+	wsprintf( msg , "Sua aura evoluiu: %s!" , AlmaName[f] );
+	AsaResult( p , TRUE , msg );
+	if ( f>=5 && !gm ) {
+		wsprintf( msg , "A aura de %s evoluiu: %s!" , p->smCharInfo.szName , AlmaName[f] );
+		rsSetNoticeMessage( msg );
+	}
+	Aura_SendMap( p );
+}
+
+static void AlmaTest( rsPLAYINFO *p , int form )
+{
+	sALMA *a = AlmaGet( p );
+	if ( !a || !Aura_IsGm( p ) || form<1 || form>AE_FORMS ) return;
+	a->form = form; a->steps = 0;
+	AlmaSave( p , a );
+	Aura_SendMap( p );
+}
+
 // bit n: the character may use wings n now
 static int AsaMask( rsPLAYINFO *p )
 {
@@ -402,6 +561,13 @@ int Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel )
 	if ( lpWingLevel ) *lpWingLevel = n ? AsaGlow( w ) : 0;
 	if ( lpAuraLevel ) *lpAuraLevel = w ? w->level[0] : 0;
 	return n;
+}
+
+// He wears them and nobody sees them, himself included (Aura_SendMap)
+int Asa_Hidden( rsPLAYINFO *p )
+{
+	sASA *w = p && p->smCharInfo.szName[0] ? AsaGet( p ) : NULL;
+	return w ? w->hidden : 0;
 }
 
 // The wings that count in the Forca do Mundo (Forca.cpp): the forms his has had, and the rare ones he owned before the wing
@@ -432,11 +598,16 @@ static void AsaSend( rsPLAYINFO *p )
 	wsprintf( msg , "#PTDAILY|SP|" );
 	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , c->cost[0][i] );
 	lstrcat( msg , "|" );
-	for ( i=10; i<=ASA_KINDS; i++ ) if ( c->price[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , c->price[i] );
+	for ( i=10; i<COL_WING; i++ ) if ( c->price[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , c->price[i] );
 	lstrcat( msg , "|" );
 	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , c->gems[0][i] );
 	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "|%d" , c->cost[1][i] );
 	for ( i=0; i<ASA_LEVELS; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "|%d" , c->gems[1][i] );
+	SendQuickMessage2( p , msg );
+	lstrcpy( msg , "#PTDAILY|SC|" );
+	for ( i=COL_WING; i<=ASA_KINDS; i++ ) if ( c->price[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , i , c->price[i] );
+	lstrcat( msg , "|" );
+	for ( i=0; i<COL_AURAS; i++ ) if ( c->auraPrice[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d," , COL_AURA+i , c->auraPrice[i] );
 	SendQuickMessage2( p , msg );
 	int auras = Aura_Mask( p );
 	wsprintf( msg , "#PTDAILY|SA|%d|%d|" , auras , Aura_Shown( p ) );
@@ -444,13 +615,20 @@ static void AsaSend( rsPLAYINFO *p )
 	int paid = Torneio_ExpPercent( p ) + Masmorras_ExpPercent( p ) + Casamento_ExpPercent( p );
 	wsprintf( msg+lstrlen( msg ) , "|%d" , paid + Aura_ExpExtra( p , paid ) );
 	SendQuickMessage2( p , msg );
-	wsprintf( msg , "#PTDAILY|S|%d|%d|%d|%d|%d" , w->chosen , AsaMask( p ) , c->evo.form[1].level , c->evo.form[3].level , c->evo.form[5].level );
+	wsprintf( msg , "#PTDAILY|S|%d|%d|%d|%d|%d|%d" , w->chosen , AsaMask( p ) , c->evo.form[1].level , c->evo.form[3].level , c->evo.form[5].level , w->hidden );
 	SendQuickMessage2( p , msg );
+	sALMA *a = AlmaGet( p );
+	if ( e && a ) {
+		int next = a->form && a->form<AE_FORMS ? a->form+1 : 0;
+		wsprintf( msg , "#PTDAILY|ALMA|%d;%d;%d;%d;%d;%d" , a->form , a->steps , a->form ? c->evo.feather[a->form] : 0 , e->purse ,
+			next ? c->evo.form[next].level : c->evo.form[1].level , next ? AsaAlma_Lemb( c->evo , next ) : 0 );
+		SendQuickMessage2( p , msg );
+	}
 	if ( !e ) return;
 	for ( i=1; i<=AE_FORMS; i++ ) {
 		sAE_FORM *f = &c->evo.form[i];
-		wsprintf( msg , "#PTDAILY|EVO|F|%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" , i , f->wing , f->level , f->plumes , e->purse , e->loose ,
-			( e->trophies>>i ) & 1 , f->setting , e->setting[f->setting] , c->evo.settingPrice[f->setting] , f->lemb , Forca_WingNow( p , f->wing , NULL ) ,
+		wsprintf( msg , "#PTDAILY|EVO|F|%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" , i , f->wing , f->level , i>1 ? f->plumes : 0 , e->purse , e->loose ,
+			i>1 ? ( e->trophies>>i ) & 1 : 1 , f->setting , e->setting[f->setting] , c->evo.settingPrice[f->setting] , i>1 ? f->lemb : 0 , Forca_WingNow( p , f->wing , NULL ) ,
 			c->evo.feather[i] , ASA_PENA_VALUE( i ) );
 		SendQuickMessage2( p , msg );
 	}
@@ -465,6 +643,9 @@ static void AsaSend( rsPLAYINFO *p )
 	lstrcpy( msg , "#PTDAILY|EVO|L|" );
 	for ( i=0; i<packs; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ";%d:%d" : "%d:%d" , count[i] , price[i] );
 	SendQuickMessage2( p , msg );
+	char name[60]; int limit = 0, plumes = 0, left = Masmorras_ForWings( p , &limit , &plumes , name , sizeof(name) );
+	wsprintf( msg , "#PTDAILY|EVO|H|%d;%d;%d;%s;%d" , left , limit , plumes , name , e->form && e->form<AE_FORMS ? Chefes_NextOf( c->evo.form[e->form+1].map ) : -1 );
+	SendQuickMessage2( p , msg );
 	int most = 0, now = Forca_WingNow( p , 0 , &most );
 	wsprintf( msg , "#PTDAILY|EVO|S|%d;%d;%d;%d;%d;%d;%d" , e->form , now , most , Aura_IsGm( p ) ? 1 : 0 , e->feathers , e->purse , e->loose );		// last: the page draws
 	SendQuickMessage2( p , msg );
@@ -472,8 +653,9 @@ static void AsaSend( rsPLAYINFO *p )
 
 static void AsaResult( rsPLAYINFO *p , int ok , const char *szText )
 {
-	char msg[200];
-	wsprintf( msg , "#PTDAILY|SR|%s|%s" , ok ? "OK" : "ERR" , szText );
+	char msg[320], page[260];
+	Conversa_Utf8( szText , page , sizeof(page) );		// as in EvoNotice
+	wsprintf( msg , "#PTDAILY|SR|%s|%s" , ok ? "OK" : "ERR" , page );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "> %s" , szText );
 	SendQuickMessage2( p , msg );
@@ -488,16 +670,24 @@ static void AsaUse( rsPLAYINFO *p , sASA *w , int n )
 		SendQuickMessage2( p , msg );
 		return;
 	}
-	if ( n==w->chosen ) return;
-	w->chosen = n;
+	if ( n==w->chosen && !w->hidden ) return;
+	w->chosen = n; w->hidden = 0;		// to pick one is to want it seen
 	AsaSave( p , w );
-	if ( n ) Cartas_On( p , "asa" , n );
 	Aura_SendMap( p );		// at once on his own screen; the others see it at their next question
+}
+
+static void AsaHide( rsPLAYINFO *p , sASA *w , int hide )
+{
+	sEVO *e = EvoGet( p );
+	if ( !hide && !( w->chosen && ( AsaMask( p ) & (1<<w->chosen) ) ) && e && e->form ) w->chosen = AsaConfig()->evo.form[e->form].wing;
+	w->hidden = hide ? 1 : 0;
+	AsaSave( p , w );
+	Aura_SendMap( p );
 }
 
 static void AsaShowAura( rsPLAYINFO *p , sASA *w , int n )
 {
-	if ( n<-1 || n>8 || ( n>0 && !( Aura_Mask( p ) & (1<<n) ) ) ) return;
+	if ( n<-1 || n>=COL_AURA+COL_AURAS || ( n>0 && !( Aura_Mask( p ) & (1<<n) ) ) ) return;
 	w->show = n==0 ? -1 : n<0 ? 0 : n;
 	AsaSave( p , w );
 	Aura_SendMap( p );
@@ -508,7 +698,8 @@ static void AsaStrengthen( rsPLAYINFO *p , sASA *w , int n , int inGems )
 	char msg[160]; int lv, cost;
 	const char *what = n ? AsaName[n<0 || n>ASA_KINDS ? 0 : n] : "aura";
 	if ( n<0 || n>ASA_KINDS ) return;
-	if ( n ? !( AsaMask( p ) & (1<<n) ) : !Aura_Of( p ) ) { AsaResult( p , FALSE , n ? "Voce ainda nao tem essas asas." : "Voce precisa estar com uma aura para fortalecer." ); return; }
+	if ( n ? !( AsaMask( p ) & (1<<n) ) : !( Aura_Mask( p ) & 0x1FF ) )		// the one that evolves grows by its own steps, and the collection's do not take brilho
+		{ AsaResult( p , FALSE , n ? "Voce ainda nao tem essas asas." : "Voce precisa estar com uma aura para fortalecer." ); return; }
 	lv = n ? AsaGlow( w ) : w->level[0];
 	if ( lv>=ASA_LEVELS ) { AsaResult( p , FALSE , "Ja esta no nivel maximo." ); return; }
 	cost = inGems ? AsaConfig()->gems[!n][lv] : AsaConfig()->cost[!n][lv];
@@ -523,7 +714,7 @@ static void AsaStrengthen( rsPLAYINFO *p , sASA *w , int n , int inGems )
 		wsprintf( msg , "brilho-%d-%d" , n , lv+1 );
 		if ( !Loja_SpendGems( p , cost , msg ) ) { *w = was; AsaSave( p , w ); AsaResult( p , FALSE , "Nao consegui cobrar as gemas. Nada mudou." ); return; }
 	}
-	else if ( cost ) Oferenda_SpendLemb( p->szID , cost );
+	else if ( cost && !Oferenda_SpendLemb( p->szID , cost ) ) { *w = was; AsaSave( p , w ); AsaResult( p , FALSE , "Nao consegui cobrar as Lembrancas. Nada mudou." ); return; }
 	wsprintf( msg , "%s: brilho %d de %d!" , n ? what : "Sua aura" , lv+1 , ASA_LEVELS );
 	AsaResult( p , TRUE , msg );
 	if ( lv+1==ASA_LEVELS && !Aura_IsGm( p ) ) {
@@ -544,10 +735,61 @@ static void AsaBuy( rsPLAYINFO *p , sASA *w , int n )
 	w->owned |= 1<<n;
 	if ( !AsaSave( p , w ) ) { w->owned &= ~(1<<n); AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
 	wsprintf( msg , "asas-%d" , n );
-	Loja_SpendGems( p , price , msg );
+	if ( !Loja_SpendGems( p , price , msg ) ) {
+		w->owned &= ~(1<<n); AsaSave( p , w );
+		AsaResult( p , FALSE , "Nao consegui cobrar as gemas. Nada mudou." );
+		return;
+	}
 	wsprintf( msg , "%s: a aparencia agora e sua, para sempre!" , AsaName[n] );
 	AsaResult( p , TRUE , msg );
 	AsaUse( p , w , n );
+}
+
+// bit n: the aura n of the collection is his (Aura.cpp). A GM has them all
+int Asa_AurasOwned( rsPLAYINFO *p )
+{
+	sASA *w = p && p->smCharInfo.szName[0] ? AsaGet( p ) : NULL;
+	int mask = 0, gm = Aura_IsGm( p );
+	for ( int k=0; w && k<COL_AURAS; k++ ) if ( gm || ( w->owned & COL_BIT( k ) ) ) mask |= 1<<( COL_AURA+k );
+	return mask;
+}
+
+static void AsaBuyAura( rsPLAYINFO *p , sASA *w , int n )
+{
+	char msg[160]; int price, k = n-COL_AURA;
+	if ( k<0 || k>=COL_AURAS || ( price = AsaConfig()->auraPrice[k] )<=0 ) { AsaResult( p , FALSE , "Essa aura nao esta a venda." ); return; }
+	if ( w->owned & COL_BIT( k ) ) { AsaResult( p , FALSE , "Voce ja tem essa aura." ); return; }
+	if ( Loja_GetGems( p->szID )<price ) { AsaResult( p , FALSE , "Gemas insuficientes." ); return; }
+	int was = w->show;
+	w->owned |= COL_BIT( k ); w->show = n;		// bought: it is the one seen
+	if ( !AsaSave( p , w ) ) { w->owned &= ~COL_BIT( k ); w->show = was; AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
+	wsprintf( msg , "aura-%d" , n );
+	if ( !Loja_SpendGems( p , price , msg ) ) { w->owned &= ~COL_BIT( k ); w->show = was; AsaSave( p , w ); AsaResult( p , FALSE , "Nao consegui cobrar as gemas. Nada mudou." ); return; }
+	wsprintf( msg , "%s: a aura agora e sua, para sempre!" , ColAuraName[k] );
+	AsaResult( p , TRUE , msg );
+	Aura_Won( p , n );
+	Aura_SendMap( p );		// at once on his own screen
+}
+
+// Now and then a boss of level 100 up leaves one piece of the collection he does not have yet
+static void ColDrop( rsPLAYINFO *p )
+{
+	int one = AsaConfig()->catalog, list[ASA_KINDS-COL_WING+1+COL_AURAS], count = 0, i; char msg[200];
+	sASA *w = AsaGet( p );
+	if ( one<=0 || !w || Aura_IsGm( p ) || ( rand()*32768u + rand() )%(unsigned)one ) return;
+	for ( i=COL_WING; i<=ASA_KINDS; i++ ) if ( !( w->owned & (1<<i) ) ) list[count++] = 1<<i;
+	for ( i=0; i<COL_AURAS; i++ ) if ( !( w->owned & COL_BIT( i ) ) ) list[count++] = COL_BIT( i );
+	if ( !count ) return;
+	int bit = list[rand()%count];
+	w->owned |= bit;
+	if ( !AsaSave( p , w ) ) { w->owned &= ~bit; return; }
+	const char *name = ""; char full[64];
+	for ( i=COL_WING; i<=ASA_KINDS; i++ ) if ( bit==(1<<i) ) name = AsaName[i];
+	for ( i=0; i<COL_AURAS; i++ ) if ( bit==COL_BIT( i ) ) { wsprintf( full , "aura %s" , ColAuraName[i] ); name = full; }
+	wsprintf( msg , "SORTE RARA! Voce ganhou: %s. Veja no Guarda-roupa." , name );
+	AsaResult( p , TRUE , msg );
+	wsprintf( msg , "%s encontrou: %s!" , p->smCharInfo.szName , name );
+	rsSetNoticeMessage( msg );
 }
 
 // A kill may win him the wings hunted there. One he already has is not rolled for.
@@ -564,6 +806,7 @@ void Asas_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 		else if ( e->mareOne>0 && Mare_Percent( lpChar , 0 )>0 && ( rand()*32768u + rand() )%(unsigned)e->mareOne==0 ) Asas_GivePlumes( p , 1 , TRUE , "a Mare trouxe" );
 	}
 	int boss = Chefes_IsBoss( lpChar ) || Masmorras_IsBoss( lpChar ) || ( m->wPlayClass[0]==MONSTER_CLASS_BOSS && !strstr( f->szName , "\\o_" ) );
+	if ( ( boss || Cacadas_WasBoss( lpChar ) ) && m->Level>=100 ) ColDrop( p );
 	if ( Cacadas_WasBoss( lpChar ) ) { if ( m->Level<100 ) return; kind = AD_FENIX; }
 	else if ( boss && f->FieldCode>=90 && f->FieldCode<=93 ) kind = AD_DRAGAO;		// the four dungeons of level 145 to 200
 	else if ( Mare_Percent( lpChar , 0 )>0 ) kind = AD_MARE;						// anything, where the Mare is up
@@ -627,7 +870,25 @@ static void EvoNext( rsPLAYINFO *p , sASA *w )
 		wsprintf( msg , "A asa de %s evoluiu: %s!" , p->smCharInfo.szName , AsaName[k->wing] );
 		rsSetNoticeMessage( msg );
 	}
-	if ( !w->chosen || w->chosen==c->form[was.form].wing ) AsaUse( p , w , k->wing );		// another look, picked by him, stays
+	Cartas_On( p , "asa" , f );
+	if ( w->hidden ) {			// it grows under the cloak: he sees it when he shows it again
+		if ( !w->chosen || w->chosen==c->form[was.form].wing ) { w->chosen = k->wing; AsaSave( p , w ); }
+	}
+	else if ( !w->chosen || w->chosen==c->form[was.form].wing ) AsaUse( p , w , k->wing );		// another look, picked by him, stays
+}
+
+// The first form, for everybody who reaches its level: no trophy, no price. With it, the Plumas of the first feather, that shows the way
+static void EvoBorn( rsPLAYINFO *p )
+{
+	char msg[160]; sAE_CFG *c = &AsaConfig()->evo; sEVO *e = EvoGet( p ); sASA *w = AsaGet( p );
+	if ( !e || !w || e->form || GetTickCount()-e->dwLemb<20000 ) return;		// see Asas_Look; a disk that refuses is not asked at every tick
+	sEVO was = *e;
+	e->form = 1; e->feathers = 0; e->purse += c->feather[1]; e->told = 0;
+	if ( !EvoSave( p , e ) ) { *e = was; e->dwLemb = GetTickCount(); return; }
+	if ( !w->chosen || !( AsaMask( p ) & (1<<w->chosen) ) ) { w->chosen = c->form[1].wing; w->hidden = 0; AsaSave( p , w ); }
+	Aura_SendMap( p );
+	wsprintf( msg , "Voce ganhou as %s e %d Plumas. Abra o Guarda-roupa, aba Evoluir asa, e coloque a primeira pena." , AsaName[c->form[1].wing] , c->feather[1] );
+	EvoNotice( p , "nasceu" , 1 , msg );
 }
 
 // Feathers: each costs the same in Plumas through the whole form, and never fails
@@ -635,7 +896,7 @@ static void EvoFeather( rsPLAYINFO *p , int n )
 {
 	char msg[200]; sAE_CFG *c = &AsaConfig()->evo; sEVO *e = EvoGet( p );
 	if ( !e || n<1 ) return;
-	if ( !e->form ) { AsaResult( p , FALSE , "Primeiro ganhe as Asas de Folha." ); return; }
+	if ( !e->form ) { AsaResult( p , FALSE , "Sua asa nasce no nivel 40." ); return; }
 	if ( e->feathers>=AE_FEATHERS ) { AsaResult( p , FALSE , e->form<AE_FORMS ? "As dez penas ja estao no lugar. Agora evolua a asa." : "A sua asa ja esta completa." ); return; }
 	int gm = Aura_IsGm( p ), put = gm ? ( n>AE_FEATHERS-e->feathers ? AE_FEATHERS-e->feathers : n ) : AsaEvo_CanPut( *c , e->form , e->feathers , e->purse , n );
 	if ( put<1 ) { wsprintf( msg , "Faltam Plumas: uma pena pede %d e voce tem %d." , c->feather[e->form] , e->purse ); AsaResult( p , FALSE , msg ); return; }
@@ -649,6 +910,7 @@ static void EvoFeather( rsPLAYINFO *p , int n )
 	AsaResult( p , TRUE , msg );
 	wsprintf( msg , "#PTDAILY|EVO|N|pena;%d;" , e->feathers );
 	SendQuickMessage2( p , msg );
+	Cartas_On( p , "asa" , e->form );
 	if ( e->form==AE_FORMS && e->feathers==AE_FEATHERS && !gm ) {
 		wsprintf( msg , "%s completou as oitenta penas da sua asa!" , p->smCharInfo.szName );
 		rsSetNoticeMessage( msg );
@@ -764,12 +1026,17 @@ void Asas_OnSeal( rsPLAYINFO *p )
 	EvoNotice( p , "pluma" , e->form , msg );
 }
 
-// Forca.cpp, every second and a half for each player: tells him, once, that the next form only waits for him
+// Forca.cpp, every second and a half for each player: gives him the first form at its level, and tells him, once, that the next only waits for him
 void Asas_Look( rsPLAYINFO *p )
 {
 	char msg[160]; sEVO *e = EvoGet( p ); sAE_CFG *c = &AsaConfig()->evo;
 	if ( !e || e->told==e->form+1 || e->form>=AE_FORMS ) return;
 	int f = e->form+1;
+	if ( f==1 ) {				// not as he comes in: his page would not show the notice yet
+		if ( !e->dwLemb ) e->dwLemb = GetTickCount() | 1;
+		else if ( p->smCharInfo.Level>=c->form[1].level ) EvoBorn( p );
+		return;
+	}
 	if ( AsaEvo_Missing( *c , f , p->smCharInfo.Level , e->feathers , e->purse , ( e->trophies>>f ) & 1 , 1 , c->form[f].lemb )!=AE_OK ) return;
 	if ( e->dwLemb && GetTickCount()-e->dwLemb<30000 ) return;		// his Lembrancas are in a file: not at every tick
 	e->dwLemb = GetTickCount();
@@ -787,14 +1054,19 @@ int Asa_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( !strncmp( szChatCommand , "/asa_usar " , 10 ) ) AsaUse( p , w , atoi( szChatCommand+10 ) );
 	else if ( !strncmp( szChatCommand , "/asa_fortalecer " , 16 ) ) AsaStrengthen( p , w , atoi( szChatCommand+16 ) , FALSE );
 	else if ( !strncmp( szChatCommand , "/asa_fortalecer_gemas " , 22 ) ) AsaStrengthen( p , w , atoi( szChatCommand+22 ) , TRUE );
+	else if ( !strncmp( szChatCommand , "/asa_esconder " , 14 ) ) AsaHide( p , w , atoi( szChatCommand+14 ) );
 	else if ( !strncmp( szChatCommand , "/asa_aura " , 10 ) ) AsaShowAura( p , w , atoi( szChatCommand+10 ) );
 	else if ( !strncmp( szChatCommand , "/asa_comprar " , 13 ) ) AsaBuy( p , w , atoi( szChatCommand+13 ) );
+	else if ( !strncmp( szChatCommand , "/asa_comprar_aura " , 18 ) ) AsaBuyAura( p , w , atoi( szChatCommand+18 ) );
 	else if ( !lstrcmpi( szChatCommand , "/asa_evoluir" ) ) EvoNext( p , w );
 	else if ( !lstrcmpi( szChatCommand , "/asa_engaste" ) ) EvoSetting( p );
 	else if ( !strncmp( szChatCommand , "/asa_pena " , 10 ) ) EvoFeather( p , atoi( szChatCommand+10 ) );
 	else if ( !strncmp( szChatCommand , "/asa_comprar_plumas " , 20 ) ) EvoBuyPlumes( p , atoi( szChatCommand+20 ) );
 	else if ( !strncmp( szChatCommand , "/asa_plumas " , 12 ) ) { if ( Aura_IsGm( p ) ) Asas_GivePlumes( p , atoi( szChatCommand+12 ) , TRUE , "teste do GM" ); }
 	else if ( !strncmp( szChatCommand , "/asa_dar_pluma " , 15 ) ) EvoGive( p , szChatCommand+15 );
+	else if ( !lstrcmpi( szChatCommand , "/asa_alma_passo" ) ) AlmaStep( p );
+	else if ( !lstrcmpi( szChatCommand , "/asa_alma_evoluir" ) ) AlmaNext( p );
+	else if ( !strncmp( szChatCommand , "/asa_alma_forma " , 16 ) ) AlmaTest( p , atoi( szChatCommand+16 ) );
 	else if ( !strncmp( szChatCommand , "/asa_forma " , 11 ) ) EvoTest( p , w , atoi( szChatCommand+11 ) );
 	else if ( lstrcmpi( szChatCommand , "/asas_dados" ) ) return FALSE;
 	AsaSend( p );

@@ -1126,6 +1126,7 @@ int	rsRecordAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Lev
 //관리자 인지 조사
 int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
 int FixedEvents_ExpPercent();		// FixedEvents.cpp
+int Vip_ExpPct( rsPLAYINFO *p );		// Vip.cpp
 int FixedEvents_DropPercent();
 void FixedEvents_Tick();
 int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cpp
@@ -1237,10 +1238,12 @@ void Mare_Tick();
 int Segredos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Segredos.cpp
 int Segredos_OnSay( rsPLAYINFO *p , const char *szSaid );
 void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c );
+void Segredos_OnDeath( smCHAR *c );
 void Segredos_Tick();
 void Segredos_PointsReopen();		// the birth places closed around the hidden merchants open again
 void Cacadas_Tick();							// Cacadas.cpp
 void Cacadas_OnDeath( smCHAR *lpChar );
+void Chefes_HelpKill( rsPLAYINFO *killer , smCHAR *c );		// Chefes.cpp
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );
 void Chefes_Tick();								// Chefes.cpp
@@ -3534,6 +3537,50 @@ int	OpenEnemyMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAY
 }
 
 
+// At most CRYSTAL_MAX monsters of crystals alive at the same time for each character, wherever they are. Kept by the
+// character's name, so that leaving and coming back does not free a place. The castle's soldiers have their own limit.
+#define CRYSTAL_MAX		3
+#define CRYSTAL_LIST	1024
+static struct { smCHAR *lpChar; DWORD serial; char name[32]; } CrystalOut[CRYSTAL_LIST];
+int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
+
+static int CrystalAlive( int i )
+{
+	smCHAR *c = CrystalOut[i].lpChar;
+	return c && c->Flag && c->dwObjectSerial==CrystalOut[i].serial && c->smCharInfo.Life[0]>0;
+}
+
+static int CrystalCount( rsPLAYINFO *p )
+{
+	int count = 0;
+	for ( int i=0; i<CRYSTAL_LIST; i++ )
+		if ( CrystalAlive( i ) && !lstrcmp( CrystalOut[i].name , p->smCharInfo.szName ) ) count++;
+	return count;
+}
+
+// A crystal's monster does not go into a town with its owner: TRUE = it goes away now (character.cpp). Only the ones
+// kept here: pets and skill summons are not.
+int Cristal_LeftInTown( smCHAR *c )
+{
+	rsPLAYINFO *p = c->lpMasterPlayInfo;
+	for ( int i=0; p && i<CRYSTAL_LIST; i++ ) {
+		if ( CrystalOut[i].lpChar!=c || CrystalOut[i].serial!=c->dwObjectSerial ) continue;
+		STG_AREA *a = FindStageField( p->Position.x , p->Position.z );
+		return a && a->lpField && a->lpField->State==FIELD_STATE_VILLAGE;
+	}
+	return FALSE;
+}
+
+static void CrystalKeep( rsPLAYINFO *p , smCHAR *c )
+{
+	for ( int i=0; i<CRYSTAL_LIST; i++ ) {
+		if ( CrystalAlive( i ) ) continue;
+		CrystalOut[i].lpChar = c; CrystalOut[i].serial = c->dwObjectSerial;
+		lstrcpyn( CrystalOut[i].name , p->smCharInfo.szName , sizeof(CrystalOut[i].name) );
+		return;
+	}
+}
+
 //몬스터 크리스탈로 몬스터 출현 시킴
 int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO *lpPlayInfo )
 {
@@ -3784,6 +3831,11 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 			}
 		}
 
+		if ( !CastleFlag && lpPlayInfo && CrystalCount( lpPlayInfo )>=CRYSTAL_MAX ) {
+			SendQuickMessage2( lpPlayInfo , "> Limite de 3 cristais ao mesmo tempo. O cristal voltou para a mochila." );
+			return -1;		// back to the bag (smTRANSCODE_THROWITEM)
+		}
+
 		for(cnt=0;cnt<8;cnt++) {
 			cnt2 = rand()%8;
 			dx = x+(ptItemSettingPosi[ cnt2&7 ].x<<(FLOATNS+1));
@@ -3850,6 +3902,7 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 						lpChar->smCharInfo.ClassClan = lpPlayInfo->smCharInfo.ClassClan ;	//클랜 설정
 
 					lpChar->Clan_CastleMasterFlag = BillingCrystalFlag;
+					CrystalKeep( lpPlayInfo , lpChar );
 				}
 
 				smTRANS_COMMAND_EX	TransCommandEx;
@@ -9933,6 +9986,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			ExpUp += 20;
 		}
 
+		ExpUp += Vip_ExpPct( lprsPlayInfo );		// VIP Bronze, Prata, Ouro: 5, 10, 15%
 		ExpUp += rsBeginnerBuff_ExpUp( lprsPlayInfo );		// the helper NPCs' blessing
 
 		//시간별 경험치 분배 ( 베트남 )
@@ -10067,6 +10121,7 @@ int srAutoCharMain( smCHAR *lpChar )
 			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
 			Pvp_OnDeath( lpChar );			// the boss of the Zona de Guerra (Pvp.cpp)
 			Chefes_OnDeath( lpChar );		// when the boss of a map fell, and who hit it most (Chefes.cpp)
+			Segredos_OnDeath( lpChar );		// everyone who hit the rare creature (Segredos.cpp)
 			Jornada_OnDeath( lpChar );		// everyone who hit the boss of a map (Jornada.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억
@@ -10119,6 +10174,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					Cartas_OnKill( lprsPlayInfo , lpChar );		// letters of the little dragon (Cartas.cpp)
 					Chama_OnKill( lprsPlayInfo , lpChar );		// the week and the book of the clan (Chama.cpp)
 					Grupo_OnKill( lprsPlayInfo , lpChar );		// missions, contracts, Jornada and Lembrancas of the group (Grupo.cpp)
+					Chefes_HelpKill( lprsPlayInfo , lpChar );	// a boss, in the missions and contracts of who helped (Chefes.cpp)
 					rsMapDrop_Put( lprsPlayInfo , lpChar , MapDrops_Roll( lpChar ) );	// map specialty (MapDrops.cpp)
 
 					if ( rsPushKillMonster( lpChar , lprsPlayInfo , ((STG_AREA *)lpChar->lpExt1) )==FALSE ) {
@@ -10605,7 +10661,7 @@ int srAutoPlayMain()
 	if ( (srAutoPlayCount&0x3FF)==0 ) {
 		dwServ_GameTimeHour = GetGameTimeHour();
 		//밤낮 확인하여 세팅
-		if ( dwServ_GameTimeHour>=GAME_HOUR_DAY && dwServ_GameTimeHour<GAME_HOUR_DARKNESS )
+		if ( !GAME_IS_NIGHT( ( ( GetCurrentTime()-dwOffsetTime )/GAME_WORLDTIME_MIN )%1440 ) )
 			dwServ_NightDay = FALSE;
 		else
 			dwServ_NightDay = TRUE;
@@ -16905,7 +16961,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 {
 	int money;
 
-	rsInvenTrace( lpPlayInfo , "BUY layout: sITEM size / info at / header at" , (int)sizeof(sITEM) ,
+	rsInvenTrace( lpPlayInfo , "BUY layout: sITEM size / info at / header at (POCOES-MANA)" , (int)sizeof(sITEM) ,
 		(int)((char *)&lpTransBuyShopItem->sItem.sItemInfo - (char *)&lpTransBuyShopItem->sItem) ,
 		(int)((char *)&lpTransBuyShopItem->sItem.sItemInfo.ItemHeader - (char *)&lpTransBuyShopItem->sItem.sItemInfo) );
 	rsInvenTrace( lpPlayInfo , "BUY request: code / serial the game sent" , (int)lpTransBuyShopItem->sItem.sItemInfo.CODE ,
@@ -16941,11 +16997,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 		lpTransBuyShopItem->size = sizeof(TRANS_BUY_SHOPITEM);
 	}
 
-	//기력약 못사도록 금지 ( 테섭제외)
-	if ( !rsServerConfig.TestSeverMode ) {
-		if ( (lpTransBuyShopItem->sItem.sItemInfo.CODE&sinITEM_MASK2)==sinPM1 ) return FALSE;
-		//if ( lpTransBuyShopItem->sItem.sItemInfo.CODE==(sinPL1|sin04) ) return FALSE;
-	}
+	// Mana potions are sold like the others (the original server refused them). POCOES-MANA
 
 	if ( CheckItemForm( &lpTransBuyShopItem->sItem.sItemInfo )==TRUE &&
 		lpTransBuyShopItem->sItem.sItemInfo.Price<=lpPlayInfo->ServerMoney &&

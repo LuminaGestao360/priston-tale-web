@@ -29,6 +29,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 #include "Guarda.h"
+#include "Titulo.h"
 #include "Torre.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -39,18 +40,20 @@ extern char *rsPostBoxCharName;
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 void Titulo_Refresh( rsPLAYINFO *p );					// Titulo.cpp
 int Aura_IsGm( rsPLAYINFO *p );							// Aura.cpp
+int Asas_GivePlumes( rsPLAYINFO *p , int n , int loose , const char *why );		// Asas.cpp
 
 #define TORRE_FILE "DataServer\\Torre\\torre.txt"
 struct sHERO { char date[12], last[32], names[170]; int ms, wins; };		// names: "Name:class,Name:class"; a message holds 255 letters
 static sHERO Hero[TORRE_FLOORS+1];
 static int Open = 1, Loaded = 0;
-static int CfgPrizes = 2, CfgFirst = 20, CfgPerFloor = 10, CfgAfter = 10;
+static int CfgPrizes = 2, CfgFirst = 20, CfgPerFloor = 10, CfgAfter = 10, CfgPlume[3] = { 10 , 3 , 3 };		// Plumas: see Torre.txt
 
 void Torre_Line( const char *line )
 {
 	sscanf( line , "premios %d" , &CfgPrizes );
 	sscanf( line , "primeira %d %d" , &CfgFirst , &CfgPerFloor );
 	sscanf( line , "depois %d" , &CfgAfter );
+	sscanf( line , "plumas %d %d %d" , CfgPlume , CfgPlume+1 , CfgPlume+2 );
 }
 
 static int Floors()
@@ -227,6 +230,8 @@ void Torre_Won( rsPLAYINFO **who , int n , int floor , int ms , const char *last
 				const char *d = strchr( i.levels , '-' );
 				Aventura_Prize( p , AV_DUNGEON , d ? atoi( d+1 ) : i.minLevel , "Andar da Aeternum" );
 				GiveCodes( p , i.chest , FALSE , doc );
+				int plumes = first ? CfgPlume[0]+CfgPlume[1]*floor : CfgPlume[2] ? CfgPlume[2]+floor : 0;
+				if ( plumes>0 ) Asas_GivePlumes( p , plumes , FALSE , "andar da torre vencido" );
 				if ( mine && !conquest ) GiveCodes( p , i.t->last , TRUE , "Golpe Final" );
 			} else lemb = 0;
 		}
@@ -275,6 +280,21 @@ int Torre_Titles( rsPLAYINFO *p , char out[][48] , int max )
 		else wsprintf( out[n++] , "Heroi do %do Andar" , hero );
 	}
 	return n;
+}
+
+int Torre_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )		// Titulo.cpp: of the first floor nobody has beaten yet
+{
+	int top = Floors(), d = 1;
+	Load();
+	while ( d<=top && Hero[d].date[0] ) d++;
+	if ( d>top || max<2 ) return 0;
+	if ( d==top ) lstrcpy( out[0].text , "Conquistador da Aeternum" );
+	else wsprintf( out[0].text , "Heroi do %do Andar" , d );
+	wsprintf( out[1].text , "Golpe Final do %do Andar" , d );
+	out[0].src = out[1].src = TIT_TORRE; out[0].param = out[1].param = d;
+	out[0].tier = d==top ? TIT_LENDARIO : TIT_EPICO; out[1].tier = TIT_EPICO; out[1].have = 0;
+	lstrcpy( out[0].what , "h" ); lstrcpy( out[1].what , "g" );
+	return 2;
 }
 
 // The character was deleted and its name is free again: he stays on the wall, but the new owner of the name is no hero

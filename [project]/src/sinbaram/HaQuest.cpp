@@ -115,7 +115,10 @@ int cHaQuest::HaCheckQuestElementary(int npcNum,int QuestKey,int KindClan)
 	if((haElementaryQuestLog & QUESTBIT_ELEMENTARY_B) && !(haElementaryQuestLog & QUESTBIT_ELEMENTARY_C))
 		haElementaryQuestLog |= QUESTBIT_ELEMENTARY_C;		// the next one opens right after the second
 	if(!CheckNowQuestState(0))return FALSE;  //현재진행중 퀘스트 체크
-	if(sinChar->Level > 39){
+	int UnderWay = FALSE;	// a beginner's quest taken before level 40 can still be finished after it
+	for(int q=0;q<8;q++)
+		if(sHaQuestElementary[q].CODE)UnderWay = TRUE;
+	if(sinChar->Level > 39 && !UnderWay){
 		if(npcNum==0){
 			for(int i=0;i<8;i++){   //현재 진행중인 퀘스트만 초기화
 				if(chaQuest.sHaQuestElementary[i].CODE){

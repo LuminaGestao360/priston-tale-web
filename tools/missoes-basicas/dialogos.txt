@@ -188,7 +188,7 @@ Você ganhou 5 pontos de atributo e 2 pontos de habilidade. O amuleto, os anéis
 == LevelQuest80_2start
 Quer mais poder? Então torne-se alguém de confiança do Reino. Para isso, um morador precisa recomendar você.
 [Missão]
-Vá a Navisko, fale com Minuren e atenda ao pedido dela.
+Vá a Navisko, fale com Minuren e atenda ao pedido dela. Vá de dia: à noite ela some da cidade.
 [Prêmio]
 2 pontos de atributo a mais em cada nível, do 80 em diante, EXP e ouro.
 == LevelQuest80_2start2
@@ -197,10 +197,10 @@ Eu não lembro de nada do que acontece depois que o sol se põe. Dizem que três
 Traga um Vamp Dourado, um Vamp Prateado e um Vamp de Bronze para Minuren.
 Dourado: STYX Archon, Ra'shas.
 Prateado: Slayon, HellSing, Vermun Actarun, Vega Demitri, Unholy Knight, Bloody Rose.
-Bronze: Apostasy, Vega Demir, El Rasi Kun, ZZangPy, Eed, Platin Mav, Guilty Gorden, Grave Shakins, Bauton, Cyclone, Mekhist.
+Bronze: Apostasy, Vega Demir, El Rasi Kun, ZZangPy, Eed, Platin Mav, Guilty Gorden, Grave Shakins, Bauton, Cyclops, Fright Nemyun, Mekhist.
 == LevelQuest80_2Path
 Os chefes de clã carregam os Sheltoms Vamp, mas aparecem pouco. Procure com calma.
-Preciso de um Vamp Dourado, um Prateado e um de Bronze.
+Preciso de um Vamp Dourado, um Prateado e um de Bronze. Volte de dia: à noite eu não estou aqui.
 == LevelQuest80_2Path2
 Você trouxe os três! Eu já começo a lembrar... Obrigada!
 O Reino precisa de gente assim. Leve esta recomendação a Derik, o comandante dos cavaleiros.

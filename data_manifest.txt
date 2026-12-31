@@ -31640,10 +31640,7 @@ image/Sinimage/Quest/LevelQuest70end.sin	176	aedeb7f5e80ad1fe
 image/Sinimage/Quest/LevelQuest70Path.sin	134	e2487fd040248d70
 image/Sinimage/Quest/LevelQuest70start.sin	434	47c358e5e64bb676
 image/Sinimage/Quest/LevelQuest80_2end.sin	275	6ea26531c2dc81c0
-image/Sinimage/Quest/LevelQuest80_2Path.sin	143	962c8589cff45930
 image/Sinimage/Quest/LevelQuest80_2Path2.sin	214	c509ee2f008204f6
-image/Sinimage/Quest/LevelQuest80_2start.sin	266	111b67e88cf96236
-image/Sinimage/Quest/LevelQuest80_2start2.sin	519	d1496b0bf5f73481
 image/Sinimage/Quest/LevelQuest80end.sin	230	59aaa44a906520bc
 image/Sinimage/Quest/LevelQuest80Path.sin	173	de943d5020f6ea7a
 image/Sinimage/Quest/LevelQuest80start.sin	381	326b8b78f2417e7f
@@ -31659,3 +31656,6 @@ image/Sinimage/Quest/LevelQuest90_2start2.sin	312	eda51dc690abde50
 image/Sinimage/Quest/LevelQuest90end.sin	192	c820dd8032e4253d
 image/Sinimage/Quest/LevelQuest90Path.sin	128	61bb9cdf041e8e20
 image/Sinimage/Quest/LevelQuest90start.sin	387	3126c8e358af4786
+image/Sinimage/Quest/LevelQuest80_2Path.sin	185	4c190f1c13821701
+image/Sinimage/Quest/LevelQuest80_2start.sin	306	f0409a6e5218c744
+image/Sinimage/Quest/LevelQuest80_2start2.sin	535	8fb893e1b02516d5

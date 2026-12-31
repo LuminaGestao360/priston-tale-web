@@ -19533,6 +19533,9 @@ static DWORD DeckWeaponFamily( int JobCode )
 	return 0;
 }
 
+// /dar_set: 150 to 200, only that level's set (tools/conjuntos; 200 takes the divine piece where there is one)
+static int DeckTier = 0;
+
 // the best item of a family the player can wear, made into *lpItem
 static int DeckPickItem( rsPLAYINFO *lpPlayInfo , DWORD dwFamily , int Aging , sITEMINFO *lpItem )
 {
@@ -19551,6 +19554,10 @@ static int DeckPickItem( rsPLAYINFO *lpPlayInfo , DWORD dwFamily , int Aging , s
 			if ( !CanClassUseWeapon( JobCode, lpDef->CODE ) ) continue;
 			int ord = DeckItemOrdinal( lpDef->CODE );
 			if ( ord<=0 || ( ord>30 && !DeckIsNewGear( lpDef->CODE ) ) ) continue;	// event, costume and premium items
+			if ( DeckTier && dwFamily!=sinOS1 ) {
+				int want = ( ( dwFamily==sinDA1 || dwFamily==sinDA2 ) ? 11 : 74 ) + ( DeckTier-150 )/10;
+				if ( lpDef->Level<150 || ( ord!=want && !( DeckTier==200 && ord==want+1 ) ) ) continue;
+			}
 			for ( i=0; i<TriedCount; i++ ) if ( Tried[i]==cnt ) break;
 			if ( i<TriedCount ) continue;
 			if ( best<0 || lpDef->Level>DefaultItems[best].Item.Level ||
@@ -19566,6 +19573,7 @@ static int DeckPickItem( rsPLAYINFO *lpPlayInfo , DWORD dwFamily , int Aging , s
 
 		// by level only: a GM's stat points are often still unspent (/MakeMeLevel), and an item
 		// worn without the stats for it just waits (shown red) until they are spent
+		if ( DeckTier && lpItem->Level>lpChar->Level ) lpItem->Level = lpChar->Level;	// the chosen set goes on
 		if ( lpItem->Level>lpChar->Level )
 			continue;				// its specialisation pushed the level past the player's: the next best
 
@@ -20066,6 +20074,82 @@ static int GmSetEffect( rsPLAYINFO *lpPlayInfo , int Num )
 	}
 	wsprintf( szMsg , "> %s: %d items." , GmSetEffects[Num-1].szName , Given );
 	GmCheats_Whisper( lpPlayInfo , szMsg );
+	return TRUE;
+}
+
+/*----------------------------------------------------------------------------*
+*	/dar_set <character> <150..200> [aging] - a *GM_ACCOUNT makes any character
+*	online a tester with that level's set: the level (never lowered), the fifth
+*	rank, the skills, the gear and its stat points. The target's game does it as
+*	for /MakeMeTester and then asks /DeckMeOut!, which is let through once for it
+*	although it is no GM.
+*-----------------------------------------------------------------------------*/
+int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
+static struct { char id[32], name[32]; int tier, aging; DWORD asked; } GmSet[16];
+
+static int GmSetCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
+{
+	if ( !strncmp( szChatCommand , "/DeckMeOut!" , 11 ) ) {
+		for ( int i=0; i<16; i++ ) {
+			if ( !GmSet[i].tier || GetTickCount()-GmSet[i].asked>60000 ) continue;
+			if ( lstrcmp( GmSet[i].id , lpPlayInfo->szID ) || lstrcmp( GmSet[i].name , lpPlayInfo->smCharInfo.szName ) ) continue;
+			DeckTier = GmSet[i].tier;
+			GmSet[i].tier = 0;
+			GmDeckOut( lpPlayInfo , GmSet[i].aging );
+			DeckTier = 0;
+			return TRUE;
+		}
+		return FALSE;
+	}
+	if ( strncmp( szChatCommand , "/dar_set " , 9 ) || !Aura_IsGm( lpPlayInfo ) || !lpPlayInfo->AdminMode ) return FALSE;
+
+	char name[32] = { 0 };
+	int tier = 0, aging = 0;
+	sscanf( szChatCommand+9 , "%31s %d %d" , name , &tier , &aging );
+	if ( !name[0] || tier<150 || tier>200 || tier%10 ) {
+		GmCheats_Whisper( lpPlayInfo , "> Use assim: /dar_set Nome 150 a 200 (de 10 em 10) e o aging de 0 a 25" );
+		return TRUE;
+	}
+	if ( aging<0 ) aging = 0;
+	if ( aging>25 ) aging = 25;
+	rsPLAYINFO *p = FindUserFromName( name );
+	if ( !p || !p->lpsmSock || !p->TransInfoFlag ) {
+		GmCheats_Whisper( lpPlayInfo , "> Esse personagem nao esta no jogo agora." );
+		return TRUE;
+	}
+
+	int i, slot = 0;
+	for ( i=0; i<16; i++ ) {
+		if ( !lstrcmp( GmSet[i].id , p->szID ) ) { slot = i; break; }
+		if ( GetTickCount()-GmSet[i].asked>GetTickCount()-GmSet[slot].asked ) slot = i;		// the oldest
+	}
+	lstrcpyn( GmSet[slot].id , p->szID , 32 );
+	lstrcpyn( GmSet[slot].name , p->smCharInfo.szName , 32 );
+	GmSet[slot].tier = tier;
+	GmSet[slot].aging = aging;
+	GmSet[slot].asked = GetTickCount();
+
+	int level = p->smCharInfo.Level;
+	if ( level<tier ) {
+		level = tier>CHAR_LEVEL_MAX ? CHAR_LEVEL_MAX : tier;
+		p->spExp_Start = GetNextExp( level-1 );
+		SetExp64( &p->smCharInfo , p->spExp_Start );
+		p->smCharInfo.Level = level;
+	}
+
+	smTRANS_COMMAND smTransCommand;
+	smTransCommand.size = sizeof( smTRANS_COMMAND );
+	smTransCommand.code = smTRANSCODE_GM_SETLEVEL;
+	smTransCommand.WParam = level;
+	smTransCommand.LParam = 1;			// then the rank, skills and gear (sinGM_MakeTester)
+	smTransCommand.SParam = aging;
+	smTransCommand.EParam = 0;
+	p->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
+
+	char msg[200];
+	wsprintf( msg , "> %s: nivel %d, quinta classe e o set %d." , p->smCharInfo.szName , level , tier );
+	GmCheats_Whisper( lpPlayInfo , msg );
+	rsRecordAdminCommand( lpPlayInfo , szChatCommand , 1 );
 	return TRUE;
 }
 
@@ -20628,6 +20712,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Cartas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cartas.cpp
 	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
 	if ( Atlas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /atlas_estado... (Atlas.cpp)
+	if ( GmSetCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /dar_set and its target's /DeckMeOut!
 	if ( Loja_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /loja_comprar, /gemas, /dargemas (Loja.cpp)
 	if ( Daily_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /diarias (Daily.cpp)
 	if ( Jornada_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /jornada (Jornada.cpp)

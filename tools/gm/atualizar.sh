@@ -1,0 +1,97 @@
+#!/bin/bash
+# Painel de GM: quem esta online (/gm_online) e set de teste para um jogador (/dar_set). Troca so o server.exe (e a SDL2.dll).
+# Nao toca em contas, personagens nem listas. Rodar antes ou depois do Publish no Lovable.
+#
+# Na VPS, como root:
+#   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/gm/atualizar.sh -o /root/gm.sh && bash /root/gm.sh
+#
+# Com alguem jogando, avisa na tela do jogo (15, 10 e 5 segundos antes) e so entao para o servidor.
+# Backup em /opt/priston/backup-gm-<data>. Se a porta 10017 nao abrir em 2 minutos, volta tudo sozinho.
+
+DIR=/opt/priston
+cd "$DIR" || { echo "ERRO: nao achei $DIR"; exit 1; }
+U=https://github.com/LuminaGestao360/priston-tale-web/releases/download/server64-latest
+BK=$DIR/backup-gm-$(date +%Y%m%d-%H%M%S)
+T=$(mktemp -d /tmp/gm.XXXXXX)
+trap 'rm -rf "$T"' EXIT
+
+parar() { pkill -9 -f 'server\.exe'; WINEPREFIX=$DIR/wine wineserver -k 2>/dev/null; sleep 2; }
+religar() {
+  systemctl restart priston
+  for i in $(seq 1 40); do ss -ltn | grep -q ':10017' && return 0; sleep 3; done
+  return 1
+}
+# dois pacotes ao mesmo tempo parariam o servidor um do outro no meio da troca
+if pgrep -f '^bash /root/(noite|lembrancas|conjuntos|trajes|telas|npc-teste|masmorras|loja|fundacao|asas|cidades|contratos|aventura|elos|chama|companhia|drops|montarias)\.sh' >/dev/null; then
+  echo "Outra atualizacao ainda esta rodando nesta VPS. Nada mudou. Espere ela terminar e rode este comando de novo."; exit 1
+fi
+
+# Quantos estao jogando agora, contados pelo proprio servidor a cada 15 segundos (so numeros, sem nomes)
+jogando() {
+  python3 -I - "$(ls -d [Dd]ata[Ss]erver 2>/dev/null | head -1)/players-online.json" <<'PY'
+import json, sys, time
+try:
+    d = json.load(open(sys.argv[1]))
+    print(int(d["online"]) if abs(time.time() - d["at"]) < 120 else "?")
+except Exception:
+    print("?")
+PY
+}
+# o servidor no ar sabe mostrar o aviso? (ele le DataServer/aviso.txt)
+sabe_avisar() { grep -aqF 'aviso.txt' "$DIR/server.exe" 2>/dev/null; }
+# para sem mudar nada se houver alguem, ou se nao der para saber; "mesmo-assim" passa por cima
+ver_jogadores() {
+  [ "$1" = mesmo-assim ] && return 0
+  sabe_avisar && return 0
+  local n; n=$(jogando)
+  [ "$n" = 0 ] && { echo "Ninguem jogando agora."; return 0; }
+  if [ "$n" = "?" ] || [ -z "$n" ]; then echo "PAREI: nao consegui contar quantos estao jogando. Nada mudou. Mande o print desta tela na conversa."
+  else echo "PAREI: $n jogando agora (o seu proprio jogo tambem conta). Nada mudou. O servidor no ar ainda nao sabe avisar: rode de novo quando todos sairem."; fi
+  exit 1
+}
+ver_jogadores "$1"
+
+# Poe o aviso na tela de quem esta jogando e espera 15 segundos
+avisar() {
+  sabe_avisar || return 0
+  [ "$(jogando)" = 0 ] && { echo "Ninguem jogando agora, sem espera."; return 0; }
+  local ds s; ds=$(ls -d [Dd]ata[Ss]erver 2>/dev/null | head -1)
+  echo "Avisando os jogadores (15 segundos)..."
+  for s in 15 10 5; do
+    printf 'O servidor vai atualizar em %s segundos! Saia do combate. Volte em 2 minutos.\n' $s > "$ds/aviso.tmp" && mv -f "$ds/aviso.tmp" "$ds/aviso.txt"
+    sleep 5
+  done
+  rm -f "$ds/aviso.txt"
+}
+
+echo "1/4 Baixando..."
+baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
+certo() { grep -aqF '/gm_online' "$T/server.exe" && grep -aqF '/dar_set' "$T/server.exe" && grep -aqF 'aviso.txt' "$T/server.exe"; }
+baixar 2>/dev/null
+# o programa e gerado uns 6 minutos depois de cada mudanca
+for i in $(seq 1 30); do
+  certo && break
+  [ $i = 1 ] && echo "O programa novo ainda esta sendo gerado. Deixe a janela aberta: eu espero e continuo sozinho (o jogo segue no ar)."
+  echo "  esperando... $(date +%H:%M)"; sleep 30; baixar 2>/dev/null
+done
+certo || { echo "O programa novo nao ficou pronto, nada mudou. Avise na conversa."; exit 1; }
+ver_jogadores "$1"		# alguem pode ter entrado durante o download
+echo "2/4 Parando o servidor (backup em $BK)..."
+mkdir -p "$BK"
+for f in server.exe SDL2.dll; do [ -f $f ] && { cp -f $f "$BK"/ || { echo "NAO CONSEGUI FAZER A COPIA, nada mudou"; exit 1; }; }; done
+avisar
+parar
+
+echo "3/4 Trocando os arquivos..."
+for f in server.exe SDL2.dll; do cp -f "$T/$f" "$DIR"/; done
+
+echo "4/4 Ligando o servidor (ate 2 minutos)..."
+if religar; then
+  echo "PRONTO! Servidor no ar com a lista de quem esta online e o set de teste no Painel GM. Mande o print desta tela na conversa."
+  exit 0
+fi
+echo "NAO ABRIU, voltando o anterior..."
+parar
+for f in server.exe SDL2.dll; do if [ -f "$BK/$f" ]; then cp -f "$BK/$f" "$DIR"/; else rm -f "$DIR/$f"; fi; done
+religar && echo "ANTERIOR DE VOLTA, o jogo esta no ar como antes. Mande um print para o Claude." || echo "NAO VOLTOU. Mande um print para o Claude."
+exit 1

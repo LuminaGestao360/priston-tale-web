@@ -40,18 +40,20 @@ extern char *rsPostBoxCharName;
 void Oferenda_AddLemb( const char *szID , int add );	// Oferenda.cpp
 void Titulo_Refresh( rsPLAYINFO *p );					// Titulo.cpp
 int Aura_IsGm( rsPLAYINFO *p );							// Aura.cpp
+int Asas_GivePlumes( rsPLAYINFO *p , int n , int loose , const char *why );		// Asas.cpp
 
 #define TORRE_FILE "DataServer\\Torre\\torre.txt"
 struct sHERO { char date[12], last[32], names[170]; int ms, wins; };		// names: "Name:class,Name:class"; a message holds 255 letters
 static sHERO Hero[TORRE_FLOORS+1];
 static int Open = 1, Loaded = 0;
-static int CfgPrizes = 2, CfgFirst = 20, CfgPerFloor = 10, CfgAfter = 10;
+static int CfgPrizes = 2, CfgFirst = 20, CfgPerFloor = 10, CfgAfter = 10, CfgPlume[3] = { 10 , 3 , 3 };		// Plumas: see Torre.txt
 
 void Torre_Line( const char *line )
 {
 	sscanf( line , "premios %d" , &CfgPrizes );
 	sscanf( line , "primeira %d %d" , &CfgFirst , &CfgPerFloor );
 	sscanf( line , "depois %d" , &CfgAfter );
+	sscanf( line , "plumas %d %d %d" , CfgPlume , CfgPlume+1 , CfgPlume+2 );
 }
 
 static int Floors()
@@ -228,6 +230,8 @@ void Torre_Won( rsPLAYINFO **who , int n , int floor , int ms , const char *last
 				const char *d = strchr( i.levels , '-' );
 				Aventura_Prize( p , AV_DUNGEON , d ? atoi( d+1 ) : i.minLevel , "Andar da Aeternum" );
 				GiveCodes( p , i.chest , FALSE , doc );
+				int plumes = first ? CfgPlume[0]+CfgPlume[1]*floor : CfgPlume[2] ? CfgPlume[2]+floor : 0;
+				if ( plumes>0 ) Asas_GivePlumes( p , plumes , FALSE , "andar da torre vencido" );
 				if ( mine && !conquest ) GiveCodes( p , i.t->last , TRUE , "Golpe Final" );
 			} else lemb = 0;
 		}

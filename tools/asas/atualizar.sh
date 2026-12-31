@@ -17,7 +17,7 @@ U=https://github.com/LuminaGestao360/priston-tale-web/releases/download/server64
 M=https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main
 R=$M/%5Bproject%5D/dist/server
 # as outras listas acompanham o server.exe, que e um so para tudo o que entrou na main
-LISTAS="Asas.txt Montarias.txt Companhia.txt Oferenda.txt Daily.txt Cacadas.txt Cartas.txt Contratos.txt Jornada.txt Ordem.txt Loja.txt Masmorras.txt"
+LISTAS="Asas.txt Montarias.txt Companhia.txt Oferenda.txt Daily.txt Cacadas.txt Cartas.txt Contratos.txt Jornada.txt Ordem.txt Loja.txt Masmorras.txt Torre.txt"
 BK=$DIR/backup-asas-$(date +%Y%m%d-%H%M%S)
 T=$(mktemp -d /tmp/asas.XXXXXX)
 trap 'rm -rf "$T"' EXIT
@@ -73,7 +73,7 @@ avisar() {
 
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
-certo() { grep -aqF 'aviso.txt' "$T/server.exe" && grep -aqF 'asa_comprar_aura' "$T/server.exe" && grep -aqF 'Caiu uma MONTARIA' "$T/server.exe"; }
+certo() { grep -aqF 'aviso.txt' "$T/server.exe" && grep -aqF 'andar da torre vencido' "$T/server.exe" && grep -aqF 'asa_comprar_aura' "$T/server.exe" && grep -aqF 'Caiu uma MONTARIA' "$T/server.exe"; }
 baixar 2>/dev/null
 # o programa e gerado uns 6 minutos depois de cada mudanca
 for i in $(seq 1 30); do
@@ -83,7 +83,7 @@ for i in $(seq 1 30); do
 done
 certo || { echo "O programa novo nao ficou pronto, nada mudou. Avise na conversa."; exit 1; }
 for f in $LISTAS; do curl -fsSL --retry 3 -o "$T/$f" "$R/$f" || { echo "FALHOU O DOWNLOAD ($f), nada mudou"; exit 1; }; done
-grep -q '^pena ' "$T/Asas.txt" && grep -q '^limite ' "$T/Masmorras.txt" && grep -q '|PLUMA20|' "$T/Loja.txt" || { echo "A lista veio estranha, nada mudou"; exit 1; }
+grep -q '^pena ' "$T/Asas.txt" && grep -q '^limite ' "$T/Masmorras.txt" && grep -q '|PLUMA20|' "$T/Loja.txt" && grep -q '^plumas ' "$T/Torre.txt" || { echo "A lista veio estranha, nada mudou"; exit 1; }
 
 ver_jogadores "$1"		# alguem pode ter entrado durante o download
 echo "2/4 Parando o servidor (backup em $BK)..."

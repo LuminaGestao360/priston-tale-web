@@ -452,6 +452,15 @@ int Aura_Mask( rsPLAYINFO *p )
 	return Mask[slot];
 }
 
+// Asas.cpp: aura n has just become his. Without this the answer to his purchase would still show it locked, until the next AuRefresh
+void Aura_Won( rsPLAYINFO *p , int n )
+{
+	int slot = p ? AuSlot( p ) : -1;
+	if ( slot<0 || Said[slot][0]==0 || lstrcmpi( Said[slot] , p->smCharInfo.szName ) ) return;
+	Mask[slot] |= (WORD)( 1<<n );
+	if ( !Have[slot] ) Have[slot] = n;
+}
+
 // The aura to draw on p (0 none): as he picked. One he no longer has gives way to the first of the others.
 int Aura_Shown( rsPLAYINFO *p )
 {

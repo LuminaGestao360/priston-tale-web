@@ -26,6 +26,8 @@
 //                       #PTDAILY|EVO|A|life;defense;rating;mana;absorption     what all his feathers give
 //                       #PTDAILY|EVO|B|kind of each of the ten feathers (AP_)
 //                       #PTDAILY|EVO|L|Plumas:gems;..                          the packs of the shop
+//                       #PTDAILY|EVO|H|dungeons he may still win today;the day's limit;Plumas of the best one for his level;its name;
+//                                      minutes until the boss of the next form's trophy comes (0: it is there; -1: not known)
 //                       #PTDAILY|EVO|S|form;force of the wing now (tenths of a percent);most;GM;feathers in this form;Plumas;those he may give
 //   At any time:        #PTDAILY|EVO|N|pluma, pena, trofeu, pronta, nasceu or evoluiu;form (pena: the last one put in);text
 //   /asa_pena N                    puts in up to N feathers
@@ -85,6 +87,10 @@ int Casamento_ExpPercent( rsPLAYINFO *p );		// Casamento.cpp
 int Torneio_ExpPercent( rsPLAYINFO *p );					// Torneio.cpp
 int Masmorras_ExpPercent( rsPLAYINFO *p );				// Masmorras.cpp
 void Aura_SendMap( rsPLAYINFO *p );
+void Aura_Won( rsPLAYINFO *p , int n );
+void Conversa_Utf8( const char *in , char *out , int size );		// Conversa.cpp
+int Masmorras_ForWings( rsPLAYINFO *p , int *limit , int *plumes , char *name , int size );		// Masmorras.cpp
+int Chefes_NextOf( const char *szMap );					// Chefes.cpp
 int Oferenda_GetLemb( const char *szID );				// Oferenda.cpp
 int Oferenda_SpendLemb( const char *szID , int price );
 int Loja_GetGems( const char *szID );					// Loja.cpp
@@ -372,8 +378,9 @@ static sEVO *EvoGet( rsPLAYINFO *p )
 
 static void EvoNotice( rsPLAYINFO *p , const char *kind , int f , const char *text )
 {
-	char msg[240];
-	wsprintf( msg , "#PTDAILY|EVO|N|%s;%d;%s" , kind , f , text );
+	char msg[320], page[260];
+	Conversa_Utf8( text , page , sizeof(page) );		// a player's name may have accents: the page reads UTF-8, the game Latin-1
+	wsprintf( msg , "#PTDAILY|EVO|N|%s;%d;%s" , kind , f , page );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "> %s" , text );
 	SendQuickMessage2( p , msg );
@@ -636,6 +643,9 @@ static void AsaSend( rsPLAYINFO *p )
 	lstrcpy( msg , "#PTDAILY|EVO|L|" );
 	for ( i=0; i<packs; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ";%d:%d" : "%d:%d" , count[i] , price[i] );
 	SendQuickMessage2( p , msg );
+	char name[60]; int limit = 0, plumes = 0, left = Masmorras_ForWings( p , &limit , &plumes , name , sizeof(name) );
+	wsprintf( msg , "#PTDAILY|EVO|H|%d;%d;%d;%s;%d" , left , limit , plumes , name , e->form && e->form<AE_FORMS ? Chefes_NextOf( c->evo.form[e->form+1].map ) : -1 );
+	SendQuickMessage2( p , msg );
 	int most = 0, now = Forca_WingNow( p , 0 , &most );
 	wsprintf( msg , "#PTDAILY|EVO|S|%d;%d;%d;%d;%d;%d;%d" , e->form , now , most , Aura_IsGm( p ) ? 1 : 0 , e->feathers , e->purse , e->loose );		// last: the page draws
 	SendQuickMessage2( p , msg );
@@ -643,8 +653,9 @@ static void AsaSend( rsPLAYINFO *p )
 
 static void AsaResult( rsPLAYINFO *p , int ok , const char *szText )
 {
-	char msg[200];
-	wsprintf( msg , "#PTDAILY|SR|%s|%s" , ok ? "OK" : "ERR" , szText );
+	char msg[320], page[260];
+	Conversa_Utf8( szText , page , sizeof(page) );		// as in EvoNotice
+	wsprintf( msg , "#PTDAILY|SR|%s|%s" , ok ? "OK" : "ERR" , page );
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "> %s" , szText );
 	SendQuickMessage2( p , msg );
@@ -703,7 +714,7 @@ static void AsaStrengthen( rsPLAYINFO *p , sASA *w , int n , int inGems )
 		wsprintf( msg , "brilho-%d-%d" , n , lv+1 );
 		if ( !Loja_SpendGems( p , cost , msg ) ) { *w = was; AsaSave( p , w ); AsaResult( p , FALSE , "Nao consegui cobrar as gemas. Nada mudou." ); return; }
 	}
-	else if ( cost ) Oferenda_SpendLemb( p->szID , cost );
+	else if ( cost && !Oferenda_SpendLemb( p->szID , cost ) ) { *w = was; AsaSave( p , w ); AsaResult( p , FALSE , "Nao consegui cobrar as Lembrancas. Nada mudou." ); return; }
 	wsprintf( msg , "%s: brilho %d de %d!" , n ? what : "Sua aura" , lv+1 , ASA_LEVELS );
 	AsaResult( p , TRUE , msg );
 	if ( lv+1==ASA_LEVELS && !Aura_IsGm( p ) ) {
@@ -724,7 +735,11 @@ static void AsaBuy( rsPLAYINFO *p , sASA *w , int n )
 	w->owned |= 1<<n;
 	if ( !AsaSave( p , w ) ) { w->owned &= ~(1<<n); AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
 	wsprintf( msg , "asas-%d" , n );
-	Loja_SpendGems( p , price , msg );
+	if ( !Loja_SpendGems( p , price , msg ) ) {
+		w->owned &= ~(1<<n); AsaSave( p , w );
+		AsaResult( p , FALSE , "Nao consegui cobrar as gemas. Nada mudou." );
+		return;
+	}
 	wsprintf( msg , "%s: a aparencia agora e sua, para sempre!" , AsaName[n] );
 	AsaResult( p , TRUE , msg );
 	AsaUse( p , w , n );
@@ -752,6 +767,8 @@ static void AsaBuyAura( rsPLAYINFO *p , sASA *w , int n )
 	if ( !Loja_SpendGems( p , price , msg ) ) { w->owned &= ~COL_BIT( k ); w->show = was; AsaSave( p , w ); AsaResult( p , FALSE , "Nao consegui cobrar as gemas. Nada mudou." ); return; }
 	wsprintf( msg , "%s: a aura agora e sua, para sempre!" , ColAuraName[k] );
 	AsaResult( p , TRUE , msg );
+	Aura_Won( p , n );
+	Aura_SendMap( p );		// at once on his own screen
 }
 
 // Now and then a boss of level 100 up leaves one piece of the collection he does not have yet

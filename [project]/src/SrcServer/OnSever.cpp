@@ -1126,6 +1126,7 @@ int	rsRecordAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Lev
 //관리자 인지 조사
 int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
 int FixedEvents_ExpPercent();		// FixedEvents.cpp
+int Vip_ExpPct( rsPLAYINFO *p );		// Vip.cpp
 int FixedEvents_DropPercent();
 void FixedEvents_Tick();
 int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cpp
@@ -1237,6 +1238,7 @@ void Mare_Tick();
 int Segredos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Segredos.cpp
 int Segredos_OnSay( rsPLAYINFO *p , const char *szSaid );
 void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c );
+void Segredos_OnDeath( smCHAR *c );
 void Segredos_Tick();
 void Segredos_PointsReopen();		// the birth places closed around the hidden merchants open again
 void Cacadas_Tick();							// Cacadas.cpp
@@ -9979,6 +9981,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			ExpUp += 20;
 		}
 
+		ExpUp += Vip_ExpPct( lprsPlayInfo );		// VIP Bronze, Prata, Ouro: 5, 10, 15%
 		ExpUp += rsBeginnerBuff_ExpUp( lprsPlayInfo );		// the helper NPCs' blessing
 
 		//시간별 경험치 분배 ( 베트남 )
@@ -10113,6 +10116,7 @@ int srAutoCharMain( smCHAR *lpChar )
 			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
 			Pvp_OnDeath( lpChar );			// the boss of the Zona de Guerra (Pvp.cpp)
 			Chefes_OnDeath( lpChar );		// when the boss of a map fell, and who hit it most (Chefes.cpp)
+			Segredos_OnDeath( lpChar );		// everyone who hit the rare creature (Segredos.cpp)
 			Jornada_OnDeath( lpChar );		// everyone who hit the boss of a map (Jornada.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억
@@ -16951,7 +16955,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 {
 	int money;
 
-	rsInvenTrace( lpPlayInfo , "BUY layout: sITEM size / info at / header at" , (int)sizeof(sITEM) ,
+	rsInvenTrace( lpPlayInfo , "BUY layout: sITEM size / info at / header at (POCOES-MANA)" , (int)sizeof(sITEM) ,
 		(int)((char *)&lpTransBuyShopItem->sItem.sItemInfo - (char *)&lpTransBuyShopItem->sItem) ,
 		(int)((char *)&lpTransBuyShopItem->sItem.sItemInfo.ItemHeader - (char *)&lpTransBuyShopItem->sItem.sItemInfo) );
 	rsInvenTrace( lpPlayInfo , "BUY request: code / serial the game sent" , (int)lpTransBuyShopItem->sItem.sItemInfo.CODE ,
@@ -16987,11 +16991,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 		lpTransBuyShopItem->size = sizeof(TRANS_BUY_SHOPITEM);
 	}
 
-	//기력약 못사도록 금지 ( 테섭제외)
-	if ( !rsServerConfig.TestSeverMode ) {
-		if ( (lpTransBuyShopItem->sItem.sItemInfo.CODE&sinITEM_MASK2)==sinPM1 ) return FALSE;
-		//if ( lpTransBuyShopItem->sItem.sItemInfo.CODE==(sinPL1|sin04) ) return FALSE;
-	}
+	// Mana potions are sold like the others (the original server refused them). POCOES-MANA
 
 	if ( CheckItemForm( &lpTransBuyShopItem->sItem.sItemInfo )==TRUE &&
 		lpTransBuyShopItem->sItem.sItemInfo.Price<=lpPlayInfo->ServerMoney &&

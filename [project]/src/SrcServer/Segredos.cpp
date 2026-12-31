@@ -6,11 +6,21 @@
 // on the VPS: the repository has Segredos.exemplo.txt, with every line explained. Without the file all of this is off.
 // The page learns the clue of a secret; its title, word and story go only to who has already found it.
 //
+// Segredos-extra.txt, when it is there, is read after it: more pages in the same format, so that new ones never touch the
+// first file. "@parado" in the place of the words = nothing is said, one stands still there; "depois N | M" = page N only
+// opens for who has found page M; "titulo_mercadores Text" = for who has met every merchant.
+//
+// Centelhas: small lights that buy clues (the map, the shape of the word, some letters), never strength. One a day for
+// opening the book, one for each merchant met that day, two for helping against a rare creature, one for each secret found.
+//
 // Data, all in DataServer\Segredos:
 //   achados.txt               id TAB name TAB class TAB yyyy-mm-dd, one line per find; the first of an id is its discoverer, forever
 //   enigmas.txt               key TAB yyyy-mm-dd TAB names
 //   <nn>\<character>.txt      C account / S id yyyy-mm-dd / T title
 //   contas\<nn>\<account>.txt yyyymmdd and how many creature prizes that day
+//   raros.txt                 creature TAB who TAB yyyy-mm-dd, one line per creature brought down
+//   luz\<nn>\<character>.txt  C account / L centelhas, day, daily one taken, merchants met that day, day of the creature's, merchants met ever
+//                             / D id clues bought / R creature TAB how many TAB last date
 //
 // Page lines ("SEG", a word, because the single letters are taken; texts go in pieces, in order):
 //   #PTDAILY|SEG|S|secrets;found;night                     start of the answer to /segredos_dados
@@ -22,6 +32,16 @@
 //   #PTDAILY|SEG|Z                         end: the window draws
 //   #PTDAILY|SEG|A|id;title;first          just found            #PTDAILY|SEG|X|id;title     the couple's scene (H lines come before)
 //   #PTDAILY|SEG|D|key;title               the riddle was solved
+//   #PTDAILY|SEG|I|centelhas;most          #PTDAILY|SEG|K|id;clues;map file;hour;word's shape   what the centelhas showed
+//   #PTDAILY|SEG|L|id;number               a page that waits for another one (0 = it is open)
+//   #PTDAILY|SEG|B|heat;asleep             0 cold, 1 a secret on this map, 2 near, 3 this is the place (also by itself, when it changes)
+//   #PTDAILY|SEG|G|how many;now;why        centelhas won: dia, mercador, raro, segredo
+//   #PTDAILY|SEG|W|n                       the answer to /segredos_dizer: 0 nothing, 1 not here, 2 not now, 3 it was, 4 too fast, 5 already yours
+//   #PTDAILY|SEG|VZ|voices                 how many have said the riddle's word by now
+//   #PTDAILY|SEG|Q|key;date;names;title    a riddle of another month, solved        #PTDAILY|SEG|QF|key;text   its story
+//   #PTDAILY|SEG|R|n;name;mine;my date;who;date;all    a rare creature (no name while nobody brought it down)
+//   #PTDAILY|SEG|RN|1                      one of them walks in the world now
+//   #PTDAILY|SEG|MF|name                   this merchant was met today
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -39,7 +59,7 @@
 #include "onserver.h"
 #include "Guarda.h"
 
-#define SG_MAX		24		// secrets
+#define SG_MAX		48		// secrets
 #define SG_RIDDLES	24
 #define SG_VERSES	4
 #define SG_RARES	8
@@ -48,10 +68,15 @@
 #define SG_TITLES	6
 #define SG_VOICES	8
 #define SG_TEXT		900
+#define SG_LIGHTS	9		// the most centelhas one can keep
+#define SG_CLUES	3		// clues of each page: the n-th costs n
+#define SG_WARM		800		// steps outside of the place where the book gets warm
+#define SG_STILL	12000	// ms standing still, for "@parado"
+#define SG_HELPERS	16
 #define SG_PIECE	190		// bytes of text in one line to the page (a line holds 256)
 
 struct sSG_PLACE { char maps[96]; int x, z, r, y; };		// r 0 = the whole map; y = lowest height
-struct sSG_SECRET { int id, hour, couple; char title[64]; char words[160]; char clue[SG_TEXT]; char story[SG_TEXT]; char prize[48]; sSG_PLACE at; };
+struct sSG_SECRET { int id, hour, couple, after, still; char title[64]; char words[160]; char clue[SG_TEXT]; char story[SG_TEXT]; char prize[48]; sSG_PLACE at; };
 struct sSG_RIDDLE { char key[12]; char title[64]; int hour, need, minutes; char words[160]; char prize[48]; char verse[SG_VERSES][300]; char story[SG_TEXT]; sSG_PLACE at; };
 struct sSG_RARE { char boss[32]; char name[48]; char title[48]; int weight; char say[400]; };
 struct sSG_ITEM { char code[16]; int weight; };
@@ -68,6 +93,7 @@ struct sSG_CFG {
 	sSG_TITLE tit[SG_TITLES]; int titCount;
 	int waitMin, waitMax, stay, perDay;		// rare creatures: minutes between them, minutes on the map, prizes per account and day
 	char rareMaps[600];
+	char merTitle[48];
 };
 static sSG_CFG Cfg;
 static DWORD dwLoaded = 0;
@@ -76,6 +102,9 @@ struct sSG_FIRST { int id, count; char name[72]; int cls; char date[12]; };
 static sSG_FIRST First[SG_MAX]; static int FirstCount = 0, FirstRead = 0;
 struct sSG_SOLVED { char key[12]; char date[12]; char names[200]; };
 static sSG_SOLVED Solved[SG_RIDDLES]; static int SolvedCount = 0;
+
+struct sSG_TROPHY { char boss[32]; char who[48]; char date[12]; int count; };		// the last time each creature fell
+static sSG_TROPHY Trophy[SG_RARES]; static int TrophyCount = 0;
 
 struct sSG_MINE { int id[SG_MAX]; char date[SG_MAX][12]; int count; char title[SG_RARES+SG_RIDDLES][48]; int titles; };
 
@@ -191,17 +220,9 @@ static sSG_RIDDLE *RiddleOf( const char *key )
 	return NULL;
 }
 
-static void Load()
+static void LoadFrom( FILE *fp )
 {
-	FILE *fp; static char line[1400]; int a, b;
-	if ( dwLoaded && (GetTickCount()-dwLoaded)<300000 ) return;
-	dwLoaded = GetTickCount();
-	if ( !dwLoaded ) dwLoaded = 1;
-	fp = fopen( "Segredos.txt" , "r" );
-	ZeroMemory( &Cfg , sizeof(Cfg) );
-	Cfg.waitMin = 90; Cfg.waitMax = 240; Cfg.stay = 20; Cfg.perDay = 1;
-	if ( !fp ) return;
-	Cfg.on = 1;
+	static char line[1400]; int a, b;
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		char *s = Trim( line ), *word, *f[8]; int n;
 		if ( (unsigned char)s[0]==0xEF ) s += 3;		// UTF-8 mark
@@ -217,6 +238,7 @@ static void Load()
 			lstrcpyn( c->title , f[1] , sizeof(c->title) );
 			lstrcpyn( c->at.maps , f[2] , sizeof(c->at.maps) );
 			lstrcpyn( c->words , f[5] , sizeof(c->words) );
+			c->still = !lstrcmpi( c->words , "@parado" );
 		}
 		else if ( !lstrcmpi( word , "enigma" ) && n==8 && Cfg.ridCount<SG_RIDDLES ) {
 			sSG_RIDDLE *r = &Cfg.rid[Cfg.ridCount++];
@@ -234,6 +256,7 @@ static void Load()
 			Ascii( f[1] , Cfg.tit[Cfg.titCount].text , 48 );
 			if ( Cfg.tit[Cfg.titCount].count>0 ) Cfg.titCount++;
 		}
+		else if ( !lstrcmpi( word , "titulo_mercadores" ) ) Ascii( f[0] , Cfg.merTitle , sizeof(Cfg.merTitle) );
 		else if ( !lstrcmpi( word , "raro" ) && n==5 && Cfg.rareCount<SG_RARES ) {
 			sSG_RARE *r = &Cfg.rare[Cfg.rareCount++];
 			lstrcpyn( r->boss , f[0] , sizeof(r->boss) );
@@ -268,6 +291,7 @@ static void Load()
 			}
 			else if ( !lstrcmpi( word , "pista" ) && c ) lstrcpyn( c->clue , f[1] , SG_TEXT );
 			else if ( !lstrcmpi( word , "historia" ) ) lstrcpyn( r ? r->story : c->story , f[1] , SG_TEXT );
+			else if ( !lstrcmpi( word , "depois" ) && c ) c->after = atoi( f[1] );
 			else if ( !lstrcmpi( word , "premio" ) && c ) Ascii( f[1] , c->prize , sizeof(c->prize) );
 			else if ( !lstrcmpi( word , "verso" ) && r && n>=3 ) {
 				a = atoi( f[1] );
@@ -276,6 +300,26 @@ static void Load()
 		}
 	}
 	fclose( fp );
+}
+
+static void Load()
+{
+	FILE *fp;
+	if ( dwLoaded && (GetTickCount()-dwLoaded)<300000 ) return;
+	dwLoaded = GetTickCount();
+	if ( !dwLoaded ) dwLoaded = 1;
+	fp = fopen( "Segredos.txt" , "r" );
+	ZeroMemory( &Cfg , sizeof(Cfg) );
+	Cfg.waitMin = 90; Cfg.waitMax = 240; Cfg.stay = 20; Cfg.perDay = 1;
+	if ( !fp ) return;
+	Cfg.on = 1;
+	LoadFrom( fp );
+	fp = fopen( "Segredos-extra.txt" , "r" );
+	if ( fp ) LoadFrom( fp );
+	for ( int i=0; i<Cfg.secCount; i++ ) {		// a page that waits for itself or for one that is not there would never open
+		sSG_SECRET *c = &Cfg.sec[i];
+		if ( c->after && ( c->after==c->id || !SecretOf( c->after ) ) ) c->after = 0;
+	}
 }
 
 // ---- places ----
@@ -312,6 +356,7 @@ static int RandomPoint( STG_AREA *a , int n , int *x , int *z )		// a place wher
 }
 
 // ---- who found what ----
+static void TrophyAdd( const char *boss , const char *who , const char *date );
 static void FirstsLoad()
 {
 	char line[320], *f[4]; FILE *fp;
@@ -348,6 +393,29 @@ static void FirstsLoad()
 		}
 		fclose( fp );
 	}
+	fp = fopen( "DataServer\\Segredos\\raros.txt" , "r" );
+	if ( fp ) {
+		while ( fgets( line , sizeof(line) , fp ) ) {
+			line[strcspn( line , "\r\n" )] = 0;
+			char *w = strchr( line , '\t' ), *d = w ? strchr( w+1 , '\t' ) : NULL;
+			if ( !d ) continue;
+			*w++ = 0; *d++ = 0;
+			TrophyAdd( line , w , d );
+		}
+		fclose( fp );
+	}
+}
+static void TrophyAdd( const char *boss , const char *who , const char *date )
+{
+	int i;
+	for ( i=0; i<TrophyCount; i++ ) if ( !lstrcmpi( Trophy[i].boss , boss ) ) break;
+	if ( i==TrophyCount ) {
+		if ( TrophyCount>=SG_RARES ) return;
+		ZeroMemory( &Trophy[TrophyCount++] , sizeof(Trophy[0]) );
+		lstrcpyn( Trophy[i].boss , boss , 32 );
+	}
+	lstrcpyn( Trophy[i].who , who , 48 ); lstrcpyn( Trophy[i].date , date , 12 );
+	Trophy[i].count++;
 }
 static sSG_FIRST *FirstOf( int id )
 {
@@ -411,6 +479,84 @@ static const char *MineHas( sSG_MINE *m , int id )
 	for ( int i=0; i<m->count; i++ ) if ( m->id[i]==id ) return m->date[i];
 	return NULL;
 }
+static int Closed( sSG_MINE *m , sSG_SECRET *c ) { return c->after && !MineHas( m , c->after ); }
+
+// The number the players see: the place in the book, and not the id of the file.
+static int NumberOf( sSG_SECRET *c )
+{
+	int n = 1;
+	for ( sSG_SECRET *o=Cfg.sec; o<c; o++ ) if ( !o->couple ) n++;
+	return n;
+}
+
+// ---- centelhas ----
+struct sSG_LIGHT { int sparks, day, gift, met, rareDay, ever; int id[SG_MAX], clues[SG_MAX], pages; char boss[SG_RARES][32], date[SG_RARES][12]; int kills[SG_RARES], bosses; };
+
+static int LightLoad( rsPLAYINFO *p , sSG_LIGHT *l , char *file )
+{
+	char line[120]; FILE *fp; int owner = FALSE, today = DayCode();
+	ZeroMemory( l , sizeof(*l) );
+	FileOf( "luz" , p->smCharInfo.szName , file );
+	fp = fopen( file , "r" );
+	if ( fp ) {
+		while ( fgets( line , sizeof(line) , fp ) ) {
+			char *s = Trim( line ), *v = s+1;
+			if ( s[0] && s[1]==' ' ) v = s+2;
+			if ( s[0]=='C' ) owner = !lstrcmpi( v , p->szID );
+			else if ( !owner ) continue;
+			else if ( s[0]=='L' ) sscanf( v , "%d %d %d %d %d %d" , &l->sparks , &l->day , &l->gift , &l->met , &l->rareDay , &l->ever );
+			else if ( s[0]=='D' && l->pages<SG_MAX && sscanf( v , "%d %d" , &l->id[l->pages] , &l->clues[l->pages] )==2 ) l->pages++;
+			else if ( s[0]=='R' && l->bosses<SG_RARES ) {
+				char *n = strchr( v , '\t' ), *d = n ? strchr( n+1 , '\t' ) : NULL;
+				if ( !d ) continue;
+				*n++ = 0; *d++ = 0;
+				lstrcpyn( l->boss[l->bosses] , v , 32 ); l->kills[l->bosses] = atoi( n ); lstrcpyn( l->date[l->bosses++] , d , 12 );
+			}
+		}
+		fclose( fp );
+	}
+	if ( l->day!=today ) { l->day = today; l->gift = 0; l->met = 0; }
+	return owner;
+}
+static int LightSave( rsPLAYINFO *p , sSG_LIGHT *l , const char *file )
+{
+	FILE *fp = Guarda_Abrir( file );
+	if ( !fp ) return FALSE;
+	fprintf( fp , "C %s\nL %d %d %d %d %d %d\n" , p->szID , l->sparks , l->day , l->gift , l->met , l->rareDay , l->ever );
+	for ( int i=0; i<l->pages; i++ ) fprintf( fp , "D %d %d\n" , l->id[i] , l->clues[i] );
+	for ( int i=0; i<l->bosses; i++ ) fprintf( fp , "R %s\t%d\t%s\n" , l->boss[i] , l->kills[i] , l->date[i] );
+	return Guarda_Fechar( fp , file );
+}
+static int CluesOf( sSG_LIGHT *l , int id )
+{
+	for ( int i=0; i<l->pages; i++ ) if ( l->id[i]==id ) return l->clues[i];
+	return 0;
+}
+// the caller saves first and tells after: a light that was not written down is not announced
+static int Kindle( sSG_LIGHT *l , int n ) { int was = l->sparks; l->sparks += n; if ( l->sparks>SG_LIGHTS ) l->sparks = SG_LIGHTS; return l->sparks-was; }
+static void KindleTell( rsPLAYINFO *p , sSG_LIGHT *l , int n , const char *why )
+{
+	char msg[80];
+	if ( n<=0 ) return;
+	wsprintf( msg , "#PTDAILY|SEG|G|%d;%d;%s" , n , l->sparks , why );
+	SendQuickMessage2( p , msg );
+}
+
+// The shape of the word: "____ __" with two clues; with three, the first and the last letter of each of its words.
+static void Shape( rsPLAYINFO *p , sSG_SECRET *c , int clues , char *out , int size )
+{
+	char word[64], norm[80]; int n = (int)strcspn( c->words , "," );
+	if ( c->still ) { lstrcpyn( out , "@parado" , size ); return; }
+	lstrcpyn( word , c->words , n<63 ? n+1 : 64 );
+	Norm( !lstrcmpi( Trim( word ) , "@nome" ) ? p->smCharInfo.szName : word , norm , sizeof(norm) );
+	n = 0;
+	for ( char *s=norm+1; *s && n<size-1; s++ ) {
+		if ( *s==' ' ) { if ( s[1] ) out[n++] = ' '; continue; }
+		out[n++] = clues>=3 && ( s[-1]==' ' || s[1]==' ' ) ? *s : '_';
+	}
+	out[n] = 0;
+}
+
 // A secret he has not found and can say now, less than SG_SMELL steps outside of its place: its id, and to which side, in
 // degrees and roughly. For the companion that smells it (Pets.cpp): neither the place nor the word leave the server. 0 = none
 #define SG_SMELL	260
@@ -424,7 +570,7 @@ int Segredos_Near( rsPLAYINFO *p , int *degrees )
 		wide.r += SG_SMELL; wide.y -= 200;
 		if ( !At( p , &wide ) ) continue;
 		if ( !read ) { MineLoad( p , &m , file ); read = TRUE; }
-		if ( MineHas( &m , c->id ) ) continue;
+		if ( MineHas( &m , c->id ) || Closed( &m , c ) ) continue;
 		double a = atan2( (double)( c->at.x-( p->Position.x>>FLOATNS ) ) , (double)( c->at.z-( p->Position.z>>FLOATNS ) ) )*180/3.14159265;
 		*degrees = ( ( (int)( a+360+22.5 )/45 )*45 )%360;
 		return c->id;
@@ -460,6 +606,7 @@ int Segredos_Titles( rsPLAYINFO *p , char out[][48] , int max )
 	return n;
 }
 
+static void WalkForget( rsPLAYINFO *p );
 static void Found( rsPLAYINFO *p , sSG_SECRET *c , rsPLAYINFO *with )		// with = the spouse, in a couple's secret
 {
 	char who[72];
@@ -486,21 +633,28 @@ static void Found( rsPLAYINFO *p , sSG_SECRET *c , rsPLAYINFO *with )		// with =
 	wsprintf( msg , "> Segredo revelado: %s. Leia a historia no Livro dos Segredos." , title );
 	SendQuickMessage2( p , msg );
 	if ( !c->couple ) {
+		char head[40];		// the story first: the page tells it at once
+		wsprintf( head , "#PTDAILY|SEG|H|%d;" , c->id );
+		SendText( p , head , c->story );
 		wsprintf( msg , "#PTDAILY|SEG|A|%d;%s;%d" , c->id , c->title , first );
 		SendQuickMessage2( p , msg );
 	}
 	if ( first ) {
 		if ( with ) wsprintf( msg , "%s descobriram a pagina do casal no Livro dos Segredos! Os nomes ficam la para sempre." , who );
-		else wsprintf( msg , "%s foi o primeiro nome no Segredo %d do Livro! Fica escrito para sempre." , who , c->id );
+		else wsprintf( msg , "%s foi o primeiro nome no Segredo %d do Livro! Fica escrito para sempre." , who , NumberOf( c ) );
 		rsSetNoticeMessage( msg );
 	}
-	char file[128];
+	char file[128]; sSG_LIGHT l;
+	LightLoad( p , &l , file );
+	n = c->couple ? 0 : Kindle( &l , 1 );
+	if ( n && LightSave( p , &l , file ) ) KindleTell( p , &l , n , "segredo" );
 	MineLoad( p , &m , file );
 	n = MineCount( &m );
 	for ( int i=0; i<Cfg.titCount; i++ ) if ( !c->couple && Cfg.tit[i].count==n ) {
 		wsprintf( msg , "> Novo titulo: %s. Escolha em Meus titulos." , Cfg.tit[i].text );
 		SendQuickMessage2( p , msg );
 	}
+	WalkForget( p );
 	Titulo_Refresh( p );
 }
 
@@ -574,33 +728,94 @@ static void VoiceAdd( rsPLAYINFO *p , sSG_RIDDLE *r )
 	for ( i=0; i<CONNECTMAX; i++ ) if ( Ready( &rsPlayInfo[i] ) && rsPlayInfo[i].Position.Area==p->Position.Area ) SendQuickMessage2( &rsPlayInfo[i] , msg );
 }
 
-// Something said in the open chat (OnSever.cpp). TRUE = it was an answer: the others do not hear it.
-int Segredos_OnSay( rsPLAYINFO *p , const char *szSaid )
+// What he said, from the chat or from the page's box. 0 = nothing, 1 = the word, but not here, 2 = here, but not now,
+// 3 = it was an answer, 5 = one that he already has
+static int Answer( rsPLAYINFO *p , const char *szSaid )
 {
-	char said[256]; sSG_MINE m; char file[128]; int read = FALSE, hint = 0, open, next;
-	if ( !Ready( p ) || !szSaid ) return FALSE;
-	Load();
-	if ( !Cfg.on ) return FALSE;
-	const char *text = strstr( szSaid , ": " );		// the game sends "Name: what was said"
-	Norm( text && text-szSaid<64 ? text+2 : szSaid , said , sizeof(said) );
-	if ( !said[1] ) return FALSE;
+	char said[256]; sSG_MINE m; char file[128]; int read = FALSE, hint = 0, old = FALSE, open, next;
+	Norm( szSaid , said , sizeof(said) );
+	if ( !said[1] ) return 0;
 	for ( int i=0; i<Cfg.secCount; i++ ) {
 		sSG_SECRET *c = &Cfg.sec[i];
-		int hit = c->couple ? 0 : Said( p , said , c->words );
+		int hit = c->couple || c->still ? 0 : Said( p , said , c->words );
 		if ( !hit ) continue;
 		int here = At( p , &c->at ), now = HourOk( c->hour );
 		if ( !( here && now ) && hit<2 ) continue;
 		if ( !read ) { FirstsLoad(); MineLoad( p , &m , file ); read = TRUE; }
-		if ( MineHas( &m , c->id ) ) continue;
-		if ( here && now ) { Found( p , c , NULL ); return TRUE; }
+		if ( MineHas( &m , c->id ) ) { if ( hit==2 ) old = TRUE; continue; }
+		if ( Closed( &m , c ) ) continue;
+		if ( here && now ) { Found( p , c , NULL ); return 3; }
 		if ( hint<( here ? 2 : 1 ) ) hint = here ? 2 : 1;
 	}
 	sSG_RIDDLE *r = RiddleNow( &open , &next );
 	FirstsLoad();
-	if ( r && !SolvedOf( r->key ) && Said( p , said , r->words ) && At( p , &r->at ) && HourOk( r->hour ) ) { VoiceAdd( p , r ); return TRUE; }
-	if ( hint==2 ) SendQuickMessage2( p , "> O lugar e este e a palavra tambem. Falta a hora certa do dia." );
-	else if ( hint==1 ) SendQuickMessage2( p , "> A palavra tem forca, mas nao aqui." );
-	return FALSE;
+	if ( r && !SolvedOf( r->key ) && Said( p , said , r->words ) && At( p , &r->at ) && HourOk( r->hour ) ) { VoiceAdd( p , r ); return 3; }
+	return hint ? hint : old ? 5 : 0;
+}
+
+// Something said in the open chat (OnSever.cpp). TRUE = it was an answer: the others do not hear it.
+int Segredos_OnSay( rsPLAYINFO *p , const char *szSaid )
+{
+	if ( !Ready( p ) || !szSaid ) return FALSE;
+	Load();
+	if ( !Cfg.on ) return FALSE;
+	const char *text = strstr( szSaid , ": " );		// the game sends "Name: what was said"
+	int a = Answer( p , text && text-szSaid<64 ? text+2 : szSaid );
+	if ( a==2 ) SendQuickMessage2( p , "> O lugar e este e a palavra tambem. Falta a hora certa do dia." );
+	else if ( a==1 ) SendQuickMessage2( p , "> A palavra tem forca, mas nao aqui." );
+	return a==3;
+}
+
+// ---- the warmth of the book, and the places where one only stands still ----
+static struct { DWORD serial; int read, ids[SG_MAX], count, heat, asleep, x, z; DWORD still; int met, metDay; } Walk[CONNECTMAX];
+
+// what he found has changed: read it again at the next step
+static void WalkForget( rsPLAYINFO *p ) { Walk[p-rsPlayInfo].read = FALSE; }
+
+static void HeatTell( rsPLAYINFO *p , int heat , int asleep )
+{
+	char msg[40];
+	wsprintf( msg , "#PTDAILY|SEG|B|%d;%d" , heat , asleep );
+	SendQuickMessage2( p , msg );
+}
+
+static void MerchantMet( rsPLAYINFO *p , int k );
+
+static void WalkTick()
+{
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *p = &rsPlayInfo[i]; int heat = 0, asleep = 0, a;
+		if ( !Ready( p ) ) continue;
+		if ( Walk[i].serial!=p->dwObjectSerial ) { ZeroMemory( &Walk[i] , sizeof(Walk[0]) ); Walk[i].serial = p->dwObjectSerial; }
+		a = (int)p->Position.Area;
+		if ( a<0 || a>=FIELD_MAX ) continue;
+		int x = p->Position.x>>FLOATNS, z = p->Position.z>>FLOATNS;
+		if ( !Walk[i].still || abs( x-Walk[i].x )>8 || abs( z-Walk[i].z )>8 ) { Walk[i].x = x; Walk[i].z = z; Walk[i].still = dwPlayServTime ? dwPlayServTime : 1; }
+		for ( int k=0; k<Cfg.secCount; k++ ) {
+			sSG_SECRET *c = &Cfg.sec[k]; int h, n, has = FALSE, open = !c->after;
+			if ( c->couple || !KeyMatches( c->at.maps , sField[a].szName ) ) continue;
+			if ( !Walk[i].read ) {
+				sSG_MINE m; char file[128];
+				MineLoad( p , &m , file );
+				memcpy( Walk[i].ids , m.id , sizeof(m.id) ); Walk[i].count = m.count; Walk[i].read = TRUE;
+			}
+			for ( n=0; n<Walk[i].count; n++ ) { if ( Walk[i].ids[n]==c->id ) has = TRUE; if ( Walk[i].ids[n]==c->after ) open = TRUE; }
+			if ( has || !open ) continue;
+			sSG_PLACE wide = c->at;
+			wide.r += SG_WARM; wide.y -= 400;
+			h = At( p , &c->at ) ? 3 : At( p , &wide ) ? 2 : 1;
+			int now = HourOk( c->hour );
+			if ( h==3 && now && c->still && c->at.r && (dwPlayServTime-Walk[i].still)>=SG_STILL ) {
+				FirstsLoad();
+				Found( p , c , NULL );
+				Walk[i].still = dwPlayServTime ? dwPlayServTime : 1;
+				break;
+			}
+			if ( h>heat || ( h==heat && asleep && now ) ) { heat = h; asleep = !now; }		// of two as near, the one that is awake
+		}
+		if ( heat!=Walk[i].heat || asleep!=Walk[i].asleep ) { Walk[i].heat = heat; Walk[i].asleep = asleep; HeatTell( p , heat , asleep ); }
+		MerchantMet( p , i );
+	}
 }
 
 // ---- a secret for two ----
@@ -634,6 +849,7 @@ static void CoupleTick()
 
 // ---- rare creatures ----
 static struct { int kind; smCHAR *who; DWORD serial, born, talk, fell; int field; } Rare;
+static DWORD Helper[SG_HELPERS]; static int HelperCount = 0;		// who hit it three times or more
 static DWORD RareNext = 0;		// when the next one may come, 0 = not decided
 
 static void RareWait() { RareNext = dwPlayServTime + (DWORD)( Cfg.waitMin+rand()%( Cfg.waitMax-Cfg.waitMin+1 ) )*60000; if ( !RareNext ) RareNext = 1; }
@@ -664,6 +880,13 @@ static int RareCall( int kind , int area )		// area -1 = any map of the list wit
 		smCHAR *c = OpenMonsterFromName( Cfg.rare[kind].boss , x , a->lpStage->GetHeight( x , z ) , z , NULL );
 		if ( !c ) return FALSE;
 		c->dwUpdateCharInfoTime = 0; c->ReopenCount = 1000;
+		if ( !c->lpAttackDamageList ) {		// the server keeps who hit it (rsRecordCharDamage): whoever helped is remembered too
+			c->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];
+			if ( c->lpAttackDamageList ) ZeroMemory( c->lpAttackDamageList , sizeof(ATTACK_DAMAGE_LIST)*ATTACK_DAMAGE_LIST_MAX );
+		}
+		HelperCount = 0;
+		for ( int k=0; k<CONNECTMAX; k++ ) if ( Ready( &rsPlayInfo[k] ) && (int)rsPlayInfo[k].Position.Area==area )
+			SendQuickMessage2( &rsPlayInfo[k] , (char *)"> O ar mudou por aqui. Alguma coisa que nao devia estar neste mapa acabou de chegar." );
 		Rare.kind = kind; Rare.who = c; Rare.serial = c->dwObjectSerial; Rare.field = area;
 		Rare.born = Rare.talk = dwPlayServTime; Rare.fell = 0;
 		return TRUE;
@@ -700,6 +923,7 @@ static void RareTick()
 		}
 		if ( Rare.kind>=Cfg.rareCount || (dwPlayServTime-Rare.born)>(DWORD)Cfg.stay*60000 ) {		// it got tired of waiting
 			c->lpExt2 = 0;
+			if ( c->lpAttackDamageList ) { delete [] c->lpAttackDamageList; c->lpAttackDamageList = 0; }		// nobody won: no list of the best
 			c->smCharInfo.Life[0] = 0;
 			c->SetMotionFromCode( CHRMOTION_STATE_DEAD );
 			Rare.who = NULL; RareWait();
@@ -743,15 +967,27 @@ static int RarePrize( rsPLAYINFO *p )		// index of the item given, -1 = none tod
 	return Premio_Dar( p , Cfg.item[i].code , "Criatura rara" ) ? i : -1;
 }
 
-// A monster fell to this player (OnSever.cpp).
-void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c )
+// It is falling (OnSever.cpp, before the list of who hit it is thrown away). Called again for as long as it falls.
+void Segredos_OnDeath( smCHAR *c )
 {
-	char msg[256];
-	if ( !RareIs( c ) || Rare.kind>=Cfg.rareCount ) return;
-	sSG_RARE *r = &Cfg.rare[Rare.kind];
-	Rare.who = NULL; RareWait();
-	wsprintf( msg , "%s encontrou e derrotou %s! Criatura rara: ninguem sabe quando volta." , p->smCharInfo.szName , r->name );
-	rsSetNoticeMessage( msg );
+	if ( !RareIs( c ) || !c->lpAttackDamageList ) return;
+	HelperCount = 0;
+	for ( int i=0; i<ATTACK_DAMAGE_LIST_MAX && HelperCount<SG_HELPERS; i++ )
+		if ( c->lpAttackDamageList[i].dwUserCode && c->lpAttackDamageList[i].Count>=3 ) Helper[HelperCount++] = c->lpAttackDamageList[i].dwUserCode;
+	delete [] c->lpAttackDamageList;		// without it the list of the ten best does not show, as with the bosses of the maps
+	c->lpAttackDamageList = 0;
+}
+
+// Fame, title, centelhas and the item of the day, for each one who took part.
+static void RareCredit( rsPLAYINFO *p , sSG_RARE *r , const char *date )
+{
+	char msg[256], file[128]; sSG_LIGHT l; int i, n = 0;
+	LightLoad( p , &l , file );
+	for ( i=0; i<l.bosses; i++ ) if ( !lstrcmpi( l.boss[i] , r->boss ) ) break;
+	if ( i==l.bosses && i<SG_RARES ) { l.bosses++; lstrcpyn( l.boss[i] , r->boss , 32 ); l.kills[i] = 0; }
+	if ( i<SG_RARES ) { l.kills[i]++; lstrcpyn( l.date[i] , date , 12 ); }
+	if ( l.rareDay!=l.day ) { l.rareDay = l.day; n = Kindle( &l , 2 ); }
+	if ( LightSave( p , &l , file ) ) KindleTell( p , &l , n , "raro" );
 	if ( AddTitle( p , r->title ) ) {
 		wsprintf( msg , "> Novo titulo: %s. Escolha em Meus titulos." , r->title );
 		SendQuickMessage2( p , msg );
@@ -760,19 +996,44 @@ void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c )
 	SendQuickMessage2( p , (char *)( RarePrize( p )>=0 ? "> A criatura deixou um item da Loja: esta no Distribuidor de Itens." : "> Voce ja levou o item da criatura rara de hoje. A fama continua sendo sua." ) );
 }
 
+// A monster fell to this player (OnSever.cpp).
+void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c )
+{
+	char msg[256], who[48], date[12]; int others = 0;
+	if ( !RareIs( c ) || Rare.kind>=Cfg.rareCount ) return;
+	sSG_RARE *r = &Cfg.rare[Rare.kind];
+	Rare.who = NULL; RareWait();
+	Today( date );
+	RareCredit( p , r , date );
+	for ( int i=0; i<CONNECTMAX; i++ ) {
+		rsPLAYINFO *o = &rsPlayInfo[i];
+		if ( o==p || !Ready( o ) || (int)o->Position.Area!=Rare.field ) continue;
+		for ( int k=0; k<HelperCount; k++ ) if ( Helper[k]==o->dwObjectSerial ) { RareCredit( o , r , date ); others++; break; }
+	}
+	HelperCount = 0;
+	lstrcpyn( who , p->smCharInfo.szName , 33 );
+	if ( others ) wsprintf( who+lstrlen( who ) , " e mais %d" , others );
+	wsprintf( msg , "%s %s %s! Criatura rara: ninguem sabe quando volta." , who , others ? "encontraram e derrotaram" : "encontrou e derrotou" , r->name );
+	rsSetNoticeMessage( msg );
+	FirstsLoad();
+	TrophyAdd( r->boss , who , date );
+	FILE *fp = fopen( "DataServer\\Segredos\\raros.txt" , "a" );
+	if ( fp ) { fprintf( fp , "%s\t%s\t%s\n" , r->boss , who , date ); fclose( fp ); }
+}
+
 // ---- hidden merchants ----
 static DWORD MerSerial[SG_MERCH]; static int MerField[SG_MERCH]; static unsigned MerSet = 0;
 
 // No monster is born on top of a merchant: the birth places around are closed while the merchant is there.
 #define SG_CLOSED	64
 #define SG_CLEAR	250
-static struct { int area, point, state; } Closed[SG_CLOSED]; static int ClosedCount = 0;
+static struct { int area, point, state; } Shut[SG_CLOSED]; static int ClosedCount = 0;
 
 void Segredos_PointsReopen()
 {
 	for ( int i=0; i<ClosedCount; i++ ) {
-		STG_START_POINT *s = &StageArea[Closed[i].area].StartPoint[Closed[i].point];
-		if ( !s->state ) s->state = Closed[i].state;
+		STG_START_POINT *s = &StageArea[Shut[i].area].StartPoint[Shut[i].point];
+		if ( !s->state ) s->state = Shut[i].state;
 	}
 	ClosedCount = 0;
 }
@@ -784,7 +1045,7 @@ static void PointsClose( int area , int x , int z )
 		STG_START_POINT *s = &a->StartPoint[i];
 		int dx = s->x-x, dz = s->z-z;
 		if ( !s->state || abs( dx )>SG_CLEAR || abs( dz )>SG_CLEAR || dx*dx+dz*dz>SG_CLEAR*SG_CLEAR ) continue;
-		Closed[ClosedCount].area = area; Closed[ClosedCount].point = i; Closed[ClosedCount].state = s->state;
+		Shut[ClosedCount].area = area; Shut[ClosedCount].point = i; Shut[ClosedCount].state = s->state;
 		ClosedCount++; shut++; s->state = 0;
 	}
 }
@@ -829,6 +1090,36 @@ static void MerchantTick()
 	for ( int i=0; i<Cfg.merCount; i++ ) MerchantOpen( i , 2166136261u^(unsigned)DayCode() );
 }
 
+// He came close to a merchant: a centelha, once a day for each of them.
+static void MerchantMet( rsPLAYINFO *p , int slot )
+{
+	int today = DayCode(), a = (int)p->Position.Area;
+	if ( Walk[slot].metDay!=today ) { Walk[slot].metDay = today; Walk[slot].met = 0; }
+	for ( int i=0; i<Cfg.merCount; i++ ) {
+		if ( !MerSerial[i] || MerField[i]!=a || ( Walk[slot].met&( 1<<i ) ) ) continue;
+		smCHAR *c = srFindCharFromSerial( MerSerial[i] );
+		if ( !c ) continue;
+		__int64 x = ( p->Position.x-c->pX )>>FLOATNS, z = ( p->Position.z-c->pZ )>>FLOATNS;
+		if ( x*x+z*z>200*200 ) continue;
+		char msg[200], name[48], file[128]; sSG_LIGHT l; int n;
+		Walk[slot].met |= 1<<i;
+		LightLoad( p , &l , file );
+		if ( l.met&( 1<<i ) ) continue;		// before he left and came back
+		l.met |= 1<<i; l.ever |= 1<<i;
+		n = Kindle( &l , 1 );
+		if ( !LightSave( p , &l , file ) ) continue;
+		Ascii( Cfg.mer[i].name , name , sizeof(name) );
+		wsprintf( msg , "> Voce achou %s! Amanha estara em outro lugar." , name );
+		SendQuickMessage2( p , msg );
+		KindleTell( p , &l , n , "mercador" );
+		if ( l.ever==( 1<<Cfg.merCount )-1 && AddTitle( p , Cfg.merTitle ) ) {
+			wsprintf( msg , "> Novo titulo: %s. Escolha em Meus titulos." , Cfg.merTitle );
+			SendQuickMessage2( p , msg );
+			Titulo_Refresh( p );
+		}
+	}
+}
+
 // Where, on his map, the falcon sees the rare creature (rare) or the spirits feel a secret he has not found (Classes.cpp)
 int Segredos_Near( rsPLAYINFO *p , int rare , int *x , int *z )
 {
@@ -843,7 +1134,7 @@ int Segredos_Near( rsPLAYINFO *p , int rare , int *x , int *z )
 	MineLoad( p , &m , file );
 	for ( int i=0; i<Cfg.secCount; i++ ) {
 		sSG_SECRET *c = &Cfg.sec[i];
-		if ( c->couple || !c->at.r || MineHas( &m , c->id ) || !KeyMatches( c->at.maps , sField[a].szName ) ) continue;
+		if ( c->couple || !c->at.r || MineHas( &m , c->id ) || Closed( &m , c ) || !KeyMatches( c->at.maps , sField[a].szName ) ) continue;
 		__int64 dx = ( p->Position.x>>FLOATNS )-c->at.x, dz = ( p->Position.z>>FLOATNS )-c->at.z;
 		if ( best<0 || dx*dx+dz*dz<best ) { best = dx*dx+dz*dz; *x = c->at.x; *z = c->at.z; }
 	}
@@ -861,12 +1152,13 @@ void Segredos_Tick()
 	if ( !Cfg.on ) return;
 	RareTick();
 	CoupleTick();
+	WalkTick();
 }
 
 // ---- the page ----
 static void SendData( rsPLAYINFO *p )
 {
-	char msg[256], head[48], file[128]; sSG_MINE m; int open, next, total = 0;
+	char msg[256], head[48], file[128]; sSG_MINE m; sSG_LIGHT l; int open, next, total = 0, gift = 0;
 	Load();
 	if ( !Cfg.on ) { SendQuickMessage2( p , "#PTDAILY|SEG|Z" ); return; }
 	FirstsLoad();
@@ -874,16 +1166,39 @@ static void SendData( rsPLAYINFO *p )
 	for ( int i=0; i<Cfg.secCount; i++ ) if ( !Cfg.sec[i].couple ) total++;
 	wsprintf( msg , "#PTDAILY|SEG|S|%d;%d;%d" , total , MineCount( &m ) , HourOk( 1 ) );
 	SendQuickMessage2( p , msg );
+	LightLoad( p , &l , file );
+	if ( !l.gift ) {		// the light of the day, for opening the book
+		l.gift = 1; gift = Kindle( &l , 1 );
+		if ( !LightSave( p , &l , file ) ) { l.sparks -= gift; gift = 0; }
+	}
+	wsprintf( msg , "#PTDAILY|SEG|I|%d;%d" , l.sparks , SG_LIGHTS );
+	SendQuickMessage2( p , msg );
+	HeatTell( p , Walk[p-rsPlayInfo].heat , Walk[p-rsPlayInfo].asleep );
 	for ( int i=0; i<Cfg.secCount; i++ ) {
 		sSG_SECRET *c = &Cfg.sec[i]; sSG_FIRST *f = FirstOf( c->id ); const char *mine = MineHas( &m , c->id );
 		wsprintf( msg , "#PTDAILY|SEG|P|%d;%d;%d;%d;%s;%d;%s" , c->id , mine ? 1 : 0 , f ? f->count : 0 , c->couple , f ? f->name : "" , f ? f->cls : 0 , f ? f->date : "" );
 		SendQuickMessage2( p , msg );
+		if ( !mine && Closed( &m , c ) ) {
+			wsprintf( msg , "#PTDAILY|SEG|L|%d;%d" , c->id , NumberOf( SecretOf( c->after ) ) );
+			SendQuickMessage2( p , msg );
+			continue;
+		}
 		wsprintf( head , "#PTDAILY|SEG|C|%d;" , c->id );
 		SendText( p , head , c->clue );
-		if ( !mine ) continue;
+		if ( !mine ) {
+			int clues = c->couple ? 0 : CluesOf( &l , c->id );
+			if ( clues ) {
+				char shape[64] = "", map[48]; int k = (int)strcspn( c->at.maps , "," );
+				lstrcpyn( map , c->at.maps , k<47 ? k+1 : 48 );
+				if ( clues>1 ) Shape( p , c , clues , shape , sizeof(shape) );
+				wsprintf( msg , "#PTDAILY|SEG|K|%d;%d;%s;%d;%s" , c->id , clues , Trim( map ) , clues>1 ? c->hour : 0 , shape );
+				SendQuickMessage2( p , msg );
+			}
+			continue;
+		}
 		char word[48]; int n = (int)strcspn( c->words , "," );
 		lstrcpyn( word , c->words , n<47 ? n+1 : 48 );
-		wsprintf( msg , "#PTDAILY|SEG|N|%d;%s;%s;%s" , c->id , c->title , c->couple ? "" : !lstrcmpi( Trim( word ) , "@nome" ) ? p->smCharInfo.szName : Trim( word ) , mine );
+		wsprintf( msg , "#PTDAILY|SEG|N|%d;%s;%s;%s" , c->id , c->title , c->couple || c->still ? "" : !lstrcmpi( Trim( word ) , "@nome" ) ? p->smCharInfo.szName : Trim( word ) , mine );
 		SendQuickMessage2( p , msg );
 		wsprintf( head , "#PTDAILY|SEG|H|%d;" , c->id );
 		SendText( p , head , c->story );
@@ -897,14 +1212,55 @@ static void SendData( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 		for ( int i=0; i<open; i++ ) { wsprintf( head , "#PTDAILY|SEG|V|%d;" , i+1 ); SendText( p , head , r->verse[i] ); }
 		if ( s ) SendText( p , "#PTDAILY|SEG|F|" , r->story );
+		else if ( Voice.count ) { wsprintf( msg , "#PTDAILY|SEG|VZ|%d" , Voice.count ); SendQuickMessage2( p , msg ); }
 	}
+	for ( int i=SolvedCount-1, k=0; i>=0 && k<6; i-- ) {		// the last ones of other months
+		sSG_RIDDLE *o = RiddleOf( Solved[i].key );
+		if ( !o || o==r ) continue;
+		wsprintf( msg , "#PTDAILY|SEG|Q|%s;%s;%.110s;%s" , o->key , Solved[i].date , Solved[i].names , o->title );
+		SendQuickMessage2( p , msg );
+		wsprintf( head , "#PTDAILY|SEG|QF|%s;" , o->key );
+		SendText( p , head , o->story );
+		k++;
+	}
+	for ( int i=0; i<Cfg.rareCount; i++ ) {
+		sSG_TROPHY *t = NULL; int mine = -1;
+		for ( int k=0; k<TrophyCount; k++ ) if ( !lstrcmpi( Trophy[k].boss , Cfg.rare[i].boss ) ) t = &Trophy[k];
+		for ( int k=0; k<l.bosses; k++ ) if ( !lstrcmpi( l.boss[k] , Cfg.rare[i].boss ) ) mine = k;
+		wsprintf( msg , "#PTDAILY|SEG|R|%d;%s;%d;%s;%s;%s;%d" , i+1 , t ? Cfg.rare[i].name : "" , mine<0 ? 0 : l.kills[mine] , mine<0 ? "" : l.date[mine] ,
+			t ? t->who : "" , t ? t->date : "" , t ? t->count : 0 );
+		SendQuickMessage2( p , msg );
+	}
+	if ( Rare.who && !Rare.fell ) SendQuickMessage2( p , "#PTDAILY|SEG|RN|1" );
 	for ( int i=0; i<Cfg.merCount; i++ ) if ( MerSerial[i] ) {
 		wsprintf( head , "#PTDAILY|SEG|M|" );
 		wsprintf( msg , "%s%s;%s" , head , Cfg.mer[i].name , Cfg.mer[i].rumour );
 		if ( lstrlen( msg )<250 ) SendQuickMessage2( p , msg );
+		if ( l.met&( 1<<i ) ) { wsprintf( msg , "#PTDAILY|SEG|MF|%s" , Cfg.mer[i].name ); SendQuickMessage2( p , msg ); }
 	}
 	for ( int i=0; i<Cfg.titCount; i++ ) { wsprintf( msg , "#PTDAILY|SEG|T|%d;%s" , Cfg.tit[i].count , Cfg.tit[i].text ); SendQuickMessage2( p , msg ); }
 	SendQuickMessage2( p , "#PTDAILY|SEG|Z" );
+	KindleTell( p , &l , gift , "dia" );
+}
+
+// He spends centelhas on the next clue of a page.
+static void Clue( rsPLAYINFO *p , int id )
+{
+	sSG_LIGHT l; sSG_MINE m; char file[128]; int i;
+	Load();
+	sSG_SECRET *c = Cfg.on ? SecretOf( id ) : NULL;
+	if ( !c || c->couple ) return;
+	MineLoad( p , &m , file );
+	if ( MineHas( &m , id ) || Closed( &m , c ) ) return;
+	LightLoad( p , &l , file );
+	for ( i=0; i<l.pages; i++ ) if ( l.id[i]==id ) break;
+	if ( i==l.pages ) {
+		if ( i>=SG_MAX ) return;
+		l.id[i] = id; l.clues[i] = 0; l.pages++;
+	}
+	if ( l.clues[i]>=( c->still ? 2 : SG_CLUES ) || l.sparks<l.clues[i]+1 ) return;		// (standing still has no letters to show)
+	l.sparks -= ++l.clues[i];
+	LightSave( p , &l , file );
 }
 
 int Segredos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
@@ -912,6 +1268,19 @@ int Segredos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	char msg[256];
 	if ( !p || !p->szID[0] ) return FALSE;
 	if ( lstrcmpi( szChatCommand , "/segredos_dados" )==0 ) { SendData( p ); return TRUE; }
+	if ( !strncmp( szChatCommand , "/segredos_centelha " , 19 ) ) {
+		if ( Ready( p ) ) { Clue( p , atoi( szChatCommand+19 ) ); SendData( p ); }
+		return TRUE;
+	}
+	if ( !strncmp( szChatCommand , "/segredos_dizer " , 16 ) ) {		// the box of the page; nobody hears it
+		static DWORD said[CONNECTMAX]; int i = (int)( p-rsPlayInfo ), a = 4;
+		if ( !Ready( p ) ) return TRUE;
+		Load();
+		if ( !said[i] || (GetTickCount()-said[i])>=2000 ) { said[i] = GetTickCount()|1; a = Cfg.on ? Answer( p , szChatCommand+16 ) : 0; }
+		wsprintf( msg , "#PTDAILY|SEG|W|%d" , a );
+		SendQuickMessage2( p , msg );
+		return TRUE;
+	}
 	if ( strncmp( szChatCommand , "/segredos_gm" , 12 ) ) return FALSE;
 	// to try it, for the GM (the same rule as the Torneio's commands)
 	if ( !( p->AdminMode>=2 || ( p->AdminMode>=1 && ( rsServerConfig.GmAccountCount>0 || rsServerConfig.GmCheats ) ) ) ) return FALSE;

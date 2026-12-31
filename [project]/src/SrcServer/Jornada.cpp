@@ -687,7 +687,7 @@ void Jornada_SendData( rsPLAYINFO *lpPlayInfo )
 				lstrcmpi( Prizes[i].code , "TITULO" )==0 ? 1 : 0 );
 			SendQuickMessage2( lpPlayInfo , msg );
 		}
-		wsprintf( msg , "#PTDAILY|J|P|%d;1;%d dias do Passe do Viajante;0" , Caps[c].num , JOR_PASSE_DAYS );
+		wsprintf( msg , "#PTDAILY|J|P|%d;1;%d dias de VIP Bronze;0" , Caps[c].num , JOR_PASSE_DAYS );
 		SendQuickMessage2( lpPlayInfo , msg );
 		for ( int i=0; i<MapCount; i++ ) {
 			sJORMAP *m = &Maps[i];

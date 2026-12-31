@@ -37,7 +37,7 @@
 //
 // Files: DataServer\Auras\candidatos.txt (best seen per class), DataServer\Auras\estrelas.txt (the day's stars).
 // Chat (the game asks, the server answers; the page only draws):
-//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura|wings|strengthening of the wings|of the aura|Bodas|spouse|feathers of his wing (Asas.cpp)   for the players on the same map
+//   /auras_mapa    answers  #PTAURA|-|   and   #PTAURA|character|aura|wings|strengthening of the wings|of the aura|Bodas|spouse|feathers of his wing (Asas.cpp)|hidden|VIP 0..3   for the players on the same map
 //   /aura          tells the player which aura he wears and the bonus
 //   /aura_gm on, /aura_gm off     GM accounts only; kept in DataServer\Auras\gm-desligada.txt
 #include <windows.h>
@@ -70,6 +70,7 @@ int  Asas_Feathers( rsPLAYINFO *p );
 int  Asa_Hidden( rsPLAYINFO *p );
 int  Casamento_Glow( rsPLAYINFO *p , const char **mate );		// Casamento.cpp: a couple together
 int  Casamento_ExpPercent( rsPLAYINFO *p );
+int  Vip_Mark( rsPLAYINFO *p );							// Vip.cpp: 1 to 3
 int  Divino_SetDone( rsPLAYINFO *p );							// Divino.cpp
 int  Alma_Of( rsPLAYINFO *p , int *lpSteps );					// Asas.cpp: the aura that evolves
 int  Asa_AurasOwned( rsPLAYINFO *p );							// Asas.cpp: the collection's
@@ -521,7 +522,7 @@ void Aura_SendMap( rsPLAYINFO *p )
 		int feathers = Asas_Feathers( o ), hidden = wing && Asa_Hidden( o );
 		if ( hidden && o!=p ) wing = 0;			// himself is told: they still give their bonus
 		if ( aura<=0 && !wing && !bodas && ( o!=p || !feathers ) ) continue;		// his own count without any wings on: they carry a bonus
-		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d|%d|%s|%d|%d" , o->smCharInfo.szName , aura>0 ? aura : 0 , wing , wingLevel , auraLevel , bodas , mate , feathers , hidden );		// an older game reads only the first ones
+		wsprintf( msg , "#PTAURA|%s|%d|%d|%d|%d|%d|%s|%d|%d|%d" , o->smCharInfo.szName , aura>0 ? aura : 0 , wing , wingLevel , auraLevel , bodas , mate , feathers , hidden , Vip_Mark( o ) );		// an older game reads only the first ones
 		SendQuickMessage2( p , msg );
 		sent++;
 	}

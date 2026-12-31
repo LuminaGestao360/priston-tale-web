@@ -1097,7 +1097,7 @@ int rsCheckCopiedItem( DWORD dwCode , DWORD dwHead , DWORD dwChkSum );
 //SOD 결과를 데이타 서버로 보냄
 int rsSend_ResultSOD( rsPLAYINFO *lpPlayInfo , int Point , int KillCount , int TotalPoint , int TotalSucessUser , int TotalUser , int ClassCode );
 //스킬 사용 정보를 파티원에게 보내기
-int	rsRecvSkillPartyUser( TRANS_PARTY_SKILL *lpTransPartySkill );
+int	rsRecvSkillPartyUser( rsPLAYINFO *lpCaster , TRANS_PARTY_SKILL *lpTransPartySkill );
 //스킬 실행
 int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand );
 //스킬취소
@@ -1185,6 +1185,7 @@ int Companhia_Is( smCHAR *lpChar );
 smCHAR *Companhia_Target( smCHAR *lpChar );
 #include "..\\sinbaram\\ClassesConta.h"
 int Classes_BuffOf( int top , int point , int half , int old );
+int Classes_Group( rsPLAYINFO *p , rsPLAYINFO **out );
 void Classes_Summon( rsPLAYINFO *p , smCHAR *c , int play , int point );
 int Classes_GrandHeal( rsPLAYINFO *o , int rank , int old );
 int Classes_CanVanish( rsPLAYINFO *p );
@@ -16044,7 +16045,7 @@ int rsPlayGrandHealing( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 		memcpy( &smTransCommand , lpTransCommand , sizeof(smTRANS_COMMAND) );
 
-		for( cnt=0;cnt<lpPartyMaster->PartyUserCount;cnt++ ) {
+		for( cnt=0;cnt<PARTY_PLAYER_MAX;cnt++ ) {		// who leaves the group leaves a hole in the list
 			if ( lpPartyMaster->lpPartyPlayers[cnt] && lpPartyMaster->lpPartyPlayers[cnt]->lpsmSock ) {
 
 				if ( lpPlayInfo!=lpPartyMaster->lpPartyPlayers[cnt] ) {
@@ -27296,7 +27297,7 @@ pRetry:
 
 		case smTRANSCODE_PARTY_SKILL:
 			//스킬 사용 정보를 파티원에게 보내기
-			rsRecvSkillPartyUser( (TRANS_PARTY_SKILL *)SockInfo->Buff );
+			rsRecvSkillPartyUser( lpPlayInfo , (TRANS_PARTY_SKILL *)SockInfo->Buff );
 			break;
 
 		case smTRANSCODE_PROCESS_SKILL:
@@ -33476,26 +33477,46 @@ int rsProcessSkillPartyUser( rsPLAYINFO *lpPlayInfo , TRANS_PARTY_SKILL *lpTrans
 }
 
 //스킬 사용 정보를 파티원에게 보내기
-int	rsRecvSkillPartyUser( TRANS_PARTY_SKILL *lpTransPartySkill )
+int	rsRecvSkillPartyUser( rsPLAYINFO *lpCaster , TRANS_PARTY_SKILL *lpTransPartySkill )
 {
-	int cnt;
-	rsPLAYINFO *lpPlayInfo;
+	int cnt,count;
+	rsPLAYINFO *lpGroup[PARTY_PLAYER_MAX];
+	TRANS_PARTY_SKILL	TransPartySkill;
 
-	for( cnt=0;cnt<lpTransPartySkill->PartyCount;cnt++ ) {
-		lpPlayInfo = srFindUserFromSerial(lpTransPartySkill->dwPartyUser[cnt]);
-		if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
-			if ( rsProcessSkillPartyUser( lpPlayInfo , lpTransPartySkill )==TRUE ) {
-				lpPlayInfo->lpsmSock->Send2( (char *)lpTransPartySkill , lpTransPartySkill->size , TRUE );
-			}
-		}
+	if ( !lpCaster || !lpCaster->lpsmSock || lpTransPartySkill->dwSkillCode!=SKILL_PLAY_HOLY_VALOR || lpCaster->smCharInfo.JOB_CODE!=JOBCODE_KNIGHT ) return FALSE;
+
+	// The group is the server's (the game only knew who it was drawing). The caster is the first of the list
+	count = Classes_Group( lpCaster , lpGroup );
+	ZeroMemory( &TransPartySkill , sizeof(TRANS_PARTY_SKILL) );
+	TransPartySkill.code = smTRANSCODE_PARTY_SKILL;
+	TransPartySkill.dwSkillCode = lpTransPartySkill->dwSkillCode;
+	TransPartySkill.Point = lpTransPartySkill->Point;
+	TransPartySkill.PartyCount = count;
+	TransPartySkill.size = sizeof(TRANS_PARTY_SKILL) - (8-count)*4;
+	for( cnt=0;cnt<count;cnt++ ) TransPartySkill.dwPartyUser[cnt] = lpGroup[cnt]->dwObjectSerial;
+
+	for( cnt=0;cnt<count;cnt++ ) {
+		if ( rsProcessSkillPartyUser( lpGroup[cnt] , &TransPartySkill )==TRUE )
+			lpGroup[cnt]->lpsmSock->Send2( (char *)&TransPartySkill , TransPartySkill.size , TRUE );
 	}
 
 	return TRUE;
 }
 
+// A buff of the same kind, and larger, is on him: the new one is not for him
+static int LargerBuff( DWORD dwTime , int now , int value ) { return dwTime>dwPlayServTime && now>value; }
+
+static int InGroup( rsPLAYINFO **lpGroup , int count , rsPLAYINFO *p )
+{
+	for( int i=0;i<count;i++ ) if ( lpGroup[i]==p ) return TRUE;
+	return FALSE;
+}
+
 //스킬 실행
 int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 {
+	rsPLAYINFO *lpGroup[PARTY_PLAYER_MAX+1];		// the group buffs: the caster, who is near him in the group, and the target
+	int GroupCount,value;
 	DWORD dwSkillCode;
 	int point;
 	rsPLAYINFO *lpPlayInfo2;
@@ -33542,11 +33563,14 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==7 ) {
 				//메지션 - 인챈트 워폰
 				lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->SParam );		//상대방 찾기
-				if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) {
-					lpPlayInfo2->dwSkill_EnchantWeapon_Time = dwPlayServTime+Enchant_Weapon_Time[point]*1000;
-					lpPlayInfo2->dwSkill_EnchantWeapon_Param = (point+1)|(lpTransCommand->EParam<<8);
-					if ( lpPlayInfo2!=lpPlayInfo )
-						lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
+				GroupCount = Classes_Group( lpPlayInfo , lpGroup );
+				if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock && !InGroup( lpGroup , GroupCount , lpPlayInfo2 ) ) lpGroup[GroupCount++] = lpPlayInfo2;
+				for( cnt=0;cnt<GroupCount;cnt++ ) {
+					if ( LargerBuff( lpGroup[cnt]->dwSkill_EnchantWeapon_Time , lpGroup[cnt]->dwSkill_EnchantWeapon_Param&0xFF , point+1 ) ) continue;
+					lpGroup[cnt]->dwSkill_EnchantWeapon_Time = dwPlayServTime+Enchant_Weapon_Time[point]*1000;
+					lpGroup[cnt]->dwSkill_EnchantWeapon_Param = (point+1)|(lpTransCommand->EParam<<8);
+					if ( lpGroup[cnt]!=lpPlayInfo || lpPlayInfo2!=lpPlayInfo )		// (his own cast on himself the game already shows)
+						lpGroup[cnt]->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 				}
 			}
 			break;
@@ -33673,17 +33697,15 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_VIRTUAL_LIFE:
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_PRIESTESS ) {
 				//버츄얼라이프
-				if ( !lpTransCommand->SParam ) {
-					lpPlayInfo->dwSkill_VirtualLife_Time = dwPlayServTime+Virtual_Life_Time[point]*1000;
-					lpPlayInfo->dwSkill_VirtualLife_Param = Virtual_Life_Percent[point];
-				}
-				else {
-					lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->SParam );
-					if ( lpPlayInfo2 && lpPlayInfo2->dwSkill_VirtualLife_Time<dwPlayServTime ) {
-						lpPlayInfo2->dwSkill_VirtualLife_Time = dwPlayServTime+Virtual_Life_Time[point]*1000;
-						lpPlayInfo2->dwSkill_VirtualLife_Param = Virtual_Life_Percent[point];
-						lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
-					}
+				lpPlayInfo2 = lpTransCommand->SParam ? srFindUserFromSerial( lpTransCommand->SParam ) : lpPlayInfo;
+				GroupCount = Classes_Group( lpPlayInfo , lpGroup );
+				if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock && !InGroup( lpGroup , GroupCount , lpPlayInfo2 ) ) lpGroup[GroupCount++] = lpPlayInfo2;
+				for( cnt=0;cnt<GroupCount;cnt++ ) {
+					if ( LargerBuff( lpGroup[cnt]->dwSkill_VirtualLife_Time , lpGroup[cnt]->dwSkill_VirtualLife_Param , Virtual_Life_Percent[point] ) ) continue;
+					lpGroup[cnt]->dwSkill_VirtualLife_Time = dwPlayServTime+Virtual_Life_Time[point]*1000;
+					lpGroup[cnt]->dwSkill_VirtualLife_Param = Virtual_Life_Percent[point];
+					if ( lpGroup[cnt]!=lpPlayInfo || lpPlayInfo2!=lpPlayInfo )
+						lpGroup[cnt]->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 				}
 			}
 			break;
@@ -33691,7 +33713,22 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 		case SKILL_PLAY_ZENITH:
 			//제니쓰
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MAGICIAN ) {
+				// the resistances are the game's: each one of the group puts half of them on
+				GroupCount = Classes_Group( lpPlayInfo , lpGroup );
+				for( cnt=1;cnt<GroupCount;cnt++ ) lpGroup[cnt]->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
+			}
+			break;
 
+		case SKILL_PLAY_NC_ALAS:				// evasion
+		case SKILL_PLAY_NC_ADVENT_MIGAL:		// attack rating
+		case SKILL_PLAY_NC_ADVENT_MIDRANDA:		// attack speed
+		case SKILL_PLAY_NC_HARD_TRAINING:		// strength, agility and spirit
+			{	// the new classes' group buffs: the game's too, half of them
+				sNCSKILL *nc = NC_FindPlay( dwSkillCode );
+				if ( nc && lpPlayInfo->smCharInfo.JOB_CODE==nc->Job ) {
+					GroupCount = Classes_Group( lpPlayInfo , lpGroup );
+					for( cnt=1;cnt<GroupCount;cnt++ ) lpGroup[cnt]->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
+				}
 			}
 			break;
 
@@ -33734,16 +33771,17 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 					lpPlayInfo->dwSkill_HallOfValhalla_Time = 0;		//홀오브 발할라 취소
 				}
-				else {
-					lpPlayInfo2 = srFindUserFromSerial( lpTransCommand->SParam );
-					if ( lpPlayInfo2 ) {
-						if ( lpPlayInfo2->dwSkill_HallOfValhalla_Time<dwPlayServTime ) {		//홀오브 발할라 시전시 불가
-							lpPlayInfo2->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (T_Of_Valhalla_Time[point]*1000);
-							lpPlayInfo2->dwSkill_TriumphOfValhalla_Param = Classes_BuffOf( CL_VALHALLA , point , TRUE , (T_Of_Valhalla_Damage[point]+lv)/2 );		//타인시전시 절반만 적용
-							lpTransCommand->EParam = lpPlayInfo->smCharInfo.Level;
-							lpPlayInfo2->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
-						}
-					}
+				lpPlayInfo2 = lpTransCommand->SParam ? srFindUserFromSerial( lpTransCommand->SParam ) : NULL;
+				GroupCount = Classes_Group( lpPlayInfo , lpGroup );
+				if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock && !InGroup( lpGroup , GroupCount , lpPlayInfo2 ) ) lpGroup[GroupCount++] = lpPlayInfo2;
+				value = Classes_BuffOf( CL_VALHALLA , point , TRUE , (T_Of_Valhalla_Damage[point]+lv)/2 );		//타인시전시 절반만 적용
+				lpTransCommand->EParam = lpPlayInfo->smCharInfo.Level;
+				for( cnt=1;cnt<GroupCount;cnt++ ) {
+					if ( lpGroup[cnt]->dwSkill_HallOfValhalla_Time>=dwPlayServTime ) continue;		//홀오브 발할라 시전시 불가
+					if ( LargerBuff( lpGroup[cnt]->dwSkill_TriumphOfValhalla_Time , lpGroup[cnt]->dwSkill_TriumphOfValhalla_Param , value ) ) continue;
+					lpGroup[cnt]->dwSkill_TriumphOfValhalla_Time = dwPlayServTime + (T_Of_Valhalla_Time[point]*1000);
+					lpGroup[cnt]->dwSkill_TriumphOfValhalla_Param = value;
+					lpGroup[cnt]->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 				}
 			}
 			return TRUE;
@@ -33826,6 +33864,15 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN && lpPlayInfo->smCharInfo.ChangeJob>=4 ) {
 				lpPlayInfo->dwSkill_PowerEnhance_Time = dwPlayServTime+Power_Enhancement_Time[point]*1000;
 				lpPlayInfo->dwSkill_PowerEnhance_Param = Classes_BuffOf( CL_ENHANCE , point , FALSE , Power_Enhancement_Damage[point] );
+
+				value = Classes_BuffOf( CL_ENHANCE , point , TRUE , Power_Enhancement_Damage[point]/2 );		// half of it to the group
+				GroupCount = Classes_Group( lpPlayInfo , lpGroup );
+				for( cnt=1;cnt<GroupCount;cnt++ ) {
+					if ( LargerBuff( lpGroup[cnt]->dwSkill_PowerEnhance_Time , lpGroup[cnt]->dwSkill_PowerEnhance_Param , value ) ) continue;
+					lpGroup[cnt]->dwSkill_PowerEnhance_Time = dwPlayServTime+Power_Enhancement_Time[point]*1000;
+					lpGroup[cnt]->dwSkill_PowerEnhance_Param = value;
+					lpGroup[cnt]->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
+				}
 			}
 			break;
 
@@ -33917,6 +33964,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				lpPlayInfo->wSkill_ForceOfNature_Param[0] = Classes_BuffOf( CL_NATURE , point , FALSE , Force_Of_Nature_AddDamage[point] );
 				lpPlayInfo->wSkill_ForceOfNature_Param[1] = Force_Of_Nature_FalconAddDamage[point];
 
+				value = Classes_BuffOf( CL_NATURE , point , TRUE , Force_Of_Nature_AddDamage[point]/2 );
+				GroupCount = Classes_Group( lpPlayInfo , lpGroup );
 				size = 300*300;
 				for(cnt=0;cnt<CONNECTMAX;cnt++) {
 					if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && 
@@ -33929,9 +33978,10 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 							z = (lpPlayInfo->Position.z-rsPlayInfo[cnt].Position.z)>>FLOATNS;
 
 							dist = x*x+z*z;
-							if ( dist<size && abs(y)<80 ) {
+							if ( ( ( dist<size && abs(y)<80 ) || InGroup( lpGroup , GroupCount , &rsPlayInfo[cnt] ) ) &&
+								!LargerBuff( rsPlayInfo[cnt].dwSkill_ForceOfNature_Time , rsPlayInfo[cnt].wSkill_ForceOfNature_Param[0] , value ) ) {
 								rsPlayInfo[cnt].dwSkill_ForceOfNature_Time = dwPlayServTime+Force_Of_Nature_Time[point]*1000;
-								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[0] = Classes_BuffOf( CL_NATURE , point , TRUE , Force_Of_Nature_AddDamage[point]/2 );
+								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[0] = value;
 								rsPlayInfo[cnt].wSkill_ForceOfNature_Param[1] = Force_Of_Nature_FalconAddDamage[point];
 								rsPlayInfo[cnt].lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 
@@ -33976,6 +34026,8 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 				//int cnt,x,z,dist;
 
 
+				value = Classes_BuffOf( CL_VALHALLA , lpTransCommand->SParam-1 , TRUE , (T_Of_Valhalla_Damage[lpTransCommand->SParam-1]+lv)/2 );
+				GroupCount = Classes_Group( lpPlayInfo , lpGroup );
 				size = 350*350;
 				for(cnt=0;cnt<CONNECTMAX;cnt++) {
 					if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && 
@@ -33988,11 +34040,12 @@ int rsRecvProcessSkill( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 						z = (lpPlayInfo->Position.z-rsPlayInfo[cnt].Position.z)>>FLOATNS;
 
 						dist = x*x+z*z;
-						if ( dist<size && abs(y)<80 ) {
-							if ( rsPlayInfo[cnt].dwSkill_TriumphOfValhalla_Time<dwPlayServTime ) {		//트라이엄프 발할라 시전시 불가
+						if ( ( dist<size && abs(y)<80 ) || InGroup( lpGroup , GroupCount , &rsPlayInfo[cnt] ) ) {
+							if ( rsPlayInfo[cnt].dwSkill_TriumphOfValhalla_Time<dwPlayServTime &&
+								!LargerBuff( rsPlayInfo[cnt].dwSkill_HallOfValhalla_Time , rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[1] , value ) ) {		//트라이엄프 발할라 시전시 불가
 								rsPlayInfo[cnt].dwSkill_HallOfValhalla_Time = dwPlayServTime+Hall_Of_Valhalla_Time[point]*1000;
 								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[0] = Hall_Of_Valhalla_AddEvation[point]/2;
-								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[1] = Classes_BuffOf( CL_VALHALLA , lpTransCommand->SParam-1 , TRUE , (T_Of_Valhalla_Damage[lpTransCommand->SParam-1]+lv)/2 );
+								rsPlayInfo[cnt].wSkill_HallOfValhalla_Param[1] = value;
 								rsPlayInfo[cnt].lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
 							}
 						}

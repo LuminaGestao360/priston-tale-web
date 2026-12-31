@@ -23,6 +23,7 @@
 #include "hobaram\\HoNewParticleLinkHeader.h"
 #include "sinbaram\\sinlinkheader.h"
 #include "sinbaram\\Tier5Sound.h"			// tier 5 skills' own sounds
+#include "sinbaram\\GroupBuff.h"
 
 #include "effectsnd.h"
 #include "playsub.h"
@@ -5532,7 +5533,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 					{	// the new classes' attack-speed buffs (Inpes, Rage, Advent Midranda)
 						sNCSKILL *nc = NC_FindCode( ContinueSkill[cnt].CODE );
 						if ( nc && nc->Kind==NCK_BUFF && nc->Stat==NCS_ASPD )
-							AttackSpeed += (AttackSpeed*NC_Rank( nc->Val , ContinueSkill[cnt].Point ))/100;
+							AttackSpeed += (AttackSpeed*GroupBuff_Share( &ContinueSkill[cnt] , NC_Rank( nc->Val , ContinueSkill[cnt].Point ) ))/100;
 					}
 				}
 			}
@@ -15608,7 +15609,8 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 					break;
 			}
 */
-			SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , point, chrAttackTarget->dwObjectSerial, param );
+			if ( this==lpCurPlayer )		// (every game that saw it sent it too)
+				SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , point, chrAttackTarget->dwObjectSerial, param );
 		}
 		else {
 			if ( this==lpCurPlayer ) {

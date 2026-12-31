@@ -13,6 +13,7 @@
 
 #include "Pet.h"
 #include "sinbaram\\sinPetBonus.h"
+#include "sinbaram\\GroupBuff.h"
 #ifdef PT_WEB
 int PtWeb_BagRoom( DWORD dwCode );
 #endif
@@ -704,7 +705,7 @@ static sAH_SKILL *SelfCastDue( sSKILL **lplpSkill )
 			int self;
 			sSKILL *lpSkill = LearnedSkill( AhSkill[i].CODE );
 			if ( !lpSkill || SkillKind( lpSkill, &self )!=pass || !self ) continue;
-			if ( pass==AH_SKILL_BUFF && cSkill.SearchContiueSkill( lpSkill->CODE ) ) {
+			if ( pass==AH_SKILL_BUFF && cSkill.SearchContiueSkill( lpSkill->CODE ) && !GroupBuff_FromOther( lpSkill->CODE ) ) {
 				AhSkill[i].Seen = TRUE;
 				AhSkill[i].dwNext = 0;
 				continue;

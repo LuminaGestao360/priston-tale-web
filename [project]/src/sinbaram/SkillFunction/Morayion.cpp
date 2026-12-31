@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "..\\sinLinkHeader.h"
+#include "..\\GroupBuff.h"
 
 /*----------------------------------------------------------------------------*
 *						기본 설정 함수 	
@@ -176,12 +177,12 @@ int sinCheckSkillUseOk(sSKILL *lpSkill)
 	
 	int Index3 = 0; //포스오브네이처 
 	if(Index3 = cSkill.SearchContiueSkillIndex(SKILL_FORCE_OF_NATURE)){
-		if(ContinueSkill[Index3-1].Flag == 1 && lpSkill->CODE == SKILL_FORCE_OF_NATURE)
+		if(ContinueSkill[Index3-1].Flag == 1 && lpSkill->CODE == SKILL_FORCE_OF_NATURE && !GroupBuff_InParty())
 			return FALSE;
 	}
 
 	if(Index3 = cSkill.SearchContiueSkillIndex(SKILL_HALL_OF_VALHALLA)){
-		if(ContinueSkill[Index3-1].Flag == 1 && lpSkill->CODE == SKILL_HALL_OF_VALHALLA)
+		if(ContinueSkill[Index3-1].Flag == 1 && lpSkill->CODE == SKILL_HALL_OF_VALHALLA && !GroupBuff_InParty())
 			return FALSE;
 	}
 
@@ -193,6 +194,8 @@ int sinCheckSkillUseOk(sSKILL *lpSkill)
 				for(k = 0 ; 0 != sinNotToggleSkill_CODE[CntSkillNum][k] ; k++){ 
 					for( j = 0 ; j < MAX_CONTINUE_SKILL ; j++){   
 						if(ContinueSkill[j].Flag && ContinueSkill[j].CODE == sinNotToggleSkill_CODE[CntSkillNum][k]){
+							// a group buff can be cast again: for who joined or came back after, or over the share of someone else's
+							if(ContinueSkill[j].CODE == lpSkill->CODE && GroupBuff_Is(lpSkill->CODE) && (ContinueSkill[j].PartyFlag || GroupBuff_InParty()))continue;
 							return FALSE;
 						}
 					}
@@ -353,6 +356,13 @@ int sinContinueSkillSet(sSKILL *lpSkill)
 					break;
 				}
 			}
+		}
+	}
+
+	// cast again: it takes the place of the one that is on him
+	if(GroupBuff_Is(lpSkill->CODE)){
+		for( i = 0 ; i < MAX_CONTINUE_SKILL ; i++){
+			if(ContinueSkill[i].Flag && ContinueSkill[i].CODE == lpSkill->CODE)memset(&ContinueSkill[i],0,sizeof(sSKILL));
 		}
 	}
 

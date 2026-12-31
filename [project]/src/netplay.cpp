@@ -22,6 +22,7 @@
 #include "tjboy\\clanmenu\\help.h"
 #include "damage.h"
 #include "skillsub.h"
+#include "sinbaram\\GroupBuff.h"
 #include "AutoHunt.h"
 #include "Wardrobe.h"
 #include "Mount.h"
@@ -10895,8 +10896,8 @@ int RecvPartySkillFromServer( TRANS_PARTY_SKILL *lpTransPartySkill )
 					flag = 0;
 					//if ( (lpCurPlayer->dwDispAppSkill&SKILL_APPMASK_HOLY_BODY)!=0 ) flag ++;
 					for(cnt3=0;cnt3<10;cnt3++) {
-						if ( ContinueSkill[cnt].Flag ) {
-							if ( ContinueSkill[cnt].CODE==SKILL_DRASTIC_SPIRIT || ContinueSkill[cnt].CODE==SKILL_HOLY_BODY ) {
+						if ( ContinueSkill[cnt3].Flag ) {
+							if ( ContinueSkill[cnt3].CODE==SKILL_DRASTIC_SPIRIT || ContinueSkill[cnt3].CODE==SKILL_HOLY_BODY ) {
 								flag++;
 							}
 						}
@@ -11518,6 +11519,27 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 			cSkill.HellOfValhalla( Hall_Of_Valhalla_Time[point-1] , point , lpTransCommand->SParam , lpTransCommand->EParam , 1 );
 			SkillValhallaHallOfValhallaHandEffect( lpCurPlayer , (float)lpTransCommand->EParam );
 			lpCurPlayer->dwHallOfValhallaTime = dwPlayTime+Hall_Of_Valhalla_Time[point-1]*1000;	//홀오브발할라 유지시간
+			break;
+
+		case SKILL_PLAY_ZENITH:					// someone of the group cast it: half of it
+			if ( point>=1 && point<=10 && GroupBuff_Receive( SKILL_ZENITH , Zenith_Time[point-1] , point ) ) SendResistanceToServer();
+			break;
+
+		case SKILL_PLAY_POWER_ENHANCEMENT:		// (the server hits with it, here is the icon and the sheet)
+			if ( point>=1 && point<=10 ) GroupBuff_Receive( SKILL_POWER_ENHANCEMENT , Power_Enhancement_Time[point-1] , point );
+			break;
+
+		case SKILL_PLAY_NC_ALAS:
+		case SKILL_PLAY_NC_ADVENT_MIGAL:
+		case SKILL_PLAY_NC_ADVENT_MIDRANDA:
+		case SKILL_PLAY_NC_HARD_TRAINING:
+			{
+				sNCSKILL *nc = NC_FindPlay( dwSkillCode );
+				if ( nc && point>=1 && point<=10 ) {
+					int t = NC_Rank( nc->Time , point );
+					GroupBuff_Receive( nc->Code , t ? t : ( nc->ConstTime ? nc->ConstTime : 60 ) , point );
+				}
+			}
 			break;
 
 		case SKILL_PLAY_FORCE_OF_NATURE:

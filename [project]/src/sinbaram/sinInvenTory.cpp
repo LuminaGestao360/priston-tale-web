@@ -5449,6 +5449,7 @@ int sinCostumeBonus_Of( DWORD dwCode , int Level , sCOSTUMEBONUS *b )
 
 #include "..\pvpfield.h"
 #include "ClassesConta.h"
+#include "GroupBuff.h"
 int sinCostumeBonus_Here()
 {
 	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || !StageField[lpCurPlayer->OnStageField] ) return TRUE;
@@ -5942,7 +5943,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 					int st[3] = { nc->Stat, nc->Stat2, nc->Stat3 };
 					int *va[3] = { nc->Val, nc->Val2, nc->Val3 };
 					for( int s=0; s<3; s++ ) {
-						int v = NC_Rank( va[s] , ContinueSkill[i].Point );
+						int v = GroupBuff_Share( &ContinueSkill[i] , NC_Rank( va[s] , ContinueSkill[i].Point ) );
 						switch( st[s] ) {
 						case NCS_ACC_FLAT:	sinAttack_Rating += v;	break;
 						case NCS_AGI_PCT:	sinAttack_Rating += (int)((v*TempAttack_Rating)/100);	break;
@@ -6066,7 +6067,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 				sinSkillWeaponSpeed += (int)((Hyper_Sonic_Speed[ContinueSkill[i].Point-1]*TempWeaponSpeed)/100);
 			break;
 			case SKILL_POWER_ENHANCEMENT:	// tier 5 Mechanician: attack power +% (the server applies it)
-				CL_BEST( CL_ENHANCE , ContinueSkill[i].Point , 1 );
+				CL_BEST( CL_ENHANCE , ContinueSkill[i].Point , ContinueSkill[i].PartyFlag ? 2 : 1 );
 				SkillTextColor[SIN2_DAMAGE] = SIN_TEXT_COLOR_GOLD;
 			break;
 			case SKILL_BLESSING_KRISHNA:	// tier 5 Priestess: absorption +
@@ -6938,6 +6939,7 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 			int *va[3] = { nc->Val, nc->Val2, nc->Val3 };
 			for( s=0; s<3; s++ ) {
 				int v = NC_Rank( va[s] , pt );
+				if ( k<MAX_CONTINUE_SKILL ) v = GroupBuff_Share( &ContinueSkill[k] , v );
 				switch( st[s] ) {
 				case NCS_DEF_PCT:	sinChar->Defence += (sinChar->Defence*v)/100;	SkillTextColor[SIN2_DEFENSE] = SIN_TEXT_COLOR_BLUE;	break;
 				case NCS_MANA_PCT:	sinChar->Mana[1] += (sinChar->Mana[1]*v)/100;	break;

@@ -5,7 +5,7 @@ Só o servidor muda (server.exe + `Jornada.txt`). A janela é do site (`jornada.
 - Cada personagem tem a sua Jornada. O servidor conta os monstros que ele mata em cada mapa do capítulo. **Todo monstro conta, em qualquer nível**; chefes contam também como chefe.
 - Cada mapa dá três selos: **Bronze**, **Prata** e **Ouro** (quantidade de monstros e, nos mapas com chefe, chefes). No primeiro Bronze da vida o jogador recebe o aviso **"Primeiro Selo"**.
 - **Capítulo concluído** = Bronze em todos os mapas dele. **Capítulo dominado** = Ouro em todos. Cada um dá os seus prêmios no **Distribuidor de Itens** (título, poções e tempo de EXP).
-- Os títulos aparecem por enquanto só na janela da Jornada (o título visível embaixo do nome é um passo seguinte).
+- Os títulos aparecem sob o nome (`titulo.md`).
 - `/jornada` mostra um resumo no chat.
 
 ## O arquivo `Jornada.txt` (na pasta do server.exe)
@@ -41,6 +41,7 @@ Se mudar mapa, nível ou chefe, mude também a tabela `MAPS` de `jornada-histori
 ## Progresso e janela
 
 - Fica em `DataServer\Jornada\<nn>\<personagem>.txt` (`F` aviso dado, `M chave monstros chefes selo`, `C capítulo concluído dominado`). O selo guardado nunca desce.
+- `Settle` grava o arquivo **antes** de entregar qualquer prêmio: se não conseguir gravar, não entrega nada (antes, os prêmios do capítulo podiam sair de novo a cada monstro). Ele também roda quando a janela pede os dados: se os limites do `Jornada.txt` baixaram ou um mapa saiu de um capítulo, o que já era devido chega ali, sem precisar matar mais um monstro.
 - A janela pede os dados junto com as missões (`/diarias_dados`, `Daily.cpp`): depois da linha das missões o servidor manda linhas `#PTDAILY|J|...` (formato no começo de `Jornada_SendData`). Elas têm menos de 8 campos `|`, então a janela de missões antiga as ignora. Por isso o game.wasm não precisa mudar.
 - Avisos de selo e capítulo: uma linha `#PTDAILY|J|N|tipo;texto` (a página mostra um destaque) e a mesma frase no chat.
 
@@ -67,4 +68,4 @@ limites em `GradeNeed` (`SrcServer/Jornada.cpp`): 3, 8, 15, 23, 32, 42, 53, 65, 
   pelos selos na entrada, impõe o valor a cada gravação (`record.cpp`, `rsPLAYINFO.SealGrade`) e avisa o jogo quando sobe
   (`smTRANSCODE_SEAL_GRADE`). Quem já tem selos recebe na próxima entrada. Um grau ganho não volta atrás.
 - Os pontos e a vida precisam do programa novo do jogo e do server.exe novo; um sem o outro não quebra nada.
-- A janela da Jornada recebe a linha `#PTDAILY|J|G|`.
+- A janela da Jornada recebe as linhas `#PTDAILY|J|G|` (o grau dele) e `#PTDAILY|J|K|` (o que cada um dos 20 graus pede e dá).

@@ -4955,15 +4955,16 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 #ifdef PT_WEB
 			// the title the player chose (server Titulo.cpp), small and soft under the name
 			if ( chrEachPlayer.smCharInfo.State!=TRUE && chrEachPlayer.smCharInfo.State!=FALSE ) {
-				extern const char *PtWeb_TitleOf( const char *szName );		// AutoHunt.cpp
-				const char *szTitle = PtWeb_TitleOf( chrEachPlayer.smCharInfo.szName );
+				extern const char *PtWeb_TitleOf( const char *szName , DWORD *color );		// AutoHunt.cpp
+				DWORD tint = 0;
+				const char *szTitle = PtWeb_TitleOf( chrEachPlayer.smCharInfo.szName , &tint );
 				if ( szTitle ) {
 					SIZE tsize; int tlen = lstrlen( szTitle );
 					tsize.cx = 0; tsize.cy = 0;
 					GetTextExtentPoint32( hdc , szTitle , tlen , &tsize );
 					SetTextColor( hdc, RGB(0,0,0) );
 					dsTextLineOut( hdc , MidX-(tsize.cx>>1)+1 , MidY-(h>>1)+h-1 , (char *)szTitle , tlen );
-					SetTextColor( hdc, RGB(236,208,138) );
+					SetTextColor( hdc, tint );
 					dsTextLineOut( hdc , MidX-(tsize.cx>>1) , MidY-(h>>1)+h-2 , (char *)szTitle , tlen );
 				}
 			}

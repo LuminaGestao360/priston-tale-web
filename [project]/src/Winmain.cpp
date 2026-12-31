@@ -5549,6 +5549,23 @@ char *szClanName;
 				else
 					dwClanMgrBit = 0;
 
+#ifdef PT_WEB
+				// the title the player chose, in the colour of its rarity, right under the name (titulo.md)
+				extern const char *PtWeb_TitleOf( const char *szName , DWORD *color );		// AutoHunt.cpp
+				const char *szTitle = NULL; DWORD dwTitleColor = 0;
+				if ( lpCharMsgSort[cnt]->smCharInfo.State!=smCHAR_STATE_ENEMY && lpCharMsgSort[cnt]->smCharInfo.State!=smCHAR_STATE_NPC )
+					szTitle = PtWeb_TitleOf( lpCharMsgSort[cnt]->smCharInfo.szName , &dwTitleColor );
+				if ( szTitle && szTitle[0] ) {
+					char szNameLine[64] , szTitleLine[64];		// DrawTwoLineMessage copies into 64 bytes
+					if ( szClanName ) _snprintf( szNameLine , sizeof(szNameLine)-1 , "[%s] %s" , szClanName , lpCharMsgSort[cnt]->smCharInfo.szName );
+					else _snprintf( szNameLine , sizeof(szNameLine)-1 , "%s" , lpCharMsgSort[cnt]->smCharInfo.szName );
+					szNameLine[sizeof(szNameLine)-1] = 0;
+					lstrcpyn( szTitleLine , szTitle , sizeof(szTitleLine) );
+					DrawTwoLineMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
+						szNameLine , szTitleLine , dwColor , dwTitleColor ,lpDDS_clanMark , selectedBox , dwClanMgrBit );
+				}
+				else
+#endif
 				if ( szClanName ) {
 					if ( smConfig.DebugMode && VRKeyBuff[VK_CONTROL] )
 						wsprintf( strBuff , "%d/%d" , lpCharMsgSort[cnt]->smCharInfo.ClassClan , lpCharMsgSort[cnt]->ClanInfoNum );

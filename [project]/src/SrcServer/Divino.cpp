@@ -39,6 +39,7 @@
 #include "..\\record.h"
 #include "onserver.h"
 #include "Guarda.h"
+#include "Titulo.h"
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *rsPlayInfo;
@@ -341,6 +342,22 @@ int Divino_Titles( rsPLAYINFO *p , char out[][48] , int max )		// Titulo.cpp, th
 	if ( !d ) return 0;
 	if ( ( d->prizes>>DV_ARMOR&1 ) && n<max ) wsprintf( out[n++] , "Protegido de %s" , GodName[ Class[JobOf( p )].god ] );
 	if ( d->oaths==DV_ALL && n<max ) lstrcpy( out[n++] , "Escolhido dos Deuses" );
+	return n;
+}
+
+int Divino_TitlesLeft( rsPLAYINFO *p , sTITLE_LEFT *out , int max )		// Titulo.cpp
+{
+	sDIV *d = Of( p ); int n = 0, done = 0;
+	if ( !d || !JobOf( p ) || max<2 ) return 0;
+	if ( !( d->prizes>>DV_ARMOR&1 ) ) {
+		wsprintf( out[n].text , "Protegido de %s" , GodName[ Class[JobOf( p )].god ] );
+		out[n].src = TIT_DIVINO; out[n].tier = TIT_EPICO; out[n++].param = 1;
+	}
+	if ( d->oaths!=DV_ALL ) {
+		for ( int i=0; i<DV_GODS*DV_OATHS; i++ ) done += d->oaths>>i&1;
+		lstrcpy( out[n].text , "Escolhido dos Deuses" );
+		out[n].src = TIT_DIVINO; out[n].tier = TIT_LENDARIO; out[n].have = done; out[n].need = DV_GODS*DV_OATHS; out[n++].param = 2;
+	}
 	return n;
 }
 

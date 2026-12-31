@@ -117,6 +117,7 @@
   <ItemGroup>
     <ClCompile Include="AutoHunt.cpp" />
     <ClCompile Include="Caminho.cpp" />
+    <ClCompile Include="Passo.cpp" />
     <ClCompile Include="PaginaChat.cpp" />
     <ClCompile Include="PaginaHud.cpp" />
     <ClCompile Include="Wardrobe.cpp" />
@@ -217,10 +218,12 @@
     <ClCompile Include="SrcServer\Cromas.cpp" />
     <ClCompile Include="SrcServer\Loja.cpp" />
     <ClCompile Include="SrcServer\Armazem.cpp" />
+    <ClCompile Include="SrcServer\Entregas.cpp" />
     <ClCompile Include="SrcServer\Lojinha.cpp" />
     <ClCompile Include="SrcServer\Oferenda.cpp" />
     <ClCompile Include="SrcServer\Aura.cpp" />
     <ClCompile Include="SrcServer\Vip.cpp" />
+    <ClCompile Include="SrcServer\Efeitos.cpp" />
     <ClCompile Include="SrcServer\Atlas.cpp" />
     <ClCompile Include="SrcServer\Pvp.cpp" />
     <ClCompile Include="SrcServer\Torneio.cpp" />
@@ -485,6 +488,7 @@
     <ClInclude Include="mini_dump.h" />
     <ClInclude Include="AutoHunt.h" />
     <ClInclude Include="Caminho.h" />
+    <ClInclude Include="Passo.h" />
     <ClInclude Include="Wardrobe.h" />
     <ClInclude Include="Aparencia.h" />
     <ClInclude Include="AparenciaPintura.h" />

@@ -52,6 +52,17 @@ void sinXmasHat_Set( int Secs , DWORD Info , DWORD HpMp , DWORD Absorb , int bIn
 int  sinXmasHat_On();
 
 										// pluto 펫(해외)
+// Effects that are not icons of UpKeepItem, for EffectOn and the page (efeitos.md)
+#define		PT_EFFECT_FORCE         100
+#define		PT_EFFECT_CRITICAL      101	// Lamina Fatal: only the game knows of it, not the server
+#define		PT_EFFECT_EVASION       102	// Pergaminho de Desvio
+// While an item of the bag is being used: "one like it is on" becomes the page's question instead of a message
+struct sPtUseItem {
+	sPtUseItem( sITEM *pItem );
+	~sPtUseItem();
+};
+int PtEffects_Refused( int Message );	// sinMessageBox.cpp: 1 = the page asks
+
 #define		SINUPKEEPITEM_MAX       15	// + the beginner blessing, the Santa Hat
 // pluto 마나 리듀스 포션 마이트 오브 아웰 추가 // 박재원 - 빌링 도우미 펫 추가 8 -> 11 // 장별 - 뱀피릭 커스핏 EX 11 -> 12 
                                         // 박재원 - 근력 리듀스 포션 12 -> 13
@@ -158,6 +169,10 @@ public:
 	//서버에서 현재 남은  시간을 받아 온다.
 	void SetThirdEyesTime(DWORD Time){ 	m_ThirdEyesTime   = Time;};
 	void SetExpUpPotionTime(DWORD Time){ m_ExpUpPotionTime = Time;};
+	int  EffectOn(int kind);			// is it on? kinds as above, and PT_EFFECT_* below
+	void EndEffect(int kind);			// it ended (the server said so): icon, time and what it gives go at once
+	void SyncEffects();					// what the ended ones left behind, before another item is used
+	int  EffectAt(int x,int y);			// the kind whose icon is there and that may be cancelled, or 0
 	void SetVampiricCuspidTime(DWORD Time){ m_VampiricCuspidTime = Time;};
 	void SetVampiricCuspidEXTime(DWORD Time){ m_VampiricCuspidEXTime = Time;}; // 장별 - 뱀피릭 커스핏 EX
 	void SetManaRechargingPTime(DWORD Time){ m_ManaRechargingPTime = Time;};

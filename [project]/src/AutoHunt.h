@@ -71,4 +71,5 @@ sSKILL *AutoHunt_AttackSkill( smCHAR *lpTarget );	// the chosen one to strike th
 void AutoHunt_Set( int on );
 void AutoHunt_Enter();							// a character enters the world (SetGameMode, Winmain.cpp)
 void AutoHunt_Frame();							// once per frame, from PlayPat3D (playmain.cpp)
+int  PtGo_Walking();								// the character is on a walk of its own (GoTo_Frame)
 int  AutoHunt_ChatCommand( char *szMessage );	// TRUE when the message was an /auto command

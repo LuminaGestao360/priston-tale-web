@@ -14,6 +14,7 @@ int PtHud_MapY();
 float PtHud_TargetX();					// the middle of the small picture of the chosen monster or player, parts of the screen
 float PtHud_TargetY();
 void PtHud_Frame();						// what the page asked for, once a frame
+void PtEffects_Frame();					// HaPremiumItem.cpp: the same, an item of the bag to use
 #else
 #define PtHudBits 0
 #define PtHudBuffX 0
@@ -24,5 +25,6 @@ inline int PtHud_Slide() { return 0; }
 #define PtHud_TargetX() 0.92f
 #define PtHud_TargetY() 0.1f
 inline void PtHud_Frame() {}
+inline void PtEffects_Frame() {}
 #endif
 #endif

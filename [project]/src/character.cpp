@@ -8,6 +8,7 @@
 
 #include "character.h"
 #include "Mount.h"
+#include "Passo.h"
 #include "auravisual.h"
 #include "Veteranos.h"
 #include "Pet.h"
@@ -4592,6 +4593,9 @@ int smCHAR::StartHandEffect( int Mode )
 #define SERVER_CHAR_FRAME_STEP			320
 #define SERVER_CHAR_SKIP				4
 
+// one step of a character that this program moves: the player's own goes round what is in the way (Passo.cpp)
+#define PASSO_STEP( step )	if ( this==lpCurPlayer ) lpPasso = Passo_Move( step ); else MoveAngle2( step )
+
 int smCHAR::Main()
 {
 
@@ -4611,6 +4615,7 @@ int smCHAR::Main()
 	int EvtFrame;
 	int dm1,dm2;
 	int UserSlowSpeed=128;
+	smCHAR *lpPasso = 0;		// who the player walked into (Passo.cpp)
 
 
 
@@ -4702,9 +4707,9 @@ int smCHAR::Main()
 						SetMotionFromCode( CHRMOTION_STATE_WALK );
 
 					if ( OnStageFieldState!=FIELD_STATE_VILLAGE )
-						MoveAngle2( (MoveSpeed*180)>>8 );				//필드에서 걷기
+						PASSO_STEP( (MoveSpeed*180)>>8 );				//필드에서 걷기
 					else
-						MoveAngle2( MoveSpeed );				//마을에서 걷기
+						PASSO_STEP( MoveSpeed );				//마을에서 걷기
 
 					dwLastCharMoveTime = dwPlayTime;
 				}
@@ -4718,7 +4723,7 @@ int smCHAR::Main()
 						MoveAngle2( 3000 );
 					else
 #endif
-						MoveAngle2( (MoveSpeed*460)>>8 );
+						PASSO_STEP( (MoveSpeed*460)>>8 );
 
 					dwLastCharMoveTime = dwPlayTime;
 
@@ -4740,7 +4745,17 @@ int smCHAR::Main()
 				}
 
 
-				if ( OverLapPosi || pX!=OldPos.x || pZ!=OldPos.z ) {
+				if ( this==lpCurPlayer ) {
+					if ( lpPasso && ActionGameMode && lpPasso->smCharInfo.State==smCHAR_STATE_USER ) {
+						if ( chrEachMaster!=lpPasso ) {
+							if (chrEachMaster) CloseEachPlayer();
+							OpenEachPlayer( lpPasso );
+						}
+						if ( chrEachMaster )
+							EachTradeButton = TRUE;
+					}
+				}
+				else if ( OverLapPosi || pX!=OldPos.x || pZ!=OldPos.z ) {
 					lpChar = CheckOtherPlayPosi( pX , pY, pZ );
 					if ( lpChar ) {
 						if ( !OverLapPosi ) {
@@ -4846,6 +4861,7 @@ int CastleSoulFountain_Area[4] = {	37040*fONE , 37158*fONE , -30286*fONE, -30102
 			else {
 				if ( MotionInfo->State!=CHRMOTION_STATE_FALLDOWN && MotionInfo->State!=CHRMOTION_STATE_STAND ) SetMotionFromCode( CHRMOTION_STATE_STAND );
 				if ( PHeight<pY ) MoveAngle2(0);
+				if ( this==lpCurPlayer ) Passo_Stand();
 
 				FrameStep = 80;
 

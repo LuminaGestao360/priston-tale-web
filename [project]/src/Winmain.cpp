@@ -2881,6 +2881,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_TouchUi( int x , int y )
 	if ( cShop.OpenFlag && pt.x>0 && pt.x<384 && pt.y>40 && pt.y<330 ) hit = 1;
 	if ( pt.y>540 && pt.x>270 ) hit = 1;
 	if ( HoStopCharMotion() ) hit = 1;
+	if ( chaPremiumitem.EffectAt( pt.x , pt.y ) ) hit = 1;		// the icon of an effect opens its window
 	pCursorPos = back;
 	return hit;
 }

@@ -1067,6 +1067,7 @@ int cMESSAGEBOX::ShowMessageEvent(char *Msg)
 *-----------------------------------------------------------------------------*/	
 int cMESSAGEBOX::ShowMessage(int Kind)   
 { //메세지만 보여준다 
+	if ( PtEffects_Refused( Kind ) ) return TRUE;		// HaPremiumItem.cpp
 	for(int i = 0 ; i < 100 ; i++){
 		if(sMessageBox[i].Flag)
 			sMessageBox[i].Flag = 0;

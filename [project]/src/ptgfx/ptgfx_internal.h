@@ -304,7 +304,7 @@ void	PtShadow_Capture( const BYTE *v, DWORD count, int stride, int uvOfs, GLuint
 struct PtWeatherState {
 	BOOL	bWorld;					// the world is being drawn
 	BOOL	bLook;					// Tint / Fog differ from clear weather
-	float	Tint[3], Fog[3], Density;
+	float	Tint[3], Shade[3], Fog[3], Density;		// Shade: Tint for the dark parts
 	BOOL	bOpenAir;				// outdoors (PtGfx_WeatherOpenAir)
 	GLuint	Prog, SplashProg, SkyProg, VAO, VBO;
 	BOOL	bInitTried;

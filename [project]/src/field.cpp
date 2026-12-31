@@ -1031,6 +1031,9 @@ int InitField()
 	sField[cnt].AddStartPoint( 22214 , -1182 );
 
 	sField[cnt].AddStageObject( "forest\\v2-ani01.ASE" );			//워프게이트
+	// o oasis: lanternas, panos e o cristal do jardim (multiverso.md)
+	sField[cnt].AddStageObject( "ricarten\\mv_na_ruas.ASE" );
+	sField[cnt].AddStageObject( "ricarten\\mv_na_jardim.ASE" );
 
 	sField[cnt].AddGate( &sField[cnt+2] , 27110 , -479 , 0 );		//De-3과 연결
 	sField[cnt].AddGate( &sField[30] , 21840 , 1062 , 0 );			//SoD2 연결

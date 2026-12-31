@@ -131,7 +131,7 @@ static float Rand01()
 #define WX_ROUND		10			// periods
 static DWORD Mix( DWORD h ) { h ^= h>>15; h *= 2246822519u; h ^= h>>13; h *= 3266489917u; return h ^ ( h>>16 ); }
 
-static int ChangingKind()
+static int ChangingKind( BOOL bSunny )
 {
 	static const BYTE s_Bag[WX_ROUND] = { WX_CLEAR, WX_RAIN, WX_CLEAR, WX_SNOW, WX_CLOUDY, WX_STORM, WX_CLEAR, WX_FOG, WX_RAIN, WX_CLOUDY };
 	static BYTE s_Order[WX_ROUND];
@@ -152,6 +152,10 @@ static int ChangingKind()
 		if ( !good ) memcpy( s_Order, s_Bag, sizeof(s_Bag) );
 	}
 	int kind = s_Order[period%WX_ROUND];
+	// the magic cities (CidadeMagica.h): sun half of the time, in place of the round's second
+	// cloudy period and its second rain
+	if ( bSunny && ( kind==WX_CLOUDY || kind==WX_RAIN ) )
+		for ( DWORD i=0; i<period%WX_ROUND; i++ ) if ( s_Order[i]==kind ) return WX_CLEAR;
 	// the snow lies on the map and takes over the sight: it comes the least of all,
 	// once every other round (1 period in 20); the other rounds have fog there
 	if ( kind==WX_SNOW && ( round&1 ) ) kind = WX_FOG;
@@ -184,6 +188,8 @@ static BOOL Indoors()
 	return f->State==FIELD_STATE_DUNGEON || f->State==FIELD_STATE_ROOM || rsIsSodField(f->FieldCode);
 }
 
+static int CidadeAqui();			// CidadeMagica.h: 0.. in a magic city, or -1
+
 static const NovoClima *ClimaAqui()
 {
 	if ( !lpCurPlayer || lpCurPlayer->OnStageField<0 || !StageField[lpCurPlayer->OnStageField] ) return NULL;
@@ -196,7 +202,7 @@ static int ServerKind()
 	if ( Indoors() ) return -1;
 	const NovoClima *nc = ClimaAqui();
 	if ( nc ) return nc->Chuva>0 ? WX_STORM : nc->ArQueda>60 ? WX_SNOW : WX_FOG;
-	int k = ChangingKind();
+	int k = ChangingKind( CidadeAqui()>=0 );
 	int state = StageField[lpCurPlayer->OnStageField]->State;
 	if ( state==FIELD_STATE_ICE ) {						// it snows there instead
 		if ( k==WX_RAIN ) return WX_SNOW;
@@ -389,6 +395,7 @@ static void SunAndMoon()
 	PtGfx_ShadowLight( d, ( sunS>=moonS ? sunS : moonS )*clear, sunS>=moonS ? 1.0f : 2.6f );
 }
 
+#include "CidadeMagica.h"
 #include "NoiteNeon.h"
 
 void PtWeather_DrawSky( BOOL bIntro )
@@ -398,7 +405,8 @@ void PtWeather_DrawSky( BOOL bIntro )
 	memset( &s, 0, sizeof(s) );
 	smRender_GetWeatherCamera( &s );			// the sky's camera (HoSky sets the player's view)
 	PtGfx_SkyOvercast( &s, s_FogNow, s_Cur.Overcast );			// under it the sun hardly shows (Sun)
-	if ( !bIntro ) PtGfx_SkyNeon( &s, s_NeonAr*( 1.0f - 0.5f*s_Cur.Overcast ), (float)fmod( s_Time, 10000.0 ) );
+	if ( !bIntro ) CidCeu( &s );
+	if ( !bIntro && s_Cid>=0 ) PtGfx_SkyNeon( &s, s_NeonAr*( 1.0f - 0.5f*s_Cur.Overcast ), (float)fmod( s_Time, 10000.0 ), &s_Cidades[s_Cid].Noite );
 	PtGfx_SkyLights( &s, &s_Sun, &s_Moon );
 #ifdef PT_WEB
 	static int s_Test = -1;
@@ -508,27 +516,32 @@ void PtWeather_Frame( BOOL bIntro )
 		s_RainSound = FALSE;
 	}
 
-	if ( bIntro ) s_NeonLuz = s_NeonAr = 0;
-	else NeonQuadro();
+	if ( bIntro ) s_NeonLuz = s_NeonAr = s_CidAr = s_CidSol = s_CidFolhas = 0;
+	else { CidQuadro(); NeonQuadro(); }
 	Report( bIntro );
 	PtGfx_WeatherOpenAir( !bIntro && !Indoors() );
 
 	// the world's look
 	float day = nc ? 1.0f : Daylight();			// their colours are right as they are, day and night
-	float tint[3], fog[3];
+	float tint[3], shade[3], fog[3], sol[3], sombra[3];
+	CidTinta( sol, sombra );
 	static const float flashCol[3] = { 0.85f, 0.9f, 1.05f };
 	for ( int i=0; i<3; i++ ) {
 		// at night the clouds darken less: night and storm together were black
 		tint[i] = s_Cur.Tint[i] + ( 1.0f - s_Cur.Tint[i] )*0.5f*( 1.0f - day ) + flash*flashCol[i];
 		// fog catches some moonlight: at night it stays a lighter grey than the dark world
 		fog[i] = s_Cur.Fog[i]*( 0.15f + 0.85f*day ) + flash*0.4f*flashCol[i];
-		static const float neon[3] = { 0.17f, 0.06f, 0.30f };		// Ricarten at night: the haze glows violet
-		fog[i] += ( neon[i] - fog[i] )*0.85f*s_NeonAr;
+		if ( s_Cid>=0 ) {				// the magic cities: the haze glows in their colours
+			fog[i] += ( s_Cidades[s_Cid].Nevoa[i] - fog[i] )*0.85f*s_NeonAr;
+			fog[i] += ( s_Cidades[s_Cid].Dia[0][i] - fog[i] )*0.6f*s_CidSol;
+		}
 		s_FogNow[i] = fog[i];
+		shade[i] = tint[i]*sombra[i];
+		tint[i] *= sol[i];
 	}
 	float dens = 0.00024f*s_NeonAr;
 	if ( dens<s_Cur.Density ) dens = s_Cur.Density;
-	PtGfx_WeatherLook( tint, fog, dens );
+	PtGfx_WeatherLook( tint, shade, fog, dens );
 }
 
 // Splashes: rain landing on the ground around the player (the intro: in front of
@@ -574,8 +587,10 @@ static void UpdateSplashes( smSTAGE3D *g0, smSTAGE3D *g1, double cx, double cz )
 
 void PtWeather_Draw( BOOL bIntro, smSTAGE3D *ground0, smSTAGE3D *ground1 )
 {
-	float motes = bIntro || PtWeather_NoFlakes ? 0.0f : s_NeonAr*( 1.0f - s_Cur.Rain );
-	if ( s_Cur.Rain<0.002f && s_Cur.Snow<0.002f && !s_nSplash && motes<0.01f ) return;
+	const CidMagica *cid = bIntro || PtWeather_NoFlakes || s_Cid<0 ? NULL : &s_Cidades[s_Cid];		// Low and Minimum: none
+	float motes = cid ? s_NeonAr*( 1.0f - s_Cur.Rain )*cid->Brilhos : 0.0f;
+	float leaves = cid ? s_CidFolhas : 0.0f;
+	if ( s_Cur.Rain<0.002f && s_Cur.Snow<0.002f && !s_nSplash && motes<0.01f && leaves<0.01f ) return;
 
 	PtWeatherScene s;
 	memset( &s, 0, sizeof(s) );
@@ -604,6 +619,15 @@ void PtWeather_Draw( BOOL bIntro, smSTAGE3D *ground0, smSTAGE3D *ground1 )
 
 	s.Time = (float)s_Time;
 	s.Motes = motes;
+	s.Leaves = leaves;
+	if ( cid ) {
+		memcpy( s.MoteColor, cid->Brilho, sizeof(s.MoteColor) );
+		memcpy( s.LeafColor, cid->Folha, sizeof(s.LeafColor) );
+		s.nLeaves = cid->Folhas;
+		s.LeafSize = cid->FolhaTam;
+		s.LeafFall = cid->FolhaQueda;
+		s.bDust = cid->bPo;
+	}
 	s.Rain = s_Cur.Rain;
 	s.Snow = PtWeather_NoFlakes ? 0.0f : s_Cur.Snow;		// the player can turn the falling snow off
 	float a = (float)( s_Time*0.015 );					// the wind turns slowly
@@ -762,8 +786,9 @@ static float FogGroundAt( double x, double z, float fallback )
 void PtWeather_WorldBegin( BOOL bIntro, double camX, double camY, double camZ, smSTAGE3D *ground0, smSTAGE3D *ground1 )
 {
 	if ( !bIntro && s_NeonLuz>0.004f ) {
-		if ( s_NeonNovo ) { PtGfx_NeonMap( s_NeonMapa, NEON_N ); s_NeonNovo = FALSE; }
-		PtGfx_NeonWorld( s_NeonLuz, (float)( ( camX - NEON_X0 )/NEON_SIDE ), (float)( ( camZ - NEON_Z0 )/NEON_SIDE ), (float)( 1.0/NEON_SIDE ), (float)camY );
+		const CidMagica &c = s_Cidades[s_NeonCid];
+		if ( s_NeonPosto!=s_NeonCid ) { PtGfx_NeonMap( s_NeonMapa[s_NeonCid], NEON_N ); s_NeonPosto = s_NeonCid; }
+		PtGfx_NeonWorld( s_NeonLuz, (float)( ( camX - c.X0 )/c.Lado ), (float)( ( camZ - c.Z0 )/c.Lado ), (float)( 1.0/c.Lado ), (float)camY );
 	}
 #ifdef PT_WEB
 	// the page can turn them off (Module.ptFogBanks = false), to compare

@@ -6184,12 +6184,11 @@ void _stdcall smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	smRender.Color_G = -DarkLevel+BackColor_G;
 	smRender.Color_B = -DarkLevel+BackColor_B;
 #ifdef PT_GFX_GL
-	{	// the neon night of Ricarten (NoiteNeon.h): violet where the lamps do not reach
-		extern float PtNeon_Ar();
-		float k = PtNeon_Ar();
-		smRender.Color_R += (int)( 36*k );
-		smRender.Color_G -= (int)( 16*k );
-		smRender.Color_B += (int)( 44*k );
+	{	// the magic cities at night (NoiteNeon.h): coloured where the lamps do not reach
+		extern void PtNeon_Luz( int *r, int *g, int *b );
+		int r = smRender.Color_R, g = smRender.Color_G, b = smRender.Color_B;
+		PtNeon_Luz( &r, &g, &b );
+		smRender.Color_R = r; smRender.Color_G = g; smRender.Color_B = b;
 	}
 #endif
 

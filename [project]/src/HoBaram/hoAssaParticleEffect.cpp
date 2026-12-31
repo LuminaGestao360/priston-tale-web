@@ -3862,39 +3862,7 @@ void AssaParticle_Diastrophism(smCHAR *pChar)
 	cAssaEffect[Assa]->AniDelayTime = 3;
   	g_NewParticleMgr.Start("Skill3MagicianDiastrophism1", charPos);
 
-      if(lpCurPlayer == pChar)
-	{
-		
-   		EffectWaveCamera(160, 1);
-
-	}
-
-	/*
-	else
-	{
-		D3DVECTOR vector;
-  		vector.x = float(pChar->pX - lpCurPlayer->pX)/fONE;
-		vector.y = float(pChar->pY - lpCurPlayer->pY)/fONE;
-		vector.z = float(pChar->pZ - lpCurPlayer->pZ)/fONE;
-		
-		float length;
- 		length = (float)sqrt(vector.x*vector.x+vector.y*vector.y+vector.z*vector.z);
-		if(length == 0)
-			length = 1;
-
-		float factor;
- 	 	factor = float(((50000/fONE)-length)/(50000/fONE))*40.f+10.f;
-		if(factor == 0)
-			factor = 1;
-		
-  		float power = 0;
-		if(factor < 5)
-			power = 10;
-		else
-			power  = factor;		//100000만 거리에 있는 캐릭만 영향을 받게 한다.
-		EffectWaveCamera((int)power, 3);
-	}
-	*/
+	// no camera shake: with the skill cast over and over the screen never stopped shaking (asked by the owner)
 }
 
 void AssaParticle_HolyIncantationShot(smCHAR* pDestChar)

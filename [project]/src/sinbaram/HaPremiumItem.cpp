@@ -344,10 +344,87 @@ void cHaPremiumItem::Main()
 	}
 }
 /*----------------------------------------------------------------------------*
+*	The box of the buff under the mouse: its lines, and a frame their size, at the
+*	right of the icon and clear of the mouse pointer.
+*-----------------------------------------------------------------------------*/
+struct sBUFFTIP {
+	int  x , y , w , h;		// w, h in 16 px pieces of the frame
+	int  Lines;
+	char Line[8][64];		// what the buff does, then the time left (the last one)
+};
+
+static int BuffTip( const sUpKeepItem &it , sBUFFTIP &t )
+{
+	if ( !it.Visible || !it.Infoflag ) return 0;
+	if ( cSinHelp.sinGetHelpShowFlag() || !chaPremiumitem.CheckWindowOpen() ) return 0;
+
+	int n = 0;
+	switch( it.TGAImageNumber ) {
+		case nsPremiumItem::THIRD_EYES:       wsprintf( t.Line[n++] , "Chance de drop +%d%%" , it.Per ); break;
+		case nsPremiumItem::EXPUP_POTION:     wsprintf( t.Line[n++] , "Experi\352ncia +%d%%" , it.Per ); break;
+		case nsPremiumItem::VAMPIRIC_CUS:
+		case nsPremiumItem::VAMPIRIC_CUS_EX:  strcpy( t.Line[n++] , "Parte do dano vira HP" ); break;
+		case nsPremiumItem::MANA_RECHAR_P:    strcpy( t.Line[n++] , "Parte do dano vira MP" ); break;
+		case nsPremiumItem::MIGHT_OF_AWELL:   wsprintf( t.Line[n++] , "Peso que pode carregar +%d" , it.Per ); break;
+		case nsPremiumItem::MANA_REDUCE_P:    wsprintf( t.Line[n++] , "Gasto de MP -%d%%" , it.Per ); break;
+		case nsPremiumItem::STAMINA_REDUCE_P: wsprintf( t.Line[n++] , "Gasto de STM -%d%%" , it.Per ); break;
+		case nsPremiumItem::BEGINNER_BUFF:		// the helper NPCs' blessing (or the Santa Hat's)
+		case nsPremiumItem::XMAS_HAT: {
+			const sBEGINNER_BUFF &b = it.TGAImageNumber==nsPremiumItem::XMAS_HAT ? sinXmasHat : sinBeginnerBuff;
+			if ( b.Exp )    wsprintf( t.Line[n++] , "Experi\352ncia +%d%%" , b.Exp );
+			if ( b.HP )     wsprintf( t.Line[n++] , "HP +%d" , b.HP );
+			if ( b.MP )     wsprintf( t.Line[n++] , "MP +%d" , b.MP );
+			if ( b.Absorb ) wsprintf( t.Line[n++] , "Absor\347\343o +%d" , b.Absorb );
+			if ( b.Drop )   wsprintf( t.Line[n++] , "Chance de drop +%d%%" , b.Drop );
+			break;
+		}
+	}
+
+	int Min = (int)( (it.IconTime[1]-it.IconTime[0])/60 );
+	if ( Min>=1440 )    wsprintf( t.Line[n++] , "Tempo restante: %dd %dh" , Min/1440 , (Min%1440)/60 );
+	else if ( Min>=60 ) wsprintf( t.Line[n++] , "Tempo restante: %dh %02dmin" , Min/60 , Min%60 );
+	else                wsprintf( t.Line[n++] , "Tempo restante: %d min" , Min );
+	t.Lines = n;
+
+	int Wide = 0;
+	HDC hdc = NULL;
+	lpDDSBack->GetDC( &hdc );
+	if ( hdc ) {
+		SIZE size;
+		SelectObject( hdc , sinBoldFont );
+		size.cx = 0;
+		GetTextExtentPoint32( hdc , it.Id , strlen(it.Id) , &size );
+		Wide = size.cx;
+		SelectObject( hdc , sinFont );
+		for ( int i=0; i<n; i++ ) {
+			size.cx = 0;
+			GetTextExtentPoint32( hdc , t.Line[i] , strlen(t.Line[i]) , &size );
+			if ( size.cx>Wide ) Wide = size.cx;
+		}
+		lpDDSBack->ReleaseDC( hdc );
+	}
+
+	t.w = ( Wide+24+15 )/16;
+	t.h = ( 10+20+n*16+8+15 )/16;
+	t.x = it.PosiX+56;
+	t.y = it.PosiY-4;
+	if ( t.y+t.h*16>WinSizeY ) t.y = WinSizeY-t.h*16;
+	return 1;
+}
+
+/*----------------------------------------------------------------------------*
 *					  Draw		
 *-----------------------------------------------------------------------------*/
 void cHaPremiumItem::Draw()
 {
+	// the box of the buff under the mouse: over every icon and window
+	for ( int i = 0 ; i < SINUPKEEPITEM_MAX ; i++ ) {
+		sBUFFTIP Tip;
+		if ( !BuffTip( UpKeepItem[i] , Tip ) ) continue;
+		InfoBox( Tip.x , Tip.y , Tip.w , Tip.h );
+		break;
+	}
+
 	//아이템 사용시 버튼 처리 
 	switch(Using_ItemKind){
 		case 8:
@@ -389,12 +466,6 @@ void cHaPremiumItem::DrawUp()
 		if(UpKeepItem[i].Visible == true){
 			dsDrawTexImage( UpKeepItemTGAImage[UpKeepItem[i].TGAImageNumber-1] ,UpKeepItem[i].PosiX,UpKeepItem[i].PosiY, 32, 32 , UpKeepItem[i].Alpha );  //좌측 
 			
-			if(UpKeepItem[i].Infoflag == true){
-				if ( UpKeepItem[i].TGAImageNumber==nsPremiumItem::BEGINNER_BUFF || UpKeepItem[i].TGAImageNumber==nsPremiumItem::XMAS_HAT )
-					InfoBox(UpKeepItem[i].PosiX+30,UpKeepItem[i].PosiY,14,10);	// name + 6 lines
-				else
-					InfoBox(UpKeepItem[i].PosiX+30,UpKeepItem[i].PosiY,10,6);
-			}
 			//BackBoxImage
 			int    MinLen = 0;  //현재 찍어줄 백 이미지 계산
 			DWORD  dwCurrentTime = UpKeepItem[i].IconTime[1] - UpKeepItem[i].IconTime[0];
@@ -1675,96 +1746,28 @@ void cHaPremiumItem::InfoBox(int PoisX,int PosiY,int Width,int Height)
 *-----------------------------------------------------------------------------*/
 int cHaPremiumItem::DrawText()
 {
-	HDC	hdc;
-	lpDDSBack->GetDC( &hdc );
-	SelectObject( hdc, sinBoldFont);
-	SetBkMode( hdc, TRANSPARENT );
-	SetTextColor( hdc, RGB(255,255,255) );  
-	char strBuff[32];
-	memset(strBuff,0,sizeof(strBuff));
-	int i,cnt = 0;
-	for( i = 0 ; i < SINUPKEEPITEM_MAX ; i++ ){
-		if(cSinHelp.sinGetHelpShowFlag())break;
-		if(!CheckWindowOpen())break;
-		if(UpKeepItem[i].Visible == true){
-			if(UpKeepItem[i].Infoflag == true){
-				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20,UpKeepItem[i].Id,strlen(UpKeepItem[i].Id));
-				SelectObject( hdc, sinFont);
-				SetTextColor( hdc, RGB(50,250,50) );
-				if ( UpKeepItem[i].TGAImageNumber==nsPremiumItem::BEGINNER_BUFF || UpKeepItem[i].TGAImageNumber==nsPremiumItem::XMAS_HAT ) {
-					// the helper NPCs' blessing (or the Santa Hat's): EXP, HP, MP, absorption, time left
-					const sBEGINNER_BUFF &b = UpKeepItem[i].TGAImageNumber==nsPremiumItem::XMAS_HAT ? sinXmasHat : sinBeginnerBuff;
-					int x = UpKeepItem[i].PosiX+50, y = UpKeepItem[i].PosiY+20;
-					wsprintf( strBuff , "%d%% EXP Boost" , b.Exp );
-					dsTextLineOut( hdc , x , y+18 , strBuff , strlen(strBuff) );
-					wsprintf( strBuff , "HP : %d Increase" , b.HP );
-					dsTextLineOut( hdc , x , y+34 , strBuff , strlen(strBuff) );
-					wsprintf( strBuff , "MP : %d Increase" , b.MP );
-					dsTextLineOut( hdc , x , y+50 , strBuff , strlen(strBuff) );
-					wsprintf( strBuff , "Absorption : %d Increase" , b.Absorb );
-					dsTextLineOut( hdc , x , y+66 , strBuff , strlen(strBuff) );
-					wsprintf( strBuff , "Drop Rate : %d%% Increase" , b.Drop );
-					dsTextLineOut( hdc , x , y+82 , strBuff , strlen(strBuff) );
-					int Min = (int)((UpKeepItem[i].IconTime[1]-UpKeepItem[i].IconTime[0])/60);
-					if ( Min>=120 ) wsprintf( strBuff , "Remaining Time : %dh %02dm" , Min/60 , Min%60 );
-					else wsprintf( strBuff , "Remaining Time : %dMin" , Min );
-					dsTextLineOut( hdc , x , y+98 , strBuff , strlen(strBuff) );
-					SelectObject( hdc, sinBoldFont);
-					SetTextColor( hdc, RGB(255,255,255) );
-					continue;
-				}
-				switch(UpKeepItem[i].TGAImageNumber){
-					case nsPremiumItem::THIRD_EYES:   ///써드 아이즈
-						wsprintf(strBuff,UpKeepItemDoc[1],UpKeepItem[i].Per,"%");						
-					break;
-					case nsPremiumItem::EXPUP_POTION: ///경험치 증가 포션
-						wsprintf(strBuff,UpKeepItemDoc[2],UpKeepItem[i].Per,"%");						
-					break;
-					case nsPremiumItem::VAMPIRIC_CUS:
-						wsprintf(strBuff,UpKeepItemDoc[4]);						
-					break;
-					case nsPremiumItem::MANA_RECHAR_P:
-						wsprintf(strBuff,UpKeepItemDoc[5]);						
-					break;
-					case nsPremiumItem::MIGHT_OF_AWELL:	// pluto 마이트 오브 아웰
-						wsprintf( strBuff, UpKeepItemDoc[6], UpKeepItem[i].Per );
-						break;
-					case nsPremiumItem::MANA_REDUCE_P:		// pluto 마나 리듀스 포션
-						wsprintf( strBuff, UpKeepItemDoc[7], UpKeepItem[i].Per, "%" );
-						break;
-					case nsPremiumItem::HELP_PET_TERRY:		// 박재원 - 빌링 도우미 펫 추가
-						wsprintf( strBuff, UpKeepItemDoc[8]);
-						break;
-					case nsPremiumItem::HELP_PET_NEPSYS:		// 박재원 - 빌링 도우미 펫 추가
-						wsprintf( strBuff, UpKeepItemDoc[9]);
-						break;
-					case nsPremiumItem::HELP_PET_IO:		// 박재원 - 빌링 도우미 펫 추가
-						wsprintf( strBuff, UpKeepItemDoc[10]);
-						break;
-					case nsPremiumItem::HELP_PET_MUTE:		// 박재원 - 빌링 도우미 펫 추가
-						wsprintf( strBuff, UpKeepItemDoc[11]);
-						break;
-					case nsPremiumItem::VAMPIRIC_CUS_EX:		// 장별 - 뱀피릭 커스핏 EX
-						wsprintf(strBuff,UpKeepItemDoc[12]);						
-					break;
-					case nsPremiumItem::STAMINA_REDUCE_P:		// 박재원 - 근력 리듀스 포션
-						wsprintf( strBuff, UpKeepItemDoc[13], UpKeepItem[i].Per, "%" );
-					break;
-					
-				
-				}
-				
-				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20+30,strBuff,strlen(strBuff));  //첫번째 줄
-				
-				wsprintf(strBuff,UpKeepItemDoc[0],(UpKeepItem[i].IconTime[1]-UpKeepItem[i].IconTime[0])/60);
-				dsTextLineOut(hdc,UpKeepItem[i].PosiX+50,UpKeepItem[i].PosiY+20+46,strBuff,strlen(strBuff));
+	for( int i = 0 ; i < SINUPKEEPITEM_MAX ; i++ ){
+		sBUFFTIP Tip;
+		if ( !BuffTip( UpKeepItem[i] , Tip ) ) continue;
 
-							
-			}
+		HDC	hdc = NULL;
+		lpDDSBack->GetDC( &hdc );
+		if ( !hdc ) break;
+		SetBkMode( hdc, TRANSPARENT );
+
+		int x = Tip.x+12, y = Tip.y+10;
+		SelectObject( hdc, sinBoldFont);
+		SetTextColor( hdc, RGB(255,255,255) );
+		dsTextLineOut( hdc , x , y , UpKeepItem[i].Id , strlen(UpKeepItem[i].Id) );
+		y += 20;
+		SelectObject( hdc, sinFont );
+		for ( int k=0; k<Tip.Lines; k++, y+=16 ) {
+			SetTextColor( hdc, k==Tip.Lines-1 ? RGB(236,208,138) : RGB(50,250,50) );
+			dsTextLineOut( hdc , x , y , Tip.Line[k] , strlen(Tip.Line[k]) );
 		}
+		lpDDSBack->ReleaseDC( hdc );
+		break;
 	}
-
-	lpDDSBack->ReleaseDC( hdc );
 	return TRUE;
 }
 /*----------------------------------------------------------------------------*
@@ -1974,7 +1977,7 @@ int sinBeginnerBuff_On()
 void sinBeginnerBuff_Set( int Secs , DWORD Info , DWORD HpMp , DWORD Absorb )
 {
 	static const char *szHelper[4] = { "", "Pria", "Stonia", "Tairee" };
-	static const char *szTier[4]   = { "", "kind", "grand", "divine" };
+	static const char *szTier[4]   = { "", "gentil", "maior", "divina" };
 	int i;
 
 	// the old icon goes
@@ -2010,7 +2013,7 @@ void sinBeginnerBuff_Set( int Secs , DWORD Info , DWORD HpMp , DWORD Absorb )
 	}
 
 	char szName[32];
-	wsprintf( szName , "%s's %s blessing" , szHelper[Helper] , szTier[Tier] );
+	wsprintf( szName , "B\352n\347\343o %s de %s" , szTier[Tier] , szHelper[Helper] );
 	chaPremiumitem.SetUpKeepItem( nsPremiumItem::BEGINNER_BUFF , (DWORD)Secs , true , szName , sinBeginnerBuff.Exp );
 	haCastleSkillUseFlag = 0;		// (SetUpKeepItem's flag for items used from the bag)
 
@@ -2072,7 +2075,7 @@ void sinXmasHat_Set( int Secs , DWORD Info , DWORD HpMp , DWORD Absorb , int bIn
 	sinXmasHat.dwEndTime = GetPlayTime_T()+Secs;
 	sinXmasHat.Active  = 1;
 
-	chaPremiumitem.SetUpKeepItem( nsPremiumItem::XMAS_HAT , (DWORD)Secs , true , "Santa Hat blessing" , sinXmasHat.Exp );
+	chaPremiumitem.SetUpKeepItem( nsPremiumItem::XMAS_HAT , (DWORD)Secs , true , "B\352n\347\343o do Gorro de Natal" , sinXmasHat.Exp );
 	haCastleSkillUseFlag = 0;
 	if ( bInGame ) sinXmasHat_Wear( sinXmasHat.dwEndTime );
 

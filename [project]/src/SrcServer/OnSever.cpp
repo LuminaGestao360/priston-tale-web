@@ -1126,6 +1126,7 @@ int	rsRecordAdminCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand , int Lev
 //관리자 인지 조사
 int	rsCheckAdminPlayer( rsPLAYINFO *lpPlayInfo );
 int FixedEvents_ExpPercent();		// FixedEvents.cpp
+int Vip_ExpPct( rsPLAYINFO *p );		// Vip.cpp
 int FixedEvents_DropPercent();
 void FixedEvents_Tick();
 int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand );	// Loja.cpp
@@ -9980,6 +9981,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 			ExpUp += 20;
 		}
 
+		ExpUp += Vip_ExpPct( lprsPlayInfo );		// VIP Bronze, Prata, Ouro: 5, 10, 15%
 		ExpUp += rsBeginnerBuff_ExpUp( lprsPlayInfo );		// the helper NPCs' blessing
 
 		//시간별 경험치 분배 ( 베트남 )
@@ -16953,7 +16955,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 {
 	int money;
 
-	rsInvenTrace( lpPlayInfo , "BUY layout: sITEM size / info at / header at" , (int)sizeof(sITEM) ,
+	rsInvenTrace( lpPlayInfo , "BUY layout: sITEM size / info at / header at (POCOES-MANA)" , (int)sizeof(sITEM) ,
 		(int)((char *)&lpTransBuyShopItem->sItem.sItemInfo - (char *)&lpTransBuyShopItem->sItem) ,
 		(int)((char *)&lpTransBuyShopItem->sItem.sItemInfo.ItemHeader - (char *)&lpTransBuyShopItem->sItem.sItemInfo) );
 	rsInvenTrace( lpPlayInfo , "BUY request: code / serial the game sent" , (int)lpTransBuyShopItem->sItem.sItemInfo.CODE ,
@@ -16989,11 +16991,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 		lpTransBuyShopItem->size = sizeof(TRANS_BUY_SHOPITEM);
 	}
 
-	//기력약 못사도록 금지 ( 테섭제외)
-	if ( !rsServerConfig.TestSeverMode ) {
-		if ( (lpTransBuyShopItem->sItem.sItemInfo.CODE&sinITEM_MASK2)==sinPM1 ) return FALSE;
-		//if ( lpTransBuyShopItem->sItem.sItemInfo.CODE==(sinPL1|sin04) ) return FALSE;
-	}
+	// Mana potions are sold like the others (the original server refused them). POCOES-MANA
 
 	if ( CheckItemForm( &lpTransBuyShopItem->sItem.sItemInfo )==TRUE &&
 		lpTransBuyShopItem->sItem.sItemInfo.Price<=lpPlayInfo->ServerMoney &&

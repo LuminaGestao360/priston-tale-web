@@ -57,6 +57,7 @@ void Oferenda_AddLemb( const char *szID , int add );
 int Vip_ProductDays( const char *szCode , int *which );		// Vip.cpp
 int Asas_GivePlumes( rsPLAYINFO *p , int n , int loose , const char *why );		// Asas.cpp
 int Vip_Buy( rsPLAYINFO *lpTo , const char *szCode );
+int Vip_CanBuy( rsPLAYINFO *lpTo , const char *szCode , int gift , char *why );
 void Vip_SendData( rsPLAYINFO *p );
 int Vip_Desconto( rsPLAYINFO *p );
 
@@ -360,6 +361,8 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	int vipProduct = Vip_ProductDays( it->szCode , NULL ), plumes = LojaPlumes( it->szCode );
 	if ( vipProduct ) {		// the Passe: no item, the server keeps the expiry date (Vip.cpp)
 		if ( lemb ) { LojaError( lpPlayInfo , "o VIP so se compra com gemas." ); return; }
+		char why[180];
+		if ( !Vip_CanBuy( lpTo , it->szCode , lpTo!=lpPlayInfo , why ) ) { LojaError( lpPlayInfo , why ); return; }
 		if ( !LojaCharge( lpPlayInfo , lemb , it->Price ) ) { LojaError( lpPlayInfo , "nao consegui cobrar. Nada mudou." ); return; }
 		if ( !Vip_Buy( lpTo , it->szCode ) ) { LojaRefund( lpPlayInfo , lemb , it->Price ); LojaError( lpPlayInfo , "nao consegui ativar o VIP." ); return; }
 	} else if ( plumes ) {	// Plumas: straight into the purse of the wing
@@ -384,7 +387,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	if ( it->DayLimit ) LojaDayAdd( lpPlayInfo->szID , it->szCode );
 	if ( lpTo!=lpPlayInfo && !plumes ) {
 		char gm[160];
-		wsprintf( gm , vipProduct ? "> Loja: %s lhe deu VIP de presente! Digite /vip." : "> Loja: %s lhe deu um presente! Veja o Distribuidor de Itens." , lpPlayInfo->smCharInfo.szName );
+		wsprintf( gm , vipProduct ? "> Loja: %s lhe deu VIP de presente!" : "> Loja: %s lhe deu um presente! Veja o Distribuidor de Itens." , lpPlayInfo->smCharInfo.szName );
 		SendQuickMessage2( lpTo , gm );
 	}
 	gems -= it->Price;
@@ -392,7 +395,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	LojaLog( msg );
 	wsprintf( msg , "#PTDAILY|L|OK|%d|%d" , id , gems );
 	SendQuickMessage2( lpPlayInfo , msg );
-	if ( vipProduct ) SendQuickMessage2( lpPlayInfo , "> Loja: VIP ativado! Digite /vip para ver os dias." );
+	if ( vipProduct ) SendQuickMessage2( lpPlayInfo , "> Loja: VIP ativado!" );
 	else if ( plumes ) SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! As Plumas ja estao com a asa." );
 	else SendQuickMessage2( lpPlayInfo , "> Loja: compra feita! Retire o item no Distribuidor de Itens da cidade." );
 }

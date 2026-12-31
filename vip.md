@@ -19,8 +19,9 @@ Os números estão em `Vip.cpp` (`Vip_ExpPct`, `Vip_LembPct`, `Vip_Desconto`, `V
 
 ## Regras
 - Vale para todos os personagens da conta. Conta GM (`*GM_ACCOUNT`) é Ouro para sempre.
-- Comprar de novo **soma** dias. Não renova sozinho. Dá para dar de presente a um personagem online.
-- Um nível menor nunca corre junto com um maior: ele espera e volta depois. Nenhum dia pago se perde. Comprar um nível menor enquanto o maior está ativo entra na fila.
+- **Um VIP por vez** (dono, 31/12/2026). O mesmo nível só se compra de novo nos últimos 3 dias (`VIP_RENEW_DAYS`); um maior pode a qualquer hora, e o que resta vira dias dele na proporção do preço (30 dias de Bronze = 10 de Ouro); um menor só depois que acabar. Vale para compra e presente (`Vip_CanBuy`). Não renova sozinho.
+- Brinde ou `/darvip` de um nível menor que o ativo vira dias do ativo pela mesma conta.
+- **Na tela**: selo "VIP Nível · dias" no alto (loja.js), aviso grande ao ativar, e uma coroa na cor do nível sobre a cabeça com um anel nos pés, que os outros veem (campo VIP do `#PTAURA`, desenhado em `ptgfx_aura.cpp` `VipMark`). Conta GM sem VIP comprado não ganha a coroa; com VIP comprado é tratada como jogador comum na janela.
 - Quando acaba nada é apagado: as abas do armazém viram só retirada.
 - O antigo Passe do Viajante (`passe` no arquivo, `VIP7`/`VIP30`) conta como Prata. `ABA2`/`ABA3` saíram da Loja; quem comprou continua com a aba até vencer.
 

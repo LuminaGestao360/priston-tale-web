@@ -6,8 +6,8 @@
 //
 // Per account: DataServer\Vip\<nn>\<account>.txt, lines "bronze <date>", "prata <date>", "ouro <date>",
 // "aba2 <date>", "aba3 <date>" (UNIX seconds, server clock). An old file's "passe <date>" counts as Prata.
-// The account's level is the highest one whose date has not passed. A lower level never runs at the same time
-// as a higher one: it waits (its date is pushed forward), so no bought day is lost.
+// An account has ONE level at a time. Buying (or receiving) days of another level turns what is left into days of
+// the higher one, by price (Ouro is never turned into less). Old files with two levels queued still read right.
 // Products sold by the Loja (Loja.txt, tab "VIP"): BRONZE30 / PRATA30 / OURO30 (the days are in the code).
 // ABA2 / ABA3 (one tab, 30 days) are no longer listed but still work. Free days (Daily month chest, Jornada
 // gold) are Bronze and never go more than VIP_FREE_AHEAD_DAYS ahead of today.
@@ -30,11 +30,15 @@
 #define VIP_FREE_AHEAD_DAYS		14			// free days never stack beyond this many days ahead
 #define VIP_MAX_AHEAD_DAYS		365			// even bought time: a typo must not give years
 #define VIP_DAY					86400
+#define VIP_RENEW_DAYS			3			// the same level can be bought again only this close to the end
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromID( char *szID );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: an account of *GM_ACCOUNT
+
+void Aura_SendMap( rsPLAYINFO *p );		// Aura.cpp
+void Vip_SendData( rsPLAYINFO *p );
 
 struct sVIP { __int64 nivel[4], aba2, aba3; };		// nivel[1..3]: Bronze, Prata, Ouro
 
@@ -162,25 +166,68 @@ static int VipDaysOf( const sVIP *v , int k )
 	return (int)( ( v->nivel[k]-from + VIP_DAY-1 )/VIP_DAY );
 }
 
-// Bought or given by a GM: adds days of a level (or tab) after what is left (never from the past).
+static const int VipPreco[4] = { 0 , 990 , 1990 , 2990 };		// gems for 30 days (Loja.txt)
+
+// Adds time of level k. One level stays: the higher of k and the current one, with everything converted by price.
+static __int64 VipAddLevel( const char *szID , int k , __int64 secs )
+{
+	sVIP v; __int64 now = VipNow(), cap = (__int64)VIP_MAX_AHEAD_DAYS*VIP_DAY, total = 0, own[4] = { 0 };
+	VipLoad( szID , &v );
+	if ( secs<0 ) {		// a GM takes days away
+		__int64 t = v.nivel[k]+secs;
+		v.nivel[k] = t>now ? t : now;
+		VipSave( szID , &v );
+		return v.nivel[k];
+	}
+	int cur = VipLevelOf( &v ), alvo = k>cur ? k : cur;
+	for ( int j=1; j<=3; j++ ) {
+		__int64 from = VipStart( &v , j );
+		if ( v.nivel[j]>from ) own[j] = v.nivel[j]-from;
+	}
+	for ( int j=1; j<=3; j++ ) { total += own[j]*VipPreco[j]/VipPreco[alvo]; v.nivel[j] = 0; }
+	total += secs*VipPreco[k]/VipPreco[alvo];
+	if ( total>cap ) total = cap;
+	v.nivel[alvo] = now+total;
+	VipSave( szID , &v );
+	return v.nivel[alvo];
+}
+
+// which: 1..3 level, 4 tab 2, 5 tab 3
 static __int64 VipAddDays( const char *szID , int which , int days )
 {
-	sVIP v; __int64 now = VipNow(), *f, base, end, cap = now + (__int64)VIP_MAX_AHEAD_DAYS*VIP_DAY;
+	sVIP v; __int64 now = VipNow(), *f, end, cap = now + (__int64)VIP_MAX_AHEAD_DAYS*VIP_DAY;
+	if ( which<=3 ) return VipAddLevel( szID , which , (__int64)days*VIP_DAY );
 	VipLoad( szID , &v );
-	f = which==4 ? &v.aba2 : which==5 ? &v.aba3 : &v.nivel[which];
-	base = *f>now ? *f : now;
-	if ( which<=3 && days>0 && VipStart( &v , which )>base ) base = VipStart( &v , which );
-	end = base + (__int64)days*VIP_DAY;
+	f = which==4 ? &v.aba2 : &v.aba3;
+	end = ( *f>now ? *f : now ) + (__int64)days*VIP_DAY;
 	if ( end>cap ) end = cap;
-	if ( days>0 && end<*f ) end = *f;
 	if ( end<now ) end = now;
 	*f = end;
-	// the lower levels wait while this one runs
-	if ( which<=3 && days>0 )
-		for ( int k=1; k<which; k++ )
-			if ( v.nivel[k]>now ) { v.nivel[k] += (__int64)days*VIP_DAY; if ( v.nivel[k]>cap ) v.nivel[k] = cap; }
 	VipSave( szID , &v );
 	return end;
+}
+
+// May this account take this product now? Only one VIP at a time: a higher one upgrades, the same one only in its
+// last 3 days, a lower one not before the current one ends. FALSE: why holds the answer (under 150 characters).
+int Vip_CanBuy( rsPLAYINFO *lpTo , const char *szCode , int gift , char *why )
+{
+	sVIP v; int k = 0, lv, d;
+	if ( !Vip_ProductDays( szCode , &k ) || k>3 || !lpTo || !VipSafeID( lpTo->szID ) ) return TRUE;
+	VipLoad( lpTo->szID , &v );
+	lv = VipLevelOf( &v );
+	if ( !lv || k>lv ) return TRUE;
+	d = VipDaysOf( &v , lv );
+	if ( k<lv ) wsprintf( why , "%s ja tem VIP %s (faltam %d dias). O %s so depois que acabar." , gift ? "esse jogador" : "voce" , VipNome[lv] , d , VipNome[k] );
+	else if ( d>VIP_RENEW_DAYS ) wsprintf( why , "%s ja tem VIP %s (faltam %d dias). Da para renovar nos ultimos %d dias." , gift ? "esse jogador" : "voce" , VipNome[lv] , d , VIP_RENEW_DAYS );
+	else return TRUE;
+	return FALSE;
+}
+
+// after a purchase or a GM's gift: his badge and the mark on the character change at once
+static void VipMudou( rsPLAYINFO *p )
+{
+	Vip_SendData( p );
+	Aura_SendMap( p );
 }
 
 int Vip_Buy( rsPLAYINFO *lpTo , const char *szCode )
@@ -188,35 +235,52 @@ int Vip_Buy( rsPLAYINFO *lpTo , const char *szCode )
 	int which = 0, days = Vip_ProductDays( szCode , &which );
 	if ( !days || !lpTo || !VipSafeID( lpTo->szID ) ) return FALSE;
 	VipAddDays( lpTo->szID , which , days );
+	VipMudou( lpTo );
 	return TRUE;
 }
 
 int Vip_IsGm( rsPLAYINFO *p ) { return Aura_IsGm( p ); }
 
-// The account's level: 0 none, 1 Bronze, 2 Prata, 3 Ouro. GM accounts are Ouro.
-int Vip_Level( rsPLAYINFO *p )
+// The level bought (or given): 0 none
+static int VipBought( const char *szID )
 {
 	sVIP v;
-	if ( !p || !p->szID[0] ) return 0;
-	if ( Aura_IsGm( p ) ) return 3;
-	VipLoad( p->szID , &v );
+	VipLoad( szID , &v );
 	return VipLevelOf( &v );
 }
 
+// The account's level: 0 none, 1 Bronze, 2 Prata, 3 Ouro. A GM account with no VIP bought counts as Ouro.
+int Vip_Level( rsPLAYINFO *p )
+{
+	if ( !p || !p->szID[0] ) return 0;
+	int lv = VipBought( p->szID );
+	return lv ? lv : Aura_IsGm( p ) ? 3 : 0;
+}
+
 int Vip_Active( rsPLAYINFO *p ) { return Vip_Level( p )>0; }
+
+// VipBought kept for 30 seconds: asked at every monster killed and for every character drawn
+static int VipCached( rsPLAYINFO *p )
+{
+	if ( !p || !VipSafeID( p->szID ) ) return 0;
+	sVIPCACHE *c = VipCacheOf( p->szID );
+	if ( c->until<=VipNow() || lstrcmpi( c->id , p->szID ) ) {
+		lstrcpyn( c->id , p->szID , sizeof(c->id) );
+		c->lv = VipBought( p->szID );
+		c->until = VipNow()+30;
+	}
+	return c->lv;
+}
+
+// The mark drawn on the character (Aura.cpp): only a VIP bought, so a GM without one shows none
+int Vip_Mark( rsPLAYINFO *p ) { return VipCached( p ); }
 
 // Extra EXP from monsters, in percent (OnSever.cpp adds it to the potions' bonus)
 int Vip_ExpPct( rsPLAYINFO *p )
 {
 	static const int n[4] = { 0 , 5 , 10 , 15 };
-	if ( !p || !VipSafeID( p->szID ) ) return 0;
-	sVIPCACHE *c = VipCacheOf( p->szID );
-	if ( c->until<=VipNow() || lstrcmpi( c->id , p->szID ) ) {
-		lstrcpyn( c->id , p->szID , sizeof(c->id) );
-		c->lv = Vip_Level( p );
-		c->until = VipNow()+30;
-	}
-	return n[c->lv];
+	int lv = VipCached( p );
+	return n[lv ? lv : p && Aura_IsGm( p ) ? 3 : 0];
 }
 
 // what each level gives (index = level); vip.md and the Loja's window say the same
@@ -248,37 +312,36 @@ __int64 Vip_AbaVence( rsPLAYINFO *p , int n )
 	return t;
 }
 
-// Free days of Bronze from playing (Daily month chest, Jornada gold). Returns the days really added.
+// Free days of Bronze from playing (Daily month chest, Jornada gold); with a higher VIP they become less days of it.
+// Returns the days really added.
 int Vip_AddFreeDays( rsPLAYINFO *p , int days , const char *szWhy )
 {
-	sVIP v; __int64 now = VipNow(), cap = now + (__int64)VIP_FREE_AHEAD_DAYS*VIP_DAY, base, end;
-	char msg[200]; int got;
+	sVIP v; char msg[200]; int lv, have;
 	if ( !p || !VipSafeID( p->szID ) || days<=0 ) return 0;
 	VipLoad( p->szID , &v );
-	base = VipStart( &v , 1 );
-	if ( v.nivel[1]>base ) base = v.nivel[1];
-	end = base + (__int64)days*VIP_DAY;
-	if ( end>cap ) end = cap;
-	if ( end<=base ) {
+	lv = VipLevelOf( &v );
+	have = lv ? VipDaysOf( &v , lv ) : 0;
+	if ( have+days>VIP_FREE_AHEAD_DAYS ) days = VIP_FREE_AHEAD_DAYS-have;
+	if ( days<=0 ) {
 		SendQuickMessage2( p , "> VIP: voce ja tem dias de sobra, o brinde de dias gratis nao soma mais por enquanto." );
 		return 0;
 	}
-	got = (int)( ( end-base )/VIP_DAY );
-	if ( got<1 ) got = 1;
-	v.nivel[1] = end;
-	VipSave( p->szID , &v );
-	wsprintf( msg , "BRINDE conta=%s bronze+%dd motivo=%s" , p->szID , got , szWhy ? szWhy : "-" );
+	VipAddLevel( p->szID , 1 , (__int64)days*VIP_DAY );
+	wsprintf( msg , "BRINDE conta=%s bronze+%dd motivo=%s" , p->szID , days , szWhy ? szWhy : "-" );
 	VipLog( msg );
-	wsprintf( msg , "> VIP Bronze: +%d dia(s) de brinde (%s)! Digite /vip." , got , szWhy ? szWhy : "jogo" );
+	wsprintf( msg , "> VIP: +%d dia(s) de VIP Bronze de brinde (%s)!" , days , szWhy ? szWhy : "jogo" );
 	SendQuickMessage2( p , msg );
-	return got;
+	VipMudou( p );
+	return days;
 }
 
 static void VipSendStatus( rsPLAYINFO *p , int chat )
 {
 	sVIP v; char msg[200]; int gm = Aura_IsGm( p ), lv, d[4] = { 0 };
 	VipLoad( p->szID , &v );
-	lv = gm ? 3 : VipLevelOf( &v );
+	lv = VipLevelOf( &v );
+	if ( lv ) gm = 0;		// a GM who bought one sees it as any player
+	else if ( gm ) lv = 3;
 	for ( int k=1; k<=3; k++ ) d[k] = VipDaysOf( &v , k );
 	// for the Loja's window: #PTDAILY|V|S|gm;level;bronze days;prata days;ouro days
 	wsprintf( msg , "#PTDAILY|V|S|%d;%d;%d;%d;%d" , gm , lv , d[1] , d[2] , d[3] );
@@ -346,7 +409,8 @@ static void VipGm( rsPLAYINFO *p , char *szArgs )
 	wsprintf( msg , "> VIP: conta %s, %s agora com %d dia(s)." , szID , nome , VipDaysLeft( end ) );
 	SendQuickMessage2( p , msg );
 	rsPLAYINFO *t = FindUserFromID( szID );
-	if ( t && t!=p && days>0 ) SendQuickMessage2( t , "> VIP: voce recebeu dias! Digite /vip." );
+	if ( t && days>0 && t!=p ) SendQuickMessage2( t , "> VIP: voce recebeu dias!" );
+	if ( t ) VipMudou( t );
 }
 
 int Vip_ChatCommand( rsPLAYINFO *p , char *szChatCommand )

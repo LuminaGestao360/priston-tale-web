@@ -10,6 +10,7 @@ marca ORDEM-3
 marca CONTRATOS-48
 marca SEGURANCA-2
 marca #PTDAILY|V|S|
+marca Da para renovar nos ultimos
 [project]/dist/server/Contratos.txt
 [project]/dist/server/GameServer/NPC/Stella.npc
 [project]/dist/server/GameServer/NPC/casamento.npc

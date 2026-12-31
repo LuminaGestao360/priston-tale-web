@@ -183,6 +183,7 @@ struct PtAura {
 	float	Love;					// 0..1, how much of that shows: comes and goes softly
 	BOOL	bThread;				// the thread of light from this one to the other
 	float	Mate[3];				// the other's feet, relative to Pos
+	int		Vip;					// 1..3: VIP Bronze, Prata, Ouro (SrcServer\Vip.cpp): a crown and a ring; 0 none
 };
 #define PTWING_KINDS	22
 #define PTLOVE_THREAD	260.0f		// how far the thread of light between a couple reaches

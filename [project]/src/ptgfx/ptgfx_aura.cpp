@@ -1389,6 +1389,23 @@ void PtGfx_WingShadow( const PtWeatherScene *s, const PtAura *w )
 	if ( n ) PtShadow_Capture( (const BYTE *)out, n, 16, -1, 0 );
 }
 
+// The VIP mark: a crown over the head in the level's colour and a ring round the feet; Prata and Ouro with sparks
+static void VipMark( const PtAura *w )
+{
+	static const float col[3][3] = { { 0.95f, 0.52f, 0.22f }, { 0.82f, 0.9f, 1 }, { 1, 0.78f, 0.2f } };
+	const int v = w->Vip;
+	if ( v<1 || v>3 ) return;
+	const float *c = col[v-1], t = A.T, body = A.H/A.S;
+	float l = sqrtf( A.Right.x*A.Right.x + A.Right.z*A.Right.z );
+	V3 side = l>1e-3f ? Vec( A.Right.x/l, 0, A.Right.z/l ) : A.Right, deep = Vec( -side.z*0.995f, 0.1f, side.x*0.995f );
+	float r = 15*A.S*A.Wide;
+	Quad( Add( A.Foot, Vec( 0, 1.5f, 0 ) ), Mul( side, r ), Mul( deep, r ), FX_HALO, c, 0.9f*A.Alpha );
+	V3 over = Add( A.Foot, Vec( 0, A.H + ( 24 + sinf( t*1.8f )*0.8f )*A.S, 0 ) );
+	Face( over, 9, 7, FX_GLOW, c, 0.45f );
+	Face( over, 5.5f + 0.6f*v, 5.5f + 0.6f*v, FX_CROWN, c, 1 );
+	if ( v>=2 ) Rise( v==3 ? 10 : 5, 0.22f, 15, body*0.8f, 1.4f, FX_STAR, c, 0.9f );
+}
+
 void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n )
 {
 	PtSurface *rt = g_PtGL.pRenderTarget;
@@ -1409,6 +1426,7 @@ void PtGfx_AuraDraw( const PtWeatherScene *s, const PtAura *auras, int n )
 		Build( w );
 		s_Glow = 0;
 		Love( w );
+		VipMark( w );
 	}
 	if ( !s_nVerts ) return;
 	PtGfx_Flush();

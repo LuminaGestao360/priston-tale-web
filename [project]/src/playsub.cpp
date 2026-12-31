@@ -1916,6 +1916,32 @@ int sinActionPotion()
 	return FALSE;
 }
 
+// A core of return in use, once a frame. It is taken from the bag at once and the trip comes at the end of a movement; a
+// stun, a blow taken or another order in between used to drop that movement: no trip, no core, and the next potion made
+// the trip instead of healing. Now the movement is asked for again until he leaves; who falls first stays.
+void EtherCore_Frame()
+{
+	if ( !UseEtherCoreCode || !lpCurPlayer->MotionInfo ) return;
+	int State = lpCurPlayer->MotionInfo->State;
+	if ( State==CHRMOTION_STATE_DEAD || sinGetLife()<=0 ) {
+		UseEtherCoreCode = 0;
+		lpCurPlayer->dwNextMotionCode = 0;
+		return;
+	}
+	if ( State==CHRMOTION_STATE_EAT || lpCurPlayer->dwNextMotionCode==CHRMOTION_STATE_EAT ) return;
+	if ( State==CHRMOTION_STATE_ATTACK || State==CHRMOTION_STATE_SKILL ) {
+		lpCurPlayer->dwNextMotionCode = CHRMOTION_STATE_EAT;
+		return;
+	}
+	if ( lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_EAT ) ) {
+		StartEffect( lpCurPlayer->pX,lpCurPlayer->pY+48*fONE,lpCurPlayer->pZ, EFFECT_RETURN1 );
+		SkillPlaySound( SKILL_SOUND_LEARN , lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ );
+		return;
+	}
+	EtherCore_Travel();				// no such movement with what he holds
+	PtLeaveFight( FALSE );
+}
+
 //귀환아이템 사용
 int	ActionEtherCore( sITEM	*lpItem )	//DWORD dwCode )
 {
@@ -1930,6 +1956,8 @@ int	ActionEtherCore( sITEM	*lpItem )	//DWORD dwCode )
 		//감옥에서는 귀환아이템 사용 불가
 		return TRUE;
 	}
+
+	if ( UseEtherCoreCode ) return FALSE;		// one is in use already: the second would be lost
 
 	if ( sinGetLife()>0 && lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
 

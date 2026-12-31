@@ -149,6 +149,9 @@ extern	int		AutoMouse_Attack_Count;
 int TraceAttackPlay();
 //공격 취소
 int CancelAttack();
+void PtLeaveFight( int KeepMotion );	// nothing of the fight goes along to another map
+void EtherCore_Travel();						// character.cpp: the core of return takes the player to its town
+void EtherCore_Frame();							// playsub.cpp
 //마우스로 찍은 플레이어로의 각도를 구해준다
 int GetMouseSelAngle( );
 //2명의 플레이어의 각도를 구해준다

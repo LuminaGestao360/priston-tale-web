@@ -9961,6 +9961,7 @@ int SucessLinkCore( smTRANS_COMMAND_EX *lpTransCommandEx )
 
 
     CloseEachPlayer();
+	PtLeaveFight( FALSE );
 
 	WarpFieldNearPos( lpTransCommandEx->EParam  , lpTransCommandEx->WParam, lpTransCommandEx->SParam , &x, &z );
 

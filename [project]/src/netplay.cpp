@@ -2810,6 +2810,8 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					if ( IPData[1]==smTRANSCODE_ADDEXP ) {
 						CheckChangeJob3QuestItem( lpChar->smCharInfo.StatePoint );
 					}
+					else if ( lpTransCommand->WParam>0 )		// a kill of the group, near enough to share the EXP
+						CheckPartyQuestKill( lpChar->smCharInfo.StatePoint );
 				}
 				else {
 					//해킹 시도한 유저 자동 신고 ( 경험치 조작 방지 )
@@ -11841,9 +11843,7 @@ int FiltQuestItem( TRANS_ITEMINFO	*lpTransItemInfo , DWORD dwPacketCode )
 
 			if ( dwPacketCode==smTRANSCODE_GETITEM ) {
 				//아이템 획득 메세지
-				char szBuff[256];
-				//wsprintf( szBuff, mgGetQuestItem , lpTransItemInfo->Item.ItemName );//_ignore_//해외
-				AddChatBuff( szBuff , 6 );
+				AddChatBuff( "Voc\352 achou o martelo! Leve ao ferreiro Umph, em Navisko." , 6 );
 			}
 			return TRUE;
 		}

@@ -1073,7 +1073,7 @@ int cMESSAGEBOX::ShowMessage(int Kind)
 	}
 	MessageTimeCount = 0;		// its whole 3 seconds
 	sMessageBox[Kind].Flag = 1; //플랙을 준다 
-	if(Kind == MESSAGE_100LVITEM_OK){
+	if(Kind == MESSAGE_100LVITEM_OK && chaQuest.iFuryQuestIndex[1]>0){
 		//이벤트 메세지에 아이템 이름을 넣기위한 TempBuff사용
 		lstrcpy(sMessageBox[Kind].MessageDoc2,ha100LVQuestItemName[chaQuest.iFuryQuestIndex[1]-1]);
 		lstrcat(sMessageBox[Kind].MessageDoc2,sMessageBox[Kind].MessageDoc);
@@ -1427,7 +1427,7 @@ void cMESSAGEBOX::DrawMessageText()
 
 	for(i = 0 ; i < 100 ; i++){
 		if(sMessageBox[i].Flag){ //날치기로 맞췄다 
-			if(i == MESSAGE_100LVITEM_OK){
+			if(i == MESSAGE_100LVITEM_OK && chaQuest.iFuryQuestIndex[1]>0){
 				//이벤트 메세지에 아이템 이름을 넣기위한 사용
 				dsTextLineOut(hdc,sMessageBox[i].x+43,sMessageBox[i].y+17,sMessageBox[i].MessageDoc2,sMessageBox[i].len );
 			}
@@ -1866,6 +1866,7 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 			if(cInvenTory.SendFoxEventItem()){   
 				SendWingQuestItem();
 			}
+		break;		// it went on and started the level 30 quest
 		case MESSAGE_QUEST_LEVEL30:
 			sinQuest_Level30.CODE  = SIN_QUEST_CODE_LEVEL30;
 			sinQuest_Level30.State = 1;
@@ -1899,7 +1900,7 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 		case MESSAGE_QUEST_LEVEL80:
 			sinQuest_Level80.CODE  = SIN_QUEST_CODE_LEVEL80;
 			sinQuest_Level80.State = 1;
-			sinQuest_Level80.Monster[1] = 5; //라투 5마리
+			sinQuest_Level80.Monster[1] = 10;
 			SaveGameData();
 			StartQuest_Code(sinQuest_Level80.CODE); 
 
@@ -2173,40 +2174,6 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 			chaQuest.sHaQuest100LV.State = 1;
 			StartQuest_Code(chaQuest.sHaQuest100LV.CODE);
 			chaQuest.showFuryQuest();
-			SaveGameData();
-		break;
-		case MESSAGE_QUEST_100LVITEMOK:
-			//가상의 공간 체크용 임시 아이템
-			sITEM TempItem;
-			TempItem.w = ITEMSIZE*2;
-			TempItem.h = ITEMSIZE*4;
-			TempItem.sItemInfo.Weight = 60;
-			TempItem.Flag = 1;
-
-			if(sinChar->Weight[0]+TempItem.sItemInfo.Weight > sinChar->Weight[1]){
-				cMessageBox.ShowMessage(MESSAGE_OVER_WEIGHT); //무게초과
-				chaQuest.sHaQuest100LV.State = 12;
-				chaQuest.iFuryQuestIndex[1] = 0;			
-				break;
-			}
-			//아이템주기 
-			if(cInvenTory.CheckSetEmptyArea(&TempItem)){
-				SendQuestCommandToServer( HAQUEST_CODE_FURYOFPHANTOM ,2, chaQuest.iFuryQuestIndex[1], 0 );
-				haElementaryQuestLog |= QUESTBIT_FURYOFPHANTOM; //코드를 셋팅해준다
-				chaQuest.sHaQuest100LV.State = 100;
-				chaQuest.sHaQuest100LV.BackUpCode = chaQuest.sHaQuest100LV.CODE;
-				chaQuest.sHaQuest100LV.CODE =0;
-				EndQuest_Code(chaQuest.sHaQuest100LV.BackUpCode);
-				cMessageBox.ShowMessage(MESSAGE_100LVITEM_OK);
-				SaveGameData();
-			}
-			else{
-				cMessageBox.ShowMessage(MESSAGE_OVER_SPACE);
-				chaQuest.sHaQuest100LV.State = 12;
-				chaQuest.iFuryQuestIndex[1] = 0;
-				break;						
-			}
-			chaQuest.iFuryQuestIndex[1] = 0;
 			SaveGameData();
 		break;
 		case MESSAGE_QUEST_100LVBATTLEOK:   //대련장으로 이동 

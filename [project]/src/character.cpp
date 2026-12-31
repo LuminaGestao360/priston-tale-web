@@ -6004,8 +6004,8 @@ Skip_5:
 		}
 
 		if ( dwLinkObjectCode ) {
-			// tier 5: Hestian, the fifth rank-up quest's duel - her potions spent and her life gone
-			if ( IsHestianModel( &smCharInfo ) && smCharInfo.Life[0]<=0 && !smMonsterInfo.PotionCount && smCharInfo.Life[1]>1 ) {
+			// tier 5: Hestian, the fifth rank-up quest's duel - her potions spent and her life gone (or dead at once, by a strong blow, with potions left)
+			if ( IsHestianModel( &smCharInfo ) && smCharInfo.Life[0]<=0 && ( !smMonsterInfo.PotionCount || MotionInfo->State==CHRMOTION_STATE_DEAD ) && smCharInfo.Life[1]>1 ) {
 				if ( lpLinkPlayInfo && lpLinkPlayInfo->dwObjectSerial==dwLinkObjectCode && lpLinkPlayInfo->lpsmSock ) {
 					rsProcessQuest( lpLinkPlayInfo , this , SIN_QUEST_CODE_CHANGEJOB5 , dwObjectSerial );
 					smCharInfo.Life[1] = 1;			// reported once
@@ -6064,7 +6064,7 @@ Skip_5:
 
 				case snCHAR_SOUND_FURY:
 
-					if ( smCharInfo.Life[0]<=0 && !smMonsterInfo.PotionCount && smCharInfo.Life[1]>1 ) {
+					if ( smCharInfo.Life[0]<=0 && ( !smMonsterInfo.PotionCount || MotionInfo->State==CHRMOTION_STATE_DEAD ) && smCharInfo.Life[1]>1 ) {
 						//스킬마스터를 이겼다!
 						if ( lpLinkPlayInfo && lpLinkPlayInfo->dwObjectSerial==dwLinkObjectCode && lpLinkPlayInfo->lpsmSock ) {
 							rsProcessQuest( lpLinkPlayInfo , this , HAQUEST_CODE_FURYOFPHANTOM  , dwObjectSerial );

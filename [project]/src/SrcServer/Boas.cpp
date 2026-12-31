@@ -62,6 +62,8 @@ static void MarkerFile( const char *szName , char *szFile )
 	wsprintf( szFile , "DataServer\\Boas\\%02d\\%s.txt" , h%100 , name );
 }
 
+void Boas_MarkerFile( const char *szName , char *szFile ) { MarkerFile( szName , szFile ); }		// Basicas.cpp marks beside these
+
 // Kit por nivel e classe (KitNivel.txt): "<nivel> <classe> CODIGO CODIGO ...", classe = mecanico lutador pique arqueira cavaleiro
 // atalanta sacerdotisa mago assassina xama marcial todas. Todas as linhas de um nivel que servem ao personagem sao entregues juntas,
 // uma vez por personagem (marcador .n<nivel>), e so ele pode retirar. "<nivel> ouro <valor> <sacos>": ouro, uma vez por conta
@@ -131,6 +133,10 @@ static int MarkOnce( const char *szMark )
 	if ( fclose( fp ) ) ok = FALSE;
 	return ok;
 }
+
+int Boas_MarkOnce( const char *szMark ) { return MarkOnce( szMark ); }
+DWORD Boas_KitJob( const char *s ) { return KitJob( s ); }
+void Basicas_Check( rsPLAYINFO *p );		// Basicas.cpp: the prizes of the game's own quests
 
 static int KitFits( const sKIT *K , rsPLAYINFO *p , int level )
 {
@@ -236,6 +242,7 @@ static void GiveLevelKits( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 	}
 	GiveLevelGold( p );
+	Basicas_Check( p );
 }
 
 

@@ -53,17 +53,17 @@ sMESSAGEBOX	sMessageBox[100] = {
 	{"     A For\347a Orb est\341 sendo usada agora    "},  //      A Força Orb está sendo usada agora    
 	{"     A fun\347\343o do Poder de Ataque est\341 em teste    "},  //      A função do Poder de Ataque está em teste    
 	{"    A matura\347\343o da For\347a Orb est\341 completa    "},  //     A maturação da Força Orb está completa    
-	{"    +5 Pontos de Status    "},
-	{"    +1 Ponto de Habilidade    "},
-	{" +1 Ponto de Habilidade, +5 Pontos de Status"},
-	{" +2 Pontos de Habilidade, +5 Pontos de Status"},
-	{"   Penalidade pela morte reduzida em 1%  "},
+	{"    Voc\352 ganhou 5 pontos de atributo    "},  //     Você ganhou 5 pontos de atributo    
+	{"    Voc\352 ganhou 1 ponto de habilidade    "},  //     Você ganhou 1 ponto de habilidade    
+	{" Voc\352 ganhou 5 pontos de atributo e 1 de habilidade "},  //  Você ganhou 5 pontos de atributo e 1 de habilidade 
+	{" Voc\352 ganhou 5 pontos de atributo e 2 de habilidade "},  //  Você ganhou 5 pontos de atributo e 2 de habilidade 
+	{"   Agora voc\352 perde menos EXP ao morrer   "},  //    Agora você perde menos EXP ao morrer   
 	{"   Vitalidade +40   " },
-	{"    Voc\352 j\341 est\341 sob Desafio     " },  //     Você já está sob Desafio     
-	{"Ap\363s o N\355vel 80, voc\352 ganhar\341 7 pontos por N\355vel." },  // Após o Nível 80, você ganhará 7 pontos por Nível.
-	{"Ap\363s o N\355vel 90, voc\352 ganhar\341 10 pontos por N\355vel." },  // Após o Nível 90, você ganhará 10 pontos por Nível.
-	{"Status reiniciado" },
-	{"Miss\343o incompleta pelo tempo" },  // Missão incompleta pelo tempo
+	{"Termine antes a miss\343o que est\341 em andamento"},  // Termine antes a missão que está em andamento
+	{"Do n\355vel 80 em diante: 2 pontos de atributo a mais por n\355vel"},  // Do nível 80 em diante: 2 pontos de atributo a mais por nível
+	{"Do n\355vel 90 em diante: 3 pontos de atributo a mais por n\355vel"},  // Do nível 90 em diante: 3 pontos de atributo a mais por nível
+	{"Voc\352 morreu: volte ao Mago Real e recomece a ca\347ada"},  // Você morreu: volte ao Mago Real e recomece a caçada
+	{"O tempo acabou: a miss\343o falhou"},  // O tempo acabou: a missão falhou
 	{"Muitos soldados mercen\341rios"},  // Muitos soldados mercenários
 	{"Est\341 sendo usada nas Habilidades"},  // Está sendo usada nas Habilidades
 	{"Transporte imposs\355vel. Por favor, chame um GM"},  // Transporte impossível. Por favor, chame um GM
@@ -73,9 +73,9 @@ sMESSAGEBOX	sMessageBox[100] = {
 	{"Obrigado por responder \340s perguntas"},  // Obrigado por responder às perguntas
 	{"O item \351 incompat\355vel com seu N\355vel"},  // O item é incompatível com seu Nível
 	{"O item foi reconstru\355do"},  // O item foi reconstruído
-	{"Encontrado no confronto contra o F\372ria"},  // Encontrado no confronto contra o Fúria
-	{"Perdido no confronto contra o F\372ria"},  // Perdido no confronto contra o Fúria
-	{"Itens de compensa\347\343o"},  // Itens de compensação
+	{"Voc\352 venceu Fury!"},  // Você venceu Fury!
+	{"Fury venceu desta vez. Tente de novo!"},  // Fury venceu desta vez. Tente de novo!
+	{"O seu pr\352mio est\341 no Distribuidor de Itens"},  // O seu prêmio está no Distribuidor de Itens
 	{"Itens aliados n\343o podem ser combinados"},  // Itens aliados não podem ser combinados
 	{"Poder\341 ser usado futuramente"},  // Poderá ser usado futuramente
 	{"Imposs\355vel cancelar enquanto sheltoms s\343o usados"},  // Impossível cancelar enquanto sheltoms são usados
@@ -109,11 +109,11 @@ sMESSAGEBOX2 sMessageBox2[20] = {
 sMESSAGEBOX3 sMessageBox3[MESSAGE3_MAX] = {
 	{"Voc\352 deseja","adquirir as Habilidades?"},  // Você deseja
 	{"Deseja", "acabar o Desafio de classe?"}, //요건 템스크론
-	{"Voc\352 aceita", "o Desafio?"},  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"},  // Você aceita
 	{"Voc\352 deseja","redistribuir?"},  // Você deseja
 	{"O evento"," custa"},
 	{"Deseja","reiniciar seus STATUS?"},
-	{"Voc\352 aceita", "o Desafio?"}, //요건 모라이온  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //요건 모라이온  // Você aceita
 	{"Voc\352 aceita", "o item?"}, //PostBox  // Você aceita
 	{"Nomear o", "Core de Uni\343o?"}, //LinkCore  // Core de União?
 	{"Voc\352 aceita", "o item?"}, //RecvOthers  // Você aceita
@@ -121,7 +121,7 @@ sMESSAGEBOX3 sMessageBox3[MESSAGE3_MAX] = {
 	{"","Por favor, digite o n\372mero"}, //RecvOthers  // Por favor, digite o número
 	{"Deseja","comprar as Estrelas?"}, //RecvOthers
 	{"Deseja", "vender o item?"}, //아이템 팔기
-	{"Voc\352 aceita", "o Desafio?"}, //요건 3차전업  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //요건 3차전업  // Você aceita
 	{" Deseja", "mesmo doar?"}, //아이템 팔기
 	{" Loja pessoal ", "fffffffffff"}, //아이템 팔기
 	{"Deseja", "trocar os itens? "}, //퍼즐로 아이템교환
@@ -129,30 +129,30 @@ sMESSAGEBOX3 sMessageBox3[MESSAGE3_MAX] = {
 	{"Deseja ", "cancelar o registro?"}, //개인상점 아이템 등록 취소
 	{"Deseja", "trocar o item? "}, //바벨의뿔 아이템으로 교환하기
 	{"Deseja", "trocar o item? "}, //구미호 아이템으로 교환하기
-	{"Voc\352 aceita", "o Desafio?"}, //Level30  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //Level55  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //Level55_2  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //Level70  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //Level80  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //Level85  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //Level90  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level30  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level55  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level55_2  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level70  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level80  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level85  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level90  // Você aceita
 	{"Para onde", "voc\352 deseja ir?"}, //텔레포트  // você deseja ir?
-	{"Voc\352 aceita", "o Desafio?"}, //Level80  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //Level90_2  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //4Â÷ÀüÁ÷  // Você aceita
-	{"Voc\352 aceita", "o Desafio de Classe?"}, //4Â÷ ÀüÁ÷  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level80  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //Level90_2  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //4Â÷ÀüÁ÷  // Você aceita
+	{"Quer aceitar", "a miss\343o de classe?"}, //4Â÷ ÀüÁ÷  // Você aceita
 	{"Deseja", "trocar o item? "},//일곱개의 크리스탈을 아이템으로 교환하기
 	{"Deseja ser transportado", "a algum lugar?"},    //Teleport
 	{"Gostaria de comprar","uma Torre de Cristais?"},      //크리스탈 타워를구입하다.
-	{"Voc\352 aceita", "o Desafio?"}, //A  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //B  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //C  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //D  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //E  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //F  // Você aceita
-	{"Voc\352 aceita", "o Desafio?"}, //G  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //A  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //B  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //C  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //D  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //E  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //F  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"}, //G  // Você aceita
 	{"Deseja", "usar este item"},       //구매 아이템 사용
-	{"Voc\352 aceita", "o Desafio?"},//100LV퀘스트 수해여부  // Você aceita
+	{"Quer aceitar", "esta miss\343o?"},//100LV퀘스트 수해여부  // Você aceita
 	{"Voc\352 aceita", "receber o item?"},   //100LV아이템  // Você aceita
 	{"Deseja","ir para o Campo de Batalha?"},   //100LV퀘스트 대련장 이동여부
 	{"Deseja", "Teletransportar-se?"},
@@ -457,8 +457,8 @@ char *Use4="Voc\352 ";  // Você
 char *DivineShield4="Bloqueio do escudo divino";
 
 //퀘스트 몬스터
-char *QuestMonsterName[] = {"Bargon","Guerreiro do Mal","Decapitador","Besouro Blindado ","Esqueleto Patrulheiro","Titan",
-                         "Monstros da Terra Esquecida","Monstros de O\341sis","Monstros do 1\260 Andar do Calabou\347o Antigo"};  // Monstros de Oásis | Monstros do 1° Andar do Calabouço Antigo
+char *QuestMonsterName[] = {"Bargon","Esqueleto Guerreiro","Corta-Cabe\347as","Besouro Blindado","Esqueleto Patrulheiro","Tit\343",
+                         "Monstros da Terra Esquecida","Monstros do O\341sis","Monstros da Pris\343o Antiga 1"};  // "Bargon","Esqueleto Guerreiro","Corta-Cabeças","Besouro Blindado","Esqueleto Patrulheiro","Titã","Monstros da Terra Esquecida","Monstros do Oásis","Monstros da Prisão Antiga 1"
 
 
 //요건 뱀프용 +_+
@@ -578,18 +578,18 @@ char *SiegeMessage_TowerMoney = "Custo por Torre: ";
 char *sinClanMaster7 = "L\355der do Cl\343";  // Líder do Clã
 char *sinPrize7 = "Recompensa:  ";
 
-char *sinLevelQuestMonster[]={"Bargon","Muffin","Abelha Selvagem","Typhoon","Ratoo","Grotesco","Punhos de A\347o"};  // Punhos de Aço
-char *sinLevelQusetDoc="Quest> %s %d monstros adicionados";
+char *sinLevelQuestMonster[]={"Bargon","Muffin","Abelha Terr\355vel","Lorde Avelisk","\315ncubo","Golem de Correntes","Metron"};  // "Bargon","Muffin","Abelha Terrível","Lorde Avelisk","Íncubo","Golem de Correntes","Metron"
+char *sinLevelQusetDoc="Miss\343o> %s: %d";  // Missão> %s: %d
 
 char *sinTeleportDoc[] = {"Entrada da Caverna dos Cogumelos","Entrada da Caverna das Abelhas","Terra Maldita","Terra Proibida"};
-char *sinLevelQuest90_2Mon[] = {"Omega","M\341quina-D","Montanha"};  // Máquina-D
-char *sinLevelQusetDoc2="<Quest> Cacem %d dos %s";
-char *sinLevelQusetDoc3="<Quest> Apanhem os itens dos %s";
+char *sinLevelQuest90_2Mon[] = {"\324mega","M\341quina-D","Montanha"};  // Ômega, Máquina-D, Montanha
+char *sinLevelQusetDoc2="<Miss\343o> Derrote %d x %s";  // <Missão> Derrote %d x %s
+char *sinLevelQusetDoc3="<Miss\343o> Pegue o item de: %s";  // <Missão> Pegue o item de: %s
 char *sinLimitTiem2 = "Tempo: \r";
 char *sinMinute2 = "minutos";
 char *sinDay4    = "dia";
 char *sinHour4   = "hora";
-char *sinLevelQusetDoc4="<Quest> Conclua a ca\347a de %d dos %s";  // <Quest> Conclua a caça de %d dos %s
+char *sinLevelQusetDoc4="<Miss\343o> Completa! %d x %s";  // <Missão> Completa! %d x %s
 
 sinSTRING sinTestMsg7("Ha ha ha, seus ot\341rios... voc\352s n\343o valem nada!");  // Ha ha ha, seus otários... vocês não valem nada!
 
@@ -597,44 +597,44 @@ char *sinMonCodeName[]={
 	0,
 	"Bargon",
 	"Esqueleto Guerreiro",
-	"Decapitador",
+	"Corta-Cabe\347as",  // Corta-Cabeças
 	"Besouro Blindado",
-	"Esqueleto Patrulheiro",     //5
-	"Titan",
+	"Esqueleto Patrulheiro",
+	"Tit\343",  // Titã
 	"Muffin",
-	"Abelha Selvagem",
-	"Typhoon",
-	"Ratoo",                //10
+	"Abelha Terr\355vel",  // Abelha Terrível
+	"Tuf\343o",  // Tufão
+	"Ratoo",
 	"Grotesco",
-	"Punhos de A\347o",  // Punhos de Aço
-	"Omega",
-	"Maquina-D",
-	"Montanha",              //15
-	"Cavaleiro do Mal",
-	"Caramujo Rijo",
-	"Caramujo Espinhoso",
+	"Punho de Ferro",
+	"\324mega",  // Ômega
+	"M\341quina-D",  // Máquina-D
+	"Montanha",
+	"Esqueleto Cavaleiro",
+	"Caracol S\363lido",  // Caracol Sólido
+	"Rastejante de Espinhos",
 	"M\372mia",  // Múmia
-	"Guardi\343o Maldito",             //20  // Guardião Maldito
+	"Guarda da Perdi\347\343o",  // Guarda da Perdição
 	"Figon",
 	"Gigante de Pedra",
 	"Golem de Pedra",
-	"Guardi\343o de A\347o",  // Guardião de Aço
-	"Centauro Arqueira",       //25
-	"Centauro-L", 
-	"Abelha do Mal",
-	"Cavaleiro Fantasma",
+	"Guarda de Ferro",
+	"Avelin",
+	"Avelisk",
+	"Beebul",
+	"Cavaleiro da Ilus\343o",  // Cavaleiro da Ilusão
 	"Pesadelo",
-	"Bruxa",                //30
-	"Duende Guerreiro",
+	"Bruxa",
+	"Goblin Pesado",
 	"Dawlin",
-	"Stygian",
-	"Incubus",
-	"Golem de A\347o",           //35  // Golem de Aço
-	"Espectro Negro",
+	"Est\355gio",  // Estígio
+	"\315ncubo",  // Íncubo
+	"Golem de Correntes",
+	"Espectro Sombrio",
 	"Metron",
-	"Lorde Minotauro",
-	"Dusk",
-	"Ogro Mec\342nico",            //40  // Ogro Mecânico
+	"Lorde Avelisk",
+	"Crep\372sculo",  // Crepúsculo
+	"Tristeza",
 	0,
 };
 
@@ -690,12 +690,12 @@ char *SiegeMessage_MerComplete ="Posicionamento dos Mercen\341rios Completo";  /
 
 //초보 퀘스트
 char *haQuestMonsterName[]={
-	"Hopi",
-	"Coelho",
-	"Duende Macabro",
-	"Duende Selvagem",
+	"Hopy",
+	"Rabie",
+	"Hobgoblin",
+	"Goblin do Norte",
 	"Esqueleto",
-	"Esqueleto do Mal",
+	"Corrompido",
 	"Ciclope",
 	"Bargon",
 	0,
@@ -713,11 +713,11 @@ char *ha100LVQuestItemName[]={
 };
 //100LV퀘스트 (퓨리의 환영)
 char *ha100LVQuestMonterName[]={
-	"Monstros de Perum",
-	"Monstros de Gallubia", 
+	"Monstros do Cora\347\343o de Perum",  // Monstros do Coração de Perum
+	"Monstros do Vale de Gallubia",
 	0,
 };
-char *ha100LVQuestName = "Fantasma do F\372ria";  // Fantasma do Fúria
+char *ha100LVQuestName = "A f\372ria de Fury";  // A fúria de Fury
 
 //프리미엄 유료화 아이템
 char *PremiumItemDoc[][2]={

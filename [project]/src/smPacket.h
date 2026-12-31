@@ -1652,6 +1652,9 @@ public:
 	DWORD	dwBeginnerBuff_Absorb;
 	DWORD	dwBeginnerBuff_Day;
 	int		SealGrade;				// the strength of the seals, 0 to 20 (Jornada.cpp, record.cpp)
+	DWORD	QuestLog[2];			// the game's own quests done, by level and beginner's: now, as he came in, and already paid (Basicas.cpp)
+	DWORD	QuestLogStart[2];
+	DWORD	QuestGiven[2];
 
 	// the Santa Hat's blessing (as sGAME_SAVE_INFO dwXmasHat_*)
 	DWORD	dwXmasHat_Time;

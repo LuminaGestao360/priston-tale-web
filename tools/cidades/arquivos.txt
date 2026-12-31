@@ -654,3 +654,5 @@ marca CACADAS-MISSOES-2
 [project]/dist/server/GameServer/Monster/HUNT_176_GuardiaoAfogado.inf
 # Livro dos Segredos (segredos.md)
 marca segredos_dizer
+# Petisco pago em gemas sobe o pet sem limite por dia (pets.md). O Pets.txt ja esta acima
+marca petisco_cresce

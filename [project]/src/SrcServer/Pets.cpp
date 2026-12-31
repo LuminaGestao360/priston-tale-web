@@ -20,7 +20,7 @@
 // the prices.
 //   /pets_dados            answers (what is inside a field is parted by ;)
 //      #PTDAILY|PET|S|active;character's level;lembrancas;gems;treats left today;1 when he is at the refuge;fetch;form;first dragon;level to awaken a dragon;what it picks up (LOOT_)
-//      #PTDAILY|PET|C|food;food in gems;bandage;revive;revive in gems|kind:gems:lembrancas,..|3 evolutions lembrancas:gems,..|5 stars, the same
+//      #PTDAILY|PET|C|food;food in gems;bandage;revive;revive in gems;percent of the level a treat in gems gives|kind:gems:lembrancas,..|3 evolutions lembrancas:gems,..|5 stars, the same
 //      #PTDAILY|PET|P|kind;level;points;points to the next;stage;star;life;food;minutes;minutes till it gets up;name    (one for each)
 //      #PTDAILY|PET|H|kind:hunted:guaranteed at,..                       (every species he still can win; in pieces)
 //      #PTDAILY|PET|F      (end)
@@ -31,6 +31,7 @@
 //   /pet_pega N            what it picks up, by kind: LOOT_ (sinPetBonus.h). /pet_buscar N, with PET_FETCH_, is the page's from before
 //   /pet_comprar N         a dragon                 (these three, and the next four: _gemas after the word pays with gems)
 //   /pet_petisco           food for the one walking with him; the first ones of the day make it grow too
+//   /pet_petisco_gemas N   up to N treats at once, no more than its next level takes; these always make it grow, any day
 //   /pet_evoluir N, /pet_forca N, /pet_reviver N
 //   /pet_curar N           a bandage
 //   /pet_nome <text>       names it (nothing: the name of its species); accents as %XX, both ways
@@ -163,7 +164,9 @@ static sPETS Pets[CONNECTMAX];
 static char PetsFor[CONNECTMAX][32];		// the character Pets[] was read for
 
 // ---- Pets.txt ----
-struct sPET_CFG { int refuge, one[6], fada, lobo, lordHopy, kill, boss, below, treatLemb, treatGems, treats, bandage, reviveLemb, reviveGems, evoLemb[3], evoGems[3], starLemb[PET_STARS], starGems[PET_STARS]; int gems[PET_KINDS+1], lemb[PET_KINDS+1]; int sure[6], awaken; };
+struct sPET_CFG { int refuge, one[6], fada, lobo, lordHopy, kill, boss, below, treatLemb, treatGems, treats, growLemb, growGems, bandage, reviveLemb, reviveGems, evoLemb[3], evoGems[3], starLemb[PET_STARS], starGems[PET_STARS]; int gems[PET_KINDS+1], lemb[PET_KINDS+1]; int sure[6], awaken; };
+
+static int Between( int v , int low , int high ) { return v<low ? low : v>high ? high : v; }
 
 static sPET_CFG *PetConfig()
 {
@@ -174,7 +177,7 @@ static sPET_CFG *PetConfig()
 	ZeroMemory( &c , sizeof(c) );
 	c.one[1] = 600; c.one[2] = 2000; c.one[3] = 5000; c.one[4] = 100; c.one[5] = 60; c.fada = 150; c.lobo = 150; c.lordHopy = 120;
 	c.kill = 1; c.boss = 25; c.below = 30;
-	c.treatLemb = 40; c.treatGems = 15; c.treats = 5;
+	c.treatLemb = 40; c.treatGems = 15; c.treats = 5; c.growLemb = 3; c.growGems = 10;
 	c.refuge = 1; c.bandage = 40; c.reviveLemb = 200; c.reviveGems = 50;
 	static const int evo[3][2] = { { 300, 190 }, { 1200, 490 }, { 4000, 1490 } };
 	static const int star[PET_STARS][2] = { { 300, 190 }, { 900, 490 }, { 2000, 990 }, { 4000, 1900 }, { 8000, 3900 } };
@@ -199,6 +202,7 @@ static sPET_CFG *PetConfig()
 		else if ( !lstrcmpi( k , "despertar" ) ) c.awaken = a;
 		else if ( !lstrcmpi( k , "pontos" ) ) { c.kill = a; c.boss = b; c.below = d; }
 		else if ( !lstrcmpi( k , "petisco" ) ) { c.treatLemb = a; c.treatGems = b; c.treats = d; }
+		else if ( !lstrcmpi( k , "petisco_cresce" ) ) { c.growLemb = Between( a , 0 , 100 ); c.growGems = Between( b , 0 , 100 ); }
 		else if ( !lstrcmpi( k , "refugio" ) ) c.refuge = a;
 		else if ( !lstrcmpi( k , "curativo" ) ) c.bandage = a;
 		else if ( !lstrcmpi( k , "reanimar" ) ) { c.reviveLemb = a; c.reviveGems = b; }
@@ -224,8 +228,6 @@ static int PetSure( int n )
 	int sure = PetConfig()->sure[sinPetBonus[n].Rarity];
 	return sure>0 ? sure : sinPetBonus[n].Rarity==PET_BOSS ? PetOdds( n )*2 : 0;
 }
-
-static int Between( int v , int low , int high ) { return v<low ? low : v>high ? high : v; }
 
 static int PetDay()
 {
@@ -469,7 +471,7 @@ static void PetSend( rsPLAYINFO *p , sPETS *w )
 	wsprintf( msg , "#PTDAILY|PET|S|%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" , w->active , p->smCharInfo.Level , Oferenda_GetLemb( p->szID ) , Loja_GetGems( p->szID ) , TreatsLeft( w ) , AtRefuge( p , w ) ,
 		w->fetch , w->form , w->first , c->awaken , w->mask );
 	SendQuickMessage2( p , msg );
-	wsprintf( msg , "#PTDAILY|PET|C|%d;%d;%d;%d;%d|" , c->treatLemb , c->treatGems , c->bandage , c->reviveLemb , c->reviveGems );
+	wsprintf( msg , "#PTDAILY|PET|C|%d;%d;%d;%d;%d;%d|" , c->treatLemb , c->treatGems , c->bandage , c->reviveLemb , c->reviveGems , c->growGems );
 	for ( i=1; i<=PET_STARTERS; i++ )
 		if ( c->gems[i] || c->lemb[i] ) wsprintf( msg+lstrlen( msg ) , "%d:%d:%d," , i , c->gems[i] , c->lemb[i] );
 	lstrcat( msg , "|" );
@@ -819,20 +821,23 @@ static void PetBuy( rsPLAYINFO *p , sPETS *w , int n , int inGems )
 	PetResult( p , TRUE , msg );
 }
 
-static void PetTreat( rsPLAYINFO *p , sPETS *w , int inGems )
+// Paid with gems it always grows, and he may give at once all that the next level takes; with Lembrancas, so many a day
+static void PetTreat( rsPLAYINFO *p , sPETS *w , int many , int inGems )
 {
-	char msg[160]; sPET_CFG *c = PetConfig(); int points = 0;
+	char msg[160]; sPET_CFG *c = PetConfig(); int points = 0, percent = inGems ? c->growGems : c->growLemb;
 	sPET *q = &w->pet[w->active];
 	if ( !w->active ) { PetResult( p , FALSE , "Chame um companheiro primeiro." ); return; }
-	int grows = TreatsLeft( w )>0 && q->level<PET_LEVELS && !( q->level>=sinPet_Top( q->stage ) && q->xp>=sinPet_Need( q->level ) );
+	int grows = percent>0 && ( inGems || TreatsLeft( w )>0 ) && q->level<PET_LEVELS && !( q->level>=sinPet_Top( q->stage ) && q->xp>=sinPet_Need( q->level ) );
 	if ( !grows && q->food>=95 ) { PetResult( p , FALSE , "Ele esta satisfeito agora." ); return; }
-	if ( !PetPay( p , inGems , c->treatLemb , c->treatGems , "pet-petisco" ) ) return;
-	q->food = Between( q->food+40 , 0 , 100 );
+	many = inGems && grows ? Between( many , 1 , max( 1 , sinPet_Treats( q->level , q->xp , percent ) ) ) : 1;
+	if ( !PetPay( p , inGems , c->treatLemb , c->treatGems*many , "pet-petisco" ) ) return;
+	q->food = Between( q->food+40*many , 0 , 100 );
 	if ( grows ) {
-		if ( w->day!=PetDay() ) { w->day = PetDay(); w->treats = 0; }
-		w->treats++;
-		points = sinPet_Need( q->level )*3/100;		// always worth it, however far it has grown
-		if ( points<20 ) points = 20;
+		if ( !inGems ) {
+			if ( w->day!=PetDay() ) { w->day = PetDay(); w->treats = 0; }
+			w->treats++;
+		}
+		points = sinPet_Treat( q->level , percent )*many;
 		wsprintf( msg , "%s adorou o petisco! +%d pontos." , NameOf( w , w->active ) , points );
 	}
 	else wsprintf( msg , "%s comeu bem e esta pronto para outra." , NameOf( w , w->active ) );
@@ -864,6 +869,7 @@ static void PetEvolve( rsPLAYINFO *p , sPETS *w , int n , int inGems )
 	if ( !PetKeeper( p , w ) || !PetPay( p , inGems , c->evoLemb[q->stage] , c->evoGems[q->stage] , "pet-evolucao" ) ) return;
 	q->stage++;
 	q->life = q->food = 100;
+	if ( q->level<PET_LEVELS && q->xp>=sinPet_Need( q->level ) ) { q->xp = 0; q->level++; }		// it was waiting with the level full
 	PetPaid( p , w );
 	wsprintf( msg , "#PTDAILY|PET|E|%d;%d" , n , q->stage );
 	SendQuickMessage2( p , msg );
@@ -995,7 +1001,7 @@ int Pets_ChatCommand( rsPLAYINFO *p , char *s )
 		Pets_SendMap( p );
 	}
 	else if ( Word( s , "/pet_comprar" , &n , &gems ) ) PetBuy( p , w , n , gems );
-	else if ( Word( s , "/pet_petisco" , &n , &gems ) ) PetTreat( p , w , gems );
+	else if ( Word( s , "/pet_petisco" , &n , &gems ) ) PetTreat( p , w , n , gems );
 	else if ( Word( s , "/pet_evoluir" , &n , &gems ) ) PetEvolve( p , w , n , gems );
 	else if ( Word( s , "/pet_forca" , &n , &gems ) ) PetStrengthen( p , w , n , gems );
 	else if ( Word( s , "/pet_curar" , &n , &gems ) ) PetCure( p , w , n );

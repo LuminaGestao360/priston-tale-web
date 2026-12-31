@@ -899,6 +899,22 @@ void ShowInterFace()
 
 	while(1){
 		if(szKindInter[cnt] == 0)break;
+		// janelas.md: a window of the left side that was put elsewhere does not slide. It comes and goes whole: sliding,
+		// each piece showed only after leaving the screen's left edge, the items of a shop before the shop itself.
+		if((dsMoveX(DS_MOVE_LEFT) || dsMoveY(DS_MOVE_LEFT)) && (cnt == SIN_SHOP || cnt == SIN_TRADE || cnt == SIN_WAREHOUSE ||
+			cnt == SIN_CRAFTITEM || cnt == SIN_AGING || cnt == SIN_MYSHOP || cnt == SIN_CHARSHOP || cnt == SIN_SMELTING ||
+			cnt == SIN_MANUFACTURE || cnt == SIN_MIXTURE_RESET)){
+			if(((sinFlag *)szKindInter[cnt])->OpenFlag > 0){
+				sinMoveKindInter[cnt] = 256+128;
+				FirstMove[cnt] = 1;
+			}
+			else if(!(cnt == SIN_WAREHOUSE && cWareHouse.TabWaiting())){
+				sinMoveKindInter[cnt] = 0;
+				FirstMove[cnt] = 0;
+			}
+			cnt++;
+			continue;
+		}
 		if(((sinFlag *)szKindInter[cnt])->OpenFlag > 0 ){
 			if(!FirstMove[cnt]){
 				if(cnt == SIN_SHOP || cnt == SIN_TRADE || cnt == SIN_WAREHOUSE  || cnt ==  SIN_CRAFTITEM || cnt == SIN_AGING || cnt == SIN_MYSHOP || 

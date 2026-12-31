@@ -94,8 +94,8 @@ static void dsMoveAdd( int *sx , int *sy )
 		*sy += dsMoveY( DS_MOVE_BAR );
 	}
 	else if ( dsMoveLeft ) {
-		// a closed window waits out of the screen, at the left: moved along it would show. The one coming in or going out
-		// appears piece by piece at its new place
+		// a closed window waits out of the screen, at the left: moved along it would show. A moved one does not slide
+		// (ShowInterFace), so it is either all there or all at the left
 		if ( *sx<0 && !dsHudForce && ( dsMoveX( DS_MOVE_LEFT ) || dsMoveY( DS_MOVE_LEFT ) ) ) {
 			*sx -= 10000;
 			return;

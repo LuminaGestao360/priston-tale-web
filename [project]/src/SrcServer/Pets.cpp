@@ -829,7 +829,8 @@ static void PetTreat( rsPLAYINFO *p , sPETS *w , int many , int inGems )
 	if ( !w->active ) { PetResult( p , FALSE , "Chame um companheiro primeiro." ); return; }
 	int grows = percent>0 && ( inGems || TreatsLeft( w )>0 ) && q->level<PET_LEVELS && !( q->level>=sinPet_Top( q->stage ) && q->xp>=sinPet_Need( q->level ) );
 	if ( !grows && q->food>=95 ) { PetResult( p , FALSE , "Ele esta satisfeito agora." ); return; }
-	many = inGems && grows ? Between( many , 1 , max( 1 , sinPet_Treats( q->level , q->xp , percent ) ) ) : 1;
+	int most = inGems && grows ? sinPet_Treats( q->level , q->xp , percent ) : 1;
+	many = Between( many , 1 , most<1 ? 1 : most );
 	if ( !PetPay( p , inGems , c->treatLemb , c->treatGems*many , "pet-petisco" ) ) return;
 	q->food = Between( q->food+40*many , 0 , 100 );
 	if ( grows ) {

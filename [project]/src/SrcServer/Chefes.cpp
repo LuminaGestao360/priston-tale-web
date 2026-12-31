@@ -396,6 +396,98 @@ int Chefes_NextOf( const char *szMap )
 	return -1;
 }
 
+// ---------- hunting spots ----------
+// Why: the .spp of a map spreads up to 200 birth places all over it, 2 monsters in each, so a hunter walked more than
+// he hit. On a hunting map only the birth places around a few spots are used, and each takes more monsters. Nothing is
+// written to the .spp: the other places stay (bosses, missions) and only have no monsters of their own.
+#define PT_RED		3		// many monsters
+#define PT_ORANGE	3		// a middle number
+#define PT_YELLOW	4		// few
+#define PT_ALL		( PT_RED+PT_ORANGE+PT_YELLOW )
+#define PT_APART	1400	// map units between two spots (27 = a metre)
+static struct sPT_MAP {
+	int built, count;					// count 0 = a map left as it was (town, castle, arena...)
+	struct { int x, z, size; } spot[PT_ALL];		// size 3 red, 2 orange, 1 yellow
+	BYTE cap[STG_START_POINT_MAX];
+} Pt[STAGE_AREA_MAX];
+
+static int PtNear( STG_START_POINT *a , STG_START_POINT *b , int r )
+{
+	int dx = a->x-b->x, dz = a->z-b->z;
+	return abs( dx )<=r && abs( dz )<=r && dx*dx+dz*dz<=r*r;
+}
+
+static void PtBuild( STG_AREA *a , sPT_MAP *m )
+{
+	STG_START_POINT *s = a->StartPoint;
+	int dens[STG_START_POINT_MAX], n = 0, level = 0, state = a->lpField->State;
+	ZeroMemory( m , sizeof(*m) );
+	m->built = TRUE;
+	if ( state==FIELD_STATE_VILLAGE || state==FIELD_STATE_CASTLE || state==FIELD_STATE_ROOM ||
+		rsIsSodField( a->lpField->FieldCode ) || a->lpField->FieldCode==QUEST_ARENA_FIELD || a->rsMonsterList.LimitMax<50 ) return;
+	for ( int i=0; i<STG_START_POINT_MAX; i++ ) {
+		dens[i] = 0;
+		if ( !s[i].state ) continue;
+		n++;
+		for ( int k=0; k<STG_START_POINT_MAX; k++ ) if ( ( s[k].x || s[k].z ) && PtNear( &s[i] , &s[k] , 350 ) ) dens[i]++;
+	}
+	if ( n<30 ) return;
+	for ( int i=0; i<a->rsMonsterList.Counter; i++ ) {
+		smCHAR_INFO *c = a->rsMonsterList.rsMonster[i].lpCharInfo;
+		if ( c && c->Level>level ) level = c->Level;
+	}
+	int center[PT_ALL], count = 0, total = 0;
+	while ( count<PT_ALL ) {
+		int best = -1;
+		for ( int i=0; i<STG_START_POINT_MAX; i++ ) {
+			if ( !s[i].state || ( best>=0 && dens[i]<=dens[best] ) ) continue;
+			int k = 0;
+			while ( k<count && !PtNear( &s[i] , &s[center[k]] , PT_APART ) ) k++;
+			if ( k==count ) best = i;
+		}
+		if ( best<0 ) break;
+		center[count++] = best;
+	}
+	if ( count<3 ) return;
+	for ( int k=0; k<count; k++ ) {
+		int size = k<PT_RED ? 3 : k<PT_RED+PT_ORANGE ? 2 : 1, members = 0;
+		int want = size==3 ? ( level<20 ? 10 : 14 ) : size==2 ? ( level<20 ? 7 : 9 ) : ( level<20 ? 4 : 5 );		// the first maps: softer
+		int radius = size==3 ? 350 : size==2 ? 300 : 250;
+		total += want;
+		STG_START_POINT *c = &s[center[k]];
+		for ( int i=0; i<STG_START_POINT_MAX; i++ ) if ( ( s[i].x || s[i].z ) && PtNear( c , &s[i] , radius ) ) members++;
+		int cap = ( want+members-1 )/members;
+		if ( cap>6 ) cap = 6;
+		for ( int i=0; i<STG_START_POINT_MAX; i++ ) if ( ( s[i].x || s[i].z ) && PtNear( c , &s[i] , radius ) ) m->cap[i] = (BYTE)cap;
+		m->spot[k].x = c->x; m->spot[k].z = c->z; m->spot[k].size = size;
+	}
+	m->count = count;
+	// no more monsters on the map than the spots ask for: the load on the server never grows (the birth rate is the .spm's)
+	if ( a->rsMonsterList.LimitMax>total ) a->rsMonsterList.LimitMax = total;
+}
+
+static sPT_MAP *PtOf( STG_AREA *a )
+{
+	int i = (int)( a-StageArea );
+	if ( i<0 || i>=STAGE_AREA_MAX || !a->lpField ) return NULL;
+	if ( !Pt[i].built ) PtBuild( a , &Pt[i] );
+	return &Pt[i];
+}
+
+// how many monsters the birth place may hold (OnSever.cpp)
+int Pontos_Cap( STG_AREA *a , int point )
+{
+	sPT_MAP *m = PtOf( a );
+	return m && m->count ? m->cap[point] : a->rsMonsterList.OpenLimit;
+}
+
+// the GM added or removed a birth place
+void Pontos_Reset( STG_AREA *a )
+{
+	int i = (int)( a-StageArea );
+	if ( i>=0 && i<STAGE_AREA_MAX ) Pt[i].built = 0;
+}
+
 void Chefes_Send( rsPLAYINFO *p )
 {
 	char msg[250], hours[80], name[70]; SYSTEMTIME st; STG_AREA *a = NULL;
@@ -422,6 +514,12 @@ void Chefes_Send( rsPLAYINFO *p )
 			wsprintf( msg , "#PTDAILY|H|K|%d;%s" , ago<0 ? 0 : ago , c->by );
 			SendQuickMessage2( p , msg );
 		}
+	}
+	// "#PTDAILY|H|C|x;z;size": a hunting spot of this map (3, 2, 1), for the dots of the maps
+	sPT_MAP *m = a ? PtOf( a ) : NULL;
+	for ( int i=0; m && i<m->count; i++ ) {
+		wsprintf( msg , "#PTDAILY|H|C|%d;%d;%d" , m->spot[i].x , m->spot[i].z , m->spot[i].size );
+		SendQuickMessage2( p , msg );
 	}
 	GetLocalTime( &st );
 	wsprintf( msg , "#PTDAILY|H|E|%d;%d;%d;%d" , field , OpenBossTimeMin , OpenBossTimeNext , st.wHour*60+st.wMinute );

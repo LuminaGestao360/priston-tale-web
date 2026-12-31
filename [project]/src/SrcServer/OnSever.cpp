@@ -1247,6 +1247,8 @@ void Chefes_HelpKill( rsPLAYINFO *killer , smCHAR *c );		// Chefes.cpp
 int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage );
 void Chefes_Tick();								// Chefes.cpp
+int Pontos_Cap( STG_AREA *a , int point );			// Chefes.cpp: the hunting spots
+void Pontos_Reset( STG_AREA *a );
 void Chefes_OnDeath( smCHAR *c );
 int Chefes_Point( STG_AREA *a , sBOSS_MONSTER *b , POINT3D *pos , int *known );
 void Chefes_Born( STG_AREA *a , sBOSS_MONSTER *b , smCHAR *c );
@@ -8523,6 +8525,7 @@ int STG_AREA::AddStartPoint( int x, int z, int state )
 			StartPoint[cnt].z = z;
 			StartPointMonCount[cnt] = 0;
 			SaveStartPoint( szStartPointFile );
+			Pontos_Reset( this );
 			return TRUE;
 		}
 	}
@@ -8543,6 +8546,7 @@ int STG_AREA::DeleteStartPoint( int x, int z )
 		StartPoint[cnt].state = 0;
 		StartPointMonCount[cnt] = 0;
 		SaveStartPoint( szStartPointFile );
+		Pontos_Reset( this );
 		return TRUE;
 	}
 	return FALSE;
@@ -8579,7 +8583,7 @@ int STG_AREA::SetStartPosChar( smCHAR *lpChar )
 
 	for( cnt=StartPointCnt;cnt<STG_START_POINT_MAX;cnt++ ) {
 		if ( StartPoint[cnt].state && StartPointNearPlay[cnt] && 
-			StartPointMonCount[cnt]<rsMonsterList.OpenLimit &&
+			StartPointMonCount[cnt]<Pontos_Cap( this , cnt ) &&
 			dwStartPoint_OpenTime[cnt]<dwPlayServTime ) {
 
 			x = StartPoint[cnt].x * fONE;
@@ -8594,7 +8598,7 @@ int STG_AREA::SetStartPosChar( smCHAR *lpChar )
 	if ( flag==0 ) {
 		for( cnt=0;cnt<STG_START_POINT_MAX;cnt++ ) {
 			if ( StartPoint[cnt].state && StartPointNearPlay[cnt] &&
-				StartPointMonCount[cnt]<rsMonsterList.OpenLimit &&
+				StartPointMonCount[cnt]<Pontos_Cap( this , cnt ) &&
 				dwStartPoint_OpenTime[cnt]<dwPlayServTime ) {
 
 				x = StartPoint[cnt].x * fONE;
@@ -8613,7 +8617,7 @@ int STG_AREA::SetStartPosChar( smCHAR *lpChar )
 
 
 		for( cnt=StartPointCnt;cnt<STG_START_POINT_MAX;cnt++ ) {
-			if ( StartPoint[cnt].state && StartPointNearPlay[cnt] ) {
+			if ( StartPoint[cnt].state && StartPointNearPlay[cnt] && Pontos_Cap( this , cnt ) ) {
 				x = StartPoint[cnt].x * fONE;
 				y = StartPoint[cnt].z * fONE;
 				flag++;
@@ -8623,7 +8627,7 @@ int STG_AREA::SetStartPosChar( smCHAR *lpChar )
 
 		if ( flag==0 && StartPointCnt<STG_START_POINT_MAX ) {
 			for( cnt=0;cnt<StartPointCnt;cnt++ ) {
-				if ( StartPoint[cnt].state && StartPointNearPlay[cnt] ) {
+				if ( StartPoint[cnt].state && StartPointNearPlay[cnt] && Pontos_Cap( this , cnt ) ) {
 					x = StartPoint[cnt].x * fONE;
 					y = StartPoint[cnt].z * fONE;
 					flag++;
@@ -8634,7 +8638,7 @@ int STG_AREA::SetStartPosChar( smCHAR *lpChar )
 
 		if ( flag==0 ) {
 			for( cnt=0;cnt<STG_START_POINT_MAX;cnt++ ) {
-				if ( StartPoint[cnt].state ) {
+				if ( StartPoint[cnt].state && Pontos_Cap( this , cnt ) ) {
 					x = StartPoint[cnt].x * fONE;
 					y = StartPoint[cnt].z * fONE;
 					flag++;

@@ -77,3 +77,4 @@ Pedido do dono: Ricarten, Pillai e Navisko mágicas também de dia, sem comprome
 - **Navisko** (`tools/multiverso/navisko.py`): varais de lanternas, panos e cristais, em `mv_na_ruas` e `mv_na_jardim`.
 - Nos gráficos Leve e Mínimo não há folhas nem vaga-lumes; luz, céu, copas e enfeites ficam.
 - `dados.sh` baixa também os dois mapas e guarda os de antes em `/root/pinturas-antes`.
+- **Peso**: medido no jogo de teste a 960x540, sem placa de vídeo, ligando e desligando tudo nos mesmos pontos: de dia Ricarten +2,7%, Pillai +2,7% e Navisko sem diferença além da variação; de noite Ricarten +8,4%, Pillai sem diferença e Navisko +9,3%. O limite combinado é 5% de dia e 10% de noite. As duas primeiras não contam as copas, que têm as mesmas faces de antes. Falta medir em telefone de verdade.

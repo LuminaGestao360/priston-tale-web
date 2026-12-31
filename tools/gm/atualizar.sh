@@ -66,7 +66,7 @@ avisar() {
 
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
-certo() { grep -aqF 'GM-EXP-MANTIDA' "$T/server.exe" && grep -aqF '/gm_online' "$T/server.exe" && grep -aqF '/dar_set' "$T/server.exe" && grep -aqF 'aviso.txt' "$T/server.exe"; }
+certo() { grep -aqF 'SET-DIVINO' "$T/server.exe" && grep -aqF 'GM-EXP-MANTIDA' "$T/server.exe" && grep -aqF '/gm_online' "$T/server.exe" && grep -aqF '/dar_set' "$T/server.exe" && grep -aqF 'aviso.txt' "$T/server.exe"; }
 baixar 2>/dev/null
 # o programa e gerado uns 6 minutos depois de cada mudanca
 for i in $(seq 1 30); do

@@ -171,6 +171,13 @@ static int Cam_Move( const POINT3D *P, int Angle, int dist, POINT3D *lpEnd, int 
 	return r;
 }
 
+int Cam_Test( const POINT3D *lpFrom, int Angle, int dist, POINT3D *lpEnd, int nTurns )
+{
+	int stage;
+	StageSync();
+	return Cam_Move( lpFrom, Angle, dist, lpEnd, &stage, nTurns );
+}
+
 static int Floor( int s, int x, int y, int z )
 {
 	smSTAGE3D *p = CamStage[s].lpStage;

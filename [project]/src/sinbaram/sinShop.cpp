@@ -1625,6 +1625,7 @@ void cSHOP::DrawShopText()
 	
 	
 	if(ReStartFlag){
+		dsMoveLeftScope Fixed( 0 );		// with the box (cSHOP::Draw), not with the shop window
 		HDC	hdc;
 		char strBuff[128];
 		memset(strBuff,0,sizeof(strBuff));

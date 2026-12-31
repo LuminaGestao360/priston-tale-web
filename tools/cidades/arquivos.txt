@@ -643,3 +643,12 @@ marca POCOES-MANA
 [project]/dist/server/GameServer/OpenItem/BI296.txt
 [project]/dist/server/GameServer/OpenItem/BI297.txt
 [project]/dist/server/GameServer/OpenItem/BI525.txt
+# Asas: Plumas tambem na torre e cobranca conferida (asas.md, torre.md). O Asas.txt e o Torre.txt ja estao acima
+marca andar da torre vencido
+# Grandes Cacadas ate o nivel 200 (cacadas.md). Cacadas.txt, MonsterLoad.txt e MonsterLimit.txt ja estao acima
+marca CACADAS-MISSOES-2
+[project]/dist/server/Golpes.txt
+[project]/dist/server/GameServer/Monster/HUNT_146_VigiadoLimiar.inf
+[project]/dist/server/GameServer/Monster/HUNT_150_RainhadasCinzas.inf
+[project]/dist/server/GameServer/Monster/HUNT_172_JuizdoSilencio.inf
+[project]/dist/server/GameServer/Monster/HUNT_176_GuardiaoAfogado.inf

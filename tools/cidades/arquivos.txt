@@ -628,3 +628,15 @@ marca POCOES-MANA
 [project]/dist/server/GameServer/NPC/ricarden-store.NPC
 [project]/dist/server/GameServer/NPC/ruiden-store.NPC
 [project]/dist/server/GameServer/NPC/yura-store.npc
+# mercador de runas e precos das ferramentas de runa
+[project]/dist/server/GameServer/NPC/Sheltom-Peddler.NPC
+[project]/dist/server/GameServer/OpenItem/BI264.txt
+[project]/dist/server/GameServer/OpenItem/BI265.txt
+[project]/dist/server/GameServer/OpenItem/BI266.txt
+[project]/dist/server/GameServer/OpenItem/BI267.txt
+[project]/dist/server/GameServer/OpenItem/BI268.txt
+[project]/dist/server/GameServer/OpenItem/BI269.txt
+[project]/dist/server/GameServer/OpenItem/BI270.txt
+[project]/dist/server/GameServer/OpenItem/BI296.txt
+[project]/dist/server/GameServer/OpenItem/BI297.txt
+[project]/dist/server/GameServer/OpenItem/BI525.txt

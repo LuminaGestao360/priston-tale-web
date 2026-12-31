@@ -468,12 +468,17 @@ static GLint s_uRot, s_uProj, s_uZQ, s_uScreen, s_uTime, s_uTint, s_uFog;
 
 static BOOL Init()
 {
-	static BOOL s_bTried = FALSE;
-	if ( s_bTried ) return s_Prog!=0;
-	s_bTried = TRUE;
-	const char *attribs[] = { "aP", "aV", "aC", "aL" };
-	s_Prog = PtGfx_CompileProgram( s_AuraVS, s_AuraFS, attribs, 4 );
-	if ( !s_Prog ) { PtGL_Log( "auras: shader failed, none drawn" ); return FALSE; }
+	static int s_nState = 0;			// 0: not asked, 1: being built, 2: ready, -1: failed
+	if ( s_nState==0 ) {
+		const char *attribs[] = { "aP", "aV", "aC", "aL" };
+		s_Prog = PtGfx_StartProgram( s_AuraVS, s_AuraFS, attribs, 4 );
+		s_nState = 1;
+	}
+	if ( s_nState!=1 ) return s_nState==2;
+	int state = PtGfx_ProgramState( s_Prog );
+	if ( !state ) return FALSE;			// not yet: nothing drawn meanwhile, the game goes on
+	if ( state<0 ) { s_nState = -1; PtGL_Log( "auras: shader failed, none drawn" ); return FALSE; }
+	s_nState = 2;
 	s_uRot = glGetUniformLocation( s_Prog, "uRot" );
 	s_uProj = glGetUniformLocation( s_Prog, "uProj" );
 	s_uZQ = glGetUniformLocation( s_Prog, "uZQ" );
@@ -486,8 +491,9 @@ static BOOL Init()
 	PtGL_Log( "auras: ready" );
 	return TRUE;
 }
-// At the loading screen (Winmain.cpp SetGameMode): building the shader takes the browser a moment, which stopped the
-// game when the first aura came into view
+// Asked for when the game opens (Winmain.cpp SetGameMode). Direct3D takes most of a minute to build this shader the
+// first time on a common Windows computer, and waiting for it froze the browser after the login: it is built beside
+// the game now, and auras and wings appear when it is ready
 void PtGfx_AuraPrepare() { if ( g_PtGL.bContext ) Init(); }
 
 // ---- the quads ----

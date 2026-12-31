@@ -4798,6 +4798,9 @@ int SetGameMode( int mode )
 		PtWeb_StartStep( "effects" );
 #endif
 
+#ifdef PT_WEB
+		{ void PtGfx_AuraPrepare(); PtGfx_AuraPrepare(); }		// starts early: it takes long to be ready
+#endif
 		DIsplayLogoImage();			//로고를 보여준다
 //국문용
 //#ifdef _npGAME_GUARD

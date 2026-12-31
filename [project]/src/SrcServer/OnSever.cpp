@@ -502,6 +502,7 @@ void TrayIconCreat();
 int InitAll();
 //종료 모든 작업을 메모리에서 제거
 void RemoveAll();
+int rsRecordCheckFile( rsPLAYINFO *lpPlayInfo );
 
 //크리티컬 섹션 선언
 CRITICAL_SECTION	cSerSection;
@@ -12110,28 +12111,36 @@ void RemoveAll()
 
 
 	//메모리 버퍼를 파일로 저장
+	// the same as when each of them leaves (Serv_DisconnectPlayer): checked, completed, then written, once
+	EnterCriticalSection( &cSerSection );
 	for(cnt=0;cnt<CONNECTMAX;cnt++) {
-		if ( rsPlayInfo[cnt].lpRecordDataBuff ) {
-			if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szName[0] ) {
-				if ( rsRecordMemoryBuffToFile( &rsPlayInfo[cnt] , rsPlayInfo[cnt].szName ,  rsPlayInfo[cnt].lpRecordDataBuff )==TRUE ) {
-					if ( lstrcmpi( rsPlayInfo[cnt].szName , ((TRANS_RECORD_DATA *)rsPlayInfo[cnt].lpRecordDataBuff)->smCharInfo.szName )!=0 ) {
-
-						smTransCommand.WParam = 10002;
-						smTransCommand.LParam = PT_STR32( rsPlayInfo[cnt].szName );
-						smTransCommand.SParam = PT_STR32( ((TRANS_RECORD_DATA *)rsPlayInfo[cnt].lpRecordDataBuff)->smCharInfo.szName );
-						RecordHackLogFile( &rsPlayInfo[cnt] , &smTransCommand );
-
-					}
-
-					//버려진 아이템 메모리버퍼 데이타에 저장 
-					rsSaveThrowData( &rsPlayInfo[cnt] );
-					//저장할 메모리버퍼의 아이템이 올바른지 전부 확인
-					rsRecordMemoryBuff_CheckInvenItem( &rsPlayInfo[cnt] , 1 );
-
-				}
-			}
+		rsPLAYINFO *p = &rsPlayInfo[cnt];
+		if ( !p->lpRecordDataBuff || !p->lpsmSock || !p->szName[0] ) continue;
+		Lojinha_BeforeLeave( p );
+		TRANS_RECORD_DATA *r = (TRANS_RECORD_DATA *)p->lpRecordDataBuff;
+		if ( r->size<=0 ) {
+			rsRecordCheckFile( p );
+			continue;
 		}
+		r->smCharInfo.szName[31] = 0;
+		if ( lstrcmpi( p->szName , r->smCharInfo.szName )!=0 ) {
+			smTransCommand.WParam = 10002;
+			smTransCommand.LParam = PT_STR32( p->szName );
+			smTransCommand.SParam = PT_STR32( r->smCharInfo.szName );
+			RecordHackLogFile( p , &smTransCommand );
+			continue;
+		}
+		if ( rsServerConfig.ServerInventoryMode ) {
+			//버려진 아이템 메모리버퍼 데이타에 저장 
+			rsSaveThrowData( p );
+			//저장할 메모리버퍼의 아이템이 올바른지 전부 확인
+			rsRecordMemoryBuff_CheckInvenItem( p );
+		}
+		rsRecordMemoryBuffToFile( p , p->szName , p->lpRecordDataBuff );
+		r->size = 0;
+		p->szName[0] = 0;		// the lists are spent: nothing is written for this connection again
 	}
+	LeaveCriticalSection( &cSerSection );
 	if ( rsRecordDataBuff )
 		delete rsRecordDataBuff;
 
@@ -12631,6 +12640,7 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	ZeroMemory( rsPlayInfo[cnt].InvenItemInfo , INVEN_ITEM_INFO_MAX*sizeof(sTHROW_ITEM_INFO) );
 	rsPlayInfo[cnt].OpenWarehouseInfoFlag = 0;
 	Armazem_Reset( &rsPlayInfo[cnt] );
+	Entregas_Reset( &rsPlayInfo[cnt] );
 	rsPlayInfo[cnt].TradePotionInfoCount = 0;
 	rsPlayInfo[cnt].MyShopListCount = 0;
 	rsPlayInfo[cnt].dwMyShopTradeTime = 0;
@@ -13129,6 +13139,7 @@ int	rsAddInvenItem( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , DWORD
 		lpPlayInfo->InvenItemInfo[Empty].dwCode = dwCode;
 		lpPlayInfo->InvenItemInfo[Empty].dwKey = dwHead;
 		lpPlayInfo->InvenItemInfo[Empty].dwSum = dwChkSum;
+		Entrega_Voltou( lpPlayInfo , dwCode , dwHead , dwChkSum );
 		return Empty;
 	}
 
@@ -13469,6 +13480,7 @@ int	rsTradeInvenItem( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , TRANS_T
 					return FALSE;
 				}
 				rsAddServerPotion( lpPlayInfo2 , lpTransTradeItemKey->dwItemCode[cnt] , PotionCount );
+				Entrega_Pocao( lpPlayInfo2 , lpTransTradeItemKey->dwItemCode[cnt] , PotionCount );
 
 				//물약 거래 정보 저장
 				rsAddTradePotionInfo( lpPlayInfo, lpTransTradeItemKey->dwItemCode[cnt] );
@@ -13478,6 +13490,8 @@ int	rsTradeInvenItem( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , TRANS_T
 				rsAddInvenItem( lpPlayInfo2 , lpTransTradeItemKey->dwItemCode[cnt] , 
 						lpTransTradeItemKey->dwItemKey[cnt] ,
 						lpTransTradeItemKey->dwItemSum[cnt] );
+
+				Entrega_DeOutro( lpPlayInfo2 , lpPlayInfo , lpTransTradeItemKey->dwItemCode[cnt] , lpTransTradeItemKey->dwItemKey[cnt] , lpTransTradeItemKey->dwItemSum[cnt] );
 
 				//던져진 아이템 저장
 				SaveThrowItem2( lpPlayInfo ,lpTransTradeItemKey->dwItemCode[cnt], lpTransTradeItemKey->dwItemKey[cnt] , lpTransTradeItemKey->dwItemSum[cnt] );
@@ -13832,6 +13846,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 				ReformItem( lpItem );					//아이템 인증
 				lpPlayInfo->spEXP_Sent += spJobCode;
 				lpPlayInfo->dwGameServerExp[ rsServerConfig.ServerCode ] += spJobCode;	//서버측 경험치 추가
+				Entrega_Exp( lpPlayInfo , spJobCode );
 
 				//아이템 로그 증정 아이템
 				rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , 0 , spJobCode , dwFormCode , szPassCode , ITEMLOG_EXPRESS );
@@ -13874,6 +13889,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 							lpItem->PotionCount = spJobCode;			//물약 갯수 설정
 
 							rsAddServerPotion( lpPlayInfo , dwItemCode , lpItem->PotionCount );	//서버포션 기록
+							Entrega_Pocao( lpPlayInfo , dwItemCode , lpItem->PotionCount );
 
 							//아이템 로그 증정 아이템
 							rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , 0 , spJobCode , dwFormCode , szPassCode , ITEMLOG_EXPRESS );
@@ -13881,6 +13897,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 						else {
 							//인벤 아이템 추가
 							rsAddInvenItem( lpPlayInfo , lpItem->CODE , lpItem->ItemHeader.Head , lpItem->ItemHeader.dwChkSum );
+							Entrega_Item( lpPlayInfo , lpItem );
 
 							//아이템 로그 증정 아이템
 							rsRecord_ItemLog_Post( lpPlayInfo , lpItem->CODE , lpItem->ItemHeader.Head , lpItem->ItemHeader.dwChkSum , 
@@ -14184,6 +14201,7 @@ int rsRecvAgingUpgradeItem( rsPLAYINFO	*lpPlayInfo , TRANS_ITEMINFO *lpTransItem
 
 	//서버 인벤 아이템 추가
 	rsAddInvenItem( lpPlayInfo , lpTransItemInfo->Item.CODE , lpTransItemInfo->Item.ItemHeader.Head , lpTransItemInfo->Item.ItemHeader.dwChkSum );
+	Entrega_Item( lpPlayInfo , &lpTransItemInfo->Item );
 
 	//발생한 아이템 확인하여 값어치가 좀 나가면 하드에 정보를 저장
 	rsSaveAgingItemToHDD( &lpTransItemInfo->Item );
@@ -14426,6 +14444,7 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 		ReformItem( &sAging_Recv.DesCraftItem.sItemInfo);  //아이템 인증 받기 ( 다시 받기 )
 		sAging_Recv.size = sizeof(sITEM)+32;
 
+		Entrega_Item( lpPlayInfo , &sAging_Recv.DesCraftItem.sItemInfo );
 		rsAddInvenItem( lpPlayInfo , sAging_Recv.DesCraftItem.sItemInfo.CODE ,
 			sAging_Recv.DesCraftItem.sItemInfo.ItemHeader.Head ,
 			sAging_Recv.DesCraftItem.sItemInfo.ItemHeader.dwChkSum );
@@ -14681,6 +14700,7 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 
 		//서버 이벤 아이템 수정
 		if ( rsDeleteInvenItem( lpPlayInfo , sItemInfo.CODE , sItemInfo.ItemHeader.Head , sItemInfo.ItemHeader.dwChkSum )>=0 ) {
+			Entrega_Item( lpPlayInfo , &sCraftItem_Recv.DesCraftItem.sItemInfo );
 			rsAddInvenItem( lpPlayInfo , sCraftItem_Recv.DesCraftItem.sItemInfo.CODE ,
 				sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.Head ,
 				sCraftItem_Recv.DesCraftItem.sItemInfo.ItemHeader.dwChkSum );
@@ -15164,6 +15184,7 @@ int rsRecvSmeltingItem( rsPLAYINFO *lpPlayInfo, sSMELTINGITEM_SERVER *pSmeltingI
 		ReformItem( &sSmeltingItem_Recv.DesSmeltingItem.sItemInfo );
 		sSmeltingItem_Recv.size = sizeof(sITEM)+32;
 
+		Entrega_Item( lpPlayInfo , &sSmeltingItem_Recv.DesSmeltingItem.sItemInfo );
 		rsAddInvenItem( lpPlayInfo , sSmeltingItem_Recv.DesSmeltingItem.sItemInfo.CODE ,
 			sSmeltingItem_Recv.DesSmeltingItem.sItemInfo.ItemHeader.Head ,
 			sSmeltingItem_Recv.DesSmeltingItem.sItemInfo.ItemHeader.dwChkSum );
@@ -15386,6 +15407,7 @@ int rsRecvManufactureItem( rsPLAYINFO *lpPlayInfo, SManufactureItem_Server *pMan
 		//아이템 로그 제작에 사용된 룬 
 		rsRecord_ManufactureItemLog( lpPlayInfo, pManufactureItem_Server->RuneCode, pManufactureItem_Server->Head, pManufactureItem_Server->CheckSum, ITEMLOG_MANUFACTURE_LOST );
 
+		Entrega_Item( lpPlayInfo , &g_sManufactureItem_Recv.DesManufactureItem.sItemInfo );
 		rsAddInvenItem( lpPlayInfo , g_sManufactureItem_Recv.DesManufactureItem.sItemInfo.CODE ,
 			g_sManufactureItem_Recv.DesManufactureItem.sItemInfo.ItemHeader.Head ,
 			g_sManufactureItem_Recv.DesManufactureItem.sItemInfo.ItemHeader.dwChkSum );
@@ -15547,6 +15569,7 @@ int rsRecvMixtureResetItem( rsPLAYINFO *lpPlayInfo, sMIXTURE_RESET_ITEM_SERVER *
 		rsRecord_MixtureResetItemLog( lpPlayInfo, pMixtureResetItem_Server, ITEMLOG_MIXTURE_RESET_LOST );
 
 		// 인벤에 아이템 추가
+		Entrega_Item( lpPlayInfo , &sMixtureReset_Recv.DesMixtureResetItem.sItemInfo );
 		rsAddInvenItem( lpPlayInfo , sMixtureReset_Recv.DesMixtureResetItem.sItemInfo.CODE,
 			sMixtureReset_Recv.DesMixtureResetItem.sItemInfo.ItemHeader.Head ,
 			sMixtureReset_Recv.DesMixtureResetItem.sItemInfo.ItemHeader.dwChkSum );
@@ -15712,6 +15735,7 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 					if ( DefaultItems[cnt2].Item.CODE==pCraftItem_Server->SheltomCode[cnt] && !DefaultItems[cnt2].Item.UniqueItem ) {
 						CreateDefItem( &TransItemGroup.sItemInfo[ItemCnt] , &DefaultItems[cnt2] );
 
+						Entrega_Item( lpPlayInfo , &TransItemGroup.sItemInfo[ItemCnt] );
 						rsAddInvenItem( lpPlayInfo , TransItemGroup.sItemInfo[ItemCnt].CODE ,
 							TransItemGroup.sItemInfo[ItemCnt].ItemHeader.Head,
 							TransItemGroup.sItemInfo[ItemCnt].ItemHeader.dwChkSum );
@@ -15807,6 +15831,7 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 						CreateDefItem( &pCraftItem_Server->DesCraftItem.sItemInfo , &DefaultItems[cnt] ); 
 						pCraftItem_Server->DesCraftItem.sItemInfo.PotionCount = PotionCount;
 
+						Entrega_Pocao( lpPlayInfo , pCraftItem_Server->DesCraftItem.sItemInfo.CODE , PotionCount );
 						rsAddServerPotion( lpPlayInfo , pCraftItem_Server->DesCraftItem.sItemInfo.CODE , PotionCount );			//서버포션 기록
 					}
 					else {
@@ -15822,6 +15847,7 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 
 			ReformItem( &pCraftItem_Server->DesCraftItem.sItemInfo);  //아이템 인증 받기 ( 다시 받기 )
 
+			Entrega_Item( lpPlayInfo , &pCraftItem_Server->DesCraftItem.sItemInfo );
 			rsAddInvenItem( lpPlayInfo , pCraftItem_Server->DesCraftItem.sItemInfo.CODE ,
 				pCraftItem_Server->DesCraftItem.sItemInfo.ItemHeader.Head,
 				pCraftItem_Server->DesCraftItem.sItemInfo.ItemHeader.dwChkSum );
@@ -15891,6 +15917,7 @@ int rsRecvMakeLinkCore( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemInfo
 
 	//서버 인벤 아이템 추가
 	rsAddInvenItem( lpPlayInfo , lpTransItemInfo->Item.CODE , lpTransItemInfo->Item.ItemHeader.Head , lpTransItemInfo->Item.ItemHeader.dwChkSum );
+	Entrega_Item( lpPlayInfo , &lpTransItemInfo->Item );
 
 	lpPlayInfo->lpsmSock->Send2( (char *)lpTransItemInfo , lpTransItemInfo->size , TRUE );
 
@@ -16818,6 +16845,7 @@ int	rsRegist_ItemSecCode( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemIn
 	lpTransItemInfo->dwSeCode[1] ^= (XOR_ITEM_SeCode_1^rsRegist_EnterKey(Key^lpPlayInfo->dwObjectSerial,1));
 	lpTransItemInfo->dwSeCode[2] ^= (XOR_ITEM_SeCode_2^rsRegist_EnterKey(Key^lpPlayInfo->dwObjectSerial,2));
 
+	Entrega_Enviada( lpPlayInfo , &lpTransItemInfo->Item );
 	Seg_ItemIssued( lpPlayInfo , lpTransItemInfo->Item.CODE , lpTransItemInfo->Item.ItemHeader.Head , lpTransItemInfo->Item.ItemHeader.dwChkSum , lpTransItemInfo->dwSeCode );
 
 	lpPlayInfo->SndItemSecCodeCount ++;
@@ -16845,6 +16873,7 @@ int	rsCheck_ItemSecCode( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , 
 
 	DWORD	dwArrived[4] = { dwSeCode_0 , dwSeCode_1 , dwSeCode_2 , dwSeCode_3 };
 	if ( !Seg_ItemTake( lpPlayInfo , dwCode , dwHead , dwChkSum , dwArrived ) ) return NULL;
+	Entrega_Conferida( lpPlayInfo , dwCode , dwHead , dwChkSum );
 
 	Key = dwSeCode_3;
 
@@ -17010,6 +17039,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 		if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
 
 			//인벤 아이템 추가
+			Entrega_Item( lpPlayInfo , &lpTransBuyShopItem->sItem.sItemInfo );
 			rsAddInvenItem( lpPlayInfo , lpTransBuyShopItem->sItem.sItemInfo.CODE , 
 				lpTransBuyShopItem->sItem.sItemInfo.ItemHeader.Head ,
 				lpTransBuyShopItem->sItem.sItemInfo.ItemHeader.dwChkSum );
@@ -17027,6 +17057,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 				//물약은 갯수 만큼 곱한다
 				money = lpTransBuyShopItem->sItem.sItemInfo.Price*lpTransBuyShopItem->ItemCount;
 				lpPlayInfo->SubServerMoney ( money , WHERE_BUY_POTION );		//물건산돈 제하기
+				Entrega_Pocao( lpPlayInfo , lpTransBuyShopItem->sItem.sItemInfo.CODE , lpTransBuyShopItem->ItemCount );
 				rsAddServerPotion( lpPlayInfo , lpTransBuyShopItem->sItem.sItemInfo.CODE , lpTransBuyShopItem->ItemCount );	//서버 포션에 물약 추가
 	
 				switch( (lpTransBuyShopItem->sItem.sItemInfo.CODE&sinITEM_MASK2) ) {
@@ -24083,6 +24114,7 @@ pRetry:
 
 			Armazem_Commit( lpPlayInfo );		// a warehouse tab that waited for this character: both go to disk now
 			Lojinha_BuyerSaved( lpPlayInfo );	// something bought from an offline player's shop: the sale is written now
+			Entrega_Salvo( lpPlayInfo );		// what this character already shows is no longer waited for
 
 			//접속한 캐릭과 저장되는 캐릭의 이름이 다른 경우 ( 운영자 모드 거나 치트한 경우 )
 			//if ( lpPlayInfo->AdminMode>1 && lstrcmpi( lpPlayInfo->szName , lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.szName )!=0 ) {
@@ -26365,9 +26397,11 @@ pRetry:
 
 				lpBuff = lpPlayInfo->lpRecordDataBuff;
 				Armazem_Reset( lpPlayInfo );
+				Entregas_Reset( lpPlayInfo );
 				memcpy( lpPlayInfo , &rsPlayInfo[cnt] , sizeof( rsPLAYINFO ) );
 				lpPlayInfo->lpRecordDataBuff = lpBuff;
 				ZeroMemory( rsPlayInfo[cnt].lpWarePend , sizeof(rsPlayInfo[cnt].lpWarePend) );		// the warehouse tabs that wait for the character moved here
+				rsPlayInfo[cnt].lpEntregas = 0;		// so did what was handed over (Entregas.cpp)
 				lpPlayInfo->lpRecordBase = 0;		// a half received character stays with (and goes away with) the old connection; the client sends it again
 
 				if ( lpPlayInfo->lpRecordDataBuff && rsPlayInfo[cnt].lpRecordDataBuff ) {
@@ -26603,6 +26637,7 @@ pRetry:
 		lpTransTradeItems = (TRANS_TRADEITEMS *)SockInfo->Buff;
 		lpPlayInfo2 = srFindUserFromSerial( lpTransTradeItems->dwRecver );
 		if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) {
+			Entrega_TrocaNova( lpPlayInfo );
 			lpPlayInfo2->lpsmSock->Send( (char *)lpTransTradeItems , lpTransTradeItems->size , TRUE );
 		}
 		break;
@@ -26612,9 +26647,7 @@ pRetry:
 		lpTransTradeItems = (TRANS_TRADEITEMS *)SockInfo->Buff;
 		lpPlayInfo2 = srFindUserFromSerial( lpTransTradeItems->dwRecver );
 		if ( lpPlayInfo2 && lpPlayInfo2->lpsmSock ) {
-			if ( rsTradeInvenItem( lpPlayInfo , lpPlayInfo2 , (TRANS_TRADE_ITEMKEY *)SockInfo->Buff )==TRUE ) {
-				lpPlayInfo2->lpsmSock->Send2( (char *)lpTransTradeItems , lpTransTradeItems->size , TRUE );
-			}
+			Entrega_Troca( lpPlayInfo , lpPlayInfo2 , (TRANS_TRADE_ITEMKEY *)SockInfo->Buff );		// both sides or neither (Entregas.cpp)
 		}
 		break;
 
@@ -27141,6 +27174,7 @@ pRetry:
 					if ( len ) {
 						//물약을 얻어서 서버포션에 추가
 						rsAddServerPotion( lpPlayInfo , lpTransCommandEx->WParam , len );
+						Entrega_Pocao( lpPlayInfo , lpTransCommandEx->WParam , len );
 					}
 /*
 				//문제점이 있어서 일단 보류
@@ -27155,6 +27189,7 @@ pRetry:
 */
 					//인벤 아이템 추가
 					rsAddInvenItem( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam );
+					Entrega_Confirmada( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam );
 
 					//아이템 로그 일반 아이템
 					rsRecord_ItemLog( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam, ITEMLOG_GET );
@@ -35578,6 +35613,7 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 								return FALSE;
 							}
 							rsAddServerPotion( lpPlayInfo2 , lpMyShopItem->CODE , lpMyShopItem->sTime );
+							Entrega_Pocao( lpPlayInfo2 , lpMyShopItem->CODE , lpMyShopItem->sTime );
 						}
 
 						if ( rsDeleteInvenItem( lpPlayInfo , lpMyShopItem->CODE , lpMyShopItem->Head , lpMyShopItem->CkSum )>=0 ) {
@@ -35586,6 +35622,7 @@ int	rsTrade_PersonalShop( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , smT
 							lpPlayInfo->AddServerMoney( lpMyShopItem->Price , WHERE_PERSONAL_SHOP );
 
 							rsAddInvenItem( lpPlayInfo2 , lpMyShopItem->CODE , lpMyShopItem->Head , lpMyShopItem->CkSum );
+							Entrega_DeOutro( lpPlayInfo2 , lpPlayInfo , lpMyShopItem->CODE , lpMyShopItem->Head , lpMyShopItem->CkSum );
 
 							//아이템 로그 개인상점
 							if ( (lpMyShopItem->CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {

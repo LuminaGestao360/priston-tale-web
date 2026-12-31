@@ -654,6 +654,8 @@ marca CACADAS-MISSOES-2
 [project]/dist/server/GameServer/Monster/HUNT_176_GuardiaoAfogado.inf
 # Livro dos Segredos (segredos.md)
 marca segredos_dizer
+# Buffs de grupo chegam a todos do grupo (grupo.md)
+marca BUFFS-DE-GRUPO
 # Missoes padrao do jogo: premios, EXP e conversas em portugues (missoes-basicas.md)
 marca MissoesBasicas.txt
 [project]/dist/server/MissoesBasicas.txt
@@ -762,8 +764,7 @@ data/image/Sinimage/Quest/haQuestundead_Epass_M.sin
 data/image/Sinimage/Quest/haQuestundead_Epass_T.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_M.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_T.sin
-# Buffs de grupo chegam a todos do grupo (grupo.md)
-marca BUFFS-DE-GRUPO
+marca ENTREGAS-1
 # Cancelar premium, pacote, pocao ou Force (efeitos.md)
 marca /efeito_cancelar
 # Petisco pago em gemas sobe o pet sem limite por dia (pets.md). O Pets.txt ja esta acima

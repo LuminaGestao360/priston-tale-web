@@ -311,6 +311,22 @@ int Armazem_Receive( rsPLAYINFO *p , TRANS_WAREHOUSE *t );
 int Armazem_Commit( rsPLAYINFO *p );
 void Armazem_Reset( rsPLAYINFO *p );
 int Armazem_Recover();
+int Armazem_Ouro( rsPLAYINFO *p );
+// Entregas.cpp: what the server handed over and no save has yet
+void Entregas_Reset( rsPLAYINFO *p );
+void Entregas_Completar( rsPLAYINFO *p );
+void Entrega_Item( rsPLAYINFO *p , const sITEMINFO *it );
+void Entrega_DeOutro( rsPLAYINFO *p , rsPLAYINFO *from , DWORD dwCode , DWORD dwHead , DWORD dwSum );
+void Entrega_Pocao( rsPLAYINFO *p , DWORD dwCode , int Count );
+void Entrega_Exp( rsPLAYINFO *p , int Exp );
+void Entrega_Ouro( rsPLAYINFO *p , int Money , int Where );
+void Entrega_Enviada( rsPLAYINFO *p , const sITEMINFO *it );
+void Entrega_Conferida( rsPLAYINFO *p , DWORD dwCode , DWORD dwHead , DWORD dwSum );
+void Entrega_Confirmada( rsPLAYINFO *p , DWORD dwCode , DWORD dwHead , DWORD dwSum );
+void Entrega_Voltou( rsPLAYINFO *p , DWORD dwCode , DWORD dwHead , DWORD dwSum );
+void Entrega_Troca( rsPLAYINFO *p , rsPLAYINFO *p2 , TRANS_TRADE_ITEMKEY *k );
+void Entrega_TrocaNova( rsPLAYINFO *p );
+void Entrega_Salvo( rsPLAYINFO *p );
 //창고 데이타 송출
 int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo , int Tab=1 );//char *szID , smWINSOCK *lpsmSock );
 //해당 ID에 해당 캐릭터이 존재하는지 확인

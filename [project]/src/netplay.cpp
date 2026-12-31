@@ -4534,33 +4534,8 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			break;
 
 			//박재원 - 빌링 아이템 초기화 치트
-		case smTRANSCODE_PREMIUMITEM_INIT:
-			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
-			for( int i = 0 ; i < SINUPKEEPITEM_MAX ; i++ )
-			{
-				if( chaPremiumitem.UpKeepItem[i].TGAImageNumber == lpTransCommand->WParam)
-				{
-					chaPremiumitem.UpKeepItem[i].IconTime[1] = chaPremiumitem.UpKeepItem[i].IconTime[0];
-					if(lpTransCommand->WParam == 8 || lpTransCommand->WParam == 9 || lpTransCommand->WParam == 10 || lpTransCommand->WParam == 11) // 박재원 - 도우미 펫 초기화
-					{
-						cHelpPet.ClosePet();
-					}
-					else if(lpTransCommand->WParam == 12) // 박재원 - 피닉스 펫 초기화
-					{
-						cPCBANGPet.ClosePet();
-					}
-					else if(lpTransCommand->WParam == 6) // 박재원 - 마나 리듀스 포션 초기화
-					{
-						chaPremiumitem.m_ManaReducePotiontime = 0;
-						chaPremiumitem.SetManaReducePotionTime(chaPremiumitem.m_ManaReducePotiontime);
-					}
-					else if(lpTransCommand->WParam == 7) // 박재원 - 근력 리듀스 포션 초기화
-					{
-						chaPremiumitem.m_StaminaReducePotiontime = 0;
-						chaPremiumitem.SetStaminaReducePotionTime(chaPremiumitem.m_StaminaReducePotiontime);
-					}
-				}	
-			}
+		case smTRANSCODE_PREMIUMITEM_INIT:		// an effect ended before its time (server Efeitos.cpp)
+			chaPremiumitem.EndEffect( ((smTRANS_COMMAND *)pData->Buff)->WParam );
 			break;
 
 #ifdef _XTRAP_GUARD_4_CLIENT

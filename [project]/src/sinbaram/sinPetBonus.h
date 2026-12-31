@@ -113,3 +113,15 @@ inline int sinPet_Regen( const sPETNOW &n )		{ return n.Stage>=3 ? 3 : n.Stage>=
 // jovem near his level 50, adulto near 100 and ready to awaken near 160
 inline int sinPet_Need( int level )				{ return ( level<10 ? 3 : level<20 ? 12 : 30 )*level*level; }
 inline int sinPet_Top( int stage )				{ return stage>=2 ? PET_LEVELS : ( stage+1 )*10; }	// it grows no more until it evolves
+
+// What one treat makes it grow (percent of the level it is at), and how many take it to the next level from the points it has
+inline int sinPet_Treat( int level , int percent )
+{
+	int points = ( sinPet_Need( level )*percent+99 )/100;
+	return points<20 ? 20 : points;			// always worth it
+}
+inline int sinPet_Treats( int level , int xp , int percent )
+{
+	int left = sinPet_Need( level )-xp, points = sinPet_Treat( level , percent );
+	return left<=0 ? 0 : ( left+points-1 )/points;
+}

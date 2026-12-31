@@ -2272,6 +2272,7 @@ int PlayPat3D()
 
 	EachPlayerMain();					//확대 캐릭터 메인
 	PtHud_Frame();
+	PtEffects_Frame();
 
 	//시간이 되면 주인공 자동으로 죽게 만듬
 	AutoDeathCounter++;

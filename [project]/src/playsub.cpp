@@ -3108,6 +3108,15 @@ int	GetFieldMapCursor()
 // One cross of r pixels to each side, with a dark border; the red one beats.
 void DrawMapMark( int cx, int cy, int kind, int r )
 {
+	if ( kind>=3 ) {		// a hunting spot: a round dot, 3 yellow (small) or 4 red (large)
+		int big = kind==4 ? r : r-1;
+		for ( int g=1; g>=0; g-- )
+			for ( int y=-big-g; y<=big+g; y++ ) {
+				int w = (int)sqrt( (float)( (big+g)*(big+g)+big-y*y ) );
+				dsDrawColorBox( g ? RGBA_MAKE(0,0,0,255) : kind==4 ? RGBA_MAKE(232,44,36,255) : RGBA_MAKE(255,214,40,255) , cx-w-1 , cy+y-1 , w*2+1 , 1 );
+			}
+		return;
+	}
 	DWORD color = kind==2 ? RGBA_MAKE(255,48,32,255) : RGBA_MAKE(255,205,64,255);
 	if ( kind==2 && (dwPlayTime&512) ) r++;
 	for ( int g=1; g>=0; g-- )
@@ -3136,12 +3145,13 @@ static void DrawMapMarks( int px, int py )
 {
 	if ( lpCurPlayer->OnStageField<0 ) return;
 	int field = (int)( StageField[lpCurPlayer->OnStageField]-sField );
-	for ( int i=0; i<MAPMARK_MAX; i++ ) {
-		sMAPMARK *m = &MapMarks[i];
-		if ( !m->kind || m->field!=field ) continue;
+	for ( int n=0; n<MAPMARK_MAX*2; n++ ) {		// the spots first, the bosses over them
+		sMAPMARK *m = &MapMarks[n%MAPMARK_MAX];
+		if ( !m->kind || m->field!=field || ( m->kind>=3 )!=( n<MAPMARK_MAX ) ) continue;
 		float sz = (float)(FieldMapViewSize2/64);
 		float x = ( (float)m->x*fONE-lpCurPlayer->pX )/sz, y = -( (float)m->z*fONE-lpCurPlayer->pZ )/sz;
 		float ax = x<0 ? -x : x, ay = y<0 ? -y : y, far_ = ax>ay ? ax : ay;
+		if ( far_>55 && m->kind>=3 ) continue;
 		if ( far_>55 ) { DrawMapPointer( px , py , x , y , m->kind ); continue; }
 		DrawMapMark( px+(int)x , py+(int)y , m->kind , 4 );
 	}

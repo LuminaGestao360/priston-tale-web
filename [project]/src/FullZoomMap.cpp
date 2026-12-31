@@ -1478,10 +1478,10 @@ static void DrawFullZoomMapMarks(void)
 		return;
 	SFullZoomMapImage *lpImage = &s_FzmImage[ s_FzmInfo[ s_iFzmActiveName ].eNameType-1 ];
 	lpD3DDevice->BeginScene();
-	for( int i=0; i < MAPMARK_MAX; i++ )
+	for( int n=0; n < MAPMARK_MAX*2; n++ )		// the hunting spots first, the bosses over them
 	{
-		sMAPMARK *m = &MapMarks[i];
-		if( !m->kind || m->field < 0 || m->field >= FIELD_MAX ) continue;
+		sMAPMARK *m = &MapMarks[n%MAPMARK_MAX];
+		if( !m->kind || m->field < 0 || m->field >= FIELD_MAX || ( m->kind>=3 )!=( n<MAPMARK_MAX ) ) continue;
 		sFIELD *f = &sField[ m->field ];
 		int info = f->OriginField>=0 ? f->OriginField : f->FieldCode;
 		// the pictures of the maps past the table are of another place (the same rule as the player's arrow)

@@ -6,6 +6,7 @@
 
 struct sTORRE {						// what Torre.txt says of a floor beyond a dungeon's lines (filled by Masmorras.cpp)
 	int bars, guards, fury;			// life bars of the boss, monsters it calls at each, percent of attack it gains
+	int level, life, attack, gift;	// "rigor": level of the floor, percent of the life and of the attack of that level, what the boss does (GIFT_)
 	int aging; char relic[TORRE_CLASSES][12];		// the weapon of each class for the Golpe Final of the conquest
 	char last[120];					// one of these for the Golpe Final of the other victories
 };

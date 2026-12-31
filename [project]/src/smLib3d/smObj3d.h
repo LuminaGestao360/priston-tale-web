@@ -345,6 +345,7 @@ public:
 
 };
 
+extern	int			smPatPieces;			// smStgObj.cpp
 extern	DWORD		smObjFixPos;			//렌더링 좌표 고정
 
 int smGetMapHeight( int x, int z );

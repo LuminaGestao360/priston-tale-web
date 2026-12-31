@@ -461,13 +461,73 @@ void cCHARSTATUS::Close()
 {
 
 }
+static int StatPointStep = 1;				// points of one click, chosen in the page (pontos.js); with B held it is always 10
+static int TempStateCount[5] = {0,0,0,0,0};	// how many points each click of TempStatePoint spent
+
+static int *StatPointOf(int Posi)
+{
+	switch(Posi){
+	case POINT_STRENGTH:	return &sinChar->Strength;
+	case POINT_SPIRIT:		return &sinChar->Spirit;
+	case POINT_TALENT:		return &sinChar->Talent;
+	case POINT_DEXTERITY:	return &sinChar->Dexterity;
+	case POINT_HEALTH:		return &sinChar->Health;
+	}
+	return 0;
+}
+
+// One click on an arrow of the status window: 1 to 5 spends up to Count points at once (what is left, if fewer), 6 takes
+// back the last click whole, up to five clicks while the window stays open. Returns the points that moved.
+int StatPointClick(int Posi , int Count)
+{
+	int cnt;
+	int *pStat;
+
+	if(Posi == 6){
+		for(cnt = 4 ; cnt >= 0 && !TempStatePoint[cnt] ; cnt--);
+		if(cnt < 0)return 0;
+		pStat = StatPointOf(TempStatePoint[cnt]);
+		Count = -TempStateCount[cnt];
+		TempStatePoint[cnt] = 0;
+	}
+	else{
+		pStat = StatPointOf(Posi);
+		if(Count > sinChar->StatePoint)Count = sinChar->StatePoint;
+		if(!pStat || Count <= 0)return 0;
+		for(cnt = 0 ; cnt < 4 ; cnt++){
+			TempStatePoint[cnt] = TempStatePoint[cnt+1];
+			TempStateCount[cnt] = TempStateCount[cnt+1];
+		}
+		TempStatePoint[4] = Posi;
+		TempStateCount[4] = Count;
+	}
+	sinPointButtonDown = 1;
+	CheckCharForm();
+	*pStat += Count;
+	sinChar->StatePoint -= Count;
+	ReformCharForm();
+	cInvenTory.SetItemToChar();
+	cInvenTory.CheckDamage();		// tells the server the new highest damage
+	return Count < 0 ? -Count : Count;
+}
+
+#ifdef PT_WEB
+#include <emscripten.h>
+extern int WinSizeX , WinSizeY;
+// Module.ptStatView = [ WinSizeX , WinSizeY ]
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_StatStep( int count )
+{
+	StatPointStep = count<1 ? 1 : count>50 ? 50 : count;
+	EM_ASM( { Module['ptStatView'] = Array( $0 , $1 ); } , WinSizeX , WinSizeY );
+	return StatPointStep;
+}
+#endif
+
 /*----------------------------------------------------------------------------*
 *							   LButtonDown
 *-----------------------------------------------------------------------------*/	
 void cCHARSTATUS::LButtonDown(int x , int y)
 {
-	int cnt;
-
 	//*공지채팅
 	if(NoticeChatIndexNum){ 
 		NoticeChatIndex++;
@@ -507,265 +567,7 @@ void cCHARSTATUS::LButtonDown(int x , int y)
 		if(x > 251 && x < 269 && y > 565 && y < 583) //체크표시를 누르면 창을 닫는다 
 			OpenFlag = SIN_CLOSE;
 		
-		if(smConfig.DebugMode && VRKeyBuff['B']){          
-			if(sinChar->StatePoint >9){
-				sinPointButtonDown = 1;
-				switch(PointButtonPosi){
-				case 1: //힘
-					CheckCharForm(); //인증 
-					sinChar->Strength +=9;
-					sinChar->StatePoint -=9;
-					for(cnt = 0; cnt < 4 ;cnt++) //한칸씩 앞으로 전진    
-						TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-					TempStatePoint[4] = POINT_STRENGTH;
-					ReformCharForm(); //재인증 
-					cInvenTory.SetItemToChar();
-					cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-				break;
-				case 2: //정신력 
-					CheckCharForm(); //인증 
-					sinChar->Spirit +=9;
-					sinChar->StatePoint -=9;
-					for(cnt = 0; cnt < 4 ; cnt++)
-						TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-					TempStatePoint[4] = POINT_SPIRIT;
-					ReformCharForm(); //재인증 
-					cInvenTory.SetItemToChar();
-					cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-
-				break;
-
-				case 3: //재능 
-					CheckCharForm(); //인증 
-					sinChar->Talent+=9;
-					sinChar->StatePoint -=9;
-					for(cnt = 0; cnt < 4 ;cnt++) //한칸씩 앞으로 전진    
-						TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-					TempStatePoint[4] = POINT_TALENT;
-					ReformCharForm(); //재인증 
-					cInvenTory.SetItemToChar();
-
-				break;
-
-				case 4: //미첩성 
-					CheckCharForm(); //인증 
-					sinChar->Dexterity+=9;
-					sinChar->StatePoint -=9;
-					for(cnt = 0; cnt < 4 ;cnt++) //한칸씩 앞으로 전진    
-						TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-					TempStatePoint[4] = POINT_DEXTERITY;
-					ReformCharForm(); //재인증 
-					cInvenTory.SetItemToChar();
-					cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-				break;
-			
-				case 5: //건강 
-					CheckCharForm(); //인증 
-					sinChar->Health+=9;
-					sinChar->StatePoint -=9;
-					for(cnt = 0; cnt < 4 ;cnt++) //한칸씩 앞으로 전진    
-						TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-					TempStatePoint[4] = POINT_HEALTH;
-					ReformCharForm(); //재인증 
-					cInvenTory.SetItemToChar();
-					cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-				break;
-
-				case 6: //스테이터스능력치를 되돌린다 
-					for(cnt = 4; cnt >= 0 ; cnt--){
-						if(TempStatePoint[cnt]){
-							switch(TempStatePoint[cnt]){
-							case POINT_STRENGTH:
-								CheckCharForm(); //인증 
-								sinChar->Strength -=9;
-								sinChar->StatePoint +=9;
-								TempStatePoint[cnt] = 0;
-								ReformCharForm(); //재인증 
-								cInvenTory.SetItemToChar();
-								cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-							break;
-							case POINT_SPIRIT:
-								CheckCharForm(); //인증 
-								sinChar->Spirit -=9;
-								sinChar->StatePoint +=9;
-								TempStatePoint[cnt] = 0;
-								ReformCharForm(); //재인증 
-								cInvenTory.SetItemToChar();
-								cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-							break;
-							case POINT_TALENT:
-								CheckCharForm(); //인증 
-								sinChar->Talent -=9;
-								sinChar->StatePoint +=9;
-								TempStatePoint[cnt] = 0;
-								ReformCharForm(); //재인증 
-								cInvenTory.SetItemToChar();
-								cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-							break;
-							case POINT_DEXTERITY:
-								CheckCharForm(); //인증 
-								sinChar->Dexterity -=9;
-								sinChar->StatePoint +=9;
-								TempStatePoint[cnt] = 0;
-								ReformCharForm(); //재인증 
-								cInvenTory.SetItemToChar();
-								cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-							break;
-							case POINT_HEALTH:
-								CheckCharForm(); //인증 
-								sinChar->Health -=9;
-								sinChar->StatePoint +=9;
-								TempStatePoint[cnt] = 0;
-								ReformCharForm(); //재인증 
-								cInvenTory.SetItemToChar();		
-								cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-							break;
-
-							}
-						break;
-						}
-					}
-
-				break;
-				}
-			}
-
-		}
-		
-
-		if(sinChar->StatePoint >0){
-			sinPointButtonDown = 1;
-			switch(PointButtonPosi){
-			case 1: //힘
-				CheckCharForm(); //인증 
-				sinChar->Strength ++;
-				sinChar->StatePoint --;
-				for(cnt = 0; cnt < 4 ;cnt++) //한칸씩 앞으로 전진    
-					TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-				TempStatePoint[4] = POINT_STRENGTH;
-				ReformCharForm(); //재인증 
-				cInvenTory.SetItemToChar();
-				cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-			break;
-			case 2: //정신력 
-				CheckCharForm(); //인증 
-				sinChar->Spirit ++;
-				sinChar->StatePoint --;
-				for(cnt = 0; cnt < 4 ; cnt++)
-					TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-				TempStatePoint[4] = POINT_SPIRIT;
-				ReformCharForm(); //재인증 
-				cInvenTory.SetItemToChar();
-				cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-
-			break;
-
-			case 3: //재능 
-				CheckCharForm(); //인증 
-				sinChar->Talent++;
-				sinChar->StatePoint --;
-				for(cnt = 0; cnt < 4 ;cnt++) //한칸씩 앞으로 전진    
-					TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-				TempStatePoint[4] = POINT_TALENT;
-				ReformCharForm(); //재인증 
-				cInvenTory.SetItemToChar();
-				cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-			break;
-
-			case 4: //미첩성 
-				CheckCharForm(); //인증 
-				sinChar->Dexterity++;
-				sinChar->StatePoint --;
-				for(cnt = 0; cnt < 4 ;cnt++) //한칸씩 앞으로 전진    
-					TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-				TempStatePoint[4] = POINT_DEXTERITY;
-				ReformCharForm(); //재인증 
-				cInvenTory.SetItemToChar();
-				cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-			break;
-		
-			case 5: //건강 
-				CheckCharForm(); //인증 
-				sinChar->Health++;
-				sinChar->StatePoint --;
-				for(cnt = 0; cnt < 4 ;cnt++) //한칸씩 앞으로 전진    
-					TempStatePoint[cnt] = TempStatePoint[cnt+1];	
-				TempStatePoint[4] = POINT_HEALTH;
-				ReformCharForm(); //재인증 
-				cInvenTory.SetItemToChar();
-				cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-			break;
-
-			case 6: //스테이터스능력치를 되돌린다 
-				for(cnt = 4; cnt >= 0 ; cnt--){
-					if(TempStatePoint[cnt]){
-						switch(TempStatePoint[cnt]){
-						case POINT_STRENGTH:
-							CheckCharForm(); //인증 
-							sinChar->Strength --;
-							sinChar->StatePoint ++;
-							TempStatePoint[cnt] = 0;
-							ReformCharForm(); //재인증 
-							cInvenTory.SetItemToChar();
-						break;
-						case POINT_SPIRIT:
-							CheckCharForm(); //인증 
-							sinChar->Spirit --;
-							sinChar->StatePoint ++;
-							TempStatePoint[cnt] = 0;
-							ReformCharForm(); //재인증 
-							cInvenTory.SetItemToChar();
-							cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-						break;
-						case POINT_TALENT:
-							CheckCharForm(); //인증 
-							sinChar->Talent --;
-							sinChar->StatePoint ++;
-							TempStatePoint[cnt] = 0;
-							ReformCharForm(); //재인증 
-							cInvenTory.SetItemToChar();
-							cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-						break;
-						case POINT_DEXTERITY:
-							CheckCharForm(); //인증 
-							sinChar->Dexterity --;
-							sinChar->StatePoint ++;
-							TempStatePoint[cnt] = 0;
-							ReformCharForm(); //재인증 
-							cInvenTory.SetItemToChar();		
-							cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-
-						break;
-						case POINT_HEALTH:
-							CheckCharForm(); //인증 
-							sinChar->Health --;
-							sinChar->StatePoint ++;
-							TempStatePoint[cnt] = 0;
-							ReformCharForm(); //재인증 
-							cInvenTory.SetItemToChar();		
-							cInvenTory.CheckDamage(); //서버에 최고데미지를 보낸다
-						break;
-
-						}
-					break;
-					}
-				}
-
-			break;
-			}
-
-		}
-		
+		if(PointButtonPosi)StatPointClick(PointButtonPosi , VRKeyBuff['B'] ? 10 : StatPointStep);
 	}
 	
 	

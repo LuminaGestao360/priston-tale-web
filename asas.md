@@ -8,7 +8,7 @@ Pedido do dono (27/12/2026): as Plumas caem nas masmorras, que têm limite por d
 
 | Forma | Asas (nº) | Nível | Uma pena custa | Uma pena dá | Troféu do chefe | Engaste | Lembranças | Força |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Folha (1) | 40 | 6 | 10 | Guilty Gorden | nenhum | 100 | 2% |
+| 1 | Folha (1) | 40 | 6 | 10 | nenhum | nenhum | nada | 2% |
 | 2 | Fada (11) | 60 | 10 | 15 | Bloody Rose | Simples | 300 | 3% |
 | 3 | Andorinha (2) | 80 | 16 | 20 | Fury | Simples | 600 | 4% |
 | 4 | Corvo (10) | 100 | 24 | 25 | Kelvezu | Forte | 1000 | 5% |
@@ -17,7 +17,8 @@ Pedido do dono (27/12/2026): as Plumas caem nas masmorras, que têm limite por d
 | 7 | Fênix (14) | 170 | 100 | 40 | Hellbeast | Raro | 8000 | 10% |
 | 8 | Dragão (12) | 200 | 200 | 45 | Eragon | Lendário | 12000 | 12% |
 
-- **Penas**: cada forma tem 10 lugares de pena. Pôr uma pena custa Plumas, nunca falha e dá um atributo na hora, na ordem Vida, Defesa, Vida, Precisão, Mana, Vida, Defesa, Precisão, Mana, Absorção (a de absorção dá sempre 1). Com as dez, a próxima forma pode ser pedida (nível, troféu, engaste e Lembranças da tabela). A primeira forma custa 8 Plumas. As 80 penas custam 4520 Plumas e somam +660 vida, +440 defesa, +440 precisão, +440 mana e +8 absorção. Não dão dano: o dano é da Força do Mundo.
+- **A primeira asa é de graça** (pedido do dono, 30/12/2026): quem chega ao nível 40 ganha as Asas de Folha na hora, já vestidas, com as Plumas da primeira pena e um aviso (`nasceu`). Não pede troféu, Torneio, Lembranças nem Plumas (`EvoBorn`). Quem já tinha passado do 40 sem asa ganha ao entrar. Daí para a frente ele investe: Plumas caçadas, das masmorras ou compradas com gemas.
+- **Penas**: cada forma tem 10 lugares de pena. Pôr uma pena custa Plumas, nunca falha e dá um atributo na hora, na ordem Vida, Defesa, Vida, Precisão, Mana, Vida, Defesa, Precisão, Mana, Absorção (a de absorção dá sempre 1). Com as dez, a próxima forma pode ser pedida (nível, troféu, engaste e Lembranças da tabela). As 80 penas custam 4520 Plumas e somam +660 vida, +440 defesa, +440 precisão, +440 mana e +8 absorção. Não dão dano: o dano é da Força do Mundo.
 - O atributo das penas vale com qualquer aparência, ou sem nenhuma, e não vale no Torneio nem nos mapas de PvP. Tabela em `sinbaram/sinAsaBonus.h` (`AsaPena_Sum`), somada pelo jogo em `SetItemToChar`.
 - **Plumas**: uma bolsa só por personagem. De onde vêm:
   - **Masmorras** (`pluma` no `Masmorras.txt`): 4 a 30 por vitória, conforme a masmorra, e metade a mais no tempo rápido. São 3 vitórias por dia e por conta (`masmorras.md`).
@@ -54,6 +55,18 @@ Pedido do dono (27/12/2026): as Plumas caem nas masmorras, que têm limite por d
 | 12 | Asas de Dragão | forma 8; só a aparência: chefes das masmorras 145 a 200, ou 6900 gemas |
 | 13 | Asas da Maré | forma 6; só a aparência: qualquer monstro onde a Maré subiu |
 | 14 | Asas de Fênix | forma 7; só a aparência: Grandes Caçadas de nível 100+, ou 8900 gemas |
+| 15 | Asas do Alvorecer | coleção: 6900 gemas, ou chefe de nível 100+ |
+| 16 | Asas do Guardião | coleção: 6900 gemas, ou chefe de nível 100+ |
+| 17 | Asas do Serafim | coleção: 9900 gemas, ou chefe de nível 100+ |
+| 18 | Asas de Geada | coleção: 8900 gemas, ou chefe de nível 100+ |
+| 19 | Asas da Tempestade | coleção: 8900 gemas, ou chefe de nível 100+ |
+| 20 | Asas do Relojoeiro | coleção: 9900 gemas, ou chefe de nível 100+ |
+| 21 | Asas da Serpe | coleção: 10900 gemas, ou chefe de nível 100+ |
+| 22 | Asas da Relíquia | coleção: 10900 gemas, ou chefe de nível 100+ |
+
+## A coleção (30/12/2026)
+
+O dono escolheu no catálogo de referência as asas 14, 17, 50, 55, 69, 81, 84 e 92 e as auras 8, 27, 33, 54 e 83 ("quero ele"). Tudo foi redesenhado por código, no estilo do jogo, só como inspiração: nenhuma imagem de fora entra no jogo. São as asas 15 a 22 (aparência com bônus leve, fora da Força do Mundo) e as auras 10 a 14 (`auras.md`). Compradas com gemas (`preco`, `preco_aura` no `Asas.txt`) ou, raramente, deixadas por um chefe de nível 100+ (`cai_colecao`, 1 em 1500, uma peça que ele ainda não tem). São para sempre, no personagem. Chat: `/asa_comprar N` (asas), `/asa_comprar_aura N` (auras). Preços e chances são do Claude.
 
 ## Bônus e brilho
 
@@ -65,9 +78,10 @@ Pedido do dono (27/12/2026): as Plumas caem nas masmorras, que têm limite por d
 ## Regras
 
 - As formas alcançadas e as asas caçadas ou compradas são para sempre, no personagem. As de conquista valem enquanto a conquista valer: a regra é conferida toda vez que as asas são mostradas. Se a conquista voltar, a escolha volta sozinha.
-- A escolha fica em `DataServer\Asas\NN\<personagem>.txt` (a escolhida; as que tem, em bits; o brilho da aura e das asas 1 a 14; a aura mostrada). Um arquivo antigo, só com o primeiro número, continua valendo. Nada entra no save do personagem.
+- A escolha fica em `DataServer\Asas\NN\<personagem>.txt` (a escolhida; as que tem, em bits; o brilho da aura e das asas 1 a 14; a aura mostrada; 1 se a asa está escondida). Um arquivo antigo, só com o primeiro número, continua valendo. Nada entra no save do personagem.
+- **Esconder** é só o desenho: `/asa_esconder 1` tira a asa da vista de todos e dele mesmo, e o bônus dela, as penas e a Força continuam; `/asa_esconder 0` mostra de novo (a da forma dele, se não havia nenhuma escolhida). Escondida, a asa evolui escondida. A aura some com `/asa_aura 0` e volta com `/asa_aura -1`.
 - Chat: `/asas_dados` e `/asa_usar N` (0 = sem asas). `/asa_fortalecer N` (0 = a aura) `/asa_fortalecer_gemas N`, `/asa_aura N` (a aura que os outros veem; 0 esconde, -1 a primeira) e `/asa_comprar N`. As respostas (`SN`, `SP`, `SA`, `S`, `SR`) estão no começo de `SrcServer/Asas.cpp`.
-- As asas vão junto com a aura: `#PTAURA|personagem|aura|asas|brilho das asas|brilho da aura`. Um jogo antigo lê só a aura, e um servidor antigo não manda as asas: os dois continuam funcionando. Quem troca vê na hora; os outros, em até 20 segundos.
+- As asas vão junto com a aura: `#PTAURA|personagem|aura|asas|brilho das asas|brilho da aura|bodas|cônjuge|penas|escondida`. A asa escondida vai só na linha do próprio jogador, com 1 no fim, para o bônus; para os outros vai sem asa. Um jogo antigo lê só a aura, e um servidor antigo não manda as asas: os dois continuam funcionando. Quem troca vê na hora; os outros, em até 20 segundos.
 - Código do servidor: `SrcServer/Asas.cpp`. Nomes, história e bônus também estão no site (`src/game-page-site/asas-historia.js`).
 
 ## O desenho

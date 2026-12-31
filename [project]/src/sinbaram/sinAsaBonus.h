@@ -4,7 +4,8 @@
 // (src/game-page-site/asas-historia.js): keep the two in step.
 #pragma once
 
-#define ASA_KINDS		14
+#define ASA_KINDS		22
+#define ASA_SAVED		14		// strengthening numbers kept in a character's file (it is one brilho for all the wings)
 #define ASA_LEVELS		5
 // "per level" stats: ASA_BONUS_BASE + half the character's level, 20% more for each strengthening
 #define ASA_BONUS_BASE	10
@@ -30,6 +31,15 @@ static const sASABONUS sinAsaBonus[ASA_KINDS+1] = {
 	{ 0, 0, 1, 0,			1, 0,			0, 0, 1 },		// 12 Dragao
 	{ 0, 1, 1, 0,			0, 0,			0, 1, 0 },		// 13 Mare
 	{ 1, 0, 0, 0,			0, 1,			1, 0, 0 },		// 14 Fenix
+	// the collection (15 on): two kinds of help each, as the others
+	{ 1, 0, 0, 1,			0, 0,			0, 0, 0 },		// 15 Alvorecer
+	{ 0, 0, 1, 0,			1, 0,			0, 0, 0 },		// 16 Guardiao
+	{ 1, 1, 0, 0,			0, 0,			0, 0, 0 },		// 17 Serafim
+	{ 0, 1, 1, 0,			0, 0,			0, 0, 0 },		// 18 Geada
+	{ 0, 1, 0, 0,			0, 1,			0, 0, 0 },		// 19 Tempestade
+	{ 0, 0, 0, 1,			0, 1,			0, 0, 0 },		// 20 Relojoeiro
+	{ 1, 0, 1, 0,			0, 0,			0, 0, 0 },		// 21 Serpe
+	{ 0, 0, 1, 1,			0, 0,			0, 0, 0 },		// 22 Reliquia
 };
 
 // What the feathers of the wing that evolves give (asas.md, "As penas"): each form has ten, always in this order, and each gives

@@ -45,7 +45,7 @@ int smSTAGE_OBJECT::AddObject( smPAT3D *Pat, int x, int y, int z , int angX, int
 	mObj[ nObj ].Angle.z = angZ;
 
 	mObj[ nObj ].sum = 0;
-	mObj[ nObj ].LinkObj = 0;
+	mObj[ nObj ].LinkObj = 0; mObj[ nObj ].Marco = 0;
 	mObj[ nObj ].LastDrawTime = GetCurrentTime();
 
 	w = (x>>(6+FLOATNS))&0xFF;
@@ -92,7 +92,7 @@ int smSTAGE_OBJECT::AddObject( smPAT3D *Pat )
 	mObj[ nObj ].Angle.z = 0;
 
 	mObj[ nObj ].sum = 0;
-	mObj[ nObj ].LinkObj = 0;
+	mObj[ nObj ].LinkObj = 0; mObj[ nObj ].Marco = 0;
 	mObj[ nObj ].LastDrawTime = GetCurrentTime();
 
 	w = (x>>(6+FLOATNS))&0xFF;
@@ -117,6 +117,18 @@ int smSTAGE_OBJECT::AddObject( smPAT3D *Pat )
 
 
 //오브젝트 삽입 자동좌표 ( 맵에 삽입된 오브젝트 )
+// The adornments of Ricarten and Pillai (mv_*, multiverso.md) are big models with pieces all over the city, but a model is only
+// drawn while the cell of its first piece is in sight: with a short draw distance the neon next to the player and the tower in the
+// sky were gone. Now each piece answers for itself (1), and the tower (inside mv_ilha_gelo) is seen from afar whatever the setting (2).
+#define MARCO_VIEW		( 80*SizeMAPCELL )
+static int MarcoOf( const char *szFile )
+{
+	const char *n = szFile;
+	for ( const char *q=szFile; *q; q++ ) if ( *q=='\\' || *q=='/' ) n = q+1;
+	if ( _strnicmp( n , "mv_" , 3 ) ) return 0;
+	return _strnicmp( n , "mv_ilha_gelo" , 12 ) ? 1 : 2;
+}
+
 int smSTAGE_OBJECT::AddObjectFile( char *szFile , char *szBipFile )
 {
 	int w,h;
@@ -169,6 +181,7 @@ int smSTAGE_OBJECT::AddObjectFile( char *szFile , char *szBipFile )
 	mObj[ nObj ].sum = 0;
 	mObj[ nObj ].LinkObj = 0;
 	mObj[ nObj ].LastDrawTime = GetCurrentTime();
+	mObj[ nObj ].Marco = MarcoOf( szFile );
 
 	w = (x>>(6+FLOATNS))&0xFF;
 	h = (z>>(6+FLOATNS))&0xFF;
@@ -242,7 +255,12 @@ int smSTAGE_OBJECT::Draw( smSTAGE_OBJ3D *mobj )
 	cam.x = Camera.x-Offset.x;
 	cam.y = Camera.y-Offset.y;
 	cam.z = Camera.z-Offset.z;
+	int view = ViewPointLen, fade = ccDistZMin;
+	if ( mobj->Marco==2 && view<MARCO_VIEW ) { ViewPointLen = MARCO_VIEW; ccDistZMin = MARCO_VIEW-8*SizeMAPCELL; }
+	smPatPieces = mobj->Marco;
 	rcnt = mobj->Pattern->RenderD3D( &cam, &CameraAngle );
+	smPatPieces = 0;
+	ViewPointLen = view; ccDistZMin = fade;
 	smObjFixPos = FALSE;
 
 	mobj->sum = SumCnt;
@@ -281,6 +299,8 @@ int smSTAGE_OBJECT::Draw( int x, int y, int z, int ax, int ay, int az )
 				}
 			}
 	}
+
+	for( w=0; w<nObj; w++ ) if ( mObj[w].Marco && mObj[w].sum!=SumCnt ) Draw( &mObj[w] );
 
 	SumCnt++;
 

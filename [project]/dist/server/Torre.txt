@@ -7,6 +7,49 @@
 premios 2
 primeira 20 10
 depois 10
+// forca NIVEL (um monstro) e fchefe NIVEL (uma barra de um chefe) | VIDA | ATAQUE | ATAQUE DA TECNICA | DEFESA | ABSORCAO | MIRA
+// rigor ID | NIVEL DO ANDAR | VIDA % | ATAQUE % | O QUE O CHEFE FAZ (soma de 1 protegido pelos guardas, 2 se cura, 4 furia, 8 chama guardas)
+// Os monstros usam a forca do nivel do andar; com um grupo acima dele, sobem 60% da diferenca ate a media do grupo (Masmorras.cpp, ForceLevel)
+forca 10 | 175 | 12 13 | 13 14 | 70 | 4 | 350
+forca 20 | 324 | 18 20 | 19 21 | 90 | 6 | 420
+forca 30 | 540 | 31 34 | 33 37 | 150 | 8 | 550
+forca 40 | 756 | 43 47 | 46 51 | 250 | 9 | 700
+forca 50 | 1080 | 59 66 | 64 71 | 340 | 10 | 780
+forca 60 | 1620 | 81 89 | 87 96 | 470 | 12 | 880
+forca 70 | 2700 | 102 113 | 110 122 | 590 | 14 | 1080
+forca 80 | 4725 | 142 158 | 154 170 | 640 | 17 | 1250
+forca 90 | 7830 | 190 210 | 205 227 | 820 | 21 | 1420
+forca 100 | 9315 | 276 304 | 298 329 | 860 | 24 | 1480
+forca 110 | 12825 | 379 419 | 409 452 | 1020 | 29 | 1700
+forca 120 | 15400 | 380 420 | 410 454 | 1100 | 32 | 2453
+forca 130 | 19200 | 418 462 | 451 499 | 1200 | 36 | 3032
+forca 140 | 22400 | 456 504 | 492 544 | 1300 | 40 | 3611
+forca 150 | 25100 | 494 546 | 534 590 | 1400 | 44 | 4390
+forca 160 | 27200 | 532 588 | 575 635 | 1500 | 48 | 4740
+forca 170 | 28600 | 570 630 | 616 680 | 1600 | 52 | 5090
+forca 180 | 29500 | 608 672 | 657 726 | 1700 | 56 | 5440
+forca 190 | 29800 | 646 714 | 698 771 | 1800 | 60 | 5790
+forca 200 | 29500 | 684 756 | 739 816 | 1900 | 64 | 6140
+fchefe 10 | 650 | 15 17 | 17 19 | 77 | 4 | 367
+fchefe 20 | 1200 | 23 25 | 26 28 | 99 | 6 | 441
+fchefe 30 | 2000 | 40 44 | 44 49 | 165 | 8 | 577
+fchefe 40 | 2800 | 55 60 | 62 68 | 275 | 9 | 735
+fchefe 50 | 4000 | 76 84 | 86 94 | 374 | 10 | 819
+fchefe 60 | 6000 | 103 114 | 116 129 | 517 | 12 | 924
+fchefe 70 | 10000 | 131 144 | 147 163 | 649 | 14 | 1134
+fchefe 80 | 17500 | 182 202 | 205 227 | 704 | 17 | 1312
+fchefe 90 | 29000 | 243 269 | 274 302 | 902 | 21 | 1491
+fchefe 100 | 34500 | 353 390 | 397 438 | 946 | 24 | 1554
+fchefe 110 | 47500 | 485 536 | 545 603 | 1122 | 29 | 1785
+fchefe 120 | 30000 | 542 598 | 596 658 | 1200 | 76 | 2453
+fchefe 130 | 30000 | 598 662 | 658 728 | 1300 | 82 | 3032
+fchefe 140 | 30000 | 656 724 | 721 797 | 1400 | 86 | 3611
+fchefe 150 | 30000 | 712 788 | 784 866 | 1500 | 88 | 4390
+fchefe 160 | 30000 | 770 850 | 846 936 | 1600 | 90 | 4740
+fchefe 170 | 30000 | 826 914 | 909 1005 | 1700 | 91 | 5090
+fchefe 180 | 30000 | 884 976 | 972 1074 | 1800 | 92 | 5440
+fchefe 190 | 30000 | 940 1040 | 1035 1143 | 1900 | 93 | 5790
+fchefe 200 | 30000 | 998 1102 | 1097 1213 | 2000 | 93 | 6140
 
 masmorra 201 | 17 | 20 | 14-28 | -3643 | 33406 | Portão dos Andarilhos | Brontar, o Porteiro | 0 | O outono nunca termina no primeiro andar. Brontar deixa todos entrarem. Ninguém contou a ele que também se pode sair.
 desafio 201 | 35 | 0 | Brontar, o Porteiro
@@ -16,8 +59,9 @@ etapa 201 | onda | -3643 | 33406 | 12
 etapa 201 | horda | -3547 | 35614 | 12
 etapa 201 | guardiao | -541 | 36285 | 10
 etapa 201 | chefe | -2971 | 37630 | 1
-regra 201 | 17 | 4 | 15
+regra 201 | 17 | 4 | 20
 bau 201 | PL102 PL102 PM102 PM102
+rigor 201 | 27 | 100 | 100 | 1
 torre 201 | 2 | 2 | 8
 golpe 201 | 10 | WA106 WC106 WS108 WP107 WT107 WS208 WM107 WM107 WD107 WN107 WV107
 final 201 | OS103 OS104
@@ -30,8 +74,9 @@ etapa 202 | horda | 11649 | 14602 | 12
 etapa 202 | resistir | 12225 | 16138 | 50
 etapa 202 | guardiao | 14625 | 13642 | 10
 etapa 202 | chefe | 14817 | 11722 | 1
-regra 202 | 8 | 4 | 15
+regra 202 | 8 | 4 | 20
 bau 202 | PL102 PM102 PM102
+rigor 202 | 42 | 105 | 103 | 8
 torre 202 | 2 | 2 | 10
 golpe 202 | 10 | WA108 WC108 WS111 WP109 WT109 WS210 WM109 WM109 WD109 WN109 WV109
 final 202 | OS104 OS105
@@ -44,8 +89,9 @@ etapa 203 | onda | 120814 | 35206 | 15
 etapa 203 | tempo | 122734 | 36742 | 10
 etapa 203 | horda | 122446 | 35782 | 14
 etapa 203 | chefe | 123790 | 35398 | 1
-regra 203 | 25 | 3 | 16
+regra 203 | 25 | 3 | 21
 bau 203 | PL103 PM103
+rigor 203 | 57 | 110 | 106 | 2
 torre 203 | 3 | 2 | 8
 golpe 203 | 10 | WA111 WC111 WS113 WP112 WT112 WS214 WM112 WM112 WD112 WN112 WV112
 final 203 | OS106 OS107
@@ -59,8 +105,9 @@ etapa 204 | guardiao | 35673 | 10212 | 12
 etapa 204 | resistir | 32313 | 9252 | 70
 etapa 204 | horda | 36633 | 10212 | 16
 etapa 204 | chefe | 37497 | 12804 | 1
-regra 204 | 12 | 3 | 17
+regra 204 | 12 | 3 | 22
 bau 204 | PL103 PL103 PM103
+rigor 204 | 72 | 115 | 109 | 4
 torre 204 | 3 | 3 | 8
 golpe 204 | 10 | WA114 WC114 WS116 WP115 WT115 WS217 WM115 WM115 WD115 WN115 WV115
 final 204 | OS107 OS108
@@ -74,8 +121,9 @@ etapa 205 | onda | 38997 | 24900 | 18
 etapa 205 | tempo | 40341 | 23940 | 12
 etapa 205 | guardiao | 41589 | 23940 | 12
 etapa 205 | chefe | 41205 | 24900 | 1
-regra 205 | 27 | 3 | 18
+regra 205 | 27 | 3 | 23
 bau 205 | PL103 PM103 PM103
+rigor 205 | 87 | 120 | 112 | 9
 torre 205 | 3 | 3 | 10
 golpe 205 | 10 | WA120 WC120 WS122 WP121 WT121 WS223 WM121 WM121 WD121 WN121 WV120
 final 205 | OS108 OS109
@@ -89,8 +137,9 @@ etapa 206 | resistir | 36578 | 39787 | 80
 etapa 206 | horda | 37058 | 40651 | 16
 etapa 206 | guardiao | 38210 | 38635 | 12
 etapa 206 | chefe | 38786 | 44491 | 1
-regra 206 | 35 | 3 | 18
+regra 206 | 35 | 3 | 23
 bau 206 | PL104 PM104
+rigor 206 | 102 | 125 | 115 | 5
 torre 206 | 4 | 3 | 8
 golpe 206 | 10 | WA122 WC122 WS124 WP123 WT123 WS225 WM123 WM123 WD123 WN123 WV123
 final 206 | OS109 OS110
@@ -104,8 +153,9 @@ etapa 207 | tempo | -37000 | 24254 | 14
 etapa 207 | onda | -37480 | 25694 | 20
 etapa 207 | guardiao | -36712 | 27422 | 14
 etapa 207 | chefe | -35848 | 26942 | 1
-regra 207 | 76 | 3 | 20
+regra 207 | 76 | 3 | 25
 bau 207 | PL104 PM104
+rigor 207 | 122 | 130 | 118 | 10
 torre 207 | 4 | 3 | 10
 golpe 207 | 10 | WA130 WC129 WS131 WP130 WT130 WS233 WM131 WM131 WD129 WN129 WV130
 final 207 | OS110 OS111
@@ -119,8 +169,9 @@ etapa 208 | horda | 25359 | -72798 | 18
 etapa 208 | resistir | 25743 | -76734 | 90
 etapa 208 | guardiao | 26031 | -72126 | 14
 etapa 208 | chefe | 23535 | -73470 | 1
-regra 208 | 77 | 3 | 20
+regra 208 | 77 | 3 | 25
 bau 208 | PL104 PL104 PM104
+rigor 208 | 134 | 135 | 121 | 12
 torre 208 | 5 | 3 | 8
 golpe 208 | 10 | WA138 WC137 WS139 WP138 WT138 WS241 WM139 WM139 WD137 WN137 WV132
 final 208 | OS112 OS113 OS114
@@ -135,8 +186,9 @@ etapa 209 | guardiao | -139342 | 141527 | 14
 etapa 209 | resistir | -137230 | 139415 | 90
 etapa 209 | horda | -137230 | 138071 | 18
 etapa 209 | chefe | -135598 | 137207 | 1
-regra 209 | 80 | 3 | 22
+regra 209 | 80 | 3 | 27
 bau 209 | PL104 PL104 PM104 PM104
+rigor 209 | 152 | 145 | 125 | 7
 torre 209 | 5 | 4 | 8
 golpe 209 | 10 | WA174 WC174 WS174 WP174 WT174 WS274 WM174 WM174 WD174 WN174 WV174
 final 209 | OS112 OS113 OS114
@@ -151,8 +203,9 @@ etapa 210 | guardiao | -178936 | 115947 | 16
 etapa 210 | tempo | -177016 | 120459 | 14
 etapa 210 | onda | -180184 | 118059 | 21
 etapa 210 | chefe | -180856 | 119115 | 1
-regra 210 | 62 | 3 | 25
+regra 210 | 62 | 3 | 30
 bau 210 | PL104 PL104 PL104 PM104 PM104
+rigor 210 | 172 | 160 | 130 | 15
 torre 210 | 6 | 4 | 10
 golpe 210 | 15 | WA176 WC176 WS176 WP176 WT176 WS276 WM176 WM176 WD176 WN176 WV176
 final 210 | OS112 OS113 OS114

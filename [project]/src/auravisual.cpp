@@ -33,6 +33,9 @@ extern void smRender_GetWeatherCamera( PtWeatherScene *s );		// smRend3d.cpp
 extern int DispCharLimitMode;									// playmain.cpp: crowded, only the near ones are drawn
 
 #define AURA_KINDS		8
+#define AURA_ALMA		10			// the aura that evolves: 10..17 (ptgfx.h)
+#define AURA_SHOP		18			// the collection's: 18..22
+#define AURA_IS(k)		( ( (k)>=1 && (k)<=AURA_KINDS ) || ( (k)>=AURA_ALMA && (k)<AURA_ALMA+AURA_KINDS ) || ( (k)>=AURA_SHOP && (k)<AURA_SHOP+5 ) )
 #define AURA_MAX		64			// wearers known on the map
 #define AURA_DRAWN		12			// the nearest, at most
 #define AURA_FULL		4			// of those, how many with everything (the others: light)
@@ -83,7 +86,7 @@ int PtAura_MyFeathers() { return MyFeathers; }
 
 static int Level( const char *p ) { int n = p ? atoi( p+1 ) : 0; return n<0 ? 0 : n>PTWING_LEVELS ? PTWING_LEVELS : n; }
 
-void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse|feathers"
+void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|aura level|bodas|spouse|feathers|hidden"
 {
 	const char *p = szLine+8, *bar = strchr( p , '|' );
 	char name[32];
@@ -100,11 +103,13 @@ void PtAura_Line( const char *szLine )		// "#PTAURA|name|aura|wings|wings level|
 	char mate[32] = "";
 	if ( bar6 ) lstrcpyn( mate , bar6+1 , bar7 && bar7-bar6<(int)sizeof(mate) ? (int)( bar7-bar6 ) : (int)sizeof(mate) );
 	int feathers = bar7 ? atoi( bar7+1 ) : 0;
+	const char *bar8 = bar7 ? strchr( bar7+1 , '|' ) : NULL;		// hidden: his own, that he does not want seen but still give their bonus
 	if ( feathers<0 || feathers>PTWING_FEATHERS ) feathers = 0;
 	int couple = mate[0] ? Level( bar5 ) : 0;
-	if ( kind<0 || kind>AURA_KINDS ) kind = 0;
+	if ( !AURA_IS( kind ) ) kind = 0;
 	if ( wing<0 || wing>PTWING_KINDS ) wing = 0;
 	if ( lpCurPlayer && !lstrcmpi( lpCurPlayer->smCharInfo.szName , name ) ) { MyWing = wing; MyWingLevel = wingLevel; MyFeathers = feathers; dwMyWait = 0; }
+	if ( bar8 && atoi( bar8+1 ) ) wing = 0;
 	if ( !kind && !wing && !couple ) return;
 	for ( int i=0; i<nWearer; i++ )
 		if ( !lstrcmpi( Wearer[i].Name , name ) ) {
@@ -145,7 +150,7 @@ static int Standing( smCHAR *c )		// drawn, and alive
 static int		Preview = 0;
 extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AuraPreview( int kind )
 {
-	Preview = kind>=1 && kind<=AURA_KINDS ? kind : 0;
+	Preview = AURA_IS( kind ) ? kind : 0;
 }
 // The same for wings; the Guarda-roupa shows them so before the player has them
 static int		WingPreview = 0;

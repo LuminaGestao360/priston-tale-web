@@ -42,7 +42,7 @@ baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe; }
 certo() { local t; [ -s "$T/server.exe" ] || return 1; while read -r t; do grep -aqF -- "$t" "$T/server.exe" || return 1; done < "$T/marcas.txt"; }
 curl -fsSL --retry 3 -o "$T/arquivos.txt" $M/arquivos.txt && curl -fsSL --retry 3 -o "$T/cidades.sh" $M/atualizar.sh || { echo "FALHOU O DOWNLOAD, nada mudou. Rode de novo."; exit 1; }
 sed -n 's/^marca //p' "$T/arquivos.txt" > "$T/marcas.txt"
-grep -qF '#PTDAILY|DOM|' "$T/marcas.txt" || { echo "A lista veio antiga, nada mudou. Rode de novo em 5 minutos."; exit 1; }
+grep -qF 'asa_esconder' "$T/marcas.txt" || { echo "A lista veio antiga, nada mudou. Rode de novo em 5 minutos."; exit 1; }
 baixar 2>/dev/null
 for i in $(seq 1 40); do
   certo && break
@@ -53,4 +53,5 @@ certo || { echo "O programa novo nao ficou pronto, nada mudou. Avise na conversa
 
 ver_jogadores "$1"		# alguem pode ter entrado durante a espera
 if [ "$1" = mesmo-assim ]; then COM_JOGADORES=1 bash "$T/cidades.sh"; else bash "$T/cidades.sh"; fi || { echo "O bloco NAO entrou. Mande o print desta tela na conversa."; exit 1; }
-echo "Bloco unico no ar: asa que evolui, pets que crescem, 11 Ordens e equilibrio das classes. Mande o print desta tela na conversa."
+echo "Loja de Lembrancas: $(grep -c '^Lembrancas|' Loja.txt) itens."
+echo "BLOCO UNICO NO AR: asa no nivel 40, noite neon de 6 minutos e torre Aeternum. Ja pode dar Publish. Mande o print desta tela na conversa."

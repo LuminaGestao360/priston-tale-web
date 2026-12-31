@@ -89,20 +89,52 @@ def letreiro(nome, x, y, z, larg, giro=None):
     return [Objeto(o, (x, y, z), giro, (3, 4, x % 1000 / 1000))]
 
 
-def _lotes(fios, base):
-    """Junta os fios em poucas partes, cada uma abaixo do limite de pontos do jogo."""
+def _lotes(fios, bairro=700):
+    """Junta os fios por bairro, cada parte com o centro no meio dos seus fios. O jogo corta peca por peca pela
+    distancia do centro ate a camera (TestRotate, smObj3d.cpp): com um centro so para a cidade toda, o neon inteiro
+    sumia longe dele, e no grafico leve quase nunca aparecia."""
+    grupos = {}
+    for f in fios:
+        m = (np.array(f[0], float) + np.array(f[1], float)) / 2
+        grupos.setdefault((int(m[0] // bairro), int(m[2] // bairro)), []).append(f)
     saida = []
-    for k in range(0, len(fios), 150):
-        o = Malha()
-        for a, b, cor, larg in fios[k:k + 150]:
-            o.soma(fio(a - base, b - base, cor, larg))
-        saida.append(Objeto(o, tuple(base)))
+    for _, g in sorted(grupos.items()):
+        for k in range(0, len(g), 150):         # abaixo do limite de pontos do jogo
+            parte = g[k:k + 150]
+            pontos = np.array([p for f in parte for p in f[:2]], float)
+            base = np.round((pontos.min(0) + pontos.max(0)) / 2)
+            o = Malha()
+            for a, b, cor, larg in parte:
+                o.soma(fio(a - base, b - base, cor, larg))
+            saida.append(Objeto(o, tuple(base)))
     return saida
 
 
 def _curva(a, b, cai, n=14):
     a, b = np.array(a, float), np.array(b, float)
     return [a + (b - a) * t - (0, cai * 4 * t * (1 - t), 0) for t in np.linspace(0, 1, n + 1)]
+
+
+def luzes(fios, letreiros, arquivo):
+    """A luz que os fios e os letreiros jogam na cidade (NoiteNeon.h do jogo): uma por trecho de uns 260 passos."""
+    grupos = {}
+    for a, b, cor, _ in fios:
+        a, b = np.array(a, float), np.array(b, float)
+        m = (a + b) / 2
+        grupos.setdefault((int(m[0] // 260), int(m[2] // 260), cor), []).append((m, np.linalg.norm(b - a)))
+    linhas = []
+    for (_, _, cor), g in sorted(grupos.items()):
+        peso = np.array([p for _, p in g])
+        x, y, z = (np.array([m for m, _ in g]) * peso[:, None]).sum(0) / peso.sum()
+        linhas.append((x, y - 60, z, 400, cor, min(70, 22 + peso.sum() / 9)))
+    for x, y, z, larg, cor in letreiros:
+        linhas.append((x, y - 50, z, 260 + larg / 2, cor, 75))
+    with open(arquivo, 'w', newline='\n') as f:
+        f.write('// made by tools/multiverso/neon.py: the light of the roof tubes, strings and signs of Ricarten\n')
+        f.write('static const NeonLuz s_NeonLuzes[] = {\n')
+        for l in linhas:
+            f.write('\t{ %s },\n' % ', '.join(str(int(round(v))) for v in l))
+        f.write('};\n')
 
 
 def ricarten():
@@ -119,13 +151,17 @@ def ricarten():
         fios += [(c[k], c[k + 1], i % 2, 8) for k in range(len(c) - 1)]
         for k, p in enumerate((c[0], c[-1])):       # tubo nos postes
             fios.append((p, p - (0, 90, 0), (i + k) % 2, 10))
-    o = _lotes(fios, np.array((850., 345., -17590.)))
+    o = _lotes(fios)
+    placas = []
     # letreiros em cima de quem atende (lugares do village-2.ase.spc e de tools/cidades/npc_cidades.py)
     for nome, x, z, chao, larg in (('ARMAZÉM', -102, -17155, 205, 120), ('POÇÕES', -301, -18058, 152, 110), ('FORJA', 2332, -17740, 211, 100),
                                    ('FORJA', -995, -17348, 179, 100), ('ALQUIMIA', -736, -16552, 219, 120), ('MONTARIAS', 445, -17020, 206, 130),
                                    ('REFÚGIO', 835, -19290, 208, 120)):
         o += letreiro(nome, x, chao + 115, z, larg * .7)
+        placas.append((x, chao + 115, z, larg * .7, dict(NOMES)[nome]))
     o += letreiro('RICARTEN', 734, 960, -20760, 520)      # em cima do portal do altar
+    placas.append((734, 960, -20760, 520, 0))
+    luzes(fios, placas, os.path.join(DATA, '..', '[project]', 'src', 'NoiteNeonLuzes.h'))
     return o
 
 
@@ -147,7 +183,7 @@ def pillai():
     for k in range(8):
         c = _curva(cantos[k], cantos[(k + 1) % 8], 30, 10)
         fios += [(c[i], c[i + 1], k % 2, 9) for i in range(len(c) - 1)]
-    o = _lotes(fios, np.array((2805., 740., 75713.)))
+    o = _lotes(fios)
     alto = float(m.chao(2149, 75200)) + 230
     o += letreiro('PILLAI', 2149, alto - 30, 76200, 260)     # sobre o varal, na entrada da praca
     return o

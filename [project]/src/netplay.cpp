@@ -53,6 +53,9 @@
 #include "Xigncode\Client\zwave_sdk_client.h"
 #endif
 
+#ifdef PT_WEB
+void BagSell_Paid( DWORD Code , DWORD Head , DWORD Chk , int Gold );	// sinBagSell.h
+#endif
 extern int WinSizeX;
 extern int WinSizeY;
 extern HWND hwnd;
@@ -3773,6 +3776,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				sinPlusMoney(lpTransCommand->EParam);
 				ReformCharForm();//재인증 
 				AddInvenMoney( lpTransCommand->EParam );
+#ifdef PT_WEB
+				BagSell_Paid( lpTransCommand->WParam , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
+#endif
 			}
 			else {
 				SendInvenItemError( 0 , lpTransCommand->WParam , lpTransCommand->LParam , lpTransCommand->SParam );

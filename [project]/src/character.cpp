@@ -92,6 +92,8 @@ smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, in
 int rsGetMonCountFlag( smCHAR *lpChar );
 // Moves a summoned monster onto the map its owner is on now
 int rsMoveMonsterToMasterField( smCHAR *lpChar );
+// A crystal's monster whose owner is in a town
+int Cristal_LeftInTown( smCHAR *lpChar );
 
 
 //상대 캐릭터에 기술 공격 가함 
@@ -5936,8 +5938,11 @@ Skip_5:
 		// borrowed undead and fixed monsters such as towers stay put; a re-used player slot is not the owner.
 		if ( lpMasterPlayInfo && lpMasterPlayInfo->lpsmSock && smCharInfo.Life[0]>0 &&
 			( HoSkillCode || ( !PlayHolyIncantation[1] && !DontMoveFlag && lpMasterPlayInfo->dwObjectSerial==smCharInfo.Next_Exp ) ) ) {
-
-			if ( HoSkillCode && lpMasterPlayInfo->lpLinkChar!=this ) {
+			if ( !HoSkillCode && Cristal_LeftInTown( this ) ) {		// it does not follow into a town
+				smCharInfo.Life[0]=0;
+				SetMotionFromCode( CHRMOTION_STATE_DEAD );
+			}
+			else if ( HoSkillCode && lpMasterPlayInfo->lpLinkChar!=this ) {
 				smCharInfo.Life[0]=0;
 				SetMotionFromCode( CHRMOTION_STATE_DEAD );
 			}
@@ -9134,7 +9139,9 @@ int smCHAR::DrawIceFoot(void)
 
 
 // 체력바 그리기
-int smCHAR::DrawStateBar( int x, int y )
+// The bar under the small picture of the target: as wide as the picture (it used to grow with the width of the screen
+// and the picture with its height, so on a wide screen the life ran out of the frame).
+int smCHAR::DrawStateBar( int x, int y , int Width )
 {
 	int Percent;
 	int	Percent2;
@@ -9159,7 +9166,7 @@ int smCHAR::DrawStateBar( int x, int y )
 	}
 
 	if ( smCharInfo.Life[1]==0 || ( !DisplayDebug && !EnableStateBar ) ) return NULL;
-	if ( x<0 || (x+STATE_BAR_WIDTH)>=smScreenWidth ) return NULL;
+	if ( x<0 || (x+Width)>=smScreenWidth ) return NULL;
 	if ( y<0 || (y+STATE_BAR_HEIGHT)>=smScreenHeight ) return NULL;
 
 	psSetDefaultRenderState();
@@ -9191,13 +9198,14 @@ int smCHAR::DrawStateBar( int x, int y )
 */
 	float fSize;
 
-	fSize = (float)WinSizeX/800.0f;
+	fSize = (float)Width/(float)STATE_BAR_WIDTH;
+	float fHigh = (float)WinSizeY/600.0f;
 
 
-	dsDrawTexImageFloat(MatEnergyBox[0] , (float)x , (float)y , STATE_BAR_WIDTH*fSize , STATE_BAR_HEIGHT*fSize, 128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
+	dsDrawTexImageFloat(MatEnergyBox[0] , (float)x , (float)y , STATE_BAR_WIDTH*fSize , STATE_BAR_HEIGHT*fHigh, 128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
 
 	if ( smCharInfo.Life[0]>0 )
-		dsDrawTexImageFloatColor(MatEnergyBox[1] , (float)x , (float)y , (float)(Percent+3)*fSize , STATE_BAR_HEIGHT*fSize, 128 , 16 , 0 , 0,(float)Percent+3 , 15, dwColor );
+		dsDrawTexImageFloatColor(MatEnergyBox[1] , (float)x , (float)y , (float)(Percent+3)*fSize , STATE_BAR_HEIGHT*fHigh, 128 , 16 , 0 , 0,(float)Percent+3 , 15, dwColor );
 
 	return TRUE;
 }

@@ -3,7 +3,7 @@
 // The shop itself lives in the seller's client: the server only relays it. When the shop opens, the client
 // also sends its list to the server (smTRANSCODE_MYSHOP_ITEM with dwRecver 0; an old server ignores it).
 // If the seller leaves a town with the shop open, the server puts a "stand" in the same place: the same
-// look, balloon and list, for up to LOJ_DAYS days. The buyer's client can't tell it from a player.
+// look, balloon and list, for 3 days (VIP: 4 to 7). The buyer's client can't tell it from a player.
 //
 // Who owns what: the goods never leave the seller's character file until they are sold. The items shown
 // are read from that file (the client's list only says which ones and the price). A sale is written to both
@@ -38,7 +38,7 @@
 #include "..\\netplay.h"
 #include "onserver.h"
 
-#define LOJ_DAYS			3
+int Vip_LojinhaDias( rsPLAYINFO *p );		// Vip.cpp: 3 days, more with VIP
 #define LOJ_MAX				300				// stands at the same time
 #define LOJ_ITEMS			30
 #define LOJ_VIEW			24				// stands a player receives, the nearest ones
@@ -549,8 +549,11 @@ int Lojinha_List( rsPLAYINFO *p , TRANS_TRADEITEMS *t )
 	l->Told = told;
 	if ( !told && l->Count ) {
 		l->Told = TRUE;
-		SendQuickMessage2( p , (char *)"> Lojinha: se voce sair do jogo com a loja aberta, ela continua vendendo por ate 3 dias (pocoes ficam de fora)." );
-		SendQuickMessage2( p , (char *)"#PTDAILY|LJ|A|3" );
+		char msg[160];
+		wsprintf( msg , "> Lojinha: se voce sair do jogo com a loja aberta, ela continua vendendo por ate %d dias (pocoes ficam de fora)." , Vip_LojinhaDias( p ) );
+		SendQuickMessage2( p , msg );
+		wsprintf( msg , "#PTDAILY|LJ|A|%d" , Vip_LojinhaDias( p ) );
+		SendQuickMessage2( p , msg );
 	}
 	return TRUE;
 }
@@ -635,7 +638,7 @@ void Lojinha_Leave( rsPLAYINFO *p )
 	lstrcpyn( g->szMsg , p->szTradeMessage , sizeof(g->szMsg) );
 	g->dwMsgCode = p->dwTradeMsgCode;
 	g->Area = area;
-	g->tEnd = (__int64)time( NULL )+LOJ_DAYS*24*60*60;
+	g->tEnd = (__int64)time( NULL )+(__int64)Vip_LojinhaDias( p )*24*60*60;
 	memcpy( &g->Info , &p->smCharInfo , sizeof(smCHAR_INFO) );
 	if ( g->Info.Life[0]<=0 || !LojLook( p , g ) ) { delete g; goto end; }
 	g->Money = RecMoney();

@@ -6,7 +6,8 @@
 # Na VPS, como root:
 #   curl -fsSL https://raw.githubusercontent.com/LuminaGestao360/priston-tale-web/main/tools/asas/atualizar.sh -o /root/asas.sh && bash /root/asas.sh
 #
-# Com alguem jogando ele para sem mudar nada.
+# Com alguem jogando, avisa na tela do jogo (15, 10 e 5 segundos antes) e so entao para o servidor.
+# Se o servidor no ar ainda nao souber avisar (a primeira vez), para sem mudar nada, como antes.
 #
 # Backup em /opt/priston/backup-asas-<data>. Se a porta 10017 nao abrir em 2 minutos, volta tudo sozinho.
 
@@ -43,20 +44,36 @@ except Exception:
     print("?")
 PY
 }
+# o servidor no ar sabe mostrar o aviso? (ele le DataServer/aviso.txt)
+sabe_avisar() { grep -aqF 'aviso.txt' "$DIR/server.exe" 2>/dev/null; }
 # para sem mudar nada se houver alguem, ou se nao der para saber; "mesmo-assim" passa por cima
 ver_jogadores() {
   [ "$1" = mesmo-assim ] && return 0
+  sabe_avisar && return 0
   local n; n=$(jogando)
   [ "$n" = 0 ] && { echo "Ninguem jogando agora."; return 0; }
   if [ "$n" = "?" ] || [ -z "$n" ]; then echo "PAREI: nao consegui contar quantos estao jogando. Nada mudou. Mande o print desta tela na conversa."
-  else echo "PAREI: $n jogando agora (o seu proprio jogo tambem conta). Nada mudou. Rode de novo quando todos sairem."; fi
+  else echo "PAREI: $n jogando agora (o seu proprio jogo tambem conta). Nada mudou. O servidor no ar ainda nao sabe avisar: rode de novo quando todos sairem."; fi
   exit 1
 }
 ver_jogadores "$1"
 
+# Poe o aviso na tela de quem esta jogando e espera 15 segundos
+avisar() {
+  sabe_avisar || return 0
+  [ "$(jogando)" = 0 ] && { echo "Ninguem jogando agora, sem espera."; return 0; }
+  local ds s; ds=$(ls -d [Dd]ata[Ss]erver 2>/dev/null | head -1)
+  echo "Avisando os jogadores (15 segundos)..."
+  for s in 15 10 5; do
+    printf 'O servidor vai atualizar em %s segundos! Saia do combate. Volte em 2 minutos.\n' $s > "$ds/aviso.tmp" && mv -f "$ds/aviso.tmp" "$ds/aviso.txt"
+    sleep 5
+  done
+  rm -f "$ds/aviso.txt"
+}
+
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
-certo() { grep -aqF 'andar da torre vencido' "$T/server.exe" && grep -aqF 'asa_comprar_aura' "$T/server.exe" && grep -aqF 'Caiu uma MONTARIA' "$T/server.exe"; }
+certo() { grep -aqF 'aviso.txt' "$T/server.exe" && grep -aqF 'andar da torre vencido' "$T/server.exe" && grep -aqF 'asa_comprar_aura' "$T/server.exe" && grep -aqF 'Caiu uma MONTARIA' "$T/server.exe"; }
 baixar 2>/dev/null
 # o programa e gerado uns 6 minutos depois de cada mudanca
 for i in $(seq 1 30); do
@@ -72,6 +89,7 @@ ver_jogadores "$1"		# alguem pode ter entrado durante o download
 echo "2/4 Parando o servidor (backup em $BK)..."
 mkdir -p "$BK"
 for f in server.exe SDL2.dll $LISTAS; do [ -f $f ] && { cp -f $f "$BK"/ || { echo "NAO CONSEGUI FAZER A COPIA, nada mudou"; exit 1; }; }; done
+avisar
 parar
 
 echo "3/4 Trocando os arquivos..."

@@ -415,6 +415,7 @@ void cSHOP::Draw()
 
 	////////////////전사 (필드, 마을, 종료)
 	if(ReStartFlag){
+		dsMoveLeftScope Fixed( 0 );		// stays in the middle, where its buttons are clicked (janelas.md)
 		DrawSprite(ReStartMainXY.x,ReStartMainXY.y,cInterFace.lpReStartMain,0,0,188,128); //다시시작 메인 
 		if(ReStartIndex && RestartCheckExp){
 			if(ReStartIndex != 1)
@@ -1624,6 +1625,7 @@ void cSHOP::DrawShopText()
 	
 	
 	if(ReStartFlag){
+		dsMoveLeftScope Fixed( 0 );		// with the box (cSHOP::Draw), not with the shop window
 		HDC	hdc;
 		char strBuff[128];
 		memset(strBuff,0,sizeof(strBuff));

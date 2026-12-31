@@ -985,6 +985,7 @@ int	rsPLAYINFO::AddServerMoney( int Money , int WhereParam )	//서버 머니 추
 		return FALSE;
 	}
 
+	Entrega_Ouro( this , Money , WhereParam );
 	return TRUE;
 }
 

@@ -762,6 +762,7 @@ data/image/Sinimage/Quest/haQuestundead_Epass_M.sin
 data/image/Sinimage/Quest/haQuestundead_Epass_T.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_M.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_T.sin
+marca ENTREGAS-1
 # Cancelar premium, pacote, pocao ou Force (efeitos.md)
 marca /efeito_cancelar
 # Petisco pago em gemas sobe o pet sem limite por dia (pets.md). O Pets.txt ja esta acima

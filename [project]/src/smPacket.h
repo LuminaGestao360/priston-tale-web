@@ -1204,6 +1204,7 @@ public:
 	DWORD			dwWareTabTime;									// when it opened
 	char			*lpWarePend[3];									// TRANS_WAREHOUSE per tab, not written yet
 	int				WarePendSaves[3];
+	char			*lpEntregas;									// handed over and not saved yet (Entregas.cpp)
 	int				OpenWarehouseInfoFlag;								//창고 아이템 정보 유무
 	//sTHROW_ITEM_INFO	*lpWareHouseItemInfo;						//창고 아이템 내용 정보
 

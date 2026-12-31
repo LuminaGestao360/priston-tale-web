@@ -1224,6 +1224,7 @@ void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.c
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
 int Torre_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Torre.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
+void Basicas_Saved( rsPLAYINFO *p , DWORD dwLevelLog , DWORD dwNoviceLog );		// Basicas.cpp
 int Beta_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Beta.cpp: the beta event
 int Beta_ExpPercent();
 int Beta_DropTimes();
@@ -14084,8 +14085,7 @@ int rsGetQuestCommand( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand 
 			break;
 		case SIN_QUEST_CODE_LEVEL90:
 			//아이템 특정 유저의 인벤토리보냄
-			if ( lpPlayInfo->smCharInfo.Level>=90 )
-				rsPutItem( lpPlayInfo , sinQT1|sin07 );
+			// it was a Loytra Sheltom, which does nothing: the prize is now the weapon of the class (Basicas.cpp)
 			break;
 
 		case SIN_QUEST_CODE_CHANGEJOB4:
@@ -23737,6 +23737,9 @@ pRetry:
 				fclose( fpRefused );
 			}
 		}
+		if ( val==TRUE )		// the whole character is here: a quest just finished gets its prize (Basicas.cpp)
+			Basicas_Saved( lpPlayInfo , lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.dwLevelQuestLog ,
+				lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.dwElementaryQuestLog );
 		if ( val==-1 ) {
 			//저장 첵크섬 오류
 			smTransCommand.WParam = 1600;

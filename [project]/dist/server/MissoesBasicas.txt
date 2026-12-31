@@ -1,0 +1,112 @@
+// Premios das missoes padrao do jogo (Basicas.cpp, missoes-basicas.md). Lido de novo a cada 5 minutos, sem reiniciar.
+// "premio <missao> <EXP: % de um nivel, com o peso do Aventura.txt> <ouro>": so para quem termina a missao daqui para a frente.
+// "<missao> <classe> CODIGO+aging ...": ate 6 itens por linha, no spec da classe e sem pedir atributos, uma vez por personagem.
+// Quem ja tinha terminado a missao recebe so os itens. As pocoes do vigia, o bracelete e os aneis de Ran saem na hora, na bolsa.
+// Classes: mecanico lutador pique arqueira cavaleiro atalanta sacerdotisa mago assassina xama marcial todas
+premio vigia 2 5000
+premio marcas 2 10000
+premio colina 3 15000
+premio imortal 3 25000
+premio ciclope 4 50000
+premio martelo 4 75000
+premio n30 4 100000
+premio n55 5 300000
+premio n70 5 500000
+premio n80 5 800000
+premio n85 5 1000000
+premio n90 6 1500000
+premio derik 5 800000
+premio ray 6 1500000
+premio fury 10 3000000
+// 1. O vigia exausto: Nucleo de Teleporte
+vigia todas BI108
+// 5. Ameaca Imortal: luvas e botas do nivel 22
+imortal todas DG106+6 DB106+6
+// 6. Desafio Ciclope: armadura ou manto do nivel 29
+ciclope lutador DA107+6
+ciclope mecanico DA107+6
+ciclope pique DA107+6
+ciclope arqueira DA107+6
+ciclope cavaleiro DA107+6
+ciclope atalanta DA107+6
+ciclope assassina DA107+6
+ciclope marcial DA107+6
+ciclope mago DA207+6
+ciclope sacerdotisa DA207+6
+ciclope xama DA207+6
+// 7. O Martelo Perdido: a arma da classe, nivel 36 e 37
+martelo lutador WA108+6
+martelo mecanico WC108+6
+martelo pique WP109+6
+martelo arqueira WS110+6
+martelo cavaleiro WS210+6
+martelo atalanta WT109+6
+martelo assassina WD109+6
+martelo marcial WV109+6
+martelo mago WM109+6
+martelo sacerdotisa WM109+6
+martelo xama WN109+6
+// 30. Bargons de Navisko: escudo, esfera ou bracelete
+n30 lutador DS107+6
+n30 mecanico DS107+6
+n30 cavaleiro DS107+6
+n30 atalanta DS107+6
+n30 mago OM107+6
+n30 sacerdotisa OM107+6
+n30 xama OM107+6
+n30 pique OA207+6
+n30 arqueira OA207+6
+n30 assassina OA207+6
+n30 marcial OA207+6
+// 55. Teste da Caverna: a arma da classe
+n55 lutador WA111+6
+n55 mecanico WC111+6
+n55 pique WP112+6
+n55 arqueira WS113+6
+n55 cavaleiro WS213+6
+n55 atalanta WT112+6
+n55 assassina WD112+6
+n55 marcial WV112+6
+n55 mago WM112+6
+n55 sacerdotisa WM112+6
+n55 xama WN112+6
+// 70. Guardioes do Templo: a armadura ou o manto
+n70 lutador DA116+6
+n70 mecanico DA116+6
+n70 pique DA116+6
+n70 arqueira DA116+6
+n70 cavaleiro DA116+6
+n70 atalanta DA116+6
+n70 assassina DA116+6
+n70 marcial DA116+6
+n70 mago DA216+6
+n70 sacerdotisa DA216+6
+n70 xama DA216+6
+// 80. O selo de Pury: amuleto e dois aneis
+n80 todas OA120 OR120 OR120
+// 85. Lagrima de Kalia: luvas e botas
+n85 todas DG120+6 DB120+6
+// 90. A defesa de Eura: a melhor arma da classe para o nivel 90
+n90 lutador WA120+7
+n90 mecanico WC120+7
+n90 pique WP121+7
+n90 arqueira WS122+7
+n90 cavaleiro WS223+7
+n90 atalanta WT121+7
+n90 assassina WD121+7
+n90 marcial WV120+7
+n90 mago WM121+7
+n90 sacerdotisa WM121+7
+n90 xama WN121+7
+// 100. A furia de Fury: a arma do nivel 100
+fury lutador WA121+8
+fury mecanico WC121+8
+fury pique WP122+8
+fury arqueira WS123+8
+fury cavaleiro WS224+8
+fury atalanta WT122+8
+fury assassina WD122+8
+fury marcial WV122+8
+fury mago WM122+8
+fury sacerdotisa WM122+8
+fury xama WN122+8

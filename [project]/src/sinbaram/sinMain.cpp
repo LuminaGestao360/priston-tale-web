@@ -512,6 +512,7 @@ void sinProc(int Message)
 			cMessageBox.CloseMessage();
 			if(!cCraftItem.OpenFlag && !cAging.OpenFlag && !SmeltingItem.OpenFlag && !ManufactureItem.m_OpenFlag || !cMixtureReset.OpenFlag) //에이징과 믹스아이템이 닫혀있을때만 ESC가 먹는다 // 석지용 - 믹스쳐 리셋 창 추가
 				cInterFace.CheckAllBox(SIN_ALL_CLOSE); //창을 다 닫아준다 
+			if(cWareHouse.OpenFlag && !MouseItem.Flag)cWareHouse.CloseWareHouse();	// as its own button does: it saves what was moved
 
 		}
 		if(smConfig.DebugMode){ // 수치를 보기위한 테스트 키    

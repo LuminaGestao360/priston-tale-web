@@ -180,6 +180,7 @@ int SetChangeJob3QuestItem(sITEMINFO *pItem , int Down = 0);
 
 //잡은 몬스터에 따라 체크 
 int CheckChangeJob3QuestItem(DWORD Monster_CODE);
+int CheckPartyQuestKill(DWORD Monster_CODE);
 
 //코드로 퀘스트 아이템을 지워준다
 int DeleteQuestItem(DWORD CODE);

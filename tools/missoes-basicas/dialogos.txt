@@ -1,0 +1,454 @@
+# Conversas das missoes padrao do jogo, em portugues (missoes-basicas.md). "== arquivo" abre um .sin; linha vazia = paragrafo.
+# gerar.py quebra as linhas e grava em cp1252. "$$%s" vira o nome do monstro que o Mago Real pediu.
+== haQuesttired_Astart
+Bem-vindo! Eu sou Ran, guia de quem está começando.
+O guarda do Armazém passou a noite em claro e ainda não comeu nada. Leve este bolo para ele, por favor. Depois volte aqui e me conte.
+[Missão]
+Leve o bolo ao guarda do Armazém, aqui na cidade, e volte a falar com Ran.
+[Prêmio]
+15 poções médias de cada tipo, 1 Núcleo de Teleporte, EXP e ouro.
+== haQuesttired_Apass1
+O guarda do Armazém ainda está esperando o bolo.
+Não sabe onde fica o Armazém? Abra o mapa da cidade: ele está marcado lá.
+== haQuesttired_Apass
+Um bolo? Para mim? Foi Ran quem mandou, não foi?
+Obrigado, eu estava quase dormindo em pé. Volte e diga a Ran que o Armazém está seguro.
+[Missão]
+Volte a falar com Ran.
+== haQuesttired_Aend
+Ele comeu tudo? Que bom! Você já ajudou a cidade no primeiro dia.
+As poções vão direto para a sua bolsa. O Núcleo de Teleporte e o ouro chegam no Distribuidor de Itens.
+Volte a falar comigo quando quiser: tenho outro pedido.
+== haQuestterrified_Bstart_T
+Você sente esse medo no ar? Os Hopys do Jardim da Liberdade eram mansos. Agora atacam quem passa.
+Derrote alguns deles para os viajantes poderem sair da cidade.
+[Missão]
+Derrote 5 Hopys no Jardim da Liberdade e volte a falar com Ran.
+[Prêmio]
+Um bracelete da sua classe, EXP e ouro.
+== haQuestterrified_Bstart_M
+Você sente esse medo no ar? Os Rabies da Estrada do Vento eram mansos. Agora atacam quem passa.
+Derrote alguns deles para os viajantes poderem sair da cidade.
+[Missão]
+Derrote 5 Rabies na Estrada do Vento e volte a falar com Ran.
+[Prêmio]
+Um bracelete da sua classe, EXP e ouro.
+== haQuestterrified_Bpass_T
+Ainda faltam Hopys. Eles ficam no Jardim da Liberdade, logo na saída da cidade.
+Se a vida baixar, beba uma poção. A loja da cidade vende mais.
+== haQuestterrified_Bpass_M
+Ainda faltam Rabies. Eles ficam na Estrada do Vento, logo na saída da cidade.
+Se a vida baixar, beba uma poção. A loja da cidade vende mais.
+== haQuestterrified_Bend
+Muito bem! A estrada já está mais calma.
+Este bracelete é seu. Ele aumenta a sua defesa e guarda mais poções para usar no meio da luta.
+O bracelete vai para a sua bolsa. O ouro chega no Distribuidor de Itens.
+== haQuestGoblin_Dstart_T
+Os duendes estão estranhos: andam em bando e chegam cada vez mais perto do portão. Os guardas pediram ajuda.
+[Missão]
+Derrote 5 Hobgoblins no Jardim da Liberdade e fale com o guarda da entrada da cidade.
+[Prêmio]
+Um amuleto e dois anéis da sua classe, EXP e ouro.
+== haQuestGoblin_Dstart_M
+Os duendes estão estranhos: andam em bando e chegam cada vez mais perto do portão. Os guardas pediram ajuda.
+[Missão]
+Derrote 5 Goblins do Norte na Estrada do Vento e fale com o guarda da entrada da cidade.
+[Prêmio]
+Um amuleto e dois anéis da sua classe, EXP e ouro.
+== haQuestGoblin_Dpass_T
+Ainda faltam Hobgoblins. Eles andam pelo Jardim da Liberdade.
+Quando terminar, fale com o guarda da entrada da cidade. É ele quem entrega o prêmio.
+== haQuestGoblin_Dpass_M
+Ainda faltam Goblins do Norte. Eles andam pela Estrada do Vento.
+Quando terminar, fale com o guarda da entrada da cidade. É ele quem entrega o prêmio.
+== haQuestGoblin_Dend
+Você deu conta deles! Duendes não sabem marchar em formação. Alguém está mandando neles, e eu vou avisar o meu comandante.
+Fique com este amuleto e com estes dois anéis. Eles aumentam a sua vida, a sua mana e o seu vigor.
+O ouro chega no Distribuidor de Itens. Que Awell proteja você.
+== haQuestundead_Estart_T
+Os mortos estão se levantando. Ruga, em Ruinen, mandou pedir socorro: a vila fica perto demais do Refúgio dos Anciões.
+[Missão]
+Derrote 10 Esqueletos no Refúgio dos Anciões e fale com Ruga, na vila de Ruinen.
+[Prêmio]
+Luvas e botas de nível 22, já aprimoradas (+6), EXP e ouro.
+== haQuestundead_Estart_M
+Os mortos estão se levantando. Ruga, em Ruinen, mandou pedir socorro, e a Floresta dos Espíritos já está tomada.
+[Missão]
+Derrote 10 Corrompidos na Floresta dos Espíritos e fale com Ruga, na vila de Ruinen.
+[Prêmio]
+Luvas e botas de nível 22, já aprimoradas (+6), EXP e ouro.
+== haQuestundead_Epass_T
+Ainda faltam Esqueletos. Eles ficam no Refúgio dos Anciões.
+Quando terminar, fale com Ruga, na vila de Ruinen.
+== haQuestundead_Epass_M
+Ainda faltam Corrompidos. Eles ficam na Floresta dos Espíritos.
+Quando terminar, fale com Ruga, na vila de Ruinen.
+== haQuestundead_Eend
+Foi você que segurou os mortos? Esta noite a vila vai dormir em paz.
+Fiz estas luvas e estas botas para alguém com a sua coragem. Já estão aprimoradas.
+Elas e o ouro chegam no Distribuidor de Itens.
+== haQuestcyclops_Fstart
+Os Ciclopes tomaram a Terra Amaldiçoada. Se eles passarem, não teremos para onde fugir.
+Eles batem forte: vá com poções e, se puder, com um grupo. O abate de quem está perto também conta para você.
+[Missão]
+Derrote 10 Ciclopes na Terra Amaldiçoada e volte a falar com Ran.
+[Prêmio]
+A armadura da sua classe de nível 29, já aprimorada (+6), EXP e ouro.
+== haQuestcyclops_Fpass
+Os Ciclopes têm muita força e muita defesa. Melhore o seu equipamento antes de voltar lá.
+Eles ficam na Terra Amaldiçoada, e ainda faltam alguns.
+== haQuestcyclops_Fend
+Você venceu os Ciclopes! Eu vi muita gente voltar de lá sem armadura nenhuma.
+Por isso guardei esta para você. Ela já está aprimorada e serve no nível 29.
+A armadura e o ouro chegam no Distribuidor de Itens.
+== haQuesthammer_Gstart
+Este é o meu último pedido. Os guerreiros que seguem para o deserto param em Navisko, para o ferreiro Umph consertar o equipamento.
+Só que os Bargons roubaram o martelo dele!
+[Missão]
+Derrote Bargons até achar o martelo e entregue ao ferreiro Umph, em Navisko.
+[Prêmio]
+A arma da sua classe de nível 37, já aprimorada (+6), EXP e ouro.
+== haQuesthammer_Gpass
+O martelo de Umph ainda está com os Bargons. Eles andam pelo deserto, perto de Navisko.
+Continue procurando. Quando achar, leve direto ao Umph.
+== haQuesthammer_Gend
+O meu martelo! Eu corri atrás desses Bargons e desisti. Você não.
+Então a primeira arma que eu faço com ele é sua. Já está aprimorada.
+A arma e o ouro chegam no Distribuidor de Itens. Bata neles por mim!
+== haQuestLevel_Over
+Você já passou do nível 39. As missões de iniciante terminaram para você, e eu tenho muito orgulho do seu caminho.
+Se havia uma em andamento, ela foi encerrada.
+Agora procure os Contratos e as missões de nível: a janela Minhas Missões mostra onde estão. Que Awell e Mardanos acompanhem você.
+== LevelQuest30start
+Fomos a Navisko comprar poções, e um bando de Bargons nos atacou no caminho. Isso nunca tinha acontecido. E se eles voltarem?
+Você parece forte. Pode nos ajudar?
+[Missão]
+Derrote 20 Bargons na Terra Esquecida e volte aqui.
+[Prêmio]
+5 pontos de atributo, EXP, ouro e um escudo, uma esfera ou um bracelete da sua classe, de nível 30 (+6).
+== LevelQuest30Path
+A próxima viagem a Navisko já está marcada, e o caminho ainda não é seguro.
+Derrote 20 Bargons na Terra Esquecida e volte aqui.
+== LevelQuest30end
+Muito obrigada! Agora dá para ir a Navisko sem medo.
+Você ganhou 5 pontos de atributo. O item da sua classe e o ouro chegam no Distribuidor de Itens.
+== LevelQuest55start
+Você cresceu muito desde a primeira habilidade que aprendeu comigo. E eu sinto que ainda quer mais.
+Então aceite o meu teste.
+[Missão]
+Derrote 20 Muffins na Caverna dos Cogumelos e volte aqui.
+[Prêmio]
+1 ponto de habilidade, EXP, ouro e a arma da sua classe de nível 55 (+6).
+== LevelQuest55Path
+Grandes guerreiros se mostram na luta, não na conversa.
+Derrote 20 Muffins na Caverna dos Cogumelos e volte aqui.
+== LevelQuest55end
+Você passou no meu teste. Só não se acomode: o caminho ainda é longo.
+Você ganhou 1 ponto de habilidade. A sua arma nova e o ouro chegam no Distribuidor de Itens.
+Que Awell abençoe você.
+== LevelQuest55-2start
+Chegou a hora do seu teste. A sua técnica ainda não é perfeita, e eu preparei algo para ajudar. Mas primeiro, prove que merece.
+[Missão]
+Derrote 20 Abelhas Terríveis na Caverna das Abelhas e volte aqui.
+[Prêmio]
+1 ponto de habilidade, EXP, ouro e a arma da sua classe de nível 55 (+6).
+== LevelQuest55-2Path
+Quanto mais difícil o teste, maior o valor do prêmio. Não desanime: falta pouco.
+Derrote 20 Abelhas Terríveis na Caverna das Abelhas e volte aqui.
+== LevelQuest55-2end
+Você voltou antes do que eu esperava!
+Aqui está o seu ponto de habilidade. Aposto que já sabe onde usar.
+A sua arma nova e o ouro chegam no Distribuidor de Itens.
+== LevelQuest70start
+O jovem Michelle, de Navisko, explorava o Templo Maldito. Os Lordes Avelisk o encontraram primeiro.
+O povo de Navisko se transforma em monstro à noite e não pode vingá-lo. Por isso me pediu para achar alguém e entregar o prêmio.
+[Missão]
+Derrote 10 Lordes Avelisk no 1º andar do Templo Maldito e volte aqui.
+[Prêmio]
+5 pontos de atributo, 1 ponto de habilidade, EXP, ouro e a armadura da sua classe de nível 70 (+6).
+== LevelQuest70Path
+Os Lordes Avelisk são fortes. Olhos abertos, e não desista.
+Derrote 10 Lordes Avelisk no 1º andar do Templo Maldito e volte aqui.
+== LevelQuest70end
+Navisko vai lembrar do seu nome, e do de Michelle.
+Você ganhou 5 pontos de atributo e 1 ponto de habilidade. A sua armadura nova e o ouro chegam no Distribuidor de Itens.
+== LevelQuest80start
+Pury está selado no 2º andar do Templo Maldito. Se ele despertar, a escuridão volta a cobrir o continente.
+Os Íncubos descobriram isso e estão quebrando o selo para recuperar o poder deles.
+[Missão]
+Derrote 10 Íncubos no 2º andar do Templo Maldito e volte aqui.
+[Prêmio]
+5 pontos de atributo, 2 pontos de habilidade, EXP, ouro, um amuleto e dois anéis de nível 80.
+== LevelQuest80Path
+O selo de Pury é obra dos sacerdotes que sempre guardaram este templo. Os Íncubos não param de atacá-lo.
+Derrote 10 Íncubos no 2º andar do Templo Maldito e volte aqui.
+== LevelQuest80end
+O selo resistiu, graças a você. Mas um dia eles vão tentar de novo, e você vai precisar de mais poder.
+Você ganhou 5 pontos de atributo e 2 pontos de habilidade. O amuleto, os anéis e o ouro chegam no Distribuidor de Itens.
+== LevelQuest80_2start
+Quer mais poder? Então torne-se alguém de confiança do Reino. Para isso, um morador precisa recomendar você.
+[Missão]
+Vá a Navisko, fale com Minuren e atenda ao pedido dela.
+[Prêmio]
+2 pontos de atributo a mais em cada nível, do 80 em diante, EXP e ouro.
+== LevelQuest80_2start2
+Eu não lembro de nada do que acontece depois que o sol se põe. Dizem que três Sheltoms Vamp podem trazer as minhas lembranças de volta. Os monstros chefes de clã os carregam.
+[Missão]
+Traga um Vamp Dourado, um Vamp Prateado e um Vamp de Bronze para Minuren.
+Dourado: STYX Archon, Ra'shas.
+Prateado: Slayon, HellSing, Vermun Actarun, Vega Demitri, Unholy Knight, Bloody Rose.
+Bronze: Apostasy, Vega Demir, El Rasi Kun, ZZangPy, Eed, Platin Mav, Guilty Gorden, Grave Shakins, Bauton, Cyclone, Mekhist.
+== LevelQuest80_2Path
+Os chefes de clã carregam os Sheltoms Vamp, mas aparecem pouco. Procure com calma.
+Preciso de um Vamp Dourado, um Prateado e um de Bronze.
+== LevelQuest80_2Path2
+Você trouxe os três! Eu já começo a lembrar... Obrigada!
+O Reino precisa de gente assim. Leve esta recomendação a Derik, o comandante dos cavaleiros.
+[Missão]
+Entregue a recomendação a Derik, em Ricarten.
+== LevelQuest80_2end
+Com esta recomendação, você entra para o Reino.
+Do nível 80 em diante, você ganha 2 pontos de atributo a mais em cada nível. Os dos níveis que já passaram vêm agora.
+O ouro chega no Distribuidor de Itens. Quando chegar ao nível 90, volte aqui: há um segundo teste.
+== LevelQuest85start
+Você ouviu os boatos: Egolranos vai nos atacar. Kália, entre a vida e a morte, deixou um caminho: a Lágrima dela protege quem cai em batalha.
+Eu entrego a Lágrima a você. Para despertar o poder dela, vença a minha prova.
+[Missão]
+Derrote 10 Golens de Correntes nos Trilhos do Caos sem morrer. Se cair, a Lágrima some: volte aqui para recomeçar.
+[Prêmio]
+A bênção de Kália (perde menos EXP ao morrer, para sempre), EXP, ouro e luvas e botas de nível 80 (+6).
+== LevelQuest85Path
+A Lágrima se perdeu quando você caiu. Aqui está outra. A contagem recomeça.
+Derrote 10 Golens de Correntes nos Trilhos do Caos sem morrer.
+== LevelQuest85Path2
+Os Golens de Correntes foram feitos para não cair. Só os mais fortes passam por eles.
+Derrote 10 Golens de Correntes nos Trilhos do Caos sem morrer.
+== LevelQuest85end
+A Lágrima de Kália despertou, e a bênção já está em você: ao morrer, você perde cerca de 2% de EXP em vez de 3%, para sempre.
+As luvas, as botas e o ouro chegam no Distribuidor de Itens.
+== LevelQuest90start
+Eura já foi uma vila rica. A terra secou, os monstros vieram, e quase todos foram embora para Ricarten ou Pillai.
+Quem ficou não tem mais como resistir sozinho. Os Metrons do Coração de Perum podem chegar a qualquer noite.
+[Missão]
+Derrote 10 Metrons no Coração de Perum e volte aqui.
+[Prêmio]
+A melhor arma da sua classe para o nível 90, já aprimorada (+7), EXP e ouro.
+== LevelQuest90Path
+Eura ainda espera. Cada Metron a menos é uma noite a mais para a vila.
+Derrote 10 Metrons no Coração de Perum e volte aqui.
+== LevelQuest90end
+Hoje Eura dorme em paz, pela primeira vez em muito tempo.
+O último ferreiro da vila deixou uma arma para quem nos salvasse. Ela é sua.
+A arma e o ouro chegam no Distribuidor de Itens.
+== LevelQuest90_2start
+Pronto para o segundo teste? Quem passa por ele sobe mais um degrau.
+[Missão]
+Procure o Mago Real Ray, em Pillai, e aceite o teste dele.
+[Prêmio]
+3 pontos de atributo a mais em cada nível, do 90 em diante, EXP e ouro.
+== LevelQuest90_2start2
+Então você passou no primeiro teste. Pouca gente chega até aqui.
+Eu vou lançar uma maldição de fraqueza em você. Ela só some depois da caçada. Se não quiser arriscar, ainda pode desistir.
+[Missão]
+Derrote 50 monstros deste tipo:
+$$%s
+Depois volte ao Mago Real Ray. Se morrer, volte a ele e recomece.
+== LevelQuest90_2Path
+Você ainda não passou no segundo teste. É difícil, mas não desista.
+Se morrer durante a caçada, volte ao Mago Real Ray e pegue a missão de novo.
+== LevelQuest90_2Path2
+A maldição não sai fácil. Termine a caçada, e o Reino vai reconhecer você.
+Derrote 50 monstros deste tipo:
+$$%s
+== LevelQuest90_2end
+A maldição caiu, e você está mais forte do que quando chegou.
+Do nível 90 em diante, você ganha 3 pontos de atributo a mais em cada nível. Os dos níveis que já passaram vêm agora.
+O ouro chega no Distribuidor de Itens. Use bem esse poder.
+== 100LVQuest_1Start
+Há quanto tempo! Eu sinto em você a força dos grandes guerreiros.
+Você conhece Fury? É a criatura selada no 2º andar do Templo Maldito. Midranda fica mais forte a cada dia, e Fury será o primeiro que ele vai soltar.
+Eu procuro quem possa enfrentá-lo. São cinco provas.
+[Prêmio]
+Uma arma do Reino, da sua classe, de nível 100 (+8), EXP e ouro.
+== 100LVQuest_2Start
+Esta é a primeira das cinco provas. Conserte o equipamento e leve poções.
+[Missão 1 de 5]
+Derrote 50 monstros no Coração de Perum e volte aqui.
+== 100LVQuest_2Pass
+O Coração de Perum não perdoa, eu sei. Depressa: a próxima prova espera por você.
+Derrote 50 monstros no Coração de Perum.
+== 100LVQuest_3Start
+A segunda prova é contra Fury. Não o verdadeiro: uma ilusão criada pela minha vontade, com muita defesa.
+No campo de treino, o Núcleo de Teleporte não funciona. Entre com o equipamento pronto.
+[Missão 2 de 5]
+Vença a ilusão de Fury. Eu levo você até lá.
+== 100LVQuest_3Pass
+O perigo vem quando menos se espera. Concentre-se, vença e volte.
+Vou levar você de novo ao campo de treino.
+== 100LVQuest_4Start
+A patrulha de Eura avisou: bandos de monstros descem do Vale de Gallubia, rápido demais para ela segurar.
+Ajude a vila, e isso valerá como a terceira prova.
+[Missão 3 de 5]
+Derrote 100 monstros no Vale de Gallubia e volte aqui.
+== 100LVQuest_4Pass
+Eura ainda precisa de você. A quarta prova só começa quando o vale estiver seguro.
+Derrote 100 monstros no Vale de Gallubia.
+== 100LVQuest_5Start
+Na segunda prova, Fury tinha muita defesa. Agora ele tem muita força. Cuidado com cada golpe!
+No campo de treino, o Núcleo de Teleporte não funciona. Entre com o equipamento pronto.
+[Missão 4 de 5]
+Vença a ilusão de Fury. Eu levo você até lá.
+== 100LVQuest_5Pass
+Este Fury bate muito forte. Concentre-se, vença e volte.
+Vou levar você de novo ao campo de treino.
+== 100LVQuest_6Start
+Você já pode se chamar de herói. Falta só uma prova.
+Vou usar toda a minha vontade para criar um Fury igual ao que eu enfrentei há muito tempo. Dê o seu melhor.
+No campo de treino, o Núcleo de Teleporte não funciona.
+[Missão 5 de 5]
+Vença a ilusão de Fury. Eu levo você até lá.
+== 100LVQuest_6Pass
+É a última prova. Concentre-se, vença e volte.
+Vou levar você de novo ao campo de treino.
+== 100LVQuest_7End
+Você passou nas cinco provas! Egolranos vai atacar, e nesse dia vamos precisar de você.
+Está na hora de entregar a arma que o Reino guardou por gerações. Ela foi feita para a sua classe.
+A arma e o ouro chegam no Distribuidor de Itens.
+== 100LVQuest_Victory
+Você venceu Fury! Toque no botão para voltar a Pillai e falar com o Mago Real Ray.
+== ChangeJob1
+Para subir de rank, traga três itens de Wolverine. São feras com poderes estranhos: já foram presas muitas vezes e sempre escapam. Vivem nas florestas e só aparecem à noite.
+Cada tipo de Wolverine deixa um item: o de Prata, a juba; o Dourado, o chifre; o de Bronze, a cauda.
+[Missão]
+Junte a juba, o chifre e a cauda dos Wolverines e volte aqui.
+== ChangeJob2
+Você trouxe os três itens dos Wolverines! Agora pode aprender as habilidades do próximo rank.
+[Missão concluída]
+Primeira subida de rank.
+== ChangeJob2M
+Você quer subir de rank? Agora eu não posso ajudar: os moradores estão com problemas.
+Que tal falar com a vovó Molly?
+== ChangeJob2M_M0
+Você quer subir de rank? Agora eu não posso ajudar: os moradores estão com problemas.
+Que tal falar com a vovó Molly?
+== ChangeJob2M_M1
+Ah, foi o mestre que mandou você! Está tão difícil achar Geleia Real... Dizem que dá para fazer com 9 gotas de mel, juntando tudo neste frasco no Aging.
+Traga a geleia, e eu digo ao mestre que você passou.
+[Missão]
+Junte 9 gotas de mel do Cão Abelha, una ao frasco no Aging e leve a Geleia Real à vovó Molly.
+== ChangeJob2M_M2
+Ainda sem a Geleia Real? Lembre: são 9 gotas de mel do Cão Abelha, unidas ao frasco de vidro no Aging.
+== ChangeJob2M_M3
+Que delícia de Geleia Real! Você é mesmo capaz.
+Vou dizer ao mestre que a missão está cumprida. Fale com ele para aprender as novas habilidades. Boa sorte!
+[Missão concluída]
+Primeira subida de rank.
+== ChangeJob2M_D0
+Você quer subir de rank? Agora eu não posso ajudar: os moradores estão com problemas.
+Que tal falar com o Defrain?
+== ChangeJob2M_D1
+Ah, foi o mestre que mandou você! Como dá para ver, o meu cabelo está caindo. Dizem que o óleo da Árvore Diabólica resolve, mas eu já não tenho idade para enfrentá-la.
+[Missão]
+Junte 7 gotas de óleo da Árvore Diabólica, una ao frasco no Aging e leve o tônico a Defrain.
+== ChangeJob2M_D2
+Nada é de graça! Cadê o meu tônico para o cabelo?
+São 7 gotas de óleo da Árvore Diabólica, unidas ao frasco de vidro no Aging.
+== ChangeJob2M_D3
+O meu tônico! Muito obrigado!
+Vou dizer ao mestre que a missão está cumprida. Fale com ele para aprender as novas habilidades. Ah, e se eu precisar de mais... posso chamar você?
+[Missão concluída]
+Primeira subida de rank.
+== ChangeJob2M_Success
+É você! Acabei de saber do que fez pelos moradores. Quem cumpre uma missão assim merece subir de rank.
+Vou ajudar você a aprender uma nova habilidade.
+== ChangeJob3_0
+Entre, eu estava esperando. É hora de ver se você merece habilidades mais fortes.
+Primeiro, prove a sua vontade.
+[Missão]
+Traga 3 Sheltoms Vamp. Só o Minigue Silver os carrega, em Navisko, e só à noite.
+== ChangeJob3_1
+O Minigue Silver aparece em Navisko, só à noite. É ele que carrega os Sheltoms Vamp.
+Lembre: preciso de 3.
+== ChangeJob3_2
+O Vamp suga a vida dos inimigos, e a arma feita com ele amadurece a cada monstro derrotado.
+[Missão]
+Leve esta arma e faça-a amadurecer até o 3º estágio. O que caçar está escrito na própria arma. Depois, volte aqui.
+== ChangeJob3_3
+O que você precisa caçar está escrito na arma.
+Volte só quando ela tiver amadurecido por completo.
+== ChangeJob3_4
+Muito bem, a sua arma amadureceu! Você passou na prova e já pode aprender as novas habilidades.
+Vou emprestar a você um anel especial e a arma por 5 dias. Quando os dois sumirem, volte aqui.
+== ChangeJob3_5
+Você mudou muito em poucos dias. O anel e a arma já sumiram, não é?
+A vida que a arma sugou não se perdeu: agora ela passa para você. Feche os olhos e sinta essa energia. Quando os abrir, ela será sua.
+== ChangeJob4_1Start
+Você quer subir de rank? São três provas. Na primeira, você caça os monstros que eu disser e volta aqui antes que o tempo acabe.
+Se o tempo acabar, basta pegar a missão de novo. Ele começa a contar quando você aceitar: compre as poções antes.
+[Missão]
+Derrote os monstros indicados pelo mestre dentro do tempo e volte aqui.
+== ChangeJob4_1Path
+O tempo está correndo! Termine a caçada e volte aqui antes que ele acabe.
+Se não der, volte mesmo assim: eu dou a missão de novo. Compre as poções antes de aceitar.
+== ChangeJob4_2Start
+Dentro do tempo... Eu não esperava! Mas essa foi só a primeira prova.
+A segunda é igual, com monstros mais fortes. Você quase não vai ter tempo de comprar poções.
+[Missão]
+Derrote os monstros indicados pelo mestre dentro do tempo e volte aqui.
+== ChangeJob4_2Path
+A segunda prova também tem tempo. Peça poções ao grupo ou ao clã, para não precisar parar.
+Termine a caçada e volte aqui. Depressa!
+== ChangeJob4_3Start
+A última prova é uma luta contra mim. Se vencer, ensino as próximas habilidades.
+Vamos lutar na Arena Real, e só entra lá quem tem o Amuleto Real. Um monstro especial anda com um.
+[Missão]
+Derrote o monstro indicado até achar o Amuleto Real e volte aqui.
+== ChangeJob4_3Path
+Ainda sem o Amuleto Real? Ele é a chave da Arena.
+A Guarda Real garante: o monstro que você está caçando carrega um. Tenha paciência e continue.
+== ChangeJob4_4Start
+Você passou nas duas caçadas e achou o Amuleto Real. Agora falta me vencer.
+Eu fico com o amuleto, e ele não volta. Se perder, você vai precisar de outro. Está tudo pronto?
+[Missão]
+Vença o mestre na Arena Real.
+== ChangeJob4_4End
+Você já é mais forte do que eu. Passou em todas as provas e pode aprender 4 habilidades novas.
+Elas são mais poderosas, mas demoram mais para recarregar. Não abaixe a guarda enquanto espera.
+== ChangeJob5_Start
+Você dominou todas as habilidades do seu rank. Pouca gente chega aqui, e menos gente ainda vai além. O ancião Hosean guarda a última prova antes do quinto rank.
+Antes, serão três caçadas, uma depois da outra. Em cada uma, derrote 40 monstros dentro do tempo e volte aqui. Cada caçada vale uma Pedra da Lua.
+Se o tempo acabar, volte e tente de novo. Compre poções antes de aceitar.
+[Missão]
+Três caçadas de 40 monstros para o seu mestre.
+== ChangeJob5_Hunting
+A caçada ainda não acabou. Volte ao campo e derrote os monstros que eu disse. O chat mostra a contagem.
+Volte aqui assim que terminar, antes que o tempo acabe.
+[Missão]
+Termine a caçada e volte ao mestre.
+== ChangeJob5_Report
+Boa caçada! Fique com esta Pedra da Lua e guarde bem: o ancião Hosean vai pedir as três.
+Quando estiver pronto, eu digo a próxima caça. Deixe um espaço na bolsa para a pedra.
+[Missão]
+Entregue a caçada e receba uma Pedra da Lua.
+== ChangeJob5_ToHosean
+Você tem as três Pedras da Lua. A minha parte acabou.
+O ancião Hosean espera nos Trilhos do Caos. Mostre as pedras, e ele levará você à arena, para enfrentar Hestian. Só quem a vence sobe ao quinto rank.
+[Missão]
+Leve as três Pedras da Lua ao ancião Hosean.
+== ChangeJob5_HoseanArena
+Três Pedras da Lua. O seu mestre escolheu bem.
+Hestian espera na arena. Ela se cura quando está ferida e não vai esperar para sempre. Vença em sete minutos, ou volte aqui e tente de novo.
+[Missão]
+Vença Hestian na arena em até 7 minutos.
+== ChangeJob5_HoseanWait
+Eu sou Hosean, o ancião daqui. Eu testo quem busca o quinto rank.
+Domine todas as habilidades do quarto rank e chegue ao nível 80. O seu mestre vai dar a prova. Volte aqui com três Pedras da Lua quando ele mandar.
+== ChangeJob5_HoseanWin
+Você venceu Hestian. Eu não duvidei.
+As Pedras da Lua ficam comigo: já cumpriram o papel delas. A Gema de Hestian é a prova da sua vitória. Leve-a ao seu mestre.
+[Missão]
+Leve a Gema de Hestian ao seu mestre.
+== ChangeJob5_End
+A Gema de Hestian! Você passou em todas as provas. A partir de agora, está no quinto rank.
+Quatro habilidades novas esperam na segunda página da janela de habilidades. Os pontos do quarto rank servem para elas.
+Lembre: quanto maior o poder, mais ele exige de você.

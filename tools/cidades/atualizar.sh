@@ -51,6 +51,19 @@ real() {
   echo "${d#./}"
 }
 
+# Poe o aviso na tela de quem esta jogando e espera 15 segundos (o server.exe no ar le DataServer/aviso.txt)
+avisar() {
+  grep -aqF 'aviso.txt' "$DIR/server.exe" 2>/dev/null || return 0
+  [ "$(online)" = 0 ] && return 0
+  local ds s; ds=$(ls -d [Dd]ata[Ss]erver 2>/dev/null | head -1)
+  echo "Avisando os jogadores (15 segundos)..."
+  for s in 15 10 5; do
+    printf 'O servidor vai atualizar em %s segundos! Saia do combate. Volte em 2 minutos.\n' $s > "$ds/aviso.tmp" && mv -f "$ds/aviso.tmp" "$ds/aviso.txt"
+    sleep 5
+  done
+  rm -f "$ds/aviso.txt"
+}
+
 echo "1/3 Baixando e conferindo..."
 curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll \
   && curl -fsSL --retry 3 -o "$T/npc_teste.py" $M/npc-teste/npc_teste.py \
@@ -101,6 +114,7 @@ while read -r f; do
   if [ -f "$f" ]; then cp -f --parents "$f" "$BK/arquivos"/ || { echo "NAO CONSEGUI FAZER A COPIA (disco cheio?). Nada mudou."; exit 1; }
   else echo "$f" >> "$BK/novos.txt"; fi
 done < "$T/mudam.txt"
+avisar
 N=$(online); echo "Gravando os personagens antes de reiniciar (${N:-?} no jogo)..."
 chmod 755 "$T"; chmod 644 "$T/sair.exe"
 if salvar; then echo "Personagens gravados."

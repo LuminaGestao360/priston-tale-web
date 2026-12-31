@@ -241,12 +241,14 @@ static int HoursOf( sBOSS_MONSTER *b , char *out )
 // Why: the .spp of a map spreads up to 200 birth places all over it, 2 monsters in each, so a hunter walked more than
 // he hit. On a hunting map only the birth places around a few spots are used, and each takes more monsters. Nothing is
 // written to the .spp: the other places stay (bosses, missions) and only have no monsters of their own.
-#define PT_RED		4		// large spots
-#define PT_YELLOW	6		// small spots
+#define PT_RED		3		// many monsters
+#define PT_ORANGE	3		// a middle number
+#define PT_YELLOW	4		// few
+#define PT_ALL		( PT_RED+PT_ORANGE+PT_YELLOW )
 #define PT_APART	1400	// map units between two spots (27 = a metre)
 static struct sPT_MAP {
 	int built, count;					// count 0 = a map left as it was (town, castle, arena...)
-	struct { int x, z, red; } spot[PT_RED+PT_YELLOW];
+	struct { int x, z, size; } spot[PT_ALL];		// size 3 red, 2 orange, 1 yellow
 	BYTE cap[STG_START_POINT_MAX];
 } Pt[STAGE_AREA_MAX];
 
@@ -275,8 +277,8 @@ static void PtBuild( STG_AREA *a , sPT_MAP *m )
 		smCHAR_INFO *c = a->rsMonsterList.rsMonster[i].lpCharInfo;
 		if ( c && c->Level>level ) level = c->Level;
 	}
-	int center[PT_RED+PT_YELLOW], count = 0;
-	while ( count<PT_RED+PT_YELLOW ) {
+	int center[PT_ALL], count = 0, total = 0;
+	while ( count<PT_ALL ) {
 		int best = -1;
 		for ( int i=0; i<STG_START_POINT_MAX; i++ ) {
 			if ( !s[i].state || ( best>=0 && dens[i]<=dens[best] ) ) continue;
@@ -289,20 +291,19 @@ static void PtBuild( STG_AREA *a , sPT_MAP *m )
 	}
 	if ( count<3 ) return;
 	for ( int k=0; k<count; k++ ) {
-		int red = k<PT_RED, members = 0;
-		int want = red ? ( level<20 ? 10 : 14 ) : ( level<20 ? 5 : 7 );		// the first maps: softer
-		int radius = red ? 350 : 250;
+		int size = k<PT_RED ? 3 : k<PT_RED+PT_ORANGE ? 2 : 1, members = 0;
+		int want = size==3 ? ( level<20 ? 10 : 14 ) : size==2 ? ( level<20 ? 7 : 9 ) : ( level<20 ? 4 : 5 );		// the first maps: softer
+		int radius = size==3 ? 350 : size==2 ? 300 : 250;
+		total += want;
 		STG_START_POINT *c = &s[center[k]];
 		for ( int i=0; i<STG_START_POINT_MAX; i++ ) if ( ( s[i].x || s[i].z ) && PtNear( c , &s[i] , radius ) ) members++;
 		int cap = ( want+members-1 )/members;
 		if ( cap>6 ) cap = 6;
 		for ( int i=0; i<STG_START_POINT_MAX; i++ ) if ( ( s[i].x || s[i].z ) && PtNear( c , &s[i] , radius ) ) m->cap[i] = (BYTE)cap;
-		m->spot[k].x = c->x; m->spot[k].z = c->z; m->spot[k].red = red;
+		m->spot[k].x = c->x; m->spot[k].z = c->z; m->spot[k].size = size;
 	}
 	m->count = count;
 	// no more monsters on the map than the spots ask for: the load on the server never grows (the birth rate is the .spm's)
-	int total = 0;
-	for ( int k=0; k<count; k++ ) total += k<PT_RED ? ( level<20 ? 10 : 14 ) : ( level<20 ? 5 : 7 );
 	if ( a->rsMonsterList.LimitMax>total ) a->rsMonsterList.LimitMax = total;
 }
 
@@ -355,10 +356,10 @@ void Chefes_Send( rsPLAYINFO *p )
 			SendQuickMessage2( p , msg );
 		}
 	}
-	// "#PTDAILY|H|C|x;z;red": a hunting spot of this map, for the dots of the minimap
+	// "#PTDAILY|H|C|x;z;size": a hunting spot of this map (3, 2, 1), for the dots of the maps
 	sPT_MAP *m = a ? PtOf( a ) : NULL;
 	for ( int i=0; m && i<m->count; i++ ) {
-		wsprintf( msg , "#PTDAILY|H|C|%d;%d;%d" , m->spot[i].x , m->spot[i].z , m->spot[i].red );
+		wsprintf( msg , "#PTDAILY|H|C|%d;%d;%d" , m->spot[i].x , m->spot[i].z , m->spot[i].size );
 		SendQuickMessage2( p , msg );
 	}
 	GetLocalTime( &st );

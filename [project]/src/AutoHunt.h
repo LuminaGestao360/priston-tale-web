@@ -69,5 +69,6 @@ int  AutoHunt_OwnSkills();						// any attack skill chosen, and the hunt on?
 sSKILL *AutoHunt_AttackSkill( smCHAR *lpTarget );	// the chosen one to strike this monster with now (0: the normal attack)
 
 void AutoHunt_Set( int on );
+void AutoHunt_Enter();							// a character enters the world (SetGameMode, Winmain.cpp)
 void AutoHunt_Frame();							// once per frame, from PlayPat3D (playmain.cpp)
 int  AutoHunt_ChatCommand( char *szMessage );	// TRUE when the message was an /auto command

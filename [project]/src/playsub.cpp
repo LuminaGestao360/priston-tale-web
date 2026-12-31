@@ -3108,12 +3108,13 @@ int	GetFieldMapCursor()
 // One cross of r pixels to each side, with a dark border; the red one beats.
 void DrawMapMark( int cx, int cy, int kind, int r )
 {
-	if ( kind>=3 ) {		// a hunting spot: a round dot, 3 yellow (small) or 4 red (large)
-		int big = kind==4 ? r : r-1;
+	if ( kind>=3 ) {		// a hunting spot: a round dot, 3 yellow (few monsters), 4 red (many), 5 orange (middle)
+		int big = kind==4 ? r : kind==5 ? r-1 : r-2;
+		DWORD dot = kind==4 ? RGBA_MAKE(232,44,36,255) : kind==5 ? RGBA_MAKE(255,132,20,255) : RGBA_MAKE(255,224,48,255);
 		for ( int g=1; g>=0; g-- )
 			for ( int y=-big-g; y<=big+g; y++ ) {
 				int w = (int)sqrt( (float)( (big+g)*(big+g)+big-y*y ) );
-				dsDrawColorBox( g ? RGBA_MAKE(0,0,0,255) : kind==4 ? RGBA_MAKE(232,44,36,255) : RGBA_MAKE(255,214,40,255) , cx-w-1 , cy+y-1 , w*2+1 , 1 );
+				dsDrawColorBox( g ? RGBA_MAKE(0,0,0,255) : dot , cx-w-1 , cy+y-1 , w*2+1 , 1 );
 			}
 		return;
 	}

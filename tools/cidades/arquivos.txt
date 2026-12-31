@@ -9,6 +9,7 @@ marca /segredos_dados
 marca ORDEM-3
 marca CONTRATOS-48
 marca SEGURANCA-2
+marca #PTDAILY|V|S|
 [project]/dist/server/Contratos.txt
 [project]/dist/server/GameServer/NPC/Stella.npc
 [project]/dist/server/GameServer/NPC/casamento.npc
@@ -628,3 +629,4 @@ marca POCOES-MANA
 [project]/dist/server/GameServer/NPC/ricarden-store.NPC
 [project]/dist/server/GameServer/NPC/ruiden-store.NPC
 [project]/dist/server/GameServer/NPC/yura-store.npc
+[project]/dist/server/Vip.txt

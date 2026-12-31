@@ -1331,7 +1331,7 @@ void cTRADE::LButtonDown(int x , int y)
 	if(cWareHouse.OpenFlag){
 		if(MouseItem.Flag){
 			if(TradeColorIndex == NOT_SETTING_COLOR && !cWareHouse.TabCanPut(&MouseItem))
-				AddChatBuff((char *)"> Armazem: esta aba esta so para retirada. Libere na Loja, aba Passe." , 0);
+				AddChatBuff((char *)"> Armazem: esta aba esta so para retirada. Libere na Loja, aba VIP." , 0);
 		
 			cInvenTory.CheckRequireItemToSet(&MouseItem); //셋팅될수있는 아이템인지 값을 넣어준다 
 			if(TradeColorIndex == NO_BOX_COLOR || TradeColorIndex == NOT_SETTING_COLOR)return; //셋팅될수없으면 리턴한다 

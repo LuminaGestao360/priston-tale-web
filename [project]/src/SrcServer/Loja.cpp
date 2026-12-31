@@ -48,6 +48,7 @@ struct sLOJA_ITEM {
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *FindUserFromID( char *szID );
+extern STG_AREA *FindStageField( int x, int z );		// OnSever.cpp
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp: an account of *GM_ACCOUNT
 int Aura_IsGmId( const char *szID );
 int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
@@ -474,6 +475,26 @@ int Loja_ChatCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		int gm = Aura_IsGm( lpPlayInfo );
 		if ( gm && !lpPlayInfo->AdminMode ) lpPlayInfo->AdminMode = 1;
 		wsprintf( msg , "#PTDAILY|GM|S|%d|%d" , gm ? 4 : lpPlayInfo->AdminMode , LojaGetGems( lpPlayInfo->szID ) );
+		SendQuickMessage2( lpPlayInfo , msg );
+		return TRUE;
+	}
+	// /gm_online: who is playing, for the GM panel (gm.js). #PTDAILY|GM|I, one |L|account|name|level;class;map for each
+	// (name empty: still choosing the character) and |F|count. Only a *GM_ACCOUNT: it shows account IDs.
+	if ( lstrcmpi( szChatCommand , "/gm_online" )==0 ) {
+		if ( !Aura_IsGm( lpPlayInfo ) ) return FALSE;
+		int count = 0;
+		SendQuickMessage2( lpPlayInfo , "#PTDAILY|GM|I" );
+		for ( int i=0; i<CONNECTMAX; i++ ) {
+			rsPLAYINFO *p = &rsPlayInfo[i];
+			if ( !p->lpsmSock || !p->szID[0] ) continue;
+			int world = p->smCharInfo.szName[0] && p->TransInfoFlag;
+			STG_AREA *a = world ? FindStageField( p->Position.x , p->Position.z ) : 0;
+			wsprintf( msg , "#PTDAILY|GM|L|%.31s|%.31s|%d;%d;%d" , p->szID , world ? p->smCharInfo.szName : "" ,
+				world ? (int)p->smCharInfo.Level : 0 , world ? (int)p->smCharInfo.JOB_CODE : 0 , a && a->lpField ? (int)a->lpField->FieldCode : -1 );
+			SendQuickMessage2( lpPlayInfo , msg );
+			count++;
+		}
+		wsprintf( msg , "#PTDAILY|GM|F|%d" , count );
 		SendQuickMessage2( lpPlayInfo , msg );
 		return TRUE;
 	}

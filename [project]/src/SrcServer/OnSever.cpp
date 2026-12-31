@@ -1238,6 +1238,7 @@ void Mare_Tick();
 int Segredos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Segredos.cpp
 int Segredos_OnSay( rsPLAYINFO *p , const char *szSaid );
 void Segredos_OnKill( rsPLAYINFO *p , smCHAR *c );
+void Segredos_OnDeath( smCHAR *c );
 void Segredos_Tick();
 void Segredos_PointsReopen();		// the birth places closed around the hidden merchants open again
 void Cacadas_Tick();							// Cacadas.cpp
@@ -10115,6 +10116,7 @@ int srAutoCharMain( smCHAR *lpChar )
 			Cacadas_OnDeath( lpChar );		// everyone who hit the boss of a Grande Cacada (Cacadas.cpp)
 			Pvp_OnDeath( lpChar );			// the boss of the Zona de Guerra (Pvp.cpp)
 			Chefes_OnDeath( lpChar );		// when the boss of a map fell, and who hit it most (Chefes.cpp)
+			Segredos_OnDeath( lpChar );		// everyone who hit the rare creature (Segredos.cpp)
 			Jornada_OnDeath( lpChar );		// everyone who hit the boss of a map (Jornada.cpp)
 			if ( lpChar->lpAttackDamageList ) {
 				//공격자 목록 기억

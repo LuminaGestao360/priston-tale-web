@@ -21,10 +21,11 @@
 //   #PTDAILY|K|C|id|state|kills|goal|minLevel|daysLeft|activeCount     state 0 offer, 1 active, 2 delivered
 //   #PTDAILY|K|X|id|title|prizeText
 //   #PTDAILY|K|S|id|story
-//   #PTDAILY|K|T|id|kind;npc;who receives;field;choice made|option 1|option 2      after S, only for who is not a plain kill or was asked with NPC 0
+//   #PTDAILY|K|T|id|kind;npc;who receives;field;choice made;from level;to level;bosses only;map to hunt in|option 1|option 2      after S
 //   #PTDAILY|K|L|npc|field;x;z|name|where                              where that NPC stands
 //   #PTDAILY|K|P|id|step|text                                          what the place or clue number step said
 //   #PTDAILY|K|V|npc|how many|field;x;z|name|where|one of them            with NPC 0: who has something new for his level
+//   #PTDAILY|K|R|npc|field;x;z|name|where|title|state                  with NPC 0: a mission that comes back and he can do now: 0 to accept, 1 carried
 //   #PTDAILY|K|M|text                                                  notice
 //   #PTDAILY|K|Z|npc                                                   end
 #include <windows.h>
@@ -52,6 +53,7 @@ void Oferenda_AddLemb( const char *szID , int add );			// Oferenda.cpp
 int Aura_IsGm( rsPLAYINFO *p );									// Aura.cpp
 
 #define CT_TALKS 96
+#define CT_ROUND 10			// levels over its monsters at which a round is no longer told
 #define CT_FRESH 25			// levels a mission stays in the list of the new ones
 #define CT_NEAR 900			// how near its NPC a "levar" is handed in
 
@@ -220,6 +222,11 @@ void Contratos_Save( sCTCHAR *c )
 	c->dirty = 0;
 }
 
+void Contratos_SaveAll()
+{
+	for ( int i=0; i<CT_CACHE; i++ ) if ( Cache[i].name[0] && Cache[i].dirty ) Contratos_Save( &Cache[i] );
+}
+
 // Guarda.cpp: the character was deleted
 void Contratos_Forget( const char *szName )
 {
@@ -357,8 +364,8 @@ static void SendOne( rsPLAYINFO *p , sCTCHAR *c , sCT *ct , int npc , int active
 	SendQuickMessage2( p , msg );
 	wsprintf( msg , "#PTDAILY|K|S|%d|%s" , ct->id , ct->story );
 	SendQuickMessage2( p , msg );
-	if ( !ct->kind && !ct->choice && npc ) return;
-	wsprintf( msg , "#PTDAILY|K|T|%d|%d;%d;%d;%d;%d|%s|%s" , ct->id , ct->kind , ct->npc , Receiver( ct ) , Missoes_Field( ct ) , st==2 && s>=0 ? c->kills[s] : 0 , ct->opt[0] , ct->opt[1] );
+	wsprintf( msg , "#PTDAILY|K|T|%d|%d;%d;%d;%d;%d;%d;%d;%d;%d|%s|%s" , ct->id , ct->kind , ct->npc , Receiver( ct ) , Missoes_Field( ct ) , st==2 && s>=0 ? c->kills[s] : 0 ,
+		ct->lvA , ct->lvB , ct->boss , st<2 && ct->minLevel<=(int)p->smCharInfo.Level ? Missoes_Where( p , ct ) : -1 , ct->opt[0] , ct->opt[1] );
 	SendQuickMessage2( p , msg );
 	if ( st ) for ( int i=0; i<( st==2 ? ct->goal : kills ) && StepText( ct , i , text , sizeof(text) ); i++ ) {
 		wsprintf( msg , "#PTDAILY|K|P|%d|%d|%s" , ct->id , i , text );
@@ -387,6 +394,30 @@ static void SendOffers( rsPLAYINFO *p , sCTCHAR *c )
 		if ( !n ) continue;
 		wsprintf( msg , "#PTDAILY|K|V|%d|%d|%d;%d;%d|%s|%s|%s" , w->id , n , w->field , w->x , w->z , w->name , w->where , first->title );
 		SendQuickMessage2( p , msg );
+	}
+	// the rounds: those that come back, while the band of their monsters still is of his level
+	for ( int i=0; i<CtCount; i++ ) {
+		sCT *ct = &Cts[i]; int kills, left, st; sCTNPC *w = NpcOf( ct->npc );
+		if ( !ct->repeat || !w || w->field<0 || ct->minLevel>lv || ct->lvB+CT_ROUND<lv || Locked( c , ct ) ) continue;
+		st = StateOf( c , ct , &kills , &left );
+		if ( st==2 ) continue;
+		wsprintf( msg , "#PTDAILY|K|R|%d|%d;%d;%d|%s|%s|%s|%d" , w->id , w->field , w->x , w->z , w->name , w->where , ct->title , st );
+		SendQuickMessage2( p , msg );
+	}
+}
+
+// After a delivery: the chapter that it opened, unless the prize's own words already say who comes next
+static void TellNext( rsPLAYINFO *p , sCTCHAR *c , sCT *done )
+{
+	char t[200];
+	if ( strstr( done->prizeText , "Agora" ) || strstr( done->prizeText , "fale com" ) || strstr( done->prizeText , "Fale com" ) ) return;
+	for ( int i=0; i<CtCount; i++ ) {
+		sCT *ct = &Cts[i]; int kills, left; sCTNPC *w = NpcOf( ct->npc );
+		if ( ct->after!=done->id || ct->repeat || !w || Locked( c , ct ) || StateOf( c , ct , &kills , &left ) ) continue;
+		if ( ct->minLevel>(int)p->smCharInfo.Level ) wsprintf( t , u8"A história continua no nível %d, com %s%s%s." , ct->minLevel , w->name , w->where[0] ? ", em " : "" , w->where );
+		else wsprintf( t , u8"A história continua: fale com %s%s%s." , w->name , w->where[0] ? ", em " : "" , w->where );
+		Contratos_Notice( p , t );
+		return;
 	}
 }
 
@@ -539,6 +570,7 @@ int Contratos_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 			Contratos_Notice( p , note );
 			if ( ct->exp>0 ) Aventura_Give( p , ct->exp , ct->lvB , "contrato" );
 			Cartas_On( p , "contrato" , ct->id );
+			TellNext( p , c , ct );
 		}
 		SendNpc( p , Receiver( ct ) );
 		return TRUE;

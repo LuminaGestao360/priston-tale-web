@@ -38,6 +38,7 @@ void Contratos_CheckLoad();
 sCTCHAR *Contratos_Get( rsPLAYINFO *p );
 sCT *Contratos_Find( int id );
 void Contratos_Save( sCTCHAR *c );
+void Contratos_SaveAll();													// the kills not yet written
 void Contratos_Notice( rsPLAYINFO *p , const char *text );
 int Contratos_InMaps( sCT *ct , STG_AREA *a );
 void Contratos_Step( rsPLAYINFO *p , sCTCHAR *c , int slot , sCT *ct );		// one more place, clue or deed; at the goal it tells where to go back
@@ -46,8 +47,15 @@ void Contratos_Step( rsPLAYINFO *p , sCTCHAR *c , int slot , sCT *ct );		// one 
 void Missoes_Tick();
 int Missoes_Field( sCT *ct );												// the first map of the contract, -1 = anywhere
 int Missoes_Clue( rsPLAYINFO *p , sCT *ct , int have );						// did this kill leave a clue?
+int Missoes_MayEnter( rsPLAYINFO *p , sFIELD *f );							// a map of the hunt open to his level
+int Missoes_Best( rsPLAYINFO *p , int lvA , int lvB );						// the best map for him to hunt monsters of these levels, -1 = none
+int Missoes_Where( rsPLAYINFO *p , sCT *ct );								// where to go for a contract that names no map, -1 = none
 void Missoes_Forget( rsPLAYINFO *p );										// the guide on the screen is sent again
 int Marcos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );
 int Marcos_Count( rsPLAYINFO *p );
+
+// Chefes.cpp
+int Chefes_Next( rsPLAYINFO *p , int lvA , int lvB , int skip , int *minutes , char *name , int size );	// the map of the next boss
+void Chefes_MapName( int field , char *name , int size );
 
 #endif

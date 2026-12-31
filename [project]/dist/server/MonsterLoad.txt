@@ -329,6 +329,10 @@ HUNT_56_TitadasAreias.inf
 HUNT_62_AlgozsemNome.inf
 HUNT_94_ColossodePerum.inf
 HUNT_100_OlhardaNevasca.inf
+HUNT_146_VigiadoLimiar.inf
+HUNT_150_RainhadasCinzas.inf
+HUNT_172_JuizdoSilencio.inf
+HUNT_176_GuardiaoAfogado.inf
 MS_28_GraveKeeper.inf
 MS_52_PrisonWarden.inf
 MS_74_ShadeStalker.inf

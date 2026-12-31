@@ -19,3 +19,14 @@ chefe o_forever-fall-02 | 159 | A AC ACB | As folhas caíram há cem anos. Eu ai
 chefe o_forever-fall-04 | 169 | C CB CBL | O mar me devolveu. Ninguém veio me buscar. | Quem me chamava pelo nome? Era você? | Fique perto de mim. Fique, ou morra longe!
 chefe LLDungeon1 | 184 | B BL BLC | Eu escrevia nomes. Agora eu risco. | Qual é o meu? Alguém sabe qual é o meu? | Lira... alguém disse Lira?
 chefe LLDungeon2 | 200 | AC BLC BCLA | Esta é a última memória do mundo. Você não vai levá-la. | A névoa acabou? Mentira. Eu ainda a ouço. | Se for verdade, prove. Fique de pé!
+// Os chefes das Grandes Cacadas: "chefe @NOME" (o nome do Cacadas.txt), em qualquer mapa. O nivel aqui nao conta.
+chefe @Olho da Nevoa | 28 | A AA AC | Quem passa pela floresta? Eu vejo todos. | O olho não fecha. O olho nunca fecha! | Eu vigiava para alguém. Para quem?
+chefe @Rei sem Coroa | 32 | A AC AAC | Ajoelhe-se. Eu sou o rei daqui. | Guardas! Guardas! Onde estão os meus guardas? | Diga o meu nome, e eu deixo você ir!
+chefe @Tita das Areias | 56 | C AC CCA | Quem me acordou? | A areia lembra de cada passo seu. | Eu não durmo mais. Ninguém dorme mais!
+chefe @Algoz sem Nome | 62 | A BA BAC | A guerra não acabou. Ninguém me avisou. | Meu batalhão está atrás de mim. Você não vê? | Se a guerra acabou, por que eu ainda estou aqui?
+chefe @Colosso de Perum | 94 | C CL CAL | INTRUSO NOS TRILHOS. | ORDEM PERDIDA. GUARDAR DE TODOS. | NÚCLEO ABERTO. NÃO CHEGUE PERTO. CHEGUE PERTO.
+chefe @Olhar da Nevasca | 100 | B BC BLC | Mais um. Eu conto todos os que passam. | A conta não fecha. Falta você. | Comece de novo. Um, dois, três...
+chefe @Vigia do Limiar | 146 | A BC BLC | De que lado você veio? | Você já passou por aqui. Ou vai passar. | A porta está aberta! Quem abriu a porta?
+chefe @Rainha das Cinzas | 150 | B BA BLA | Traga o seu nome. O fogo está baixo. | Queima bonito, não queima? | O mar vem me apagar! Fique perto, fique perto!
+chefe @Guardiao Afogado | 176 | C CB CLB | Fique atrás de mim. A água vem aí. | Eu prometi. Eu prometi a eles! | Ninguém saiu. Ninguém saiu, e eu ainda espero!
+chefe @Juiz do Silencio | 172 | BA BLC BCLA | Você lembra. Isso é uma confissão. | Silêncio no tribunal! | A sentença é esquecer. Para você e para mim!

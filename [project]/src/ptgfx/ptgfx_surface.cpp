@@ -1053,6 +1053,54 @@ GLuint PtGfx_CompileProgram( const char *szVS, const char *szFS, const char **at
 	return prog;
 }
 
+#ifdef __EMSCRIPTEN__
+#define PT_COMPLETION_STATUS_KHR 0x91B1
+static BOOL s_bParallelCompile;
+#endif
+
+GLuint PtGfx_StartProgram( const char *szVS, const char *szFS, const char **attribs, int nAttribs )
+{
+#ifdef __EMSCRIPTEN__
+	s_bParallelCompile = emscripten_webgl_enable_extension( emscripten_webgl_get_current_context(), "KHR_parallel_shader_compile" );
+	if ( s_bParallelCompile ) {
+		const char *body[2] = { szVS, szFS };
+		GLenum types[2] = { GL_VERTEX_SHADER, GL_FRAGMENT_SHADER };
+		GLuint prog = glCreateProgram();
+		for ( int i=0; i<2; i++ ) {
+			const char *src[2] = { PTGL_GLSL_HEADER, body[i] };
+			GLuint sh = glCreateShader( types[i] );
+			glShaderSource( sh, 2, src, NULL );
+			glCompileShader( sh );			// no status asked: that would wait for the compiler
+			glAttachShader( prog, sh );
+			glDeleteShader( sh );
+		}
+		for ( int i=0; i<nAttribs; i++ ) glBindAttribLocation( prog, i, attribs[i] );
+		glLinkProgram( prog );
+		return prog;
+	}
+#endif
+	return PtGfx_CompileProgram( szVS, szFS, attribs, nAttribs );
+}
+
+int PtGfx_ProgramState( GLuint prog )
+{
+	if ( !prog ) return -1;
+#ifdef __EMSCRIPTEN__
+	if ( s_bParallelCompile ) {
+		GLint done = 0;
+		glGetProgramiv( prog, PT_COMPLETION_STATUS_KHR, &done );
+		if ( !done ) return 0;
+	}
+#endif
+	GLint ok = 0;
+	glGetProgramiv( prog, GL_LINK_STATUS, &ok );
+	if ( ok ) return 1;
+	char log[4096] = "";
+	glGetProgramInfoLog( prog, sizeof(log), NULL, log );
+	PtGL_Log( "shader link error:\n%s", log );
+	return -1;
+}
+
 static const char *s_VS2D =
 	"in vec2 aPos;\n"
 	"in vec2 aTex;\n"

@@ -300,9 +300,10 @@ static void PtBuild( STG_AREA *a , sPT_MAP *m )
 		m->spot[k].x = c->x; m->spot[k].z = c->z; m->spot[k].red = red;
 	}
 	m->count = count;
-	// born again sooner: about twice a second for the whole map, and a place waits 1 s at the most
-	if ( a->rsMonsterList.OpenInterval>0x0F ) a->rsMonsterList.OpenInterval = 0x0F;
-	if ( a->rsMonsterList.dwIntervalTime>1000 ) a->rsMonsterList.dwIntervalTime = 1000;
+	// no more monsters on the map than the spots ask for: the load on the server never grows (the birth rate is the .spm's)
+	int total = 0;
+	for ( int k=0; k<count; k++ ) total += k<PT_RED ? ( level<20 ? 10 : 14 ) : ( level<20 ? 5 : 7 );
+	if ( a->rsMonsterList.LimitMax>total ) a->rsMonsterList.LimitMax = total;
 }
 
 static sPT_MAP *PtOf( STG_AREA *a )

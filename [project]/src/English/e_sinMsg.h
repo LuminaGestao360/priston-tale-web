@@ -759,7 +759,13 @@ char *UpKeepItemName[] = {
 	"Mana Recharging Potion",
 	"Might of awell",
 	"Mana Reduce Potion",
-	"Phoenix",
+	"Phoenix",		// the next six were missing: the table of each language is copied over this one, as long as this one
+	"Terry",
+	"Nepsys",
+	"Io",
+	"Mute",
+	"Vampiric Cuspid EX",
+	"Stamina Reduce Potion",
 	0,
 };
 

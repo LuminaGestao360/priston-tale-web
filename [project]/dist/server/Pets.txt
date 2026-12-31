@@ -27,8 +27,10 @@ despertar 163
 // pontos A B C = pontos de crescimento por monstro, por chefe, e quantos niveis abaixo do jogador o monstro ainda conta
 pontos 1 25 30
 //
-// petisco A B C = preco em Lembrancas, preco em gemas (0 tira da venda), quantos por dia fazem crescer (depois, so matam a fome)
+// petisco A B C = preco em Lembrancas, preco em gemas (0 tira da venda), quantos por dia, pagos em Lembrancas, fazem crescer (depois, so matam a fome)
 petisco 40 15 5
+// petisco_cresce A B = quanto do nivel, em %, cada petisco da: pago em Lembrancas, e pago em gemas (estes sem limite por dia)
+petisco_cresce 3 10
 // curativo A = Lembrancas. reanimar A B = Lembrancas, gemas (sem pagar, ele levanta em 2 horas)
 curativo 40
 reanimar 200 50

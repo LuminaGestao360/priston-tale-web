@@ -29,6 +29,15 @@ int main()
 		sPETNOW low = { k, 1, 0, 0, 0, 0 }, high = { k, 30, 3, 5, 5, 0 };
 		if ( sinPet_Power( low )<1 || sinPet_Power( high )>11 ) is( "a forca vai de 1 a 11" , k , 0 );
 	}
+	// treats in gems (10% each) take it from 1 to 30: never more than 10 for a level, and never one too many
+	int all = 0;
+	for ( int i=1; i<PET_LEVELS; i++ ) {
+		int n = sinPet_Treats( i , 0 , 10 ), one = sinPet_Treat( i , 10 );
+		if ( n>10 || n*one<sinPet_Need( i ) || ( n-1 )*one>=sinPet_Need( i ) ) is( "petiscos para um nivel" , n , i );
+		all += n;
+	}
+	printf( "do 1 ao 30: %d petiscos em gemas\n" , all );
+	is( "nivel cheio nao pede petisco" , sinPet_Treats( 10 , sinPet_Need( 10 ) , 10 ) , 0 );
 	puts( bad ? "com erros" : "tudo certo" );
 	return bad!=0;
 }

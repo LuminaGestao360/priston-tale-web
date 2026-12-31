@@ -1548,6 +1548,8 @@ void cINVENTORY::RButtonDown(int x , int y)
 					cMessageBox.ShowMessage(MESSAGE_NOT_ENOUGH_MONEY);
 			}
 		}
+		chaPremiumitem.SyncEffects();
+		sPtUseItem PtUseItem( &InvenItem[SelectInvenItemIndex-1] );		// HaPremiumItem.cpp
 		//Force Orb를 사용한다
 		if((InvenItem[SelectInvenItemIndex-1].CODE &sinITEM_MASK2 ) == sinFO1)
 		{

@@ -2552,10 +2552,44 @@ void sinTestKey()
 
 
 //트레이드 요구가 들어오면 값을 셋팅한다 
+#ifdef __EMSCRIPTEN__
+static DWORD PtTradeAsk = 0;		// who asks to trade, while the page shows the question
+
+// The page's answer (chat.js). 1: the trade was asked back to the server, 2: too far, 0: not now
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_TradeAnswer( int yes )
+{
+	DWORD code = PtTradeAsk;
+	PtTradeAsk = 0;
+	if ( !yes || !code || cTrade.OpenFlag || MouseItem.Flag ) return 0;
+	if ( GetTradeDistanceFromCode( code )!=TRUE ) return 2;
+	SendRequestTrade( code , 1 );
+	return 1;
+}
+
+// TRUE: the page asks, and the game draws no box of its own (it hung at the top, under the page's Menu)
+static int PtPage_Trade( const char *szName )
+{
+	return MAIN_THREAD_EM_ASM_INT( {
+		var f = Module['ptTrocaPedido']; var e = $0; while ( HEAPU8[e] ) e++;
+		if ( !f ) return 0;
+		try { f( new TextDecoder( 'windows-1252' ).decode( HEAPU8.slice( $0 , e ) ) ); } catch ( x ) { return 0; }
+		return 1;
+	} , szName );
+}
+#endif
+
 int sinRequestTrade(DWORD CODE , char *CharName)
 {
 	if(cTrade.OpenFlag)
 		return FALSE;
+
+#ifdef __EMSCRIPTEN__
+	PtTradeAsk = CODE;
+	if ( PtPage_Trade( CharName ) ) {
+		cTrade.TradeRequestFlag = 0;
+		return TRUE;
+	}
+#endif
 
 	cTrade.TradeRequestFlag = 1;
 	cTrade.TradeCharCode = CODE;

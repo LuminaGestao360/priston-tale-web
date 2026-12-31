@@ -200,6 +200,10 @@ void PtGfx_TracePixels( const char *szWhat );
 
 BOOL	PtGfx_InitGL( HWND hWnd );
 GLuint	PtGfx_CompileProgram( const char *szVS, const char *szFS, const char **attribs, int nAttribs );
+// A program too big to wait for: StartProgram hands it to the browser and returns at once; ProgramState says when it
+// can be used (0: not yet, 1: ready, -1: failed). Elsewhere it is built on the spot.
+GLuint	PtGfx_StartProgram( const char *szVS, const char *szFS, const char **attribs, int nAttribs );
+int		PtGfx_ProgramState( GLuint prog );
 void	PtGfx_BindRenderTarget( PtSurface *pSurface );
 // dst is in the bound target's game-size pixels; bPhysDst: in its GPU-size pixels instead
 void	PtGfx_Draw2DQuad( GLuint tex, int texW, int texH, const RECT &src, const RECT &dst, BOOL bKeyed, BOOL bOpaque, BOOL bBlend = FALSE, BOOL bPhysDst = FALSE );

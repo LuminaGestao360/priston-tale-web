@@ -19533,7 +19533,10 @@ static DWORD DeckWeaponFamily( int JobCode )
 	return 0;
 }
 
-// /dar_set: 150 to 200, only that level's set (tools/conjuntos; 200 takes the divine piece where there is one)
+// /dar_set: 150 to 200, only that level's set (tools/conjuntos); DECK_DIVINE, the divine pieces (Divino.cpp), and the
+// Eternal one only where there is no divine (the amulet)
+#define DECK_DIVINE 210
+static const char *DeckSetName[] = { "150 Solaris" , "160 Rubrion" , "170 Azuron" , "180 Violeth" , "190 Nocturne" , "200 Eterno" , "Divino" };
 static int DeckTier = 0;
 
 // the best item of a family the player can wear, made into *lpItem
@@ -19553,10 +19556,11 @@ static int DeckPickItem( rsPLAYINFO *lpPlayInfo , DWORD dwFamily , int Aging , s
 			if ( lpDef->Level>lpChar->Level ) continue;
 			if ( !CanClassUseWeapon( JobCode, lpDef->CODE ) ) continue;
 			int ord = DeckItemOrdinal( lpDef->CODE );
-			if ( ord<=0 || ( ord>30 && !DeckIsNewGear( lpDef->CODE ) ) ) continue;	// event, costume and premium items
+			int divine = ord==80 && lpDef->Level>=200;		// numbered past the new gear list
+			if ( ord<=0 || ( ord>30 && !divine && !DeckIsNewGear( lpDef->CODE ) ) ) continue;	// event, costume and premium items
 			if ( DeckTier && dwFamily!=sinOS1 ) {
-				int want = ( ( dwFamily==sinDA1 || dwFamily==sinDA2 ) ? 11 : 74 ) + ( DeckTier-150 )/10;
-				if ( lpDef->Level<150 || ( ord!=want && !( DeckTier==200 && ord==want+1 ) ) ) continue;
+				int want = ( ( dwFamily==sinDA1 || dwFamily==sinDA2 ) ? 11 : 74 ) + ( DeckTier==DECK_DIVINE ? 5 : ( DeckTier-150 )/10 );
+				if ( lpDef->Level<150 || ( ord!=want && !( DeckTier==DECK_DIVINE && ord==want+1 ) ) ) continue;
 			}
 			for ( i=0; i<TriedCount; i++ ) if ( Tried[i]==cnt ) break;
 			if ( i<TriedCount ) continue;
@@ -20116,16 +20120,18 @@ static int GmSetCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	}
 	if ( strncmp( szChatCommand , "/dar_set " , 9 ) || !Aura_IsGm( lpPlayInfo ) || !lpPlayInfo->AdminMode ) return FALSE;
 
+	static const char *volatile szMark = "SET-DIVINO";		// the VPS script looks for this text
+	(void)szMark;
 	char name[32] = { 0 };
 	int tier = 0, aging = 0;
 	sscanf( szChatCommand+9 , "%31s %d %d" , name , &tier , &aging );
-	if ( !name[0] || tier<150 || tier>200 || tier%10 ) {
-		GmCheats_Whisper( lpPlayInfo , "> Use assim: /dar_set Nome 150 a 200 (de 10 em 10) e o aging de 0 a 25" );
+	if ( !name[0] || tier<150 || tier>DECK_DIVINE || tier%10 ) {
+		GmCheats_Whisper( lpPlayInfo , "> Use: /dar_set Nome set aging. Set: 150 a 200 de 10 em 10, ou 210 = Divino. Nome . = voce" );
 		return TRUE;
 	}
 	if ( aging<0 ) aging = 0;
 	if ( aging>25 ) aging = 25;
-	rsPLAYINFO *p = FindUserFromName( name );
+	rsPLAYINFO *p = lstrcmp( name , "." ) ? FindUserFromName( name ) : lpPlayInfo;
 	if ( !p || !p->lpsmSock || !p->TransInfoFlag ) {
 		GmCheats_Whisper( lpPlayInfo , "> Esse personagem nao esta no jogo agora." );
 		return TRUE;
@@ -20143,7 +20149,8 @@ static int GmSetCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	GmSet[slot].asked = GetTickCount();
 
 	int level = p->smCharInfo.Level;
-	if ( level<tier ) level = tier>CHAR_LEVEL_MAX ? CHAR_LEVEL_MAX : tier;
+	int need = tier>200 ? 200 : tier;
+	if ( level<need ) level = need>CHAR_LEVEL_MAX ? CHAR_LEVEL_MAX : need;
 	GmMoveLevel( p , level );
 
 	smTRANS_COMMAND smTransCommand;
@@ -20156,7 +20163,7 @@ static int GmSetCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	p->lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
 	char msg[200];
-	wsprintf( msg , "> %s: nivel %d, quinta classe e o set %d." , p->smCharInfo.szName , level , tier );
+	wsprintf( msg , "> %s: nivel %d, quinta classe e o set %s." , p->smCharInfo.szName , level , DeckSetName[( tier-150 )/10] );
 	GmCheats_Whisper( lpPlayInfo , msg );
 	rsRecordAdminCommand( lpPlayInfo , szChatCommand , 1 );
 	return TRUE;

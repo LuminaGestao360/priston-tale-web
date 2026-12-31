@@ -15151,11 +15151,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		break;
 
 		///////////////////////////// 2차 ///////////////////////////
-	case SKILL_PLAY_HOLY_VALOR:
-		if ( this==lpCurPlayer ) {
-			//파티원에게 스킬 사용 정보 보내기
-			SendPartySkillToServer( SKILL_PLAY_HOLY_VALOR , point , 200 , 0 , 0 , 0 , 0 );
-		}
+	case SKILL_PLAY_HOLY_VALOR:			// (sent when it is cast: SkillSub.cpp)
 		break;
 
 	case SKILL_PLAY_BRANDISH:
@@ -15320,9 +15316,6 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 		if ( chrAttackTarget ) {
 			if ( chrAttackTarget->smCharInfo.State==smCHAR_STATE_USER ) {
 				AssaParticle_TriumphOfValhallaMember( this , chrAttackTarget , T_Of_Valhalla_Time[ point-1 ] );
-				if ( this==lpCurPlayer ) {
-					SendProcessSKillToServer( SKILL_PLAY_TRIUMPH_OF_VALHALLA , point , chrAttackTarget->dwObjectSerial, smCharInfo.Level );
-				}
 			}
 		}
 		else {
@@ -15609,15 +15602,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 					break;
 			}
 */
-			if ( this==lpCurPlayer )		// (every game that saw it sent it too)
-				SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , point, chrAttackTarget->dwObjectSerial, param );
-		}
-		else {
-			if ( this==lpCurPlayer ) {
-				SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , point , lpCurPlayer->dwObjectSerial, param );
-				cSkill.SetEnchant_Weapon( Enchant_Weapon_Time[point-1],point);
-			}
-		}
+		}		// (sent when it is cast: SkillSub.cpp)
 		break;
 
 	case SKILL_PLAY_DEAD_RAY:

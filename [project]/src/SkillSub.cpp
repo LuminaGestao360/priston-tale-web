@@ -608,6 +608,8 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		//////////////////////// 2차 스킬 /////////////////////////
 	case SKILL_HOLY_VALOR:
 		if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
+			// sent now, not in the middle of the gesture: when that was cut short the group got nothing
+			SendPartySkillToServer( SKILL_PLAY_HOLY_VALOR , lpSkill->Point , 200 , 0 , 0 , 0 , 0 );
 			lpCurPlayer->AttackSkil = SKILL_PLAY_HOLY_VALOR;
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
@@ -899,6 +901,8 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				cnt = rand()%3;
 				lpCurPlayer->AttackSkil |= ( cnt<<12 );
 				lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
+				SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , lpSkill->Point , lpCurPlayer->dwObjectSerial , cnt );		// now, as Holy Valor
+				cSkill.SetEnchant_Weapon( Enchant_Weapon_Time[lpSkill->Point-1] , lpSkill->Point );
 
 				lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 				lpCurPlayer->MotionLoopSpeed = 70;
@@ -3074,6 +3078,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			lpCurPlayer->AttackSkil = SKILL_PLAY_TRIUMPH_OF_VALHALLA;
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , lpChar ,0,0,0 );
+			SendProcessSKillToServer( SKILL_PLAY_TRIUMPH_OF_VALHALLA , lpSkill->Point , lpChar->dwObjectSerial , lpCurPlayer->smCharInfo.Level );
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
 			return TRUE;
@@ -3460,6 +3465,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			cnt = rand()%3;
 			lpCurPlayer->AttackSkil |= ( cnt<<12 );
 			lpCurPlayer->BeginSkill(lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
+			SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , lpSkill->Point , lpChar->dwObjectSerial , cnt );
 
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 

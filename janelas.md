@@ -26,6 +26,8 @@ O site repete essas medidas em `PIECES` de `mover.js`: mude as duas juntas.
   desenhado: sem isso, a janela Desfazer Mix aparecia ao lado da loja.
   Bolsa, status e habilidades fechados esperam abaixo da tela: com a barra movida, o que começa ali também não é desenhado.
 - `dsMoveOn` liga isso só em volta do `sinDraw`.
+- A caixa de ressuscitar (Campo, Cidade, Sair) é desenhada dentro de `cSHOP::Draw`, mas não é da loja: ela fica sempre no
+  meio (`dsMoveLeftScope Fixed( 0 )`). Sem isso ela andava com a loja e os cliques ficavam no lugar antigo.
 
 ## Regra
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Painel de GM: lista de quem esta online (/gm_online). Troca so o server.exe (e a SDL2.dll).
+# Painel de GM: quem esta online (/gm_online) e set de teste para um jogador (/dar_set). Troca so o server.exe (e a SDL2.dll).
 # Nao toca em contas, personagens nem listas. Rodar antes ou depois do Publish no Lovable.
 #
 # Na VPS, como root:
@@ -66,7 +66,7 @@ avisar() {
 
 echo "1/4 Baixando..."
 baixar() { curl -fsSL --retry 3 -o "$T/server.exe" $U/server.exe && curl -fsSL --retry 3 -o "$T/SDL2.dll" $U/SDL2.dll; }
-certo() { grep -aqF '/gm_online' "$T/server.exe" && grep -aqF 'aviso.txt' "$T/server.exe"; }
+certo() { grep -aqF '/gm_online' "$T/server.exe" && grep -aqF '/dar_set' "$T/server.exe" && grep -aqF 'aviso.txt' "$T/server.exe"; }
 baixar 2>/dev/null
 # o programa e gerado uns 6 minutos depois de cada mudanca
 for i in $(seq 1 30); do
@@ -87,7 +87,7 @@ for f in server.exe SDL2.dll; do cp -f "$T/$f" "$DIR"/; done
 
 echo "4/4 Ligando o servidor (ate 2 minutos)..."
 if religar; then
-  echo "PRONTO! Servidor no ar com a lista de quem esta online no Painel GM. Mande o print desta tela na conversa."
+  echo "PRONTO! Servidor no ar com a lista de quem esta online e o set de teste no Painel GM. Mande o print desta tela na conversa."
   exit 0
 fi
 echo "NAO ABRIU, voltando o anterior..."

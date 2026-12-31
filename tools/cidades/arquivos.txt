@@ -762,3 +762,5 @@ data/image/Sinimage/Quest/haQuestundead_Epass_M.sin
 data/image/Sinimage/Quest/haQuestundead_Epass_T.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_M.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_T.sin
+# Buffs de grupo chegam a todos do grupo (grupo.md)
+marca BUFFS-DE-GRUPO

@@ -2489,7 +2489,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
+			lstrcpy(szTempSkillDoc,Area17);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 			wsprintf(szTempSkillDoc2,"%d\r",Mechanic_Bomb_Attack_Range[pSkill->Point+i-1]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
@@ -2905,7 +2905,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
+			lstrcpy(szTempSkillDoc,Area17);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 			wsprintf(szTempSkillDoc2,"%d\r",G_Pike_Range[pSkill->Point+i-1]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
@@ -2981,7 +2981,7 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			lstrcpy(szTempSkillDoc,ShootingRangeName);
+			lstrcpy(szTempSkillDoc,Area17);
 			lstrcat(szSkillInfoBuff,szTempSkillDoc);
 			wsprintf(szTempSkillDoc2,"%d\r",VenomSpear_Range[pSkill->Point+i-1]);
 			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);

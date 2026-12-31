@@ -160,6 +160,7 @@
   <ItemGroup>
     <ClCompile Include="AutoHunt.cpp" />
     <ClCompile Include="Caminho.cpp" />
+    <ClCompile Include="Passo.cpp" />
     <ClCompile Include="Wardrobe.cpp" />
     <ClCompile Include="Aparencia.cpp" />
     <ClCompile Include="AparenciaPintura.cpp" />
@@ -514,6 +515,7 @@
     <ClInclude Include="mini_dump.h" />
     <ClInclude Include="AutoHunt.h" />
     <ClInclude Include="Caminho.h" />
+    <ClInclude Include="Passo.h" />
     <ClInclude Include="Wardrobe.h" />
     <ClInclude Include="Aparencia.h" />
     <ClInclude Include="AparenciaPintura.h" />

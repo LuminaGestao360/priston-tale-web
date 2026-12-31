@@ -40,5 +40,6 @@ int  Cam_Left();											// map units left along the path
 int  Cam_Walks( POINT3D *lpPosi, int x, int z );			// would it get there (map units) always aiming at it? lpPosi: where it ends
 int  Cam_Steer( int Angle );								// that angle, or the nearest to it in which the next step is not stuck. -1: none
 int  Cam_FreeTurn( int Wish, int First );					// jammed: the turn from Wish that really leads somewhere
+int  Cam_Test( const POINT3D *lpFrom, int Angle, int dist, POINT3D *lpEnd, int nTurns );	// one step of the character: 0 blocked, 1 straight, 2 or 3 the game's own slide (nTurns 3)
 int  Cam_OnGround( int Stage );								// ground of that slot under the character, near its feet
 extern int CamExpanded;										// nodes of the last search (PtWeb_GoDebug)

@@ -135,6 +135,7 @@ void Elos_Forget( const char *szName );
 void Chama_Forget( const char *szName );
 void Companhia_Forget( const char *szName );
 void Divino_Forget( const char *szName );
+const char *Basicas_Key( int i );
 void Torre_Forget( const char *szName );
 
 void Personagem_Apagado( const char *szID , const char *szName )
@@ -178,4 +179,11 @@ void Personagem_Apagado( const char *szID , const char *szName )
 		wsprintf( to , "%s\\Boas.txt.n%d" , dir , level );
 		if ( !MoveFile( from , to ) ) DeleteFile( from );
 	}
+	for ( int q=0; Basicas_Key( q ); q++ )		// the prizes of the game's own quests (Basicas.cpp)
+		for ( int x=0; x<2; x++ ) {
+			wsprintf( from , "DataServer\\Boas\\%02d\\%s.txt.m%s%s" , h%100 , name , x ? "x" : "" , Basicas_Key( q ) );
+			if ( GetFileAttributes( from )==0xFFFFFFFF ) continue;
+			wsprintf( to , "%s\\Boas.txt.m%s%s" , dir , x ? "x" : "" , Basicas_Key( q ) );
+			if ( !MoveFile( from , to ) ) DeleteFile( from );
+		}
 }

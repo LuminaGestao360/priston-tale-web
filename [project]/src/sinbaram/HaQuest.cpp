@@ -109,8 +109,16 @@ int cHaQuest::HaCheckQuestElementary(int npcNum,int QuestKey,int KindClan)
 {
 	// pluto
 	if( cSinHelp.sinGetHelpShowFlag() ) return FALSE;	// 무한 텔레포트 코어 때문에 넣었음
+	if(sHaQuestElementary[Quest_C].CODE)		// the candy errand left the game
+		memset(&sHaQuestElementary[Quest_C],0,sizeof(sQUEST_ELEMENTARY));
+	if(cInvenTory.SearchItemCode(sinQT1|sin14))DeleteQuestItem(sinQT1|sin14);
+	if((haElementaryQuestLog & QUESTBIT_ELEMENTARY_B) && !(haElementaryQuestLog & QUESTBIT_ELEMENTARY_C))
+		haElementaryQuestLog |= QUESTBIT_ELEMENTARY_C;		// the next one opens right after the second
 	if(!CheckNowQuestState(0))return FALSE;  //현재진행중 퀘스트 체크
-	if(sinChar->Level > 39){
+	int UnderWay = FALSE;	// a beginner's quest taken before level 40 can still be finished after it
+	for(int q=0;q<8;q++)
+		if(sHaQuestElementary[q].CODE)UnderWay = TRUE;
+	if(sinChar->Level > 39 && !UnderWay){
 		if(npcNum==0){
 			for(int i=0;i<8;i++){   //현재 진행중인 퀘스트만 초기화
 				if(chaQuest.sHaQuestElementary[i].CODE){
@@ -763,6 +771,8 @@ int  cHaQuest::showFuryQuest()
 	if(!CheckNowQuestState(0))return FALSE;  //현재진행중 퀘스트 체크
 	//
 	bFuryQuestFlag = true;	
+	if(sHaQuest100LV.State==13)sHaQuest100LV.State = 12;	// saved while choosing among the 8 weapons: there is no choice now
+	iFuryQuestIndex[1] = 0;
 	switch(sHaQuest100LV.State)
 	{
 		case 0:

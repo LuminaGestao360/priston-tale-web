@@ -354,7 +354,7 @@ int sinLoadQuest(int CODE ,void *Buff )	//퀘스트 데이타를 로드한다
 		}
 	}
 	if(CODE == HAQUEST_CODE_ELEMENTARY_C){
-		memcpy( &chaQuest.sHaQuestElementary[Quest_C], Buff , sizeof(sQUEST_ELEMENTARY) );
+		// the candy errand left the game: who was on it goes on to the next one (HaCheckQuestElementary)
 	}
 	if(CODE == HAQUEST_CODE_ELEMENTARY_D){
 		chaQuest.QuestKeyCode = Quest_D;
@@ -746,6 +746,17 @@ int DeleteQuestItem(DWORD CODE)
 *					3차 전업 아이템 체크 & 셋팅
 *-----------------------------------------------------------------------------*/	
 int  QuestMonsterCount[] = {30,40,50,25,35,45,50,70,100};
+// A kill of the group counts for who is near and has the same quest (netplay.cpp, smTRANSCODE_ADDEXP_PARTY), except in the
+// timed hunts of the 4th and 5th rank, which are each one's own proof.
+static int PartyKill = FALSE;
+int CheckPartyQuestKill(DWORD Monster_CODE)
+{
+	PartyKill = TRUE;
+	int ok = CheckChangeJob3QuestItem(Monster_CODE);
+	PartyKill = FALSE;
+	return ok;
+}
+
 int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 {
 	//이벤트 몬스터는 패스
@@ -848,18 +859,18 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			AddChatBuff(szTemp,9);
 			if(chaQuest.sHaQuestElementary[Quest_B].Monster[0] ==  chaQuest.sHaQuestElementary[Quest_B].Monster[1] ){
 #ifdef	_LANGUAGE_ENGLISH
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_BRAZIL
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_ARGENTINA
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_CHINESE
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_B].Monster[1], chaQuest.szQuestMonsterName);
 #else
-				wsprintf(szBuff,sinLevelQusetDoc4, szQuestMonsterName, chaQuest.sHaQuestElementary[Quest_B].Monster[1]);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.szQuestMonsterName, chaQuest.sHaQuestElementary[Quest_B].Monster[1]);
 #endif
 #endif
 #endif
@@ -894,18 +905,18 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(chaQuest.sHaQuestElementary[Quest_D].Monster[0] ==  chaQuest.sHaQuestElementary[Quest_D].Monster[1] )
 			{
 #ifdef	_LANGUAGE_ENGLISH
-				wsprintf(szBuff, sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff, sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_BRAZIL
-				wsprintf(szBuff, sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff, sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_ARGENTINA
-				wsprintf(szBuff, sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff, sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_CHINESE
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_D].Monster[1], chaQuest.szQuestMonsterName);
 #else
-				wsprintf(szBuff, sinLevelQusetDoc4,szQuestMonsterName, chaQuest.sHaQuestElementary[Quest_D].Monster[1]);
+				wsprintf(szBuff, sinLevelQusetDoc4,chaQuest.szQuestMonsterName, chaQuest.sHaQuestElementary[Quest_D].Monster[1]);
 #endif
 #endif
 #endif
@@ -940,18 +951,18 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			if(chaQuest.sHaQuestElementary[Quest_E].Monster[0] ==  chaQuest.sHaQuestElementary[Quest_E].Monster[1] )
 			{
 #ifdef	_LANGUAGE_ENGLISH
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_BRAZIL
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_ARGENTINA
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_CHINESE
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_E].Monster[1], chaQuest.szQuestMonsterName);
 #else
-				wsprintf(szBuff,sinLevelQusetDoc4, szQuestMonsterName , chaQuest.sHaQuestElementary[Quest_E].Monster[1]);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.szQuestMonsterName , chaQuest.sHaQuestElementary[Quest_E].Monster[1]);
 #endif
 #endif
 #endif
@@ -975,18 +986,18 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 			AddChatBuff(szTemp,9);
 			if(chaQuest.sHaQuestElementary[Quest_F].Monster[0] ==  chaQuest.sHaQuestElementary[Quest_F].Monster[1] ){
 #ifdef	_LANGUAGE_ENGLISH
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_BRAZIL
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_ARGENTINA
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], chaQuest.szQuestMonsterName);
 #else
 #ifdef	_LANGUAGE_CHINESE
-				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], szQuestMonsterName);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.sHaQuestElementary[Quest_F].Monster[1], chaQuest.szQuestMonsterName);
 #else
-				wsprintf(szBuff,sinLevelQusetDoc4, szQuestMonsterName, chaQuest.sHaQuestElementary[Quest_F].Monster[1]);
+				wsprintf(szBuff,sinLevelQusetDoc4, chaQuest.szQuestMonsterName, chaQuest.sHaQuestElementary[Quest_F].Monster[1]);
 #endif
 #endif
 #endif
@@ -1001,10 +1012,10 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 	}
 	
 	// tier 5: the fifth rank-up quest's hunts
-	sinChangeJob5Kill( Monster_CODE );
+	if(!PartyKill)sinChangeJob5Kill( Monster_CODE );
 
 	//4차스킬 전업퀘스트
-	if(sinQuest_ChangeJob4.CODE){
+	if(sinQuest_ChangeJob4.CODE && !PartyKill){
 		if(sinQuest_ChangeJob4.Kind &&Monster_CODE == sinQuest_ChangeJob4.Kind && sinQuest_ChangeJob4.State <= 4){
 			sinQuest_ChangeJob4.Monster[0]++;
 
@@ -1057,7 +1068,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 #ifdef _LANGUAGE_BRAZIL
 					cMessageBox.ShowMessageEvent("Voce matou 20 Bargons.");
 #else
-					cMessageBox.ShowMessageEvent("You have killed 20 Bargons.");
+					cMessageBox.ShowMessageEvent("Voc\352 derrotou os 20 Bargons. Volte a quem pediu.");
 #endif
 					sinQuest_Level30.State =2;
 				}
@@ -1078,6 +1089,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 #endif
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level55.Monster[0] ==  sinQuest_Level55.Monster[1] ){
+					cMessageBox.ShowMessageEvent("Ca\347ada completa! Volte a quem pediu.");
 					sinQuest_Level55.State =2;
 				}
 			}
@@ -1097,6 +1109,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 #endif
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level55_2.Monster[0] ==  sinQuest_Level55_2.Monster[1] ){
+					cMessageBox.ShowMessageEvent("Ca\347ada completa! Volte a quem pediu.");
 					sinQuest_Level55_2.State =2;
 				}
 			}
@@ -1105,7 +1118,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 
 	//요기는 레벨퀘스트 70
 	if(sinQuest_Level70.CODE){ 
-		if(MONSTER_TYPOON == Monster_CODE){
+		if(MONSTER_AVELRISK_LOAD == Monster_CODE){
 			if(sinQuest_Level70.State ==1){
 				sinQuest_Level70.Monster[0]++;
 
@@ -1116,6 +1129,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 #endif
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level70.Monster[0] ==  sinQuest_Level70.Monster[1] ){
+					cMessageBox.ShowMessageEvent("Ca\347ada completa! Volte a quem pediu.");
 					sinQuest_Level70.State =2;
 				}
 			}
@@ -1123,7 +1137,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 	}
 	//요기는 레벨퀘스트 80
 	if(sinQuest_Level80.CODE){ 
-		if(MONSTER_RATOO == Monster_CODE){
+		if(MONSTER_INCUBUS == Monster_CODE){
 			if(sinQuest_Level80.State ==1){
 				sinQuest_Level80.Monster[0]++;
 
@@ -1134,6 +1148,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 #endif
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level80.Monster[0] ==  sinQuest_Level80.Monster[1] ){
+					cMessageBox.ShowMessageEvent("Ca\347ada completa! Volte a quem pediu.");
 					sinQuest_Level80.State =2;
 				}
 			}
@@ -1141,7 +1156,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 	}
 	//요기는 레벨퀘스트 85
 	if(sinQuest_Level85.CODE){ 
-		if(MONSTER_GROTESQUE == Monster_CODE){
+		if(MONSTER_CHAIN_GOLEM == Monster_CODE){
 			if(sinQuest_Level85.State == 2){
 				sinQuest_Level85.Monster[0]++;
 
@@ -1153,6 +1168,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level85.Monster[0] ==  sinQuest_Level85.Monster[1] ){
+					cMessageBox.ShowMessageEvent("Ca\347ada completa! Volte a quem pediu.");
 					sinQuest_Level85.State =3;
 				}
 			}
@@ -1160,7 +1176,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 	}
 	//요기는 레벨퀘스트 90
 	if(sinQuest_Level90.CODE){ 
-		if(MONSTER_IRONFIST == Monster_CODE){
+		if(MONSTER_METRON == Monster_CODE){
 			if(sinQuest_Level90.State == 1){
 				sinQuest_Level90.Monster[0]++;
 
@@ -1172,6 +1188,7 @@ int CheckChangeJob3QuestItem(DWORD Monster_CODE)
 
 				AddChatBuff(szTemp,9);
 				if(sinQuest_Level90.Monster[0] ==  sinQuest_Level90.Monster[1] ){
+					cMessageBox.ShowMessageEvent("Ca\347ada completa! Volte a quem pediu.");
 					sinQuest_Level90.State =2;
 				}
 			}

@@ -392,16 +392,7 @@ void cSINHELP::Main()
 			}
 			//100LV퀘스트
 			chaQuest.iFuryQuestIndex[0]=0;
-			if(sSinHelp[i].KindFlag == HAQUEST_CODE_FURYOFPHANTOM){
-				for(int j=0;j<8;j++){
-					if(sSinHelp[i].PosiX+20 < pCursorPos.x  && sSinHelp[i].PosiX + sSinHelp[i].SizeW*20> pCursorPos.x &&
-					   sSinHelp[i].PosiY+236+(14*j)-ScrollLineCount*14 < pCursorPos.y  && sSinHelp[i].PosiY+236+(14*(j+1))-ScrollLineCount*14> pCursorPos.y){	
-						   //선택시 창 고려
-						   if(pCursorPos.y < 340)
-							 chaQuest.iFuryQuestIndex[0]=j+1;			
-					}
-				}
-			}
+			// (Fury's weapon is the one of the class: nothing to pick)
 			chaPremiumitem.TelePortCore.FieldIndex[0]=0;
 			short Temp=0;
 			//텔레포트 코어 
@@ -479,19 +470,6 @@ InitGuideHelp();
 				}		
 			}
 			//100LV퀘스트
-			if(sSinHelp[i].KindFlag == HAQUEST_CODE_FURYOFPHANTOM){				
-				if(chaQuest.iFuryQuestIndex[0] && chaQuest.sHaQuest100LV.State == 12){
-					HelpBoxKindIndex = 0;
-					memset(&sSinHelp[i],0,sizeof(sSINHELP)); 
-					chaQuest.iFuryQuestIndex[1] = 0;
-					chaQuest.iFuryQuestIndex[1] = chaQuest.iFuryQuestIndex[0];
-					chaQuest.showFuryQuestItem();
-					chaQuest.sHaQuest100LV.State++;
-					break; //전업퀘스트가 실행될 가능성이 있으므로 break한다
-				}
-	
-			}	
-			//설문조사
 			if(sSinHelp[i].KindFlag == SIN_HELP_KIND_RESEARCH){
 				if(haResearch.ButtonPosi.x+18 < pCursorPos.x  && haResearch.ButtonPosi.x+18+32 > pCursorPos.x &&
 					haResearch.ButtonPosi.y+7 < pCursorPos.y  && haResearch.ButtonPosi.y+7+16 > pCursorPos.y){
@@ -648,9 +626,15 @@ InitGuideHelp();
 							else 
 								cMessageBox.ShowMessage3(MESSAGE_QUEST_100LVBATTLEOK,"");										
 						break;
-						case 13:
-							if(chaQuest.iFuryQuestIndex[1])
-								cMessageBox.ShowMessage3(MESSAGE_QUEST_100LVITEMOK,ha100LVQuestItemName[chaQuest.iFuryQuestIndex[1]-1]);
+						case 12:	// the five tests are done: the weapon of the class comes through the Distributor (Basicas.cpp)
+							haElementaryQuestLog |= QUESTBIT_FURYOFPHANTOM;
+							chaQuest.sHaQuest100LV.State = 100;
+							chaQuest.sHaQuest100LV.BackUpCode = chaQuest.sHaQuest100LV.CODE;
+							chaQuest.sHaQuest100LV.CODE = 0;
+							EndQuest_Code(chaQuest.sHaQuest100LV.BackUpCode);
+							sinPlaySound(SIN_SOUND_EAT_POTION2);
+							cMessageBox.ShowMessage(MESSAGE_100LVITEM_OK);
+							SaveGameData();
 						break;
 					}
 					
@@ -683,6 +667,7 @@ InitGuideHelp();
 						EndQuest_Code(sinQuest_Level30.BackUpCode);
 						sinQuest_Level30.CODE = 0;
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 
 
 					}
@@ -708,6 +693,7 @@ InitGuideHelp();
 						sinQuest_Level55.CODE = 0;
 
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 
 					}
 					HelpBoxKindIndex = 0;
@@ -732,6 +718,7 @@ InitGuideHelp();
 						EndQuest_Code(sinQuest_Level55_2.BackUpCode);
 						sinQuest_Level55_2.CODE = 0;
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 
 					}
 					HelpBoxKindIndex = 0;
@@ -757,6 +744,7 @@ InitGuideHelp();
 						EndQuest_Code(sinQuest_Level70.BackUpCode);
 						sinQuest_Level70.CODE = 0;
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 
 					}
 					HelpBoxKindIndex = 0;
@@ -781,6 +769,7 @@ InitGuideHelp();
 						EndQuest_Code(sinQuest_Level80.BackUpCode);
 						sinQuest_Level80.CODE = 0;
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 
 					}
 					HelpBoxKindIndex = 0;
@@ -809,6 +798,7 @@ InitGuideHelp();
 						EndQuest_Code(sinQuest_Level85.BackUpCode);
 						sinQuest_Level85.CODE = 0;
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 						//보상은 사망시 1% 경험치보상 
 
 					}
@@ -830,10 +820,9 @@ InitGuideHelp();
 						EndQuest_Code(sinQuest_Level90.BackUpCode);
 						sinQuest_Level90.CODE = 0;
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 						cInvenTory.SetItemToChar();
-						if(!cInvenTory.SearchItemCode(sinQT1|sin07)){
-							SendQuestCommandToServer( SIN_QUEST_CODE_LEVEL90 , 0, 0, 0 );
-						}
+						sinPlaySound(SIN_SOUND_EAT_POTION2);
 
 					}
 					HelpBoxKindIndex = 0;
@@ -894,6 +883,7 @@ InitGuideHelp();
 						//퀘스트 수행으로 인해 누적된 스탯포인트를 받음
 						ReformCharStatePoint(sinChar , sinQuest_levelLog);
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 						cInvenTory.SetItemToChar();
 						sinPlaySound(SIN_SOUND_EAT_POTION2);//대박 사운드
 						cMessageBox.ShowMessage(MESSAGE_PLUS_POINT_80_2);
@@ -927,6 +917,7 @@ InitGuideHelp();
 						//퀘스트 수행으로 인해 누적된 스탯포인트를 받음
 						ReformCharStatePoint(sinChar , sinQuest_levelLog);
 						ReformCharForm();//재인증
+						SaveGameData();		// the prize comes with the save (Basicas.cpp)
 						cInvenTory.SetItemToChar();
 						sinPlaySound(SIN_SOUND_EAT_POTION2);//대박 사운드
 						cMessageBox.ShowMessage(MESSAGE_PLUS_POINT_90_2);

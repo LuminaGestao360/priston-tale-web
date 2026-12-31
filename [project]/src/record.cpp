@@ -2283,6 +2283,7 @@ int rsRECORD_DBASE::SendRecordDataToServer( smWINSOCK *lpsmSock  )
 
 //돈 기록 파일로 남김
 extern int RecordHackLogMoney( smCHAR_INFO *lpCharInfo );
+void Basicas_Enter( rsPLAYINFO *p , DWORD dwLevelLog , DWORD dwNoviceLog );		// Basicas.cpp
 int Jornada_Grade( const char *szName );		// SrcServer\\Jornada.cpp: the strength of the seals
 //저장할 데이타를 분할하여 클라이언트로 전송
 int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szName , smWINSOCK *lpsmSock , int Mode )
@@ -2303,6 +2304,8 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	lpData = (char *)&TransRecordData;
 	lpTransRecord = &TransRecordData;
 	lpPlayInfo->SealGrade = 0;
+	memset( lpPlayInfo->QuestGiven , 0 , sizeof(lpPlayInfo->QuestGiven) );
+	Basicas_Enter( lpPlayInfo , 0 , 0 );
 
 	switch( Mode ) {
 		case 0:
@@ -2417,6 +2420,7 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	if ( lpPlayInfo->SealGrade<SELO_GRAU( lpTransRecord->GameSaveInfo.dwLevelQuestLog ) )
 		lpPlayInfo->SealGrade = SELO_GRAU( lpTransRecord->GameSaveInfo.dwLevelQuestLog );
 	lpTransRecord->GameSaveInfo.dwLevelQuestLog = ( lpTransRecord->GameSaveInfo.dwLevelQuestLog&~SELO_GRAU_MASK )|( lpPlayInfo->SealGrade<<16 );
+	Basicas_Enter( lpPlayInfo , lpTransRecord->GameSaveInfo.dwLevelQuestLog , lpTransRecord->GameSaveInfo.dwElementaryQuestLog );
 	ReformCharStatePoint( &lpTransRecord->smCharInfo , lpTransRecord->GameSaveInfo.dwLevelQuestLog );
 
 	lpTransRecord->smCharInfo.ClassClan = 0;			//클랜 정보 초기화

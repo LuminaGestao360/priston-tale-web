@@ -1163,6 +1163,7 @@ void Aura_Tick();
 void Casamento_Tick();		// Casamento.cpp
 int Casamento_ExpPercent( rsPLAYINFO *p );
 int Pets_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Pets.cpp
+int Efeitos_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Efeitos.cpp
 void Pets_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 int Pets_ExpPercent( rsPLAYINFO *p );
 int Pets_GoldPercent( rsPLAYINFO *p );
@@ -20703,6 +20704,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Asa_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Asas.cpp
 	if ( Cromas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cromas.cpp
 	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
+	if ( Efeitos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Efeitos.cpp
 	if ( Captura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Captura.cpp
 	if ( Forca_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Forca.cpp
 	if ( Classes_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Classes.cpp

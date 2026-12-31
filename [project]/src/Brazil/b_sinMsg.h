@@ -65,7 +65,7 @@ sMESSAGEBOX	sMessageBox[100] = {
 	{"Voc\352 morreu: volte ao Mago Real e recomece a ca\347ada"},  // Você morreu: volte ao Mago Real e recomece a caçada
 	{"O tempo acabou: a miss\343o falhou"},  // O tempo acabou: a missão falhou
 	{"Muitos soldados mercen\341rios"},  // Muitos soldados mercenários
-	{"Est\341 sendo usada nas Habilidades"},  // Está sendo usada nas Habilidades
+	{"Voc\352 j\341 tem um efeito deste tipo ativo"},  // Está sendo usada nas Habilidades
 	{"Transporte imposs\355vel. Por favor, chame um GM"},  // Transporte impossível. Por favor, chame um GM
 	{"Este Item n\343o pode ser vendido"},  // Este Item não pode ser vendido
 	{"N\343o h\341 taxas suficientes"},  // Não há taxas suficientes
@@ -76,7 +76,7 @@ sMESSAGEBOX	sMessageBox[100] = {
 	{"Voc\352 venceu Fury!"},  // Você venceu Fury!
 	{"Fury venceu desta vez. Tente de novo!"},  // Fury venceu desta vez. Tente de novo!
 	{"O seu pr\352mio est\341 no Distribuidor de Itens"},  // O seu prêmio está no Distribuidor de Itens
-	{"Itens aliados n\343o podem ser combinados"},  // Itens aliados não podem ser combinados
+	{"Voc\352 j\341 tem um item deste tipo ativo"},  // Itens aliados não podem ser combinados
 	{"Poder\341 ser usado futuramente"},  // Poderá ser usado futuramente
 	{"Imposs\355vel cancelar enquanto sheltoms s\343o usados"},  // Impossível cancelar enquanto sheltoms são usados
 	{"Imposs\355vel carregar arma enquanto sheltoms s\343o usados"},  // Impossível carregar arma enquanto sheltoms são usados
@@ -746,10 +746,16 @@ char *UpKeepItemName[] = {
 	"Olho M\341gico",  // Olho Mágico
 	"Po\347\343o da Experi\352ncia",  // Poção da Experiência
 	"Presa de Vampiro",
-	"Drena Almas.",
+	"Recarga de Mana",
 	"Poder de Awell",
 	"Po\347\343o de redu\347\343o de Mana",  // Poção de redução de Mana
 	"F\352nix",  // Fênix
+	"Terry",		// 7 to 12: they were missing, and the name shown was whatever came after the table
+	"Nepsys",
+	"Io",
+	"Mute",
+	"Super Presa de Vampiro",
+	"Po\347\343o Redu\347\343o de Vigor",
 	0,
 };
 

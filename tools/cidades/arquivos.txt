@@ -764,3 +764,7 @@ data/image/Sinimage/Quest/haQuestundead_Estart_M.sin
 data/image/Sinimage/Quest/haQuestundead_Estart_T.sin
 # Buffs de grupo chegam a todos do grupo (grupo.md)
 marca BUFFS-DE-GRUPO
+# Cancelar premium, pacote, pocao ou Force (efeitos.md)
+marca /efeito_cancelar
+# Petisco pago em gemas sobe o pet sem limite por dia (pets.md). O Pets.txt ja esta acima
+marca petisco_cresce

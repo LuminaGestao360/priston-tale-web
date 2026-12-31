@@ -8,8 +8,12 @@
 #include "..\\field.h"
 #include "..\\PaginaHud.h"
 #include "..\\AreaServer.h"
+#include "..\\NomesItens.hpp"
 
 #include <string>
+#ifdef PT_WEB
+#include <emscripten.h>
+#endif
 
 using namespace std;
 
@@ -353,11 +357,12 @@ struct sBUFFTIP {
 	char Line[8][64];		// what the buff does, then the time left (the last one)
 };
 
-static int BuffTip( const sUpKeepItem &it , sBUFFTIP &t )
-{
-	if ( !it.Visible || !it.Infoflag ) return 0;
-	if ( cSinHelp.sinGetHelpShowFlag() || !chaPremiumitem.CheckWindowOpen() ) return 0;
+#ifdef PT_WEB
+static int PtEffectsPage = 0;		// the page has the window and the server knows the command (efeitos.md)
+#endif
 
+static int BuffLines( const sUpKeepItem &it , sBUFFTIP &t )
+{
 	int n = 0;
 	switch( it.TGAImageNumber ) {
 		case nsPremiumItem::THIRD_EYES:       wsprintf( t.Line[n++] , "Chance de drop +%d%%" , it.Per ); break;
@@ -379,11 +384,23 @@ static int BuffTip( const sUpKeepItem &it , sBUFFTIP &t )
 			break;
 		}
 	}
+	return n;
+}
+
+static int BuffTip( const sUpKeepItem &it , sBUFFTIP &t )
+{
+	if ( !it.Visible || !it.Infoflag ) return 0;
+	if ( cSinHelp.sinGetHelpShowFlag() || !chaPremiumitem.CheckWindowOpen() ) return 0;
+
+	int n = BuffLines( it , t );
 
 	int Min = (int)( (it.IconTime[1]-it.IconTime[0])/60 );
 	if ( Min>=1440 )    wsprintf( t.Line[n++] , "Tempo restante: %dd %dh" , Min/1440 , (Min%1440)/60 );
 	else if ( Min>=60 ) wsprintf( t.Line[n++] , "Tempo restante: %dh %02dmin" , Min/60 , Min%60 );
 	else                wsprintf( t.Line[n++] , "Tempo restante: %d min" , Min );
+#ifdef PT_WEB
+	if ( PtEffectsPage && it.TGAImageNumber<BEGINNER_BUFF ) strcpy( t.Line[n++] , "Clique para cancelar" );
+#endif
 	t.Lines = n;
 
 	int Wide = 0;
@@ -775,6 +792,10 @@ void cHaPremiumItem::DrawUp()
 *-----------------------------------------------------------------------------*/
 void cHaPremiumItem::LButtonDown(int x,int y)
 {
+#ifdef PT_WEB
+	int kind = CheckWindowOpen() ? EffectAt( x , y ) : 0;		// a click on the icon of an effect: the page's window
+	if ( kind ) EM_ASM( { var f = Module['ptEffectClick']; if ( f ) try { f( $0 ); } catch ( e ) {} } , kind );
+#endif
 	//텔레포트 코어 버튼 처리 // 장별 - 텔레포트코어
 	if(TelePortCore.PageButtonFlag[1]){
 		if( TelePortCore.PageIndex < 6 )
@@ -2081,3 +2102,225 @@ void sinXmasHat_Set( int Secs , DWORD Info , DWORD HpMp , DWORD Absorb , int bIn
 
 	cInvenTory.SetItemToChar();
 }
+/*----------------------------------------------------------------------------*
+*	Effects of the Item Shop and the Force: which are on, and ending one before its time (efeitos.md)
+*-----------------------------------------------------------------------------*/
+static const DWORD PtEffectSkill[3] = { SKILL_FORCE_ORB , SCROLL_P_CRITICAL , SCROLL_P_EVASION };	// PT_EFFECT_*
+
+int cHaPremiumItem::EffectOn( int kind )
+{
+	if ( kind>=PT_EFFECT_FORCE && kind<PT_EFFECT_FORCE+3 )
+		return cSkill.SearchContiueSkillCODE( PtEffectSkill[kind-PT_EFFECT_FORCE] )!=0;
+	for ( int i=0; i<SINUPKEEPITEM_MAX; i++ )
+		if ( UpKeepItem[i].Visible && UpKeepItem[i].TGAImageNumber==kind ) return TRUE;
+	return FALSE;
+}
+
+void cHaPremiumItem::EndEffect( int kind )
+{
+	if ( kind>=PT_EFFECT_FORCE && kind<PT_EFFECT_FORCE+3 ) {
+		cSkill.CancelContinueSkill( PtEffectSkill[kind-PT_EFFECT_FORCE] );
+		if ( kind==PT_EFFECT_FORCE && lpCurPlayer ) {
+			if ( lpCurPlayer->dwForceOrbTime>dwPlayTime ) AssaParticle_ShelltomWeapon( lpCurPlayer , 0 , 0 );	// its light on the weapon
+			lpCurPlayer->dwForceOrbCode = lpCurPlayer->dwForceOrbTime = 0;
+		}
+		return;
+	}
+	for ( int i=0; i<SINUPKEEPITEM_MAX; i++ )
+		if ( UpKeepItem[i].TGAImageNumber==kind ) {
+			UpKeepItem[i].Visible = false;
+			UpKeepItem[i].TGAImageNumber = 0;
+			UpKeepItem[i].IconTime[0] = UpKeepItem[i].IconTime[1] = 0;
+		}
+	switch ( kind ) {
+	case THIRD_EYES:		m_ThirdEyesTime = 0; break;
+	case EXPUP_POTION:		m_ExpUpPotionTime = 0; break;
+	case VAMPIRIC_CUS:		m_VampiricCuspidTime = 0; break;
+	case VAMPIRIC_CUS_EX:	m_VampiricCuspidEXTime = 0; break;
+	case MANA_RECHAR_P:		m_ManaRechargingPTime = 0; break;
+	case MIGHT_OF_AWELL:	m_MightofAwellTime = 0; m_MightofAwellWeight = 0; break;
+	case MANA_REDUCE_P:		m_ManaReducePotiontime = 0; m_ManaReducePotionValue = 0; break;
+	case STAMINA_REDUCE_P:	m_StaminaReducePotiontime = 0; m_StaminaReducePotionValue = 0; break;
+	case PHENIX_PET:		m_PhenixPetTime = 0; cPCBANGPet.ClosePet(); break;
+	case HELP_PET_TERRY:
+	case HELP_PET_NEPSYS:
+	case HELP_PET_IO:
+	case HELP_PET_MUTE:
+		m_HelpPetTime = 0;
+		if ( sinChar ) sinChar->GravityScroolCheck[1] = 0;
+		cHelpPet.ClosePet();
+		break;
+	default: return;
+	}
+	cInvenTory.SetItemToChar();
+	cInvenTory.CheckWeight();
+}
+
+// An effect that ran out left its number in the place of its icon, and an item that was refused left its time behind: either
+// one made the game say "already in use" until the next login.
+void cHaPremiumItem::SyncEffects()
+{
+	for ( int i=0; i<SINUPKEEPITEM_MAX; i++ ) {
+		int kind = UpKeepItem[i].TGAImageNumber;
+		if ( UpKeepItem[i].Visible || kind<=0 || kind>=BEGINNER_BUFF ) continue;
+		if ( EffectOn( kind ) ) UpKeepItem[i].TGAImageNumber = 0;		// an old copy of one that is on
+		else EndEffect( kind );
+	}
+	if ( !EffectOn( THIRD_EYES ) ) m_ThirdEyesTime = 0;
+	if ( !EffectOn( EXPUP_POTION ) ) m_ExpUpPotionTime = 0;
+	if ( !EffectOn( VAMPIRIC_CUS ) ) m_VampiricCuspidTime = 0;
+	if ( !EffectOn( VAMPIRIC_CUS_EX ) ) m_VampiricCuspidEXTime = 0;
+	if ( !EffectOn( MANA_RECHAR_P ) ) m_ManaRechargingPTime = 0;
+	if ( !EffectOn( MANA_REDUCE_P ) ) m_ManaReducePotiontime = 0;
+	if ( !EffectOn( STAMINA_REDUCE_P ) ) m_StaminaReducePotiontime = 0;
+}
+
+int cHaPremiumItem::EffectAt( int x , int y )
+{
+#ifdef PT_WEB
+	if ( !PtEffectsPage ) return 0;
+	for ( int i=0; i<SINUPKEEPITEM_MAX; i++ )
+		if ( UpKeepItem[i].Visible && UpKeepItem[i].TGAImageNumber<BEGINNER_BUFF &&
+			 x>UpKeepItem[i].PosiX && x<UpKeepItem[i].PosiX+32 && y>UpKeepItem[i].PosiY && y<UpKeepItem[i].PosiY+32 ) return UpKeepItem[i].TGAImageNumber;
+	int Space = 0;		// the row of the skills, as cSKILL::Main lays it
+	for ( int i=0; i<MAX_CONTINUE_SKILL; i++ ) {
+		if ( !TempContinueSkill[i].Flag || !TempContinueSkill[i].MatIcon ) continue;
+		int bx = 10+PtHudBuffX+Space*32 , by = 10+PtHudBuffY;
+		Space++;
+		if ( x<=bx || x>=bx+32 || y<=by || y>=by+32 ) continue;
+		for ( int k=0; k<3; k++ ) if ( TempContinueSkill[i].CODE==PtEffectSkill[k] ) return PT_EFFECT_FORCE+k;
+	}
+#endif
+	return 0;
+}
+
+static sITEM *PtUsing = 0;
+sPtUseItem::sPtUseItem( sITEM *pItem ) { PtUsing = pItem; }
+sPtUseItem::~sPtUseItem() { PtUsing = 0; }
+
+// What an item of the bag gives, as bits of nsPremiumItem's kinds (bit 0: the Force, 30 and 31: the two scrolls)
+static DWORD PtEffectBits( DWORD CODE )
+{
+	#define PTE(k) ( 1u<<(k) )
+	const DWORD Pets = PTE(HELP_PET_TERRY)|PTE(HELP_PET_NEPSYS)|PTE(HELP_PET_IO)|PTE(HELP_PET_MUTE);
+	const DWORD Fangs = PTE(VAMPIRIC_CUS)|PTE(VAMPIRIC_CUS_EX);		// one or the other
+	DWORD Kind = CODE&sinITEM_MASK2;
+	if ( Kind==sinFO1 ) return 1;
+	if ( Kind==sinBI2 ) {
+		int n = (int)( ( CODE&sinITEM_MASK3 )>>8 );
+		if ( ( n>=1 && n<=12 ) || ( n>=23 && n<=25 ) ) return PTE(THIRD_EYES)|PTE(EXPUP_POTION);
+		if ( n>=26 && n<=37 ) return PTE(MANA_REDUCE_P)|PTE(EXPUP_POTION);
+		return 0;
+	}
+	if ( Kind!=sinBI1 ) return 0;
+	switch ( CODE&sinITEM_MASK3 ) {
+	case sin06: case sin07: return PTE(30)|PTE(31);
+	case sin12: case sin14: case sin78: return PTE(THIRD_EYES);
+	case sin13: case sin15: case sin24: case sin25: case sin43: case sin44: case sin50: case sin79: case sin80: return PTE(EXPUP_POTION);
+	case sin19: case sin20: case sin81: case sin86: case sin87: case sin88: return Fangs;
+	case sin21: case sin22: case sin82: return PTE(MANA_RECHAR_P);
+	case sin26: case sin27: case sin30: case sin31: return PTE(MIGHT_OF_AWELL);
+	case sin28: case sin29: case sin83: return PTE(MANA_REDUCE_P);
+	case sin32: case sin33: case sin34: case sin51: case sin77: return PTE(PHENIX_PET);
+	case sin91: case sin92: return PTE(STAMINA_REDUCE_P);
+	case sin52: case sin53: case sin54: case sin55: case sin65: case sin66: case sin67: case sin68:
+	case sin69: case sin70: case sin71: case sin72: case sin73: case sin74: case sin75: case sin76: return Pets;
+	}
+	return 0;
+	#undef PTE
+}
+
+int PtEffects_Refused( int Message )
+{
+#ifdef PT_WEB
+	if ( !PtUsing || !PtEffectsPage ) return 0;
+	if ( Message!=MESSAGE_CLANSKILL_USE && Message!=MESSAGE_ASATTRIBUTE_USE && Message!=MESSAGE_NOT_USE_FORCEORB2 && Message!=MESSAGE_NO_USE_ITEM ) return 0;
+	DWORD Bits = PtEffectBits( PtUsing->sItemInfo.CODE ) , On = 0;
+	for ( int k=0; k<32; k++ ) if ( ( Bits>>k )&1 ) {
+		int kind = k==0 ? PT_EFFECT_FORCE : k>=30 ? PT_EFFECT_CRITICAL+k-30 : k;
+		if ( chaPremiumitem.EffectOn( kind ) ) On |= 1u<<k;
+	}
+	if ( !On ) return 0;
+	return EM_ASM_INT( {
+		var f = Module['ptEffectBusy']; if ( !f ) return 0;
+		var t = ''; for ( var p = $0; HEAPU8[p]; p++ ) t += String.fromCharCode( HEAPU8[p] );
+		var c = ''; for ( var p = $1; HEAPU8[p]; p++ ) c += String.fromCharCode( HEAPU8[p] );
+		var l = []; for ( var k = 0; k<32; k++ ) if ( ( $5>>>k )&1 ) l.push( k==0 ? 100 : k>=30 ? 71+k : k );
+		try { return f( { name: t, icon: c, id: [ $2 , $3 , $4 ] } , l ) ? 1 : 0; } catch ( e ) { return 0; }
+	} , NomeItemPt( PtUsing->sItemInfo.ItemName ) , PtUsing->LastCategory , PtUsing->sItemInfo.CODE , PtUsing->sItemInfo.ItemHeader.Head ,
+		PtUsing->sItemInfo.ItemHeader.dwChkSum , On );
+#else
+	return 0;
+#endif
+}
+
+#ifdef PT_WEB
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_EffectsOn( int on ) { PtEffectsPage = on ? 1 : 0; }
+
+static void PtEffectTell( int kind , const char *Name , const char *Icon , const char *Line , int Left )
+{
+	EM_ASM( {
+		var s = function( p ) { var t = ''; for ( ; HEAPU8[p]; p++ ) t += String.fromCharCode( HEAPU8[p] ); return t; };
+		Module['ptEffects'].push( { kind: $0, name: s( $1 ), icon: s( $2 ), text: s( $3 ), left: $4 } );
+	} , kind , Name , Icon , Line , Left );
+}
+
+// Module.ptEffects = [{ kind, name, icon, text, left (seconds) }]: the effects that are on and may be cancelled
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_Effects()
+{
+	int n = 0;
+	EM_ASM( { Module['ptEffects'] = []; } );
+	if ( !lpCurPlayer || !sinChar ) return 0;
+	for ( int i=0; i<SINUPKEEPITEM_MAX; i++ ) {
+		const sUpKeepItem &it = chaPremiumitem.UpKeepItem[i];
+		if ( !it.Visible || it.TGAImageNumber<=0 || it.TGAImageNumber>=BEGINNER_BUFF ) continue;
+		sBUFFTIP t;
+		if ( !BuffLines( it , t ) ) t.Line[0][0] = 0;
+		PtEffectTell( it.TGAImageNumber , it.Id , "" , t.Line[0] , (int)( it.IconTime[1]-it.IconTime[0] ) );
+		n++;
+	}
+	for ( int i=0; i<MAX_CONTINUE_SKILL; i++ ) {
+		if ( !ContinueSkill[i].Flag ) continue;
+		for ( int k=0; k<3; k++ ) {
+			if ( ContinueSkill[i].CODE!=PtEffectSkill[k] ) continue;
+			const char *Name = "" , *Icon = "";
+			if ( k==0 ) for ( int j=0; j<MAX_ITEM; j++ )
+				if ( sItem[j].CODE==lpCurPlayer->dwForceOrbCode ) { Name = NomeItemPt( sItem[j].sItemInfo.ItemName ); Icon = sItem[j].LastCategory; break; }
+			PtEffectTell( PT_EFFECT_FORCE+k , Name , Icon , "" , ContinueSkill[i].UseTime-ContinueSkill[i].CheckTime/70 );
+			n++;
+		}
+	}
+	return n;
+}
+
+// The two scrolls live only in the game: they end here
+extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_EffectEnd( int kind )
+{
+	if ( kind!=PT_EFFECT_CRITICAL && kind!=PT_EFFECT_EVASION ) return FALSE;
+	chaPremiumitem.EndEffect( kind );
+	return TRUE;
+}
+
+// Uses an item of the bag as the right button does, after what was in its way ended. In the game's own step: a function
+// called by the page cannot open files (the icon of the Force).
+static DWORD PtUseAsked[3];
+extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_EffectUse( int code , int head , int chk )
+{
+	PtUseAsked[0] = code; PtUseAsked[1] = head; PtUseAsked[2] = chk;
+}
+void PtEffects_Frame()
+{
+	if ( !PtUseAsked[0] ) return;
+	DWORD Code = PtUseAsked[0];
+	PtUseAsked[0] = 0;
+	for ( int i=0; i<INVENTORY_MAXITEM; i++ ) {
+		sITEM *pItem = &cInvenTory.InvenItem[i];
+		if ( !pItem->Flag || pItem->sItemInfo.CODE!=Code || pItem->sItemInfo.ItemHeader.Head!=PtUseAsked[1] || pItem->sItemInfo.ItemHeader.dwChkSum!=PtUseAsked[2] ) continue;
+		int Back = SelectInvenItemIndex;
+		SelectInvenItemIndex = i+1;
+		cInvenTory.RButtonDown( 0 , 0 );
+		SelectInvenItemIndex = Back;
+		return;
+	}
+}
+#endif

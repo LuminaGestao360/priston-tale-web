@@ -1868,6 +1868,7 @@ static void FieldReport( int idx )
 // The map that the walk needs loaded, -1 none: FieldMain (field.cpp) loads it, and while there is one leaves the other
 // neighbours alone, or passing by their gates would take it away again.
 int PtGo_NextField() { return GoTarget>=0 ? GoWant : -1; }
+int PtGo_Walking() { return GoTarget>=0; }
 
 // There is no way there from here: it is left out, and the next best is tried. At last, once in each walk, it goes back
 // to a town by the free trip and starts again from there.
@@ -2117,9 +2118,7 @@ static void GoTo_Frame()
 	int a = dwGoSide>dwPlayTime ? GoSideAngle : Cam_Steer( GetRadian2D( px, pz, wx, wz ) );
 	if ( a!=-1 ) lpCurPlayer->Angle.y = a & ANGCLIP;
 	lpCurPlayer->MoveFlag = a!=-1;
-	// Monsters and people are walls for a character (CheckOtherPlayPosi), and the search does not know them: on a narrow
-	// way one standing there held the whole trip. This lets it through, as the game does with two that already overlap.
-	lpCurPlayer->OverLapPosi = TRUE;
+	// Monsters and people are not known to the search: Passo.cpp goes round them, and through them on a narrow way
 	AutoCameraFlag = PtCamByHand ? FALSE : TRUE;		// turned by the player on the way: it stays where they left it
 }
 

@@ -20087,6 +20087,19 @@ static int GmSetEffect( rsPLAYINFO *lpPlayInfo , int Num )
 int Aura_IsGm( rsPLAYINFO *p );		// Aura.cpp
 static struct { char id[32], name[32]; int tier, aging; DWORD asked; } GmSet[16];
 
+// The server's side of a GM's level change. The same level keeps the exp: the game only saves then
+// (sinGM_ApplyLevel), and a start of level moved back made every save fail the exp check (-9) until the
+// server closed the connection (/MakeMeTester on a character already at 199 or more).
+static void GmMoveLevel( rsPLAYINFO *p , int level )
+{
+	static const char *volatile szFix = "GM-EXP-MANTIDA";		// the VPS script looks for this text
+	(void)szFix;
+	if ( p->smCharInfo.Level==level ) return;
+	p->spExp_Start = GetNextExp( level-1 );
+	SetExp64( &p->smCharInfo , p->spExp_Start );
+	p->smCharInfo.Level = level;
+}
+
 static int GmSetCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
 	if ( !strncmp( szChatCommand , "/DeckMeOut!" , 11 ) ) {
@@ -20130,12 +20143,8 @@ static int GmSetCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	GmSet[slot].asked = GetTickCount();
 
 	int level = p->smCharInfo.Level;
-	if ( level<tier ) {
-		level = tier>CHAR_LEVEL_MAX ? CHAR_LEVEL_MAX : tier;
-		p->spExp_Start = GetNextExp( level-1 );
-		SetExp64( &p->smCharInfo , p->spExp_Start );
-		p->smCharInfo.Level = level;
-	}
+	if ( level<tier ) level = tier>CHAR_LEVEL_MAX ? CHAR_LEVEL_MAX : tier;
+	GmMoveLevel( p , level );
 
 	smTRANS_COMMAND smTransCommand;
 	smTransCommand.size = sizeof( smTRANS_COMMAND );
@@ -21768,9 +21777,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		cnt = atoi(szCmdBuff);
 
 		if ( cnt>=1 && cnt<=CHAR_LEVEL_MAX ) {
-			lpPlayInfo->spExp_Start = GetNextExp( cnt-1 );
-			SetExp64( &lpPlayInfo->smCharInfo , lpPlayInfo->spExp_Start );
-			lpPlayInfo->smCharInfo.Level = cnt;
+			GmMoveLevel( lpPlayInfo , cnt );
 
 			smTransCommand.size = sizeof( smTRANS_COMMAND );
 			smTransCommand.code = smTRANSCODE_GM_SETLEVEL;
@@ -21811,9 +21818,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 		cnt = lpPlayInfo->smCharInfo.Level<199 ? 199 : lpPlayInfo->smCharInfo.Level;
 		if ( cnt>CHAR_LEVEL_MAX ) cnt = CHAR_LEVEL_MAX;
-		lpPlayInfo->spExp_Start = GetNextExp( cnt-1 );
-		SetExp64( &lpPlayInfo->smCharInfo , lpPlayInfo->spExp_Start );
-		lpPlayInfo->smCharInfo.Level = cnt;
+		GmMoveLevel( lpPlayInfo , cnt );
 
 		smTransCommand.size = sizeof( smTRANS_COMMAND );
 		smTransCommand.code = smTRANSCODE_GM_SETLEVEL;

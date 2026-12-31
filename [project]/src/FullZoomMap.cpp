@@ -1488,8 +1488,11 @@ static void DrawFullZoomMapMarks(void)
 		if( info < 0 || info >= int(sizeof(s_MapStageInfoBuff)/sizeof(s_MapStageInfoBuff[0])) ||
 			s_iFzmActiveName != FzmFieldCode( f->FieldCode ) || s_MapStageInfoBuff[ info ].fRatio <= 0 ) continue;
 		RECT *r = &s_MapStageInfoBuff[ info ].rcStageMapRect;
-		DrawMapMark( 30 + lpImage->iMapOffset_x + int( float((m->x - f->OffsetX)*fONE - r->left) / s_MapStageInfoBuff[ info ].fRatio),
-					 15 + lpImage->iMapOffset_y + int( float(r->bottom - (m->z - f->OffsetZ)*fONE) / s_MapStageInfoBuff[ info ].fRatio), m->kind, 6 );
+		int x = 30 + lpImage->iMapOffset_x + int( float((m->x - f->OffsetX)*fONE - r->left) / s_MapStageInfoBuff[ info ].fRatio);
+		int y = 15 + lpImage->iMapOffset_y + int( float(r->bottom - (m->z - f->OffsetZ)*fONE) / s_MapStageInfoBuff[ info ].fRatio);
+		// the big map is drawn stretched from 800x600 to the screen (DrawFzmBackToSurface): the marks go with it
+		float grow = g_fWinSizeRatio_X < g_fWinSizeRatio_Y ? g_fWinSizeRatio_X : g_fWinSizeRatio_Y;
+		DrawMapMark( int(x*g_fWinSizeRatio_X), int(y*g_fWinSizeRatio_Y), m->kind, grow > 1.f ? int(6*grow) : 6 );
 	}
 	lpD3DDevice->EndScene();
 }

@@ -2154,6 +2154,35 @@ int CancelAttack()
 	return TRUE;
 }
 
+// The player leaves for another map by a core, a map gate's item or an order of the server, maybe in the middle of a blow.
+// The monster he struck, the blow, the buttons held and the next blow stay behind: they used to go along, to a map where
+// that monster does not exist. KeepMotion: called by the movement itself as it ends (smCHAR::Main)
+void PtLeaveFight( int KeepMotion )
+{
+	if ( !lpCurPlayer ) return;
+	CancelAttack();
+	AttAutoCont = FALSE;
+	MouseButton[0] = 0;
+	MouseButton[1] = 0;
+	MouseButton[2] = 0;
+	UseEtherCoreCode = 0;
+	lpCurPlayer->MoveFlag = 0;
+	lpCurPlayer->dwNextMotionCode = 0;
+	lpCurPlayer->chrAttackTarget = 0;
+	lpCurPlayer->ShootingFlag = FALSE;
+	if ( KeepMotion || !lpCurPlayer->MotionInfo ) return;
+	switch( lpCurPlayer->MotionInfo->State ) {
+	case CHRMOTION_STATE_ATTACK:
+	case CHRMOTION_STATE_SKILL:
+	case CHRMOTION_STATE_EAT:
+	case CHRMOTION_STATE_WALK:
+	case CHRMOTION_STATE_RUN:
+		lpCurPlayer->AttackSkil = 0;
+		lpCurPlayer->MotionLoop = 0;
+		lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_STAND );
+	}
+}
+
 
 //데미지에 따른 경험치 상승
 int	DamageExp( smCHAR *lpChar , int AttackDamage )
@@ -2279,6 +2308,7 @@ int PlayPat3D()
 		lpCurPlayer->dwNextMotionCode = 0;
 		lpCurPlayer->MotionLoop = 0;
 	}
+	EtherCore_Frame();
 
 
 	AutoHunt_Frame();					// auto caca: picks the next monster and drinks potions (AutoHunt.cpp)

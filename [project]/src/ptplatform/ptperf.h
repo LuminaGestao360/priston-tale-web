@@ -70,6 +70,12 @@ extern int g_PtPerfPresents;					// frames shown (PtGL_SwapBuffers); a frame mar
 double	PtPerf_Now( void );						// ms (performance.now)
 void	PtPerf_FrameMark( void );				// once per frame
 void	PtPerf_Sleep( int ms, int slot );		// emscripten_sleep, its time added to slot
+// The game waits (a frame, a file, a lock) and the page is running. Only one such wait can exist (Asyncify keeps one
+// stack): a page call (PtWeb_*) that waited too took the place of the game's own wait, and the game never ran again.
+// So a wait asked for from such a call does not wait: PtPerf_Sleep returns at once, a file comes in the background.
+int		PtPerf_InPageCall( void );
+void	PtPerf_WaitBegin( void );				// around the game's other waits (EM_ASYNC_JS)
+void	PtPerf_WaitEnd( void );
 // GPU timing (Module.ptPerfGpu): 0 = the frame's GL work starts (after the frame mark's yield),
 // 1 = it ends (before the swap's yield). Kept inside one browser task, so the timer query sees
 // the frame's commands back to back and not the GPU idling while the page yields.

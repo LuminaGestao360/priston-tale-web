@@ -15,6 +15,9 @@ Quem fica onde, quando o dono pede para mudar um NPC de lugar. As posições fic
 | Baldur, Cavaleiro Lendário, e a Quimera de Brasa (Ricarten) | Na frente da fonte: x 2455, z -16345 e x 2385, z -16315, altura 164,5 | Veterano de enfeite, nível 160, com asas e a fera ao lado |
 | Nyra, Assassina Lendária, e a Loba das Sombras (Ricarten) | Ao lado do Baú: x 20, z -17130 e x 95, z -17115, altura 205,5 | Veterana de enfeite, nível 170, com asas e a fera ao lado |
 | Aldren, Mago Lendário, e o Guardião de Gelo (Ricarten) | Perto do portão de saída, no canto aberto depois da árvore de Natal: x 2740, z -15610 e x 2830, z -15580, altura 155 | Veterano de enfeite, nível 190, com asas e a fera ao lado |
+| Torvan, Lanceiro Lendário (Ricarten) | No arco do portão de saída, do lado de Pria: x 2170, z -15600, altura 155 | Veterano de nível 150, com o set Solaris |
+| Ilara, Atalanta Lendária (Ricarten) | Praça oeste, de frente para a feirinha: x -100, z -17720, altura 205,5 | Veterana de nível 180, com o set Violeth |
+| Kael, Lutador Lendário (Ricarten) | Praça leste, caminho da escadaria: x 2200, z -18050, altura 211,3 | Veterano de nível 200, com o set Eternal |
 | Stella (Jardim da Liberdade) | Onde sempre esteve: x 1681, z -13908 | Não fazia nada; agora dá 5 missões (contratos 301 a 305, níveis 1 a 15) |
 | Flautista Noa (Estrada do Vento, 1º mapa de Pillai) | Na chegada: x 1800, z 69780, altura 498 | O mapa não tinha NPC; dá 5 missões (contratos 311 a 315) |
 | Feirinha: 7 mercadores em Ricarten, 3 em Pillai | Ver `feirinha.md` | Pedido do dono: a cidade parecer viva para quem chega |
@@ -39,9 +42,12 @@ O casamento funciona em qualquer ponto de Ricarten ou Pillai: o servidor pede os
 
 ## Veteranos lendários
 
-Três NPCs com corpo, armadura e arma de jogador, para mostrar aos novatos aonde se chega. São NPCs comuns do mapa: não têm conta, não gastam conexão, não entram no contador de jogadores online e ninguém consegue atacá-los. Clicar mostra uma frase (`veterano-*.npc` e `veterana-*.npc`).
+Seis NPCs com corpo, armadura e arma de jogador, um para cada conjunto do 150 ao 200, para mostrar aos novatos aonde se chega. São NPCs comuns do mapa: não têm conta, não gastam conexão, não entram no contador de jogadores online e ninguém consegue atacá-los. Clicar mostra uma frase (`veterano-*.npc` e `veterana-*.npc`).
 
 - **Corpo**: `tools/cidades/veteranos.py` junta a armadura e a cabeça do jogador com um esqueleto só da pose parada (`data/char/npc/veterano-*`, com cópia na pasta do servidor). Assim o celular não baixa o esqueleto completo da classe, de 14 a 34 MB. Trocar de armadura: a tabela `VETERANOS`, e rode de novo.
+- **Venda** (pedido do Paulo, 31/12/2026): cada um vende o conjunto que veste (Torvan Solaris 150, Baldur Rubrion 160, Nyra Azuron 170, Ilara Violeth 180, Aldren Nocturne 190, Kael Eternal 200): as 11 armas, as duas armaduras, escudo, botas, luvas, braçadeira, orbe, amuleto e anel, pelo preço da ficha do item, sem bônus de classe. Para vestir continua valendo o nível.
+- **Só com o beta aberto** (`beta-aberto.md`): encerrado o beta, eles ficam de vitrine e só falam. No jogo oficial esses conjuntos são o prêmio dos monstros e o que move o mercado entre jogadores (`drops.md`). A trava é `Vitrine_Closed` (`OnSever.cpp`), na lista e na compra; para vender sempre, tire-a. Marca no server.exe: `VITRINE-200`.
+- **Balão** em cima da cabeça com o nome e o set: tabela `Sets` em `Feirinha.cpp`, na mesma ordem de `Veteranos.cpp`.
 - **Arma, brilho e asas**: `[project]/src/Veteranos.cpp`, uma linha por veterano, pela pasta do modelo. O jogo põe a arma na mão quando ela termina de baixar. Precisa de programa novo no site; um programa antigo os mostra sem arma e sem asas.
 - **Parados**: `*이동범위 0` no `.npc`, sem andar nem virar.
 - **Lugares**: confira também o mapa de Natal (`village-2_xmas.smd`), que põe árvores perto do Baú e do portão.

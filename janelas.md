@@ -30,6 +30,8 @@ O site repete essas medidas em `PIECES` de `mover.js`: mude as duas juntas.
 - `dsMoveOn` liga isso só em volta do `sinDraw`.
 - A caixa de ressuscitar (Campo, Cidade, Sair) é desenhada dentro de `cSHOP::Draw`, mas não é da loja: ela fica sempre no
   meio (`dsMoveLeftScope Fixed( 0 )`). Sem isso ela andava com a loja e os cliques ficavam no lugar antigo.
+- A caixa "Detalhes da Loja" (`MyShopExpBox`, a pergunta da Loja Pessoal) também fica sempre no lugar dela, no desenho, no
+  texto e no mouse (`sinTopWindowAt`). Sem isso a moldura ficava e o texto e os botões Sim e Não andavam com a loja, sem clicar.
 
 ## Regra
 

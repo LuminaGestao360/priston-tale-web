@@ -41,6 +41,7 @@
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *rsPlayInfo;
+int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int rsSetNoticeMessage( char *szMessage );
 int Aura_IsGm( rsPLAYINFO *p );							// Aura.cpp: an account of *GM_ACCOUNT
 void Aura_SendMap( rsPLAYINFO *p );

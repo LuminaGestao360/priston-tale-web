@@ -362,10 +362,19 @@ extern "C" void PtFs_WarmTick()
 	if ( next>=list.size() ) { state = 2; PtWin_Log( "skill effects: %d files asked for ahead", (int)list.size() ); std::vector<std::string>().swap( list ); }
 }
 
+static void *FetchOnMain( const char *url, int *pSize )
+{
+	PtPerf_WaitBegin();
+	void *data = (void *)(intptr_t)PtFs_FetchAsync( url, pSize );
+	PtPerf_WaitEnd();
+	return data;
+}
+
 static void EnsureFetched( const std::string &abs, const std::string &rel )
 {
 	struct stat st;
-	if ( s_Probe && emscripten_is_main_runtime_thread() && !s_BgFailed.count( abs ) ) {
+	bool pageCall = PtPerf_InPageCall()!=0;		// it may not wait (ptperf.h): this time without the file, the next one with it
+	if ( pageCall || ( s_Probe && emscripten_is_main_runtime_thread() && !s_BgFailed.count( abs ) ) ) {
 		if ( stat( abs.c_str(), &st )==0 ) return;
 		s_ProbeMissing++;
 		pthread_mutex_lock( &s_FetchLock );
@@ -407,7 +416,7 @@ static void EnsureFetched( const std::string &abs, const std::string &rel )
 	char *url = PtFs_DataUrl( rel.c_str() );
 	int size = 0;
 	void *data = emscripten_is_main_runtime_thread()
-		? (void *)(intptr_t)PtFs_FetchAsync( url, &size )
+		? FetchOnMain( url, &size )
 		: (void *)(intptr_t)PtFs_FetchSync( url, &size );
 	if ( data ) {
 		WriteFetched( abs, data, size );

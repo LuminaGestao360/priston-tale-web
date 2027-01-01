@@ -22,6 +22,7 @@ void PtWin_SetKeyDown( int vk, BOOL bDown );		// ptwin: GetKeyState
 
 #ifdef PT_WEB
 #include <emscripten/heap.h>
+#include <emscripten/threading.h>
 #include <unistd.h>
 //////////////////////////////////////////////////////////////////////////////
 // Performance overlay (ptperf.h, web\perf.js, fpsfix.md)
@@ -32,12 +33,29 @@ int g_PtPerfPresents = 0;
 
 double PtPerf_Now( void ) { return emscripten_get_now(); }
 
+static int s_Waiting = 0;		// main thread: the game's stack is put away until its wait ends
+int PtPerf_InPageCall( void ) { return s_Waiting && emscripten_is_main_runtime_thread(); }
+
 void PtPerf_Sleep( int ms, int slot )
 {
+	static int s_Told = 0;
 	double t = emscripten_get_now();
+	if ( PtPerf_InPageCall() ) {			// ptperf.h
+		if ( s_Told<5 ) {
+			static char stack[4096];
+			s_Told++;
+			emscripten_get_callstack( EM_LOG_C_STACK, stack, sizeof(stack) );
+			printf( "[web] a page call may not wait (slot %d):\n%s\n", slot, stack );
+		}
+		return;
+	}
+	s_Waiting = 1;
 	emscripten_sleep( ms );
+	s_Waiting = 0;
 	g_PtPerf[slot] += emscripten_get_now() - t;
 }
+void PtPerf_WaitBegin( void ) { s_Waiting = 1; }
+void PtPerf_WaitEnd( void ) { s_Waiting = 0; }
 }
 
 // a copy of the slots to the page, if it listens (Module.ptPerfFrame(values))
@@ -538,7 +556,9 @@ void PtPlat_PumpEvents()
 	PtPerf_FrameMark();				// fpsfix.md: the finished frame to the page's overlay
 	{								// let the browser show the frame and deliver input: wait for the next refresh
 		double t = emscripten_get_now();
+		PtPerf_WaitBegin();
 		PtWeb_WaitFrame();
+		PtPerf_WaitEnd();
 		g_PtPerf[PTP_YIELD] += emscripten_get_now() - t;
 		void PtWin_NoteYield();
 		PtWin_NoteYield();			// PeekMessage's own 50 ms yield needn't fire as well

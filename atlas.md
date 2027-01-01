@@ -32,3 +32,8 @@ sem viagem. A página pergunta (`/atlas_estado`), avisa cada viagem (`/atlas_cid
 Quem viaja é o navegador, então o limite vale para quem joga normalmente, não é barreira contra programa alterado.
 
 Na VPS: `tools/atlas/atualizar.sh`.
+
+## Core no meio da luta
+- Quem viaja por core sai da luta antes: `PtLeaveFight` (`playmain.cpp`) larga o alvo, o golpe, o próximo golpe e os botões apertados. Vale para o core azul, o de Éter e o de clã.
+- O core de Éter sai da bolsa na hora e a viagem vem no fim do movimento. Um atordoamento no meio apagava esse movimento: o core sumia, ninguém viajava, e a próxima poção virava a viagem. `EtherCore_Frame` (`playsub.cpp`) pede o movimento de novo até ele sair. Quem morre antes fica. Um segundo core durante o primeiro fica na bolsa.
+- O programa só pode ter uma espera por vez (Asyncify). Uma chamada da página (`_PtWeb_*`) que também esperava tomava o lugar da espera do jogo, e a tela parava de vez. `PtPerf_InPageCall` (`ptplatform/ptperf.h`): dentro dela ninguém espera.

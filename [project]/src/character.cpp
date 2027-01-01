@@ -4596,6 +4596,46 @@ int smCHAR::StartHandEffect( int Mode )
 // one step of a character that this program moves: the player's own goes round what is in the way (Passo.cpp)
 #define PASSO_STEP( step )	if ( this==lpCurPlayer ) lpPasso = Passo_Move( step ); else MoveAngle2( step )
 
+// The core of return (UseEtherCoreCode) takes the player to its town. From the end of his movement (smCHAR::Main) or, when
+// he has none to make, from EtherCore_Frame (playsub.cpp).
+void EtherCore_Travel()
+{
+	if ( lpCurPlayer->OnStageField<0 || 
+		( !rsIsSodField(StageField[lpCurPlayer->OnStageField]->FieldCode) && StageField[lpCurPlayer->OnStageField]->FieldCode!=QUEST_ARENA_FIELD ) ) {
+
+		//필드 시작 ( 귀환용 )
+		switch( UseEtherCoreCode ) {
+		case (sinEC1|sin01):
+			SaveGameData();
+			WarpStartField( START_FIELD_NUM , &lpCurPlayer->pX, &lpCurPlayer->pZ );			//초보마을
+			lpCurPlayer->SetPosi( lpCurPlayer->pX,0, lpCurPlayer->pZ ,0,0,0 );
+			break;
+		case (sinEC1|sin02):
+			SaveGameData();
+			WarpStartField( START_FIELD_NEBISCO , &lpCurPlayer->pX, &lpCurPlayer->pZ );		//페허마을
+			lpCurPlayer->SetPosi( lpCurPlayer->pX,0, lpCurPlayer->pZ ,0,0,0 );
+			break;
+		case (sinEC1|sin04):
+			SaveGameData();
+			WarpStartField( START_FIELD_MORYON , &lpCurPlayer->pX, &lpCurPlayer->pZ );		//필리아마을
+			lpCurPlayer->SetPosi( lpCurPlayer->pX,0, lpCurPlayer->pZ ,0,0,0 );
+			break;
+		}
+
+		TraceCameraPosi.x = lpCurPlayer->pX;
+		TraceCameraPosi.y = lpCurPlayer->pY;
+		TraceCameraPosi.z = lpCurPlayer->pZ;
+		TraceTargetPosi.x = lpCurPlayer->pX;
+		TraceTargetPosi.y = lpCurPlayer->pY;
+		TraceTargetPosi.z = lpCurPlayer->pZ;
+
+		StartEffect( lpCurPlayer->pX,lpCurPlayer->pY+48*fONE,lpCurPlayer->pZ, EFFECT_RETURN1 );
+		SkillPlaySound( SKILL_SOUND_LEARN , lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ );			//스킬 효과음
+		RestartPlayCount = 700;		//10초 동안 무적
+	}
+	UseEtherCoreCode = 0;
+}
+
 int smCHAR::Main()
 {
 
@@ -5371,43 +5411,8 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 
 				if ( MotionInfo->State==CHRMOTION_STATE_EAT ) {
 					if ( UseEtherCoreCode ) {
-						if ( OnStageField<0 || 
-							( !rsIsSodField(StageField[OnStageField]->FieldCode) && StageField[OnStageField]->FieldCode!=QUEST_ARENA_FIELD ) ) {
-
-							//필드 시작 ( 귀환용 )
-							switch( UseEtherCoreCode ) {
-							case (sinEC1|sin01):
-								SaveGameData();
-								WarpStartField( START_FIELD_NUM , &pX, &pZ );			//초보마을
-								SetPosi( pX,0, pZ ,0,0,0 );
-								break;
-							case (sinEC1|sin02):
-								SaveGameData();
-								WarpStartField( START_FIELD_NEBISCO , &pX, &pZ );		//페허마을
-								SetPosi( pX,0, pZ ,0,0,0 );
-								break;
-							case (sinEC1|sin04):
-								SaveGameData();
-								WarpStartField( START_FIELD_MORYON , &pX, &pZ );		//필리아마을
-								SetPosi( pX,0, pZ ,0,0,0 );
-								break;
-							}
-
-							TraceCameraPosi.x = pX;
-							TraceCameraPosi.y = pY;
-							TraceCameraPosi.z = pZ;
-							TraceTargetPosi.x = pX;
-							TraceTargetPosi.y = pY;
-							TraceTargetPosi.z = pZ;
-
-							StartEffect( pX,pY+48*fONE,pZ, EFFECT_RETURN1 );
-							SkillPlaySound( SKILL_SOUND_LEARN , pX,pY,pZ );			//스킬 효과음
-							RestartPlayCount = 700;		//10초 동안 무적
-						}
-						MoveFlag = 0;
-						MouseButton[0]=0;
-						dwNextMotionCode = 0;
-						UseEtherCoreCode = 0;
+						EtherCore_Travel();
+						PtLeaveFight( TRUE );
 					}
 					else {
 						//물약갯수 비교

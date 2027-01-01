@@ -3450,6 +3450,7 @@ int WarpField2( int Num )
 
 	//필드 워프
 	if ( WarpField( Num , &x,&z ) ) {
+		PtLeaveFight( FALSE );
 
 		if ( sField[Num].State==FIELD_STATE_CASTLE && sField[Num].StartPointCnt ) {
 			//블래스 캐슬

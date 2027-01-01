@@ -64,7 +64,7 @@ template<class F> static bool WaitFor( F pred, int timeoutMs )
 {
 	double end = emscripten_get_now() + ( timeoutMs<0 ? 1e12 : timeoutMs );
 	while ( !pred() ) {
-		if ( emscripten_get_now()>=end ) return false;
+		if ( emscripten_get_now()>=end || PtPerf_InPageCall() ) return false;		// a page call may not wait (ptperf.h)
 		if ( emscripten_is_main_runtime_thread() ) {
 			pthread_mutex_unlock( &s_Lock );
 			PtWin_CheckStall( "a socket call" );

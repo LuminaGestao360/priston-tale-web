@@ -7718,7 +7718,7 @@ int cINVENTORY::UseEcore(sITEM *pItem)
 	int len = lstrlen(pItem->sItemInfo.ItemName); 
 	if(sinItemPickUpDelayFlag)return FALSE; //무한에테르 코어를 막는다 
 	// pluto
-	if(  pItem->sItemInfo.CODE == (sinEC1|sin01) && StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_ROOM )		// 에테르 코어 사라지는거 막는거
+	if(  pItem->sItemInfo.CODE == (sinEC1|sin01) && lpCurPlayer->OnStageField>=0 && StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_ROOM )		// 에테르 코어 사라지는거 막는거
 	{
 		cMessageBox.ShowMessage(MESSAGE_NO_USE_ITEM); // 텔레포트 불가
 		return FALSE;
@@ -7756,7 +7756,7 @@ int cINVENTORY::UseEcore(sITEM *pItem)
 	}
 	else{
 		CheckInvenItemForm();
-		ActionEtherCore(pItem);
+		if ( !ActionEtherCore(pItem) ) return FALSE;		// not used (fallen, or one in use already): it stays in the bag
 		pItem->Flag = 0;
 		CheckWeight();//무게 보정 
 		ReFormInvenItem();

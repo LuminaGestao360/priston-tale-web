@@ -132,16 +132,20 @@ static void Toggle();
 void Mount_TellPage();
 #endif
 
-// The mount comes with its item: the player rides only the mounts whose item is in the inventory.
+// The mount comes with its item: the player rides only the mounts whose item is in the inventory, on either page.
 static int MountOwned( int n )
 {
 	if ( n<0 || n>=MOUNT_COUNT || !MountList[n].ItemCode ) return FALSE;
 #ifdef PT_MOUNT_NOITEM
 	return TRUE;		// test build only
 #endif
-	for ( int i=0; i<INVENTORY_MAXITEM; i++ )
-		if ( cInvenTory.InvenItem[i].Flag && cInvenTory.InvenItem[i].sItemInfo.CODE==MountList[n].ItemCode ) return TRUE;
-	return FALSE;
+	DWORD code = MountList[n].ItemCode;
+	for ( int i=0; i<INVENTORY_MAXITEM; i++ ) {
+		if ( cInvenTory.InvenItem[i].Flag && cInvenTory.InvenItem[i].sItemInfo.CODE==code ) return TRUE;
+		// the other page of the bag: the two change places when he turns it
+		if ( i<80 && cInvenTory.InvenItemTemp[i].Flag && cInvenTory.InvenItemTemp[i].sItemInfo.CODE==code ) return TRUE;
+	}
+	return MouseItem.Flag && MouseItem.sItemInfo.CODE==code;		// being moved in the bag
 }
 
 // Right-click on a mount item in the inventory (sinInvenTory.cpp): ride it, or get off if it is the one ridden.

@@ -4,7 +4,7 @@ Bento e Serena, dois aventureiros que a Maré fez o mundo esquecer, caçam com q
 
 - **Bento, defensor:** chama para si até 3 monstros que atacam o jogador ou a Serena. Chefe ele não segura. Vida: 150% da do dono. Dano: 25% do golpe do dono.
 - **Serena, curandeira:** cura 6% da vida de quem está abaixo de 75%, uma vez a cada 6 segundos: primeiro o dono, depois o Bento, por último ela. Dano: 10%.
-- **Até o nível 40.** No 41 eles se despedem e vão embora.
+- **Até o nível 40.** No 41 eles se despedem e vão embora. A Serena lembra o jogador de procurar um clã, que a carta do nível 26 já apresentou.
 - **Em grupo:** cada jogador que entra toma o lugar de um. Com dois jogadores, o líder fica com a Serena, ou com o Bento se o outro é Sacerdotisa. Com três, nenhum. Quem não é líder não traz os seus, senão seis pessoas trariam doze.
 - **Nunca começam uma luta.** Batem em quem o dono está atacando, ou em quem atacou um dos três.
 - **EXP, ouro e itens são do dono**, como nas criaturas dos cristais.

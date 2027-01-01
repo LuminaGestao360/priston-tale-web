@@ -16,6 +16,7 @@ Das 40 contas criadas no beta, 2 ou 3 continuaram. Jogando do zero, no celular, 
 | Depois do dragão | a pé até os monstros fáceis, por uma trilha dourada no chão; "Me leve" anda por ele e "Pular" tira tudo (2026-12-28; antes era uma viagem direta) | `trilha.md`, `passos.js` |
 | Os dois primeiros mapas | sem os goblins de nível 14 | `fore-1.ase.spm`, `Forever-Fall-01.ase.spm` |
 | Cair até o nível 14 | levanta no lugar em 4 s, com a vida cheia, sem menu e sem perder EXP (fora dos mapas de PVP, do castelo e das salas) | `PtBeginnerRises` (`netplay.cpp`), `character.cpp` |
+| Cair até o nível 40 | não custa EXP nem ouro e não gasta o pergaminho de ressurreição. Antes a queda levava 3% da EXP do nível e 3% do ouro desde o 11, e mais 1% ao levantar no campo (2027-01-01) | `PtFallIsFree` (`playsub.cpp`) |
 | Subir de nível | aviso grande com o próximo equipamento, até o 20 | `descobertas.js` (`GEAR`, igual ao `KitNivel.txt`) |
 | Níveis 7 e 10 | arma nova; arma e armadura | `KitNivel.txt` |
 | Nível 5 | a carta da caixinha do dia (era no 12): o motivo para voltar amanhã | `Cartas.txt` carta 60 |

@@ -41,7 +41,7 @@ static const struct { char *sheet; const char *name, *hello, *bye, *fell; } Who[
 	{ (char *)"Fallen Knight" , "Bento (Companhia)" , "Voc\xEA me v\xEA? Ent\xE3o eu ainda existo! Eu seguro os monstros, voc\xEA ataca." ,
 		"Voc\xEA n\xE3o precisa mais de mim na frente. Foi uma honra." , "Bento" } ,
 	{ (char *)"Fallen Priestess" , "Serena (Companhia)" , "O mundo esqueceu o meu nome. Das suas feridas, eu n\xE3o esque\xE7o." ,
-		"Agora o mundo conhece o seu nome. Lembre do nosso." , "Serena" } };
+		"Lembre do nosso nome. E procure um cl\xE3: ningu\xE9m deve andar s\xF3." , "Serena" } };
 
 struct sCIA_CFG { int on, last, life, damage, damageHealer, taunt, below, heal, every, back, idle; };
 static sCIA_CFG Cfg;

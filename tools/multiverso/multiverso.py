@@ -1,9 +1,9 @@
-"""Encruzilhada dos Mundos: os adornos de multiverso de Ricarten e de Pillai (data/Field/Ricarten/mv_*).
+"""Encruzilhada dos Mundos: os adornos de multiverso de Ricarten, de Pillai e de Navisko (data/Field/Ricarten/mv_*).
 
     python3 tools/multiverso/multiverso.py          (precisa de numpy e pillow)
 
 Faz as texturas mv_*.bmp e os modelos mv_*.smd. O jogo os carrega em field.cpp (AddStageObject, junto dos v-ani), entao
-aparecem em qualquer mapa das duas cidades, o normal e o de festa. Os mv_pi_ sao de Pillai. As ilhas sao montadas com pecas dos proprios mapas do jogo.
+aparecem em qualquer mapa das duas cidades, o normal e o de festa. Os mv_pi_ sao de Pillai e os mv_na_ de Navisko. As ilhas sao montadas com pecas dos proprios mapas do jogo.
 Os lugares foram escolhidos para ninguem esbarrar: ceu, acima da cabeca, atras da beirada ou desenho no chao.
 """
 import math, os, sys
@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from modelo import DATA, Malha, Mapa, Mat, Objeto, grava, malha_grade
 import aeternum
+import navisko
 import neon
 import vida
 
@@ -289,13 +290,16 @@ def tudo():
     i = ilhas(); pi = Mapa('forever-fall/pilai.smd'); leste, oeste, da_fonte, altar = vida.ricarten(halo); pillai, pillai_sul = vida.pillai()
     flutua = lambda nome, p, fase, giro=0, escala=1.: [Objeto(i[nome].move(giro=giro, escala=escala), p, None, (16, 3, fase))]
     base = ilha(424, 420, Mat('field\\forever-fall\\la_1_01.bmp'), Mat('field\\forever-fall\\na01_06.bmp'), 9, 6, 8); base.partes = [p for p in base.partes if p[2][0].endswith('la_1_01.bmp')]   # so o gramado: a rocha e da torre
+    fios_r, luz_r = neon.ricarten(); fios_p, luz_p = neon.pillai()
+    na_ruas, na_jardim, luz_n = navisko.navisko(cristal, halo, anel, disco, luz, OURO)
+    neon.grava_luzes(luz_r, luz_p, [(x, y - 40, z, 330, c, 62) for x, y, z, c in luz_n])
     aet = aeternum.torre(base, cristal(38, 170, 'roxo'), halo(230, 'roxo'), lambda r: anel(r, 10, 18, PEDRA, 32, 14), luz('brilho_roxo'), OURO)
     return {
         'mv_astrolabio': astrolabio((1760, 720, -19700)),
         'mv_portal_roxo': altar + portal((734, 590, -20760), 250, 'roxo', 0, 'roxo') + [Objeto(disco(110, luz('runas')), (835, 212, -19300))],
         'mv_portal_gelo': portal((4075, 330, -17470), 180, 'gelo', -90, 'gelo'),
         'mv_portal_fogo': portal((4075, 330, -18272), 180, 'fogo', -90, 'fogo') + flutua('fogo', (4720, 300, -18800), .3),
-        'mv_cristais': cristais() + neon.ricarten(),
+        'mv_cristais': cristais() + fios_r,
         'mv_runas_o': oeste, 'mv_runas_l': leste + runas(2532, 224, -17900, 120),
         'mv_ilha_gelo': aet + flutua('gelo', (4720, 330, -16980), 0), 
         'mv_ilha_fogo': aeternum.mural(),       # o jogo so desenha um modelo com a primeira peca dele a vista: o Mural precisa de um so para ele, e a ilha foi para o portal
@@ -303,12 +307,13 @@ def tudo():
         'mv_fonte': da_fonte + fonte(2468, 225, -16664),
         'mv_pi_feixe': feixe((2149, 800, 75713)), 'mv_pi_runas': pillai + runas_no_chao(pi, 2149, 75713, 330),
         'mv_pi_poco': pillai_sul + portal((2254, 715, 74610), 195, 'roxo', 0, 'gelo'), 'mv_pi_portal': portal((2245, 1090, 78760), 260, 'verde', 0, 'fogo'),
-        'mv_pi_cristais': cristais_pillai() + neon.pillai(),
+        'mv_pi_cristais': cristais_pillai() + fios_p,
         'mv_pi_ilha_gelo': flutua('gelo', (4850, 720, 74500), .1, 150), 'mv_pi_ilha_fogo': flutua('fogo', (4800, 760, 76900), .4, 90),
         'mv_pi_ilha_mar': flutua('mar', (3600, 800, 78300), .7, 180),
+        'mv_na_ruas': na_ruas, 'mv_na_jardim': na_jardim,
     }
 
 
 if __name__ == '__main__':
-    texturas(); vida.textura(); aeternum.texturas(PASTA); neon.textura(); p = tudo()
+    texturas(); vida.textura(); aeternum.texturas(PASTA); neon.textura(); navisko.textura(); p = tudo()
     for nome, o in p.items(): print('%-16s %7d bytes %6d faces %2d partes' % (nome, *grava(os.path.join(PASTA, nome + '.smd'), o), len(o)))

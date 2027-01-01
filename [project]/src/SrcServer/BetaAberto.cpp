@@ -266,7 +266,7 @@ static void Give( rsPLAYINFO *p , const char *s )
 	char code[18][8], items[160]; int many[18]; DWORD dw[18];
 	if ( slot<0 || slot>=CONNECTMAX ) return;
 	if ( !BetaAberto_On() ) { Result( p , FALSE , "O beta aberto nao esta ligado agora." , "" ); return; }
-	if ( dwLast[slot] && now-dwLast[slot]<1000 ) { Result( p , FALSE , "Espere um instante e peca de novo." , "" ); return; }
+	if ( dwLast[slot] && (int)( now-dwLast[slot] )<1000 ) { Result( p , FALSE , "Espere um instante e peca de novo." , "" ); return; }
 	while ( *s ) {
 		while ( *s==' ' || *s==',' ) s++;
 		if ( !*s ) break;

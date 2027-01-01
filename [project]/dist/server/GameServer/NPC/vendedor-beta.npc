@@ -1,0 +1,13 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\TN-009\TN-009.INI"
+*·¹º§		100
+
+*ÀÌ¸§		"Vendedor do Beta"
+*Name		"Vendedor do Beta"
+
+*´ëÈ­		"Tudo de graça no beta: sheltons e pedras de aging. Escolha na janela."
+
+// beta-aberto.md: 60 = o servidor manda a pagina abrir o Vendedor do Beta (Svr_Damge.cpp).
+*ÅÚ·¹Æ÷Æ®	60
+
+*ÀÌµ¿¹üÀ§	0

@@ -771,3 +771,29 @@ marca /efeito_cancelar
 marca petisco_cresce
 # Montarias: colecao da conta (montarias.md)
 marca /montaria_guardar
+# Vendedores dos sets 150, 180 e 200: os veteranos novos (npc-cidades.md)
+marca VITRINE-200
+[project]/dist/server/GameServer/NPC/veterano-lanceiro.npc
+[project]/dist/server/char/npc/veterano-lanceiro/cabeca.inx
+[project]/dist/server/char/npc/veterano-lanceiro/veterano-lanceiro.inx
+[project]/dist/server/char/npc/veterano-lanceiro/veterano-lanceiro.smb
+data/char/npc/veterano-lanceiro/cabeca.inx
+data/char/npc/veterano-lanceiro/veterano-lanceiro.inx
+data/char/npc/veterano-lanceiro/veterano-lanceiro.smb
+[project]/dist/server/GameServer/NPC/veterana-atalanta.npc
+[project]/dist/server/char/npc/veterana-atalanta/cabeca.inx
+[project]/dist/server/char/npc/veterana-atalanta/veterana-atalanta.inx
+[project]/dist/server/char/npc/veterana-atalanta/veterana-atalanta.smb
+data/char/npc/veterana-atalanta/cabeca.inx
+data/char/npc/veterana-atalanta/veterana-atalanta.inx
+data/char/npc/veterana-atalanta/veterana-atalanta.smb
+[project]/dist/server/GameServer/NPC/veterano-lutador.npc
+[project]/dist/server/char/npc/veterano-lutador/cabeca.inx
+[project]/dist/server/char/npc/veterano-lutador/veterano-lutador.inx
+[project]/dist/server/char/npc/veterano-lutador/veterano-lutador.smb
+data/char/npc/veterano-lutador/cabeca.inx
+data/char/npc/veterano-lutador/veterano-lutador.inx
+data/char/npc/veterano-lutador/veterano-lutador.smb
+[project]/dist/server/char/tmABCD/nv41c.smd
+[project]/dist/server/char/tmABCD/nv44mb.smd
+[project]/dist/server/char/tmABCD/tmbA33.smd

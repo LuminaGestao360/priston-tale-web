@@ -1,0 +1,15 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\veterano-lutador\veterano-lutador.INI"
+*·¹º§		200
+
+*ÀÌ¸§		"Kael, Lutador Lendário"
+*Name		"Kael, Lutador Lendário"
+
+*´ëÈ­		"Nível 200, armadura Eternal. Poucos chegam aqui. Eu cheguei batendo em  Hopy, como você."
+
+// so com o beta aberto (Vitrine_Closed, OnSever.cpp); depois fica so de vitrine
+*¹«±âÆÇ¸Å	wa179 wc179 wd179 wh179 wm179 wn179 wp179 ws179 ws279 wt179 wv179
+*¹æ¾î±¸ÆÇ¸Å	da316 da416 ds179 db179 dg179 oa279 om179 oa179 or179
+
+// npc-cidades.md: veterano de enfeite. 0 = parado, sem virar.
+*ÀÌµ¿¹üÀ§	0

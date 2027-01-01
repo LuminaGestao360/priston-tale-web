@@ -31678,3 +31678,12 @@ Field/Ricarten/mv_folha_r_ttem.tga	262188	326f8acdc4daf61a
 Field/Ricarten/mv_na_jardim.smd	233791	6011b5c17ab20d7f
 Field/Ricarten/mv_na_pano.bmp	49206	90117df7f80552bc
 Field/Ricarten/mv_na_ruas.smd	359622	6121e70285f1aa54
+char/npc/veterana-atalanta/cabeca.inx	95268	cfa3bc8ff74082b8
+char/npc/veterana-atalanta/veterana-atalanta.inx	95268	a95b70000d39e063
+char/npc/veterana-atalanta/veterana-atalanta.smb	274972	08c070ca88fa1afd
+char/npc/veterano-lanceiro/cabeca.inx	95268	b9141daa4733f58a
+char/npc/veterano-lanceiro/veterano-lanceiro.inx	95268	731cb124efbf5206
+char/npc/veterano-lanceiro/veterano-lanceiro.smb	228228	914b1be70058f4e5
+char/npc/veterano-lutador/cabeca.inx	95268	170125e55dcc2bf5
+char/npc/veterano-lutador/veterano-lutador.inx	95268	5b0a05a2679b702a
+char/npc/veterano-lutador/veterano-lutador.smb	259836	34f3ba2e642a7825

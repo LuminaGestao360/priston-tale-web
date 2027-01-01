@@ -1,0 +1,15 @@
+*¼Ó¼º		NPC
+*¸ğ¾çÆÄÀÏ	"char\npc\veterana-atalanta\veterana-atalanta.INI"
+*·¹º§		180
+
+*ÀÌ¸§		"Ilara, Atalanta Lendária"
+*Name		"Ilara, Atalanta Lendária"
+
+*´ëÈ­		"Violeth só veste quem chegou ao     nível 180. Até lá, treine o braço e a paciência."
+
+// so com o beta aberto (Vitrine_Closed, OnSever.cpp); depois fica so de vitrine
+*¹«±âÆÇ¸Å	wa177 wc177 wd177 wh177 wm177 wn177 wp177 ws177 ws277 wt177 wv177
+*¹æ¾î±¸ÆÇ¸Å	da314 da414 ds177 db177 dg177 oa277 om177 oa177 or177
+
+// npc-cidades.md: veterano de enfeite. 0 = parado, sem virar.
+*ÀÌµ¿¹üÀ§	0

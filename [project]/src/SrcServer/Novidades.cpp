@@ -33,7 +33,7 @@ void Cartas_Came( rsPLAYINFO *p );
 int Aura_IsGm( rsPLAYINFO *p );										// Aura.cpp
 int Volta_Enter( rsPLAYINFO *p , int charLast , int today );		// Volta.cpp
 void Volta_Day( rsPLAYINFO *p , int today );
-void Volta_Leave( int slot , const char *szLogin , const char *szName , const char *szMap );
+void Volta_Where( rsPLAYINFO *p , int area );
 
 #define NV_IDLE_MS		300000		// standing for so long is not playing
 #define NV_SAVE_MS		120000
@@ -97,7 +97,7 @@ static void Log( sNOV *w , const char *event , const char *detail )
 	fclose( fp );
 }
 
-static void MapName( int area , char *out , int size )
+void Novidades_MapName( int area , char *out , int size )
 {
 	const char *b;
 	out[0] = 0;
@@ -112,8 +112,7 @@ static void Leave( sNOV *w )
 {
 	char d[80];
 	if ( !w->name[0] ) return;
-	MapName( w->area , d , 60 );
-	Volta_Leave( (int)( w-Nov ) , w->login , w->name , d );
+	Novidades_MapName( w->area , d , 60 );
 	wsprintf( d+lstrlen( d ) , ">%d" , w->n ? w->got[w->n-1] : 0 );
 	Log( w , "saiu" , d );
 	Save( w );
@@ -237,6 +236,7 @@ void Novidades_Tick()		// WM_TIMER, OnSever.cpp
 		if ( !w ) continue;
 		if ( w->x!=p->Position.x || w->z!=p->Position.z ) { w->x = p->Position.x; w->z = p->Position.z; w->dwMoved = now; }
 		w->area = (int)p->Position.Area; w->cls = (int)p->smCharInfo.JOB_CODE;
+		Volta_Where( p , w->area );
 		if ( w->level!=(int)p->smCharInfo.Level ) { w->level = p->smCharInfo.Level; w->dirty = 1; Log( w , "nivel" , "" ); }
 		if ( w->lastDay!=Today() ) { Volta_Day( p , Today() ); w->lastDay = Today(); w->days++; w->dirty = 1; Log( w , "entrou" , "" ); }
 		if ( now-w->dwMoved<NV_IDLE_MS || now-w->dwHit<NV_IDLE_MS ) { w->secs += secs; w->dirty = 1; }

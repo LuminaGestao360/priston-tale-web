@@ -11,7 +11,7 @@ Conta pela **conta**, não pelo personagem: trocar para um personagem parado há
 Os números estão em `Volta.txt`, relido a cada 5 minutos: `ligada 0` desliga tudo. Foram escolhidos pelo Claude, para ajustar.
 
 ## Onde está
-- `SrcServer/Volta.cpp` (servidor; a linha para a página está no começo) e `VoltaConta.h` (contas). `Novidades.cpp` avisa quando o personagem entra, quando vira o dia e de que mapa ele saiu.
+- `SrcServer/Volta.cpp` (servidor; a linha para a página está no começo) e `VoltaConta.h` (contas). `Novidades.cpp` avisa quando o personagem entra, quando vira o dia e em que mapa de caça ele está.
 - Ficha: `DataServer\Volta\<nn>\<conta>.txt`. Registro: evento `voltou`, com os dias fora.
 - Página: `volta.js` no site. Comando: `/volta_vista`.
 - O programa do navegador não muda.

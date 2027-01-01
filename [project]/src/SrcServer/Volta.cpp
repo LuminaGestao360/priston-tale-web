@@ -1,9 +1,9 @@
 // Volta.cpp - who comes back after days away: the dragon's welcome and some days of extra EXP. See volta.md.
 //
 // By account, so that changing character is not coming back. DataServer\Volta\<hash>\<account>.txt:
-//   "V last day|end of the bonus|days away|window seen"   "L character|map he left from"
+//   "V last day|end of the bonus|days away|window seen"   "L character|last hunting ground"
 // Volta.txt (re-read every 5 minutes): "ligada 1", "dias 7", "exp 50" (percent), "horas 72".
-// Page (volta.js): #PTDAILY|VOL|S|days away;percent;seconds left;seen;map he left from     with /diarias_dados, only while it lasts
+// Page (volta.js): #PTDAILY|VOL|S|days away;percent;seconds left;seen;last hunting ground     with /diarias_dados, only while it lasts
 //                  /volta_vista                                                            the window was seen
 #include <windows.h>
 #include <stdio.h>
@@ -24,8 +24,9 @@
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *rsPlayInfo;
+void Novidades_MapName( int area , char *out , int size );		// Novidades.cpp
 
-struct sVTSLOT { char id[64]; sVT v; char name[32], map[48]; };
+struct sVTSLOT { char id[64]; sVT v; char name[32], map[48]; int area; };
 static sVTSLOT Vt[CONNECTMAX];
 
 static const sVT_CFG *Config()
@@ -86,7 +87,7 @@ int Volta_Enter( rsPLAYINFO *p , int charLast , int today )
 	if ( i<0 || i>=CONNECTMAX || !p->szID[0] ) return 0;
 	sVTSLOT *s = &Vt[i];
 	ZeroMemory( s , sizeof(*s) );
-	lstrcpyn( s->id , p->szID , sizeof(s->id) );
+	lstrcpyn( s->id , p->szID , sizeof(s->id) ); s->area = -1;
 	AccountFile( s->id , szFile );
 	fp = fopen( szFile , "r" );
 	if ( fp ) {
@@ -108,14 +109,18 @@ void Volta_Day( rsPLAYINFO *p , int today )
 	if ( s && s->v.last!=today ) { s->v.last = today; Save( s ); }
 }
 
-// Novidades.cpp: the character of this connection left, from this map
-void Volta_Leave( int slot , const char *szLogin , const char *szName , const char *szMap )
+// Novidades.cpp, every 2 seconds: where he is. Only hunting grounds count, and it is written when he comes into another one,
+// so that leaving from the town, or the server falling, loses nothing.
+void Volta_Where( rsPLAYINFO *p , int area )
 {
-	if ( slot<0 || slot>=CONNECTMAX || !Vt[slot].id[0] || lstrcmpi( Vt[slot].id , szLogin ) ) return;
-	sVTSLOT *s = &Vt[slot];
-	lstrcpyn( s->name , szName , sizeof(s->name) ); lstrcpyn( s->map , szMap , sizeof(s->map) );
+	sVTSLOT *s = Slot( p ); char map[48];
+	if ( !s || s->area==area || area<0 || area>=FIELD_MAX ) return;
+	s->area = area;
+	if ( sField[area].State==FIELD_STATE_VILLAGE ) return;
+	Novidades_MapName( area , map , sizeof(map) );
+	if ( !map[0] || ( !lstrcmpi( s->map , map ) && !lstrcmpi( s->name , p->smCharInfo.szName ) ) ) return;
+	lstrcpyn( s->name , p->smCharInfo.szName , sizeof(s->name) ); lstrcpyn( s->map , map , sizeof(s->map) );
 	Save( s );
-	s->id[0] = 0;
 }
 
 int Volta_ExpPercent( rsPLAYINFO *p )		// OnSever.cpp, beside Casamento_ExpPercent
@@ -133,7 +138,7 @@ int Volta_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( !data ) { if ( !s->v.seen ) { s->v.seen = 1; Save( s ); } return TRUE; }
 	const sVT_CFG *c = Config(); char msg[220]; int left = Volta_Left( &s->v , c , (__int64)time( NULL ) );
 	if ( left ) {
-		// the map is his only if it was this character who left from there
+		// the map is his only if it was this character who hunted there
 		wsprintf( msg , "#PTDAILY|VOL|S|%d;%d;%d;%d;%s" , s->v.away , c->exp , left , s->v.seen ,
 			lstrcmpi( s->name , p->smCharInfo.szName ) ? "" : s->map );
 		SendQuickMessage2( p , msg );

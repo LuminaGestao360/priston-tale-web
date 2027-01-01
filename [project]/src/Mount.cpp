@@ -121,6 +121,8 @@ static int	MountRequest = -2;		// from the page: ride this one on the next frame
 #define MOUNT_SAVED		16				// room in the save
 static BYTE	CromaOf[MOUNT_SAVED];
 static BYTE	CromaHas[MOUNT_SAVED];
+static DWORD MountMine = 0;				// the mounts the account has (a bit for each), told by the server too
+static int	MountMineKnown = FALSE;		// a server from before the collection says nothing: the item in the bag is enough
 static int	CromaRequest = 0;			// from the page: 1+croma|mount<<8 (0 none)
 
 static int	AutoMount = 0;				// the page's choice: gets on by itself on a long run
@@ -132,23 +134,45 @@ static void Toggle();
 void Mount_TellPage();
 #endif
 
-// The mount comes with its item: the player rides only the mounts whose item is in the inventory.
+// The item of the mount is in the inventory, on either page.
+static int MountInBag( int n )
+{
+	DWORD code = MountList[n].ItemCode;
+	for ( int i=0; i<INVENTORY_MAXITEM; i++ ) {
+		if ( cInvenTory.InvenItem[i].Flag && cInvenTory.InvenItem[i].sItemInfo.CODE==code ) return TRUE;
+		// the other page of the bag: the two change places when he turns it
+		if ( i<80 && cInvenTory.InvenItemTemp[i].Flag && cInvenTory.InvenItemTemp[i].sItemInfo.CODE==code ) return TRUE;
+	}
+	return MouseItem.Flag && MouseItem.sItemInfo.CODE==code;		// being moved in the bag
+}
+
+// The mounts are a collection of the account (montarias.md): the item is used once, and where it was does not matter any more.
 static int MountOwned( int n )
 {
 	if ( n<0 || n>=MOUNT_COUNT || !MountList[n].ItemCode ) return FALSE;
 #ifdef PT_MOUNT_NOITEM
 	return TRUE;		// test build only
 #endif
-	for ( int i=0; i<INVENTORY_MAXITEM; i++ )
-		if ( cInvenTory.InvenItem[i].Flag && cInvenTory.InvenItem[i].sItemInfo.CODE==MountList[n].ItemCode ) return TRUE;
-	return FALSE;
+	return MountMineKnown ? ( MountMine>>n )&1 : MountInBag( n );
+}
+
+DWORD Mount_ItemCode( int n )
+{
+	return n>=0 && n<MOUNT_COUNT ? MountList[n].ItemCode : 0;
 }
 
 // Right-click on a mount item in the inventory (sinInvenTory.cpp): ride it, or get off if it is the one ridden.
+// One that is not in the collection yet: the page asks if it is to be kept.
 int Mount_ItemUse( DWORD dwCode )
 {
 	for ( int i=0; i<MOUNT_COUNT; i++ ) {
 		if ( MountList[i].ItemCode!=dwCode ) continue;
+#ifdef PT_WEB
+		if ( MountMineKnown && !MountOwned( i ) ) {
+			EM_ASM( { var f = Module['ptMountItem']; if ( f ) try { f( $0 ); } catch ( e ) {} }, i );
+			return TRUE;
+		}
+#endif
 		MountRequest = ( MountRiding==i ) ? -1 : i;
 		return TRUE;
 	}
@@ -179,8 +203,17 @@ int Mount_Croma()
 }
 
 // #PTDAILY|MC|S|gems|prices|bits of each mount, by comma
+// #PTDAILY|MC|M|bits of the mounts the account has
 void Mount_CromasLine( const char *szLine )
 {
+	if ( !strncmp( szLine, "#PTDAILY|MC|M|", 14 ) ) {
+		DWORD mine = (DWORD)strtoul( szLine+14, 0, 10 );
+		int more = MountMineKnown && ( mine & ~MountMine );		// one was just kept: its item has left the bag
+		MountMine = mine;
+		MountMineKnown = TRUE;
+		if ( more ) SaveGameData();
+		return;
+	}
 	if ( strncmp( szLine, "#PTDAILY|MC|S|", 14 ) ) return;
 	const char *p = strchr( szLine+14, '|' );
 	if ( p ) p = strchr( p+1, '|' );
@@ -652,7 +685,8 @@ static void Ride( int n, int Quiet )
 		return;
 	}
 	if ( !MountOwned( n ) ) {
-		Say( "> Montaria: voc\xEA precisa ter o item desta montaria no invent\xE1rio." );
+		Say( MountMineKnown && MountInBag( n ) ? "> Montaria: o item est\xE1 na sua bolsa. Abra a janela Montaria e guarde na cole\xE7\xE3o para montar."
+			: "> Montaria: voc\xEA ainda n\xE3o tem esta montaria." );
 		return;
 	}
 	MountLast = n;
@@ -677,7 +711,7 @@ static void Toggle()
 {
 	if ( MountRiding>=0 || MountPending>=0 ) { Ride( -1 ); return; }
 	int m = MountLast;
-	for ( int i=0; i<MOUNT_COUNT && !MountOwned( m ); i++ ) m = i;		// the first one in the bag
+	for ( int i=0; i<MOUNT_COUNT && !MountOwned( m ); i++ ) m = i;		// the first one he has
 	Ride( m );
 }
 
@@ -736,27 +770,31 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_MountAuto( int on )
 	AutoHeld = FALSE;
 }
 
-// Tells the page, when it changes: Module.ptMount = { riding, chosen, owned (one bit each), cromas: the one each mount wears,
+// Tells the page, when it changes: Module.ptMount = { riding, chosen, owned (one bit each), bag: the ones
+// whose item is in the bag and he does not have (one bit each), kept: the server has the collection, cromas: the one each mount wears,
 // bought: the ones he has of each (one bit each) }, and Module.ptMountChanged()
 void Mount_TellPage()
 {
-	static int told[3] = { -9, -9, -9 };
+	static int told[5] = { -9, -9, -9, -9, -9 };
 	static BYTE toldCroma[MOUNT_SAVED], toldHas[MOUNT_SAVED];
 	static DWORD last = 0;
 	if ( GetCurrentTime()-last<200 ) return;
 	last = GetCurrentTime();
-	int owned = 0;
-	for ( int i=0; i<MOUNT_COUNT; i++ ) if ( MountOwned( i ) ) owned |= 1<<i;
-	if ( told[0]==MountRiding && told[1]==MountLast && told[2]==owned &&
+	int owned = 0, bag = 0;
+	for ( int i=0; i<MOUNT_COUNT; i++ ) {
+		if ( MountOwned( i ) ) owned |= 1<<i;
+		else if ( MountInBag( i ) ) bag |= 1<<i;
+	}
+	if ( told[0]==MountRiding && told[1]==MountLast && told[2]==owned && told[3]==bag && told[4]==MountMineKnown &&
 		!memcmp( toldCroma, CromaOf, sizeof(CromaOf) ) && !memcmp( toldHas, CromaHas, sizeof(CromaHas) ) ) return;
-	told[0] = MountRiding; told[1] = MountLast; told[2] = owned;
+	told[0] = MountRiding; told[1] = MountLast; told[2] = owned; told[3] = bag; told[4] = MountMineKnown;
 	memcpy( toldCroma, CromaOf, sizeof(CromaOf) ); memcpy( toldHas, CromaHas, sizeof(CromaHas) );
 	EM_ASM( {
 		var o = {}; var i;
-		o.riding = $0; o.chosen = $1; o.owned = $2;
+		o.riding = $0; o.chosen = $1; o.owned = $2; o.bag = $6; o.kept = $7;
 		o.cromas = Array(); o.bought = Array();
 		for ( i = 0; i<$3; i++ ) { var b = HEAPU8[$5+i]; o.bought.push( b ); o.cromas.push( ( b>>HEAPU8[$4+i] )&1 ? HEAPU8[$4+i] : 0 ); }
 		Module['ptMount'] = o; var f = Module['ptMountChanged']; if ( f ) try { f( o ); } catch ( e ) {} },
-		MountRiding, MountLast, owned, MOUNT_COUNT, CromaOf, CromaHas );
+		MountRiding, MountLast, owned, MOUNT_COUNT, CromaOf, CromaHas, bag, MountMineKnown );
 }
 #endif

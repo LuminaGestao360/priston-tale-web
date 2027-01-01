@@ -1,15 +1,18 @@
 # Montarias
 
-14 montarias, cada uma com o seu item (`SP180`, `SP184`, `SP187` a `SP198`). Clique direito no item monta e desmonta; no chat, `/montar [nome]` e `/desmontar`. `/montar` sem nome volta para a última.
+14 montarias, cada uma com o seu item (`SP180`, `SP184`, `SP187` a `SP198`). No chat, `/montar [nome]` e `/desmontar`. `/montar` sem nome volta para a última.
 
+- **São uma coleção da conta** (escolha do dono, 01/01/2027): o item é usado uma vez, sai da bolsa e a montaria vale para sempre em todos os personagens. Enquanto não é usado, o item pode ser trocado e guardado no armazém, mas não monta. Clique direito nele abre a janela Montaria, que pede confirmação; clique direito no item de uma montaria que a conta já tem monta e desmonta.
+- **Guardar**: `/montaria_guardar N` (`SrcServer/Cromas.cpp`). O servidor só aceita um item que esteja na lista dele, grava `DataServer\Cromas\NN\<conta>.montarias.txt` (um número, um bit por montaria) e só depois tira o item. Se a conta já tem a montaria, o item fica. O backup da VPS já leva a pasta `Cromas`.
+- **Versões misturadas**: um servidor antigo não manda a linha `#PTDAILY|MC|M|bits`, e o jogo novo então aceita o item em qualquer uma das duas páginas da bolsa. Um jogo antigo ignora a linha.
 - Tudo fica em `[project]/src/Mount.cpp`, uma linha por montaria na tabela `MountList`.
 - **Atacar ou usar skill faz descer.** Os outros jogadores também veem assim.
 - **Montado, a arma vai para as costas**, como na cidade (`smCHAR::Draw`, em `character.cpp`). O escudo, as garras e as braçadeiras ficam onde estão.
 - **Montar sozinho**: depois de 3 s correndo e 8 s sem lutar, o jogo monta a escolhida. Vem ligado; desliga na janela Montaria. Quem desce de propósito só volta a montar sozinho depois de uma luta.
 - **Não se vende nem se joga fora** (`Mount_KeepItem`): o ferreiro, as lojas dos NPCs, a lojinha do jogador e o chão recusam. A troca direta entre dois jogadores e o armazém continuam valendo.
 - **Montado, correr não gasta vigor.**
-- **Atalho**: Alt + X no computador e o botão da ferradura no celular montam e desmontam a montaria escolhida na janela Montaria (`montarias.js` no site; segurar o botão do celular abre a janela). A escolha vai com a conta. Só funciona com uma montaria no inventário.
-- Página e jogo: `Module._PtWeb_Mount(n)` monta (-1 desce, -2 a última, -3 alterna), `_PtWeb_MountPick(n)` escolhe sem montar, `_PtWeb_MountCroma(n, croma)` troca a cor, `_PtWeb_MountAuto(1)` liga o "montar sozinho", `Module.ptMount` = `{ riding, chosen, owned, cromas, bought }` (`owned` em bits) e `Module.ptMountChanged()` avisa quando muda.
+- **Atalho**: Alt + X no computador e o botão da ferradura no celular montam e desmontam a montaria escolhida na janela Montaria (`montarias.js` no site; segurar o botão do celular abre a janela). A escolha vai com a conta. Sem montaria na coleção, e com um item na bolsa, ele abre a janela para guardar.
+- Página e jogo: `Module._PtWeb_Mount(n)` monta (-1 desce, -2 a última, -3 alterna), `_PtWeb_MountPick(n)` escolhe sem montar, `_PtWeb_MountCroma(n, croma)` troca a cor, `_PtWeb_MountAuto(1)` liga o "montar sozinho", `Module.ptMount` = `{ riding, chosen, owned, bag, kept, cromas, bought }` (`owned` e `bag`, os itens na bolsa ainda não guardados, em bits; `kept` = o servidor tem a coleção), `Module.ptMountItem(n)` é chamada pelo clique direito no item e `Module.ptMountChanged()` avisa quando muda.
 - O modelo é lido aos pedaços (`modelload.h`): a primeira montada não para mais o jogo nem o som.
 - O item ocupa 1 casa no inventário (antes 4). Ícones de 22x22 em `data/image/Sinimage/Items/Event/`.
 

@@ -23,9 +23,10 @@ int  Mount_NoSlow();						// what each mount does for its rider (MP_ in Mount.cp
 int  Mount_SoftFall();
 int  Mount_Cargo();
 void Mount_Regen( float *lpLife, float *lpMana );
-int  Mount_ItemUse( DWORD dwCode );			// right-click on a mount item: ride / get off
+int  Mount_ItemUse( DWORD dwCode );			// right-click on a mount item: keep it in the collection, or ride / get off
 void Mount_DrawTrail( const void *lpWho, const char *szEffect, POINT3D pos );	// particles behind whoever runs, while called every picture
 int  Mount_IsItem( DWORD dwCode );							// TRUE for the item of a mount
+DWORD Mount_ItemCode( int n );								// the item of the mount n of MountList, 0 when there is none
 int  Mount_KeepItem( DWORD dwCode );						// the same, and tells the player that it is not sold nor thrown away
 int  Mount_Croma();							// the croma of the mount ridden
 void Mount_Record( sGAME_SAVE_INFO *lpSave );		// into the save (RecordGameData)

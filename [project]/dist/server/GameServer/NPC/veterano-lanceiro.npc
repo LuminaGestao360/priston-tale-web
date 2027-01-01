@@ -1,0 +1,15 @@
+*¼Ó¼º		NPC
+*¸ð¾çÆÄÀÏ	"char\npc\veterano-lanceiro\veterano-lanceiro.INI"
+*·¹º§		150
+
+*ÀÌ¸§		"Torvan, Lanceiro Lendário"
+*Name		"Torvan, Lanceiro Lendário"
+
+*´ëÈ­		"Solaris é a luz de quem passou do   nível 150. Olhe bem esta foice: ela espera por você."
+
+// so com o beta aberto (Vitrine_Closed, OnSever.cpp); depois fica so de vitrine
+*¹«±âÆÇ¸Å	wa174 wc174 wd174 wh174 wm174 wn174 wp174 ws174 ws274 wt174 wv174
+*¹æ¾î±¸ÆÇ¸Å	da311 da411 ds174 db174 dg174 oa274 om174 oa174 or174
+
+// npc-cidades.md: veterano de enfeite. 0 = parado, sem virar.
+*ÀÌµ¿¹üÀ§	0

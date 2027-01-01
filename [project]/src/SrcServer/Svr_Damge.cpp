@@ -619,7 +619,9 @@ if ( lpPlayInfo->AdminMode>2 )
 								lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 							}
 						}
-						if ( lpChar->smMonsterInfo.SellAttackItemCount || 
+						extern int Vitrine_Closed( smCHAR *lpChar );		// OnSever.cpp: the veterans sell only in the open beta
+						if ( Vitrine_Closed( lpChar ) ) ;
+						else if ( lpChar->smMonsterInfo.SellAttackItemCount || 
 							lpChar->smMonsterInfo.SellDefenceItemCount ||
 							lpChar->smMonsterInfo.SellEtcItemCount ) {
 

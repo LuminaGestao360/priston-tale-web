@@ -11,7 +11,7 @@ struct VETERANO {
 	int			Wing, WingLevel;	// asas.md; 0: none
 };
 
-#define VETERANOS	3
+#define VETERANOS	6
 const VETERANO *Veterano_Of( smCHAR *c );		// NULL: not one of them
 int Veterano_Index( const VETERANO *v );		// 0 to VETERANOS-1
 int Veterano_NoHat( smCHAR *c );				// no Santa hat: it hides their helmets, and the faces of their companions

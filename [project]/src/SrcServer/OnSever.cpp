@@ -2076,6 +2076,21 @@ static int FindMonsterFromName( const char *szName )
 // what the shops sell: marked when each NPC is opened (srLinkNpcItem)
 static BYTE rsShopItem[DEF_ITEM_MAX];
 
+// The sets of level 150 to 200 are sold by the veterans of Ricarten (npc-cidades.md) only while the open beta is on:
+// in the real game they come from the monsters, and are what the players sell to each other (drops.md). VITRINE-200
+int Vitrine_Closed( DWORD dwCode )
+{
+	static const char *volatile szMark = "VITRINE-200"; (void)szMark;		// lets the update script check that this server.exe has it
+	extern int BetaAberto_On();				// BetaAberto.cpp
+	extern int sinGear200Tier( DWORD CODE );
+	return sinGear200Tier( dwCode ) && !BetaAberto_On();
+}
+int Vitrine_Closed( smCHAR *lpChar )		// the same, of a whole shop: a veteran sells one set and nothing else
+{
+	sDEF_ITEMINFO *d = lpChar->smMonsterInfo.SellAttackItemCount ? (sDEF_ITEMINFO *)lpChar->smMonsterInfo.SellAttackItem[0] : NULL;
+	return d && Vitrine_Closed( d->Item.CODE );
+}
+
 char *szUserModelPath = "char\\tmABCD";
 
 //파일이 존재하는지 확인
@@ -17017,6 +17032,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 		for( Def=0;Def<DefaultItemCount;Def++ ) {
 			if ( rsShopItem[Def] && DefaultItems[Def].Item.CODE==lpBuyItem->CODE ) break;
 		}
+		if ( Def<DefaultItemCount && Vitrine_Closed( lpBuyItem->CODE ) ) return FALSE;		// the beta ended with the shop open
 		if ( Def>=DefaultItemCount || CheckItemForm( lpBuyItem )==FALSE ) {
 			Seg_Log( lpPlayInfo , "buys what no shop sells" , (int)lpBuyItem->CODE , lpBuyItem->Price );
 			return FALSE;

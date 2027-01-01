@@ -22,6 +22,9 @@ VETERANOS = {
     'veterano-cavaleiro': ('m1', 3, (130, 160), 'ma042', 'Mmh-A03d'),       # 160 Rubrion, espada de duas maos
     'veterana-assassina': ('m6', 3, (618, 658), 'e043', 'tfh-e02d'),        # 170 Azuron, adagas
     'veterano-mago':      ('m3', 3, (160, 190), 'md039', 'Mmh-D03d'),       # 190 Nocturne, cajado
+    'veterano-lanceiro':  ('m4', 3, (173, 203), 'c041', 'Tmh-c03d'),        # 150 Solaris, foice
+    'veterana-atalanta':  ('m2', 3, (216, 246), 'mb044', 'Mfh-B03d'),       # 180 Violeth, dardo
+    'veterano-lutador':   ('m1', 3, (130, 160), 'a040', 'Tmh-A03d'),        # 200 Eternal, machado
 }
 ROT = np.dtype([('f', '<i4'), ('q', '<f4', 4)]); POS = np.dtype([('f', '<i4'), ('p', '<f4', 3)])
 STAND, EXT = 0x40, 10

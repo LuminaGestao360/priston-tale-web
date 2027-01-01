@@ -11,6 +11,9 @@ static const VETERANO Veteranos[VETERANOS] = {
 	{ "char\\npc\\veterano-cavaleiro\\" , sinWS2|0x4B00 , { 250, 130,  30, 0 } , 14 , 5 },	// Rubrion Sword (160)
 	{ "char\\npc\\veterana-assassina\\" , sinWD1|0x4C00 , {  30, 190, 255, 0 } , 10 , 5 },	// Azuron Dagger (170)
 	{ "char\\npc\\veterano-mago\\"      , sinWM1|0x4E00 , { 130,   0, 255, 0 } ,  3 , 5 },	// Nocturne Staff (190)
+	{ "char\\npc\\veterano-lanceiro\\"  , sinWP1|0x4A00 , { 220, 240,  70, 0 } , 15 , 5 },	// Solaris Scythe (150)
+	{ "char\\npc\\veterana-atalanta\\"  , sinWT1|0x4D00 , { 170,  40, 170, 0 } , 13 , 5 },	// Violeth Javelin (180)
+	{ "char\\npc\\veterano-lutador\\"   , sinWA1|0x4F00 , { 250, 130,  30, 0 } , 12 , 5 },	// Eternal Axe (200)
 };
 
 const VETERANO *Veterano_Of( smCHAR *c )

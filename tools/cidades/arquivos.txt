@@ -769,3 +769,5 @@ marca ENTREGAS-1
 marca /efeito_cancelar
 # Petisco pago em gemas sobe o pet sem limite por dia (pets.md). O Pets.txt ja esta acima
 marca petisco_cresce
+# Montarias: colecao da conta (montarias.md)
+marca /montaria_guardar

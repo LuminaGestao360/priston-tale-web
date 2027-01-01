@@ -1644,7 +1644,7 @@ void cINVENTORY::RButtonDown(int x , int y)
 				return;
 			}
 
-			// the mounts (Mount.cpp): the item stays, the right-click rides it or gets off
+			// the mounts (Mount.cpp): to the account's collection; one he has already, the right-click rides it or gets off
 			else if( Mount_IsItem( InvenItem[ SelectInvenItemIndex - 1 ].CODE ) )
 			{
 				Mount_ItemUse( InvenItem[ SelectInvenItemIndex - 1 ].CODE );

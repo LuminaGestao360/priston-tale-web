@@ -28,7 +28,7 @@
 //                       #PTDAILY|EVO|L|Plumas:gems;..                          the packs of the shop
 //                       #PTDAILY|EVO|H|dungeons he may still win today;the day's limit;Plumas of the best one for his level;its name;
 //                                      minutes until the boss of the next form's trophy comes (0: it is there; -1: not known)
-//                       #PTDAILY|EVO|S|form;force of the wing now (tenths of a percent);most;GM;feathers in this form;Plumas;those he may give
+//                       #PTDAILY|EVO|S|form;force of the wing now (tenths of a percent);most;1 GM, 2 open beta (no price is asked);feathers in this form;Plumas;those he may give
 //   At any time:        #PTDAILY|EVO|N|pluma, pena, trofeu, pronta, nasceu or evoluiu;form (pena: the last one put in);text
 //   /asa_pena N                    puts in up to N feathers
 //   /asa_comprar_plumas N          buys the pack of N Plumas
@@ -78,6 +78,7 @@
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *rsPlayInfo;
 int Aura_IsGm( rsPLAYINFO *p );			// Aura.cpp
+int BetaAberto_On();						// BetaAberto.cpp: the open beta lends what can be lent, and evolving costs nothing
 int Aura_Mask( rsPLAYINFO *p );
 int Aura_Of( rsPLAYINFO *p );
 int Aura_Shown( rsPLAYINFO *p );
@@ -478,13 +479,17 @@ int Alma_Of( rsPLAYINFO *p , int *lpSteps )
 	return a ? a->form : 0;
 }
 
+// A GM tests for free, and in the open beta so does everybody
+static int AsaFree( rsPLAYINFO *p ) { return Aura_IsGm( p ) || BetaAberto_On(); }
+#define ASA_ENOUGH	0x3FFFFFFF		// what he has of a price that is not asked
+
 static void AlmaStep( rsPLAYINFO *p )
 {
 	char msg[200]; sALMA *a = AlmaGet( p ); sEVO *e = EvoGet( p ); sAE_CFG *c = &AsaConfig()->evo;
 	if ( !a || !e ) return;
 	if ( !a->form ) { wsprintf( msg , "Sua aura nasce no nivel %d." , c->form[1].level ); AsaResult( p , FALSE , msg ); return; }
 	if ( a->steps>=ALMA_STEPS ) { AsaResult( p , FALSE , a->form<AE_FORMS ? "Os cinco passos estao feitos. Agora evolua a aura." : "A sua aura ja esta completa." ); return; }
-	int cost = Aura_IsGm( p ) ? 0 : c->feather[a->form];
+	int cost = AsaFree( p ) ? 0 : c->feather[a->form];
 	if ( e->purse<cost ) { wsprintf( msg , "Faltam Plumas: o passo pede %d e voce tem %d." , cost , e->purse ); AsaResult( p , FALSE , msg ); return; }
 	sEVO was = *e;
 	e->purse -= cost; e->loose = AsaEvo_Loose( e->loose , e->purse );
@@ -500,8 +505,8 @@ static void AlmaNext( rsPLAYINFO *p )
 {
 	char msg[200]; sALMA *a = AlmaGet( p ); sAE_CFG *c = &AsaConfig()->evo;
 	if ( !a || !a->form ) return;
-	int f = a->form+1, gm = Aura_IsGm( p ), lemb = gm ? 0 : AsaAlma_Lemb( *c , f );
-	int miss = gm && f<=AE_FORMS ? ALMA_OK : AsaAlma_Missing( *c , f , p->smCharInfo.Level , a->steps , Oferenda_GetLemb( p->szID ) );
+	int f = a->form+1, gm = Aura_IsGm( p ), lemb = AsaFree( p ) ? 0 : AsaAlma_Lemb( *c , f );
+	int miss = gm && f<=AE_FORMS ? ALMA_OK : AsaAlma_Missing( *c , f , p->smCharInfo.Level , a->steps , AsaFree( p ) ? ASA_ENOUGH : Oferenda_GetLemb( p->szID ) );
 	switch ( miss ) {
 	case ALMA_LAST:				lstrcpy( msg , "Sua aura ja esta na ultima forma." ); break;
 	case ALMA_LEVEL:			wsprintf( msg , "Essa forma pede o nivel %d." , c->form[f].level ); break;
@@ -535,8 +540,8 @@ static void AlmaTest( rsPLAYINFO *p , int form )
 	Aura_SendMap( p );
 }
 
-// bit n: the character may use wings n now
-static int AsaMask( rsPLAYINFO *p )
+// bit n: the wings n are his now, by what he did
+static int AsaEarned( rsPLAYINFO *p )
 {
 	int mask = 0, a = Aura_Mask( p );
 	sASA *w = AsaGet( p );
@@ -551,6 +556,13 @@ static int AsaMask( rsPLAYINFO *p )
 	if ( w ) mask |= w->owned & ( ( ( 1<<(ASA_KINDS+1) )-1 ) & ~1023 );		// 10 and up: hunted or bought
 	return mask;
 }
+
+// The looks that the open beta lends: the forms of the wing that evolves and the collection. Those won by a feat (4 to 8) and
+// the GM's (9) are not lent: they say who did it
+#define ASA_LENT	( ( ( 1<<(ASA_KINDS+1) )-2 ) & ~0x3F0 )
+
+// bit n: the character may use wings n now
+static int AsaMask( rsPLAYINFO *p ) { return AsaEarned( p ) | ( BetaAberto_On() ? ASA_LENT : 0 ); }
 
 // The wings to draw on p (0 none), and how far they and the aura have been strengthened
 int Asa_Of( rsPLAYINFO *p , int *lpWingLevel , int *lpAuraLevel )
@@ -647,7 +659,7 @@ static void AsaSend( rsPLAYINFO *p )
 	wsprintf( msg , "#PTDAILY|EVO|H|%d;%d;%d;%s;%d" , left , limit , plumes , name , e->form && e->form<AE_FORMS ? Chefes_NextOf( c->evo.form[e->form+1].map ) : -1 );
 	SendQuickMessage2( p , msg );
 	int most = 0, now = Forca_WingNow( p , 0 , &most );
-	wsprintf( msg , "#PTDAILY|EVO|S|%d;%d;%d;%d;%d;%d;%d" , e->form , now , most , Aura_IsGm( p ) ? 1 : 0 , e->feathers , e->purse , e->loose );		// last: the page draws
+	wsprintf( msg , "#PTDAILY|EVO|S|%d;%d;%d;%d;%d;%d;%d" , e->form , now , most , Aura_IsGm( p ) ? 1 : BetaAberto_On() ? 2 : 0 , e->feathers , e->purse , e->loose );		// last: the page draws
 	SendQuickMessage2( p , msg );
 }
 
@@ -704,7 +716,7 @@ static void AsaStrengthen( rsPLAYINFO *p , sASA *w , int n , int inGems )
 	if ( lv>=ASA_LEVELS ) { AsaResult( p , FALSE , "Ja esta no nivel maximo." ); return; }
 	cost = inGems ? AsaConfig()->gems[!n][lv] : AsaConfig()->cost[!n][lv];
 	if ( inGems && !cost ) { AsaResult( p , FALSE , "Esse brilho nao esta a venda por gemas." ); return; }
-	if ( Aura_IsGm( p ) ) cost = 0;		// a GM tests for free
+	if ( AsaFree( p ) ) cost = 0;
 	if ( inGems && Loja_GetGems( p->szID )<cost ) { AsaResult( p , FALSE , "Gemas insuficientes." ); return; }
 	if ( !inGems && Oferenda_GetLemb( p->szID )<cost ) { AsaResult( p , FALSE , "Faltam Lembrancas. Voce ganha cacando." ); return; }
 	sASA was = *w;
@@ -729,7 +741,7 @@ static void AsaBuy( rsPLAYINFO *p , sASA *w , int n )
 {
 	char msg[160]; int price;
 	if ( n<10 || n>ASA_KINDS || ( price = AsaConfig()->price[n] )<=0 ) { AsaResult( p , FALSE , "Essas asas nao estao a venda." ); return; }
-	if ( !Aura_IsGm( p ) && ( AsaMask( p ) & (1<<n) ) ) { AsaResult( p , FALSE , "Voce ja tem essas asas." ); return; }
+	if ( !Aura_IsGm( p ) && ( AsaEarned( p ) & (1<<n) ) ) { AsaResult( p , FALSE , "Voce ja tem essas asas." ); return; }
 	if ( w->owned & (1<<n) ) { AsaResult( p , FALSE , "Voce ja tem essas asas." ); return; }
 	if ( Loja_GetGems( p->szID )<price ) { AsaResult( p , FALSE , "Gemas insuficientes." ); return; }
 	w->owned |= 1<<n;
@@ -752,6 +764,12 @@ int Asa_AurasOwned( rsPLAYINFO *p )
 	int mask = 0, gm = Aura_IsGm( p );
 	for ( int k=0; w && k<COL_AURAS; k++ ) if ( gm || ( w->owned & COL_BIT( k ) ) ) mask |= 1<<( COL_AURA+k );
 	return mask;
+}
+
+// bit n: lent by the open beta. They are seen, and give no EXP (Aura.cpp)
+int Asa_AurasLent( rsPLAYINFO *p )
+{
+	return p && p->smCharInfo.szName[0] && BetaAberto_On() ? ( ( 1<<COL_AURAS )-1 )<<COL_AURA : 0;
 }
 
 static void AsaBuyAura( rsPLAYINFO *p , sASA *w , int n )
@@ -817,7 +835,7 @@ void Asas_OnKill( rsPLAYINFO *p , smCHAR *lpChar )
 	one = AsaConfig()->one[kind];
 	if ( one<=0 || ( rand()*32768u + rand() )%(unsigned)one ) return;
 	sASA *w = AsaGet( p );
-	if ( !w || ( w->owned & (1<<n) ) || ( !Aura_IsGm( p ) && ( AsaMask( p ) & (1<<n) ) ) ) return;
+	if ( !w || ( w->owned & (1<<n) ) || ( !Aura_IsGm( p ) && ( AsaEarned( p ) & (1<<n) ) ) ) return;
 	w->owned |= 1<<n;
 	if ( !AsaSave( p , w ) ) { w->owned &= ~(1<<n); return; }
 	wsprintf( msg , "SORTE RARA! Voce ganhou as %s. Veja no Guarda-roupa." , AsaName[n] );
@@ -835,10 +853,11 @@ static void EvoNext( rsPLAYINFO *p , sASA *w )
 {
 	char msg[200]; sAE_CFG *c = &AsaConfig()->evo; sEVO *e = EvoGet( p );
 	if ( !e ) return;
-	int f = e->form+1, gm = Aura_IsGm( p );
+	int f = e->form+1, gm = Aura_IsGm( p ), free = AsaFree( p ), beta = free && !gm;		// beta: the level and the feathers are asked, the price is not
 	if ( f>AE_FORMS ) { AsaResult( p , FALSE , "Sua asa ja esta na ultima forma." ); return; }
 	sAE_FORM *k = &c->form[f];
-	int miss = gm ? AE_OK : AsaEvo_Missing( *c , f , p->smCharInfo.Level , e->feathers , e->purse , ( e->trophies>>f ) & 1 , e->setting[k->setting] , Oferenda_GetLemb( p->szID ) );
+	int miss = gm ? AE_OK : AsaEvo_Missing( *c , f , p->smCharInfo.Level , e->feathers ,
+		beta ? ASA_ENOUGH : e->purse , beta || ( ( e->trophies>>f ) & 1 ) , beta ? 1 : e->setting[k->setting] , beta ? ASA_ENOUGH : Oferenda_GetLemb( p->szID ) );
 	switch ( miss ) {
 	case AE_LEVEL:		wsprintf( msg , "Essa forma pede o nivel %d." , k->level ); break;
 	case AE_PLUMES:
@@ -852,12 +871,12 @@ static void EvoNext( rsPLAYINFO *p , sASA *w )
 	if ( miss!=AE_OK ) { AsaResult( p , FALSE , msg ); return; }
 	sEVO was = *e;
 	e->form = f; e->feathers = 0;
-	if ( !gm ) {
+	if ( !free ) {
 		e->purse -= k->plumes; e->loose = AsaEvo_Loose( e->loose , e->purse );
 		if ( k->setting ) e->setting[k->setting]--;
 	}
 	if ( !EvoSave( p , e ) ) { *e = was; AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
-	if ( !gm && k->lemb && !Oferenda_SpendLemb( p->szID , k->lemb ) ) {
+	if ( !free && k->lemb && !Oferenda_SpendLemb( p->szID , k->lemb ) ) {
 		*e = was; EvoSave( p , e );
 		AsaResult( p , FALSE , "Nao consegui cobrar as Lembrancas. Nada mudou." );
 		return;
@@ -898,11 +917,11 @@ static void EvoFeather( rsPLAYINFO *p , int n )
 	if ( !e || n<1 ) return;
 	if ( !e->form ) { AsaResult( p , FALSE , "Sua asa nasce no nivel 40." ); return; }
 	if ( e->feathers>=AE_FEATHERS ) { AsaResult( p , FALSE , e->form<AE_FORMS ? "As dez penas ja estao no lugar. Agora evolua a asa." : "A sua asa ja esta completa." ); return; }
-	int gm = Aura_IsGm( p ), put = gm ? ( n>AE_FEATHERS-e->feathers ? AE_FEATHERS-e->feathers : n ) : AsaEvo_CanPut( *c , e->form , e->feathers , e->purse , n );
+	int gm = Aura_IsGm( p ), free = AsaFree( p ), put = free ? ( n>AE_FEATHERS-e->feathers ? AE_FEATHERS-e->feathers : n ) : AsaEvo_CanPut( *c , e->form , e->feathers , e->purse , n );
 	if ( put<1 ) { wsprintf( msg , "Faltam Plumas: uma pena pede %d e voce tem %d." , c->feather[e->form] , e->purse ); AsaResult( p , FALSE , msg ); return; }
 	sEVO was = *e;
 	e->feathers += put; e->told = 0;
-	if ( !gm ) { e->purse -= put*c->feather[e->form]; e->loose = AsaEvo_Loose( e->loose , e->purse ); }
+	if ( !free ) { e->purse -= put*c->feather[e->form]; e->loose = AsaEvo_Loose( e->loose , e->purse ); }
 	if ( !EvoSave( p , e ) ) { *e = was; AsaResult( p , FALSE , "Nao consegui salvar. Nada foi cobrado." ); return; }
 	if ( e->feathers<AE_FEATHERS ) wsprintf( msg , "Pena %d de %d no lugar!" , e->feathers , AE_FEATHERS );
 	else if ( e->form<AE_FORMS ) lstrcpy( msg , "As dez penas estao no lugar! A sua asa pode mudar de forma." );
@@ -936,7 +955,7 @@ static void EvoSetting( rsPLAYINFO *p )
 {
 	char msg[160]; sAE_CFG *c = &AsaConfig()->evo; sEVO *e = EvoGet( p );
 	if ( !e || e->form>=AE_FORMS ) return;
-	int s = c->form[e->form+1].setting, price = Aura_IsGm( p ) ? 0 : c->settingPrice[s];
+	int s = c->form[e->form+1].setting, price = AsaFree( p ) ? 0 : c->settingPrice[s];
 	if ( !s ) { AsaResult( p , FALSE , "Essa forma nao pede engaste." ); return; }
 	if ( e->setting[s]>0 ) { AsaResult( p , FALSE , "Voce ja tem esse engaste." ); return; }
 	if ( Oferenda_GetLemb( p->szID )<price ) { AsaResult( p , FALSE , "Faltam Lembrancas. Voce ganha cacando." ); return; }
@@ -1037,11 +1056,12 @@ void Asas_Look( rsPLAYINFO *p )
 		else if ( p->smCharInfo.Level>=c->form[1].level ) EvoBorn( p );
 		return;
 	}
-	if ( AsaEvo_Missing( *c , f , p->smCharInfo.Level , e->feathers , e->purse , ( e->trophies>>f ) & 1 , 1 , c->form[f].lemb )!=AE_OK ) return;
+	int beta = BetaAberto_On();
+	if ( AsaEvo_Missing( *c , f , p->smCharInfo.Level , e->feathers , beta ? ASA_ENOUGH : e->purse , beta || ( ( e->trophies>>f ) & 1 ) , 1 , c->form[f].lemb )!=AE_OK ) return;
 	if ( e->dwLemb && GetTickCount()-e->dwLemb<30000 ) return;		// his Lembrancas are in a file: not at every tick
 	e->dwLemb = GetTickCount();
 	int k = c->form[f].setting, price = k && e->setting[k]<=0 ? c->settingPrice[k] : 0;
-	if ( Oferenda_GetLemb( p->szID )<c->form[f].lemb+price ) return;
+	if ( !beta && Oferenda_GetLemb( p->szID )<c->form[f].lemb+price ) return;
 	e->told = f;
 	wsprintf( msg , "Sua asa pode evoluir para %s! Abra o Guarda-roupa, aba Evoluir asa." , AsaName[c->form[f].wing] );
 	EvoNotice( p , "pronta" , f , msg );

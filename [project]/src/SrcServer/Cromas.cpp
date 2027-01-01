@@ -29,6 +29,8 @@
 #include "..\\Mount.h"
 #include "Guarda.h"
 
+int BetaAberto_On();			// BetaAberto.cpp: the open beta lends every mount and every croma
+
 #define CM_MOUNTS	16			// MOUNT_SAVED in Mount.cpp
 #define CM_COUNT	14			// mounts of MountList: a croma is sold for these
 
@@ -104,15 +106,17 @@ static int SaveMounts( sCROMAS *w )
 	return Guarda_Fechar( fp , szFile );
 }
 
+#define CROMA_LENT	( ( 1<<( CROMA_MAX+1 ) )-2 )		// bits 1 to CROMA_MAX
+
 static void SendState( rsPLAYINFO *p , sCROMAS *w )
 {
-	char msg[240]; int i;
+	char msg[240]; int i, beta = BetaAberto_On();		// lent: told to the game, never written in the account
 	wsprintf( msg , "#PTDAILY|MC|S|%d|" , Loja_GetGems( p->szID ) );
 	for ( i=1; i<=CROMA_MAX; i++ ) wsprintf( msg+lstrlen( msg ) , i>1 ? ",%d" : "%d" , MontariasDrop_CromaPrice( i ) );
 	lstrcat( msg , "|" );
-	for ( i=0; i<CM_COUNT; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , w->has[i] );
+	for ( i=0; i<CM_COUNT; i++ ) wsprintf( msg+lstrlen( msg ) , i ? ",%d" : "%d" , w->has[i] | ( beta ? CROMA_LENT : 0 ) );
 	SendQuickMessage2( p , msg );
-	wsprintf( msg , "#PTDAILY|MC|M|%u" , (unsigned)w->mounts );
+	wsprintf( msg , "#PTDAILY|MC|M|%u" , (unsigned)( w->mounts | ( beta ? ( 1u<<CM_COUNT )-1 : 0 ) ) );
 	SendQuickMessage2( p , msg );
 }
 
@@ -177,7 +181,14 @@ void Cromas_Check( rsPLAYINFO *p , BYTE mount , BYTE *lpCroma )
 	sCROMAS *w = Get( p , &fresh );
 	if ( !w ) return;
 	if ( fresh ) SendState( p , w );
-	if ( *lpCroma && ( mount<1 || mount>CM_MOUNTS || *lpCroma>CROMA_MAX || !( w->has[mount-1] & ( 1<<*lpCroma ) ) ) ) *lpCroma = 0;
+	if ( *lpCroma && ( mount<1 || mount>CM_MOUNTS || *lpCroma>CROMA_MAX || ( !( w->has[mount-1] & ( 1<<*lpCroma ) ) && !BetaAberto_On() ) ) ) *lpCroma = 0;
+}
+
+// The open beta was turned on or off: what he may ride changed
+void Cromas_Again( rsPLAYINFO *p )
+{
+	int fresh; sCROMAS *w = Get( p , &fresh );
+	if ( w ) SendState( p , w );
 }
 
 // A command of the collection

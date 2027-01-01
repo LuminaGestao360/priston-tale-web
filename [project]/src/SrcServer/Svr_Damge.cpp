@@ -725,6 +725,8 @@ if ( lpPlayInfo->AdminMode>2 )
 							char szPage[40] = "#PTDAILY|L|A|Montarias";				// 30: the Tratador, the shop at the mounts
 							if ( lpChar->smMonsterInfo.TelePortNpc > 30 )			// 31..: more NPCs with contracts (Contratos.cpp)
 								wsprintf( szPage , "#PTDAILY|K|A|%d" , lpChar->smMonsterInfo.TelePortNpc );
+							if ( lpChar->smMonsterInfo.TelePortNpc == 60 )			// the Vendedor do Beta (BetaAberto.cpp)
+								lstrcpy( szPage , "#PTDAILY|BA|V" );
 							SendQuickMessage2( lpPlayInfo , szPage );
 						}
 						else if ( lpChar->smMonsterInfo.TelePortNpc ) {

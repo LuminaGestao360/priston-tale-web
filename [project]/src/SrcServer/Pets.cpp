@@ -152,14 +152,17 @@ static const char *Stage[4] = { "filhote", "jovem", "adulto", "desperto" };
 #define PET_FOOD_KILLS	12			// kills that cost it 1 of food...
 #define PET_LIFE_KILLS	25			// ...and 1 of life (twice as fast with no food at all)
 
+int BetaAberto_On();		// BetaAberto.cpp: in the open beta every pet is lent to everybody, and caring for them costs nothing
+
 struct sPET {
 	int level, xp, stage, star;		// level 0: he does not have it
 	int life, food;					// 0 to 100; life 0: it has fallen
 	int minutes;					// fighting beside him
 	int since;						// time(): when it went home, or fell (0: walking with him)
 	char name[16];
+	int lent;						// by the open beta: it goes away with it, unless he wins it before
 };
-struct sPETS { int active, day, treats, dirty; DWORD dwSaved, dwMinute, dwFell; int foodKills, lifeKills; int refuge, refugeX, refugeZ; int fetch, mask, form, first, told, saidNear; DWORD dwNear; int hunted[PET_KINDS+1]; sPET pet[PET_KINDS+1]; };		// told: the page knows that he may choose. refuge: the tick of his last word with a keeper, and where
+struct sPETS { int lending, active, day, treats, dirty; DWORD dwSaved, dwMinute, dwFell; int foodKills, lifeKills; int refuge, refugeX, refugeZ; int fetch, mask, form, first, told, saidNear; DWORD dwNear; int hunted[PET_KINDS+1]; sPET pet[PET_KINDS+1]; };		// told: the page knows that he may choose. refuge: the tick of his last word with a keeper, and where
 static sPETS Pets[CONNECTMAX];
 static char PetsFor[CONNECTMAX][32];		// the character Pets[] was read for
 
@@ -268,6 +271,7 @@ static int PetSave( int slot )
 		}
 	fprintf( fp , "B %d\nG %d\nD %d %d\n" , w->fetch , w->mask , w->form , w->first );
 	for ( int i=1; i<=PET_KINDS; i++ ) if ( w->hunted[i]>0 ) fprintf( fp , "C %d %d\n" , i , w->hunted[i] );
+	for ( int i=1; i<=PET_KINDS; i++ ) if ( w->pet[i].level && w->pet[i].lent ) fprintf( fp , "L %d\n" , i );		// after the pets
 	int ok = !ferror( fp );
 	if ( fclose( fp ) ) ok = FALSE;
 	if ( !ok ) { DeleteFile( szTemp ); return FALSE; }
@@ -303,6 +307,36 @@ static sPETS *PetGmAll( rsPLAYINFO *p , sPETS *w )
 	return w;
 }
 
+// His for good, and not lent
+static int PetOwn( sPETS *w , int n )	{ return w->pet[n].level && !w->pet[n].lent; }
+
+static int HasDragon( sPETS *w )
+{
+	for ( int i=1; i<=PET_STARTERS; i++ ) if ( PetOwn( w , i ) ) return TRUE;
+	return FALSE;
+}
+
+// The open beta: one of each species, until it ends. The dragons only after he has met his own (PetMeet): that scene is the game's
+static sPETS *PetLend( rsPLAYINFO *p , sPETS *w )
+{
+	int want = !BetaAberto_On() || Aura_IsGm( p ) ? 1 : HasDragon( w ) ? 3 : 2;		// 1 none, 2 all but the dragons, 3 all
+	if ( w->lending==want ) return w;
+	w->lending = want;
+	for ( int n=1; n<=PET_KINDS; n++ ) {
+		sPET *q = &w->pet[n];
+		if ( want>1 && !q->level && ( want==3 || n>PET_STARTERS ) ) {
+			q->level = 1; q->life = q->food = 100; q->lent = 1; q->since = (int)time( NULL );
+			w->dirty = 1;
+		}
+		else if ( want==1 && q->lent ) {
+			if ( !Aura_IsGm( p ) ) { ZeroMemory( q , sizeof(*q) ); if ( w->active==n ) w->active = 0; }
+			q->lent = 0;
+			w->dirty = 1;
+		}
+	}
+	return w;
+}
+
 static int PetMask( int fetch )	{ return fetch==PET_FETCH_NONE ? 0 : fetch==PET_FETCH_RARE ? LOOT_RARE : LOOT_ALL; }
 
 static sPETS *PetGet( rsPLAYINFO *p )
@@ -310,7 +344,7 @@ static sPETS *PetGet( rsPLAYINFO *p )
 	int slot = p && p->smCharInfo.szName[0] ? PetSlot( p ) : -1;
 	if ( slot<0 ) return NULL;
 	sPETS *w = &Pets[slot];
-	if ( !lstrcmpi( PetsFor[slot] , p->smCharInfo.szName ) ) return w;
+	if ( !lstrcmpi( PetsFor[slot] , p->smCharInfo.szName ) ) return PetLend( p , w );
 	if ( w->dirty ) PetSave( slot );			// whoever was here before
 	for ( int i=0; i<CONNECTMAX; i++ )			// he himself, on the connection he had before
 		if ( PetsFor[i][0] && !lstrcmpi( PetsFor[i] , p->smCharInfo.szName ) ) { if ( Pets[i].dirty ) PetSave( i ); PetsFor[i][0] = 0; }
@@ -320,7 +354,7 @@ static sPETS *PetGet( rsPLAYINFO *p )
 	char szFile[128], line[120]; FILE *fp;
 	PetFile( PetsFor[slot] , szFile );
 	fp = fopen( szFile , "r" );
-	if ( !fp ) return PetGmAll( p , w );
+	if ( !fp ) return PetLend( p , PetGmAll( p , w ) );
 	if ( fgets( line , sizeof(line) , fp ) ) sscanf( line , "%d %d %d" , &w->active , &w->day , &w->treats );
 	while ( fgets( line , sizeof(line) , fp ) ) {
 		int kind, count; sPET q;
@@ -328,6 +362,7 @@ static sPETS *PetGet( rsPLAYINFO *p )
 		if ( sscanf( line , "G %d" , &kind )==1 ) { w->mask = Between( kind , 0 , 255 ); continue; }
 		if ( sscanf( line , "D %d %d" , &kind , &count )==2 ) { w->form = Between( kind , PET_FORM_NONE , PET_FORM_KEPT ); w->first = Between( count , 0 , PET_STARTERS ); continue; }
 		if ( sscanf( line , "C %d %d" , &kind , &count )==2 ) { if ( kind>=1 && kind<=PET_KINDS && count>0 ) w->hunted[kind] = count; continue; }
+		if ( sscanf( line , "L %d" , &kind )==1 ) { if ( kind>=1 && kind<=PET_KINDS ) w->pet[kind].lent = 1; continue; }
 		ZeroMemory( &q , sizeof(q) );
 		if ( sscanf( line , "%d %d %d %d %d %d %d %d %d %15[^\r\n]" , &kind , &q.level , &q.xp , &q.stage , &q.star , &q.life , &q.food , &q.minutes , &q.since , q.name )<9 ||
 			kind<1 || kind>PET_KINDS || q.level<1 ) continue;
@@ -338,11 +373,11 @@ static sPETS *PetGet( rsPLAYINFO *p )
 	}
 	fclose( fp );
 	int dragon = 0;
-	for ( int i=PET_STARTERS; i>=1; i-- ) if ( w->pet[i].level ) dragon = i;
+	for ( int i=PET_STARTERS; i>=1; i-- ) if ( PetOwn( w , i ) ) dragon = i;
 	if ( !dragon ) { w->form = PET_FORM_NONE; w->first = 0; }
-	else if ( w->form==PET_FORM_NONE || !w->first || !w->pet[w->first].level ) { w->form = PET_FORM_KEPT; w->first = dragon; }		// he had it before all this
+	else if ( w->form==PET_FORM_NONE || !w->first || !PetOwn( w , w->first ) ) { w->form = PET_FORM_KEPT; w->first = dragon; }		// he had it before all this
 	if ( w->active<0 || w->active>PET_KINDS || !w->pet[w->active].level || !w->pet[w->active].life ) w->active = 0;
-	return PetGmAll( p , w );
+	return PetLend( p , PetGmAll( p , w ) );
 }
 
 // ---- what they give (OnSever.cpp) ----
@@ -372,7 +407,7 @@ int Pets_Forca( rsPLAYINFO *p , int *side , int *species )
 	sPETS *w = PetGet( p );
 	*side = -1; *species = 0;
 	if ( !w ) return 0;
-	for ( int n=1; n<=PET_KINDS; n++ ) if ( w->pet[n].level ) ++*species;
+	for ( int n=1; n<=PET_KINDS; n++ ) if ( PetOwn( w , n ) ) ++*species;
 	if ( !w->active ) return 0;
 	int role = sinPetBonus[w->active].Role;
 	if ( role==PET_ATAQUE ) *side = 0;
@@ -381,11 +416,6 @@ int Pets_Forca( rsPLAYINFO *p , int *side , int *species )
 }
 
 // ---- answers ----
-static int HasDragon( sPETS *w )
-{
-	for ( int i=1; i<=PET_STARTERS; i++ ) if ( w->pet[i].level ) return TRUE;
-	return FALSE;
-}
 int Pets_Walking( rsPLAYINFO *p ) { sPETS *w = PetGet( p ); return w ? w->active : 0; }		// the species beside him, 0 none (OrdemCasas.cpp)
 
 void Pets_SendMap( rsPLAYINFO *p )
@@ -514,12 +544,15 @@ static const char *NameOf( sPETS *w , int n )	{ return w->pet[n].name[0] ? w->pe
 static int PetGive( rsPLAYINFO *p , sPETS *w , int n )
 {
 	char msg[64]; int before = w->active;
-	sPET *q = &w->pet[n];
-	ZeroMemory( q , sizeof(*q) );
-	q->level = 1; q->life = q->food = 100;
+	sPET *q = &w->pet[n], was = *q;
+	if ( was.lent ) q->lent = 0;		// the one he had on loan stays, as grown as it is
+	else {
+		ZeroMemory( q , sizeof(*q) );
+		q->level = 1; q->life = q->food = 100;
+	}
 	if ( !w->active ) w->active = n;
-	else q->since = (int)time( NULL );
-	if ( !PetSave( PetSlot( p ) ) ) { q->level = 0; w->active = before; return FALSE; }
+	if ( w->active!=n ) q->since = (int)time( NULL );
+	if ( !PetSave( PetSlot( p ) ) ) { *q = was; w->active = before; return FALSE; }
 	if ( n>PET_STARTERS || p->smCharInfo.Level>=PET_FIRST_LEVEL ) {		// the beginner's dragon has its own scene (PetMeet)
 		wsprintf( msg , "#PTDAILY|PET|N|%d" , n );
 		SendQuickMessage2( p , msg );
@@ -624,7 +657,7 @@ int Pets_Gift( rsPLAYINFO *p , int n )
 	char msg[160]; sPETS *w = PetGet( p );
 	if ( !w || n<=PET_STARTERS || n>PET_KINDS ) return FALSE;
 	sPET *q = &w->pet[n];
-	if ( !q->level ) {
+	if ( !PetOwn( w , n ) ) {
 		if ( !PetGive( p , w , n ) ) return FALSE;
 		wsprintf( msg , "> Um filhote de %s agora e seu! Veja em Pets, no Menu." , Kind[n].name );
 	}
@@ -653,7 +686,7 @@ static void PetRoll( rsPLAYINFO *p , sPETS *w , int n )
 		return;
 	}
 	w->hunted[n] = 0;
-	if ( q->level ) {			// he has it already: the young one strengthens it
+	if ( PetOwn( w , n ) ) {			// he has it already: the young one strengthens it
 		q->star++;
 		if ( !PetSave( PetSlot( p ) ) ) w->dirty = 1;
 		wsprintf( msg , "> Outro %s! A forca dele passou para %s: agora com %d de 5 estrelas." , Kind[n].name , NameOf( w , n ) , q->star );
@@ -684,7 +717,7 @@ int Pets_Win( rsPLAYINFO *p , int n )
 	char msg[200]; sPETS *w = PetGet( p );
 	if ( !Pets_CanWin( p , n ) ) return 0;
 	sPET *q = &w->pet[n];
-	if ( q->level ) {
+	if ( PetOwn( w , n ) ) {
 		q->star++;
 		if ( !PetSave( PetSlot( p ) ) ) { q->star--; return 0; }
 		wsprintf( msg , "> Outro %s! A forca dele passou para %s: agora com %d de 5 estrelas." , Kind[n].name , NameOf( w , n ) , q->star );
@@ -756,10 +789,11 @@ static void PetChoose( rsPLAYINFO *p , sPETS *w , int n )
 	}
 	if ( w->form!=PET_FORM_MET || from<1 ) { PetResult( p , FALSE , "Voce ja escolheu o seu dragaozinho." ); return; }
 	if ( p->smCharInfo.Level<PET_FIRST_LEVEL ) { PetResult( p , FALSE , "No nivel 10 voce decide se ele fica assim." ); return; }
-	if ( n!=from && w->pet[n].level ) { PetResult( p , FALSE , "Esse dragao ja e seu." ); return; }
+	if ( n!=from && PetOwn( w , n ) ) { PetResult( p , FALSE , "Esse dragao ja e seu." ); return; }
 	if ( n!=from ) {
 		w->pet[n] = w->pet[from];
 		ZeroMemory( &w->pet[from] , sizeof(w->pet[from]) );
+		w->lending = 0;			// PetLend looks again
 		if ( w->active==from ) w->active = n;
 	}
 	w->first = n; w->form = PET_FORM_KEPT;
@@ -792,6 +826,7 @@ static int PetPay( rsPLAYINFO *p , int inGems , int lemb , int gems , const char
 {
 	int price = inGems ? gems : lemb;
 	if ( price<=0 ) { PetResult( p , FALSE , "Isso nao esta a venda." ); return FALSE; }
+	if ( BetaAberto_On() ) return TRUE;
 	if ( inGems && Loja_GetGems( p->szID )<price ) { PetResult( p , FALSE , "Gemas insuficientes." ); return FALSE; }
 	if ( !inGems && Oferenda_GetLemb( p->szID )<price ) { PetResult( p , FALSE , "Faltam Lembrancas. Voce ganha cacando." ); return FALSE; }
 	if ( inGems ? !Loja_SpendGems( p , price , szWhat ) : !Oferenda_SpendLemb( p->szID , price ) ) { PetResult( p , FALSE , "Nao consegui cobrar. Nada mudou." ); return FALSE; }
@@ -809,13 +844,13 @@ static void PetBuy( rsPLAYINFO *p , sPETS *w , int n , int inGems )
 {
 	char msg[160];
 	if ( n<1 || n>PET_STARTERS ) { PetResult( p , FALSE , "Esse companheiro nao esta a venda." ); return; }
-	if ( w->pet[n].level ) { PetResult( p , FALSE , "Voce ja tem esse companheiro." ); return; }
+	if ( PetOwn( w , n ) ) { PetResult( p , FALSE , "Voce ja tem esse companheiro." ); return; }
 	if ( !HasDragon( w ) ) { PetChoose( p , w , n ); return; }		// the first is free
 	if ( !PetKeeper( p , w ) ) return;
 	wsprintf( msg , "pet-%d" , n );
 	if ( !PetPay( p , inGems , PetConfig()->lemb[n] , PetConfig()->gems[n] , msg ) ) return;
 	if ( !PetGive( p , w , n ) ) {			// not written: he has it all the same
-		w->pet[n].level = 1; w->dirty = 1;
+		w->pet[n].level = w->pet[n].lent ? w->pet[n].level : 1; w->pet[n].lent = 0; w->dirty = 1;
 	}
 	wsprintf( msg , "%s: agora e seu companheiro, para sempre!" , Kind[n].name );
 	PetResult( p , TRUE , msg );
@@ -1009,7 +1044,7 @@ int Pets_ChatCommand( rsPLAYINFO *p , char *s )
 	else if ( Word( s , "/pet_reviver" , &n , &gems ) ) PetRevive( p , w , n , gems );
 	else if ( Word( s , "/pet_caiu" , &n , &gems ) ) { PetOwnerFell( p , w ); return TRUE; }
 	else if ( !strncmp( s , "/pet_nome" , 9 ) && ( !s[9] || s[9]==' ' ) ) PetName( p , w , s+9 );
-	else if ( Word( s , "/pet_dar" , &n , &gems ) && Aura_IsGm( p ) ) { if ( n>=1 && n<=PET_KINDS && !w->pet[n].level ) PetGive( p , w , n ); }
+	else if ( Word( s , "/pet_dar" , &n , &gems ) && Aura_IsGm( p ) ) { if ( n>=1 && n<=PET_KINDS && !PetOwn( w , n ) ) PetGive( p , w , n ); }
 	else if ( Word( s , "/pet_nivel" , &n , &gems ) && Aura_IsGm( p ) ) PetGm( p , w , n );
 	else if ( Aura_IsGm( p ) && w->active && sscanf( s , "/pet_testar %d %d %d" , &life , &food , &minutes )==3 ) {
 		sPET *q = &w->pet[w->active];

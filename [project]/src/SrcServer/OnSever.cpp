@@ -1234,6 +1234,10 @@ int Beta_DropTimes();
 int Beta_DropRolls( int rolls );
 void Beta_Buff( rsPLAYINFO *p , smTRANS_COMMAND *t );
 void Beta_Tick();
+int BetaAberto_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// BetaAberto.cpp: the open beta
+void BetaAberto_Tick();
+int BetaAberto_FreeDoc( const char *szDoc );
+void Aging_Count( int from , int stone , int result );
 void Ordem_Tick();
 void Divino_Tick();
 void Ordem_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );		// Ordem.cpp
@@ -13824,6 +13828,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 		if ( cnt<lpPlayInfo->lpPostBoxItem->ItemCounter ) {
 
 			lpPlayInfo->PostPassFailCount = 0;
+			int BetaFree = BetaAberto_FreeDoc( lpPlayInfo->lpPostBoxItem->PostItem[cnt].szDoc );		// before cnt counts other things
 			Cartas_On( lpPlayInfo , "distribuidor" , 0 );
 
 			if ( dwItemCode==(sinGG1|sin01) ) {
@@ -13878,6 +13883,7 @@ int SendOpenGiftExpress( rsPLAYINFO *lpPlayInfo , DWORD	dwItemCode , DWORD dwPas
 							psItem.ItemInfo.Durability[0] = psItem.ItemInfo.Durability[1];
 							ReformItem( &psItem.ItemInfo );
 						}
+						if ( BetaFree ) { psItem.ItemInfo.Price = 0; ReformItem( &psItem.ItemInfo ); }		// given in the open beta: no NPC pays for it
 						lpTransPostItem->dwItemFlag = TRUE;
 						// pluto 해외 빌링 아이템 무게
 						TempWeight = DefaultItems[cnt].Item.Weight;
@@ -14500,6 +14506,7 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 	if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
 		lpPlayInfo->lpsmSock->Send2( (char *)&sAging_Recv , sAging_Recv.size , TRUE );
 		if ( QuestMode!=TRUE && sAging_Recv.Result>=3 ) Ordem_OnCraft( lpPlayInfo );		// it worked: a step of "Criar"
+		if ( QuestMode!=TRUE ) Aging_Count( sItemInfo.ItemAgingNum[0] , pCraftItem_Server->A_StoneItemCode!=0 , sAging_Recv.Result );
 		if ( QuestMode!=TRUE ) Cartas_On( lpPlayInfo , "aging" , 0 );		// lucky or not, he has tried it
 	}
 
@@ -20753,6 +20760,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Marcos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Missoes.cpp
 	if ( Masmorras_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Masmorras.cpp
 	if ( Torre_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torre.cpp
+	if ( BetaAberto_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// BetaAberto.cpp
 	if ( Beta_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Beta.cpp: before the Loja, which sends the gems
 	if ( Boas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Boas.cpp
 	if ( Torneio_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Torneio.cpp
@@ -28724,6 +28732,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Masmorras_Tick();
 			Aura_Tick();
 			Beta_Tick();
+			BetaAberto_Tick();
 			Casamento_Tick();
 			Grupo_Tick();
 			Pets_Tick();

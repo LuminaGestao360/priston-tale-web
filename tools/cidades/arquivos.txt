@@ -771,3 +771,8 @@ marca /efeito_cancelar
 marca petisco_cresce
 # Montarias: colecao da conta (montarias.md)
 marca /montaria_guardar
+# Beta aberto: tudo emprestado, Vendedor do Beta e aging do beta (beta-aberto.md)
+marca BETA-ABERTO-1
+[project]/dist/server/BetaAberto.txt
+[project]/dist/server/Aging.txt
+[project]/dist/server/GameServer/NPC/vendedor-beta.npc

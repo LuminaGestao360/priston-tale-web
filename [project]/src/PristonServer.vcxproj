@@ -292,6 +292,7 @@
     <ClCompile Include="SrcServer\Boas.cpp" />
     <ClCompile Include="SrcServer\Basicas.cpp" />
     <ClCompile Include="SrcServer\Beta.cpp" />
+    <ClCompile Include="SrcServer\BetaAberto.cpp" />
     <ClCompile Include="SrcServer\gameSQL.cpp" />
     <ClCompile Include="SrcServer\openlive.cpp" />
     <ClCompile Include="SrcServer\svrEventSpawn.cpp" />

@@ -40,6 +40,7 @@ int rsSetNoticeMessage( char *szMessage );
 int rsBeginnerBuff_Send( rsPLAYINFO *lpPlayInfo );		// OnSever.cpp: calls Beta_Buff
 int Aura_IsGm( rsPLAYINFO *p );							// Aura.cpp: an account of *GM_ACCOUNT
 int Loja_AddGems( const char *szID , int amount );		// Loja.cpp
+int BetaAberto_On();									// BetaAberto.cpp: who plays the open beta is a tester too
 
 struct sBETA_CFG { int on, exp, drop, gold, gems, hp, hpLevel, mp, mpLevel, back, backSecs; };
 static sBETA_CFG Cfg;
@@ -297,9 +298,9 @@ int Beta_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 		int i = (int)( p-rsPlayInfo ), on = Beta_On();
 		SendState( p );
 		Efeitos_SendState( p );
+		if ( ( on || BetaAberto_On() ) && i>=0 && i<CONNECTMAX && !Slot[i].listed ) { ListTester( p ); Slot[i].listed = 1; }
 		if ( on ) {
 			if ( i>=0 && i<CONNECTMAX ) {
-				if ( !Slot[i].listed ) { ListTester( p ); Slot[i].listed = 1; }
 				Slot[i].dwSent = 0;		// the blessing again: the first one may have come too early
 			}
 			Gifts( p );

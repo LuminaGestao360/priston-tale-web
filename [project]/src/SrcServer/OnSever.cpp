@@ -1227,6 +1227,8 @@ void Contratos_OnKill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar );	// Contratos.c
 int Masmorras_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Masmorras.cpp
 int Torre_ChatCommand( rsPLAYINFO *p , char *szChatCommand );	// Torre.cpp
 int Boas_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Boas.cpp
+int Volta_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Volta.cpp
+int Volta_ExpPercent( rsPLAYINFO *p );
 void Basicas_Saved( rsPLAYINFO *p , DWORD dwLevelLog , DWORD dwNoviceLog );		// Basicas.cpp
 int Beta_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Beta.cpp: the beta event
 int Beta_ExpPercent();
@@ -9875,6 +9877,7 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		evPct += Casamento_ExpPercent( lprsPlayInfo );		// a couple hunting together (Casamento.cpp)
 		evPct += Aura_ExpExtra( lprsPlayInfo , Torneio_ExpPercent( lprsPlayInfo ) + Masmorras_ExpPercent( lprsPlayInfo ) + Casamento_ExpPercent( lprsPlayInfo ) );	// auras (Aura.cpp), capped
 		evPct += Pets_ExpPercent( lprsPlayInfo );	// the companion (Pets.cpp), up to 10
+		evPct += Volta_ExpPercent( lprsPlayInfo );	// back after days away (Volta.cpp)
 		if ( evPct>0 ) {
 			FixedExpBack = lpChar->smMonsterInfo.GetExp;	// put back below
 			INT64 ex = (INT64)lpChar->smMonsterInfo.GetExp*(100+evPct)/100;
@@ -20783,6 +20786,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Pvp_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pvp.cpp
 	if ( Oferenda_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Oferenda.cpp
 	if ( Novidades_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Novidades.cpp: before the letters, whose turn it says
+	if ( Volta_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Volta.cpp: after Novidades, which opens its file
 	if ( Cartas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Cartas.cpp
 	if ( Vip_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /vip, /vip_traje, /darvip (Vip.cpp)
 	if ( Atlas_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// /atlas_estado... (Atlas.cpp)

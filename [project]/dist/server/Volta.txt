@@ -1,0 +1,8 @@
+// A recepcao de quem volta (volta.md). Relido a cada 5 minutos, sem reiniciar.
+// ligada 0 desliga tudo
+ligada 1
+// dias sem entrar com nenhum personagem da conta
+dias 7
+// EXP a mais, em porcento, e por quantas horas de relogio desde a volta
+exp 50
+horas 72

@@ -6,7 +6,7 @@
 // Character file DataServer\Novidades\<hash>\<name>.txt:
 //   "T seconds played|seconds when the last came|first day|last day|days played|level"   then "N id" for each that came, in order
 // Log DataServer\Registro\YYYY-MM.csv: "time;login;character;class;level;minutes played;event;detail"
-//   novo, entrou (once a day), nivel, novidade (its letter), saiu (map>last letter)
+//   novo, voltou (days away, Volta.cpp), entrou (once a day), nivel, novidade (its letter), saiu (map>last letter)
 // Page: #PTDAILY|NOV|S|doors open, by comma|level of the next door (0 none)     answers /diarias_dados and /novidades_dados
 //       #PTDAILY|NOV|E|letter|its doors                                        it came now
 #include <windows.h>
@@ -31,6 +31,9 @@ extern rsPLAYINFO *rsPlayInfo;
 int Cartas_List( sNVITEM *it , const char **doors , int max );		// Cartas.cpp
 void Cartas_Came( rsPLAYINFO *p );
 int Aura_IsGm( rsPLAYINFO *p );										// Aura.cpp
+int Volta_Enter( rsPLAYINFO *p , int charLast , int today );		// Volta.cpp
+void Volta_Day( rsPLAYINFO *p , int today );
+void Volta_Leave( int slot , const char *szLogin , const char *szName , const char *szMap );
 
 #define NV_IDLE_MS		300000		// standing for so long is not playing
 #define NV_SAVE_MS		120000
@@ -110,6 +113,7 @@ static void Leave( sNOV *w )
 	char d[80];
 	if ( !w->name[0] ) return;
 	MapName( w->area , d , 60 );
+	Volta_Leave( (int)( w-Nov ) , w->login , w->name , d );
 	wsprintf( d+lstrlen( d ) , ">%d" , w->n ? w->got[w->n-1] : 0 );
 	Log( w , "saiu" , d );
 	Save( w );
@@ -154,6 +158,8 @@ static sNOV *Get( rsPLAYINFO *p )
 		w->first = today;
 		Log( w , "novo" , w->level>1 ? "ja jogava" : "" );
 	}
+	int away = Volta_Enter( p , w->lastDay , today );
+	if ( away ) { char d[20]; wsprintf( d , "%d" , away ); Log( w , "voltou" , d ); }
 	if ( w->lastDay!=today ) { w->lastDay = today; w->days++; Log( w , "entrou" , "" ); }
 	Save( w );
 	return w;
@@ -232,7 +238,7 @@ void Novidades_Tick()		// WM_TIMER, OnSever.cpp
 		if ( w->x!=p->Position.x || w->z!=p->Position.z ) { w->x = p->Position.x; w->z = p->Position.z; w->dwMoved = now; }
 		w->area = (int)p->Position.Area; w->cls = (int)p->smCharInfo.JOB_CODE;
 		if ( w->level!=(int)p->smCharInfo.Level ) { w->level = p->smCharInfo.Level; w->dirty = 1; Log( w , "nivel" , "" ); }
-		if ( w->lastDay!=Today() ) { w->lastDay = Today(); w->days++; w->dirty = 1; Log( w , "entrou" , "" ); }
+		if ( w->lastDay!=Today() ) { Volta_Day( p , Today() ); w->lastDay = Today(); w->days++; w->dirty = 1; Log( w , "entrou" , "" ); }
 		if ( now-w->dwMoved<NV_IDLE_MS || now-w->dwHit<NV_IDLE_MS ) { w->secs += secs; w->dirty = 1; }
 		int k = Novidades_Next( it , count , w->got , w->n , w->level );
 		if ( k>=0 && Novidades_Time( w->secs , w->last , (int)( ( now-w->dwHit )/1000 ) , p->smCharInfo.Level ) ) Come( p , w , it[k].id , doors[k] );

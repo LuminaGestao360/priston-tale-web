@@ -180,6 +180,14 @@ static int Group( rsPLAYINFO *p , rsPLAYINFO **out )
 	return n;
 }
 
+// The same, for the group buffs (OnSever.cpp): out has room for PARTY_PLAYER_MAX
+int Classes_Group( rsPLAYINFO *p , rsPLAYINFO **out )
+{
+	static const char *volatile szMark = "BUFFS-DE-GRUPO";		// the VPS script looks for this text
+	(void)szMark;
+	return Group( p , out );
+}
+
 static void Restore( rsPLAYINFO *p , int code , int amount )
 {
 	smTRANS_COMMAND t;

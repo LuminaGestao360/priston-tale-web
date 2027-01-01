@@ -6682,8 +6682,15 @@ int cSKILL::SetVirtualLife(int Time , int Point)
 	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){
 		if(ContinueSkill[i].Flag){
 			if(ContinueSkill[i].CODE == SKILL_VIRTUAL_LIFE){
-				//memset(&ContinueSkill[i],0,sizeof(sSKILL));
-				return FALSE; //중복시전 불가
+				if(ContinueSkill[i].Point > Point)return FALSE;		// a larger one stays
+				if(ContinueSkill[i].Point == Point){				// the same again: only the time starts over
+					ContinueSkill[i].UseTime = Time;
+					ContinueSkill[i].CheckTime = 0;
+					sinVirtualLifeTime = Time;
+					CheckVirtualLifeTime = 0;
+					return TRUE;
+				}
+				memset(&ContinueSkill[i],0,sizeof(sSKILL));
 			}
 		}
 	}
@@ -7003,10 +7010,9 @@ int cSKILL::SetT_Of_Valhalla( int Point , int LV)
 	//Contiue 초기화
 	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){
 		if(ContinueSkill[i].Flag){
-			if(ContinueSkill[i].CODE == SKILL_TRIUMPH_OF_VALHALLA ||ContinueSkill[i].CODE == SKILL_HALL_OF_VALHALLA){
-				//memset(&ContinueSkill[i],0,sizeof(sSKILL));
-				return FALSE; //중복시전 불가
-			}
+			// the last one takes the place of the one before (the server has already refused what is smaller)
+			if(ContinueSkill[i].CODE == SKILL_TRIUMPH_OF_VALHALLA ||ContinueSkill[i].CODE == SKILL_HALL_OF_VALHALLA)
+				memset(&ContinueSkill[i],0,sizeof(sSKILL));
 		}
 	}
 
@@ -7042,10 +7048,8 @@ int cSKILL::SetEnchant_Weapon(int Time , int Point)
 	//Contiue 초기화
 	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){
 		if(ContinueSkill[i].Flag){
-			if(ContinueSkill[i].CODE == SKILL_ENCHANT_WEAPON){
-				//memset(&ContinueSkill[i],0,sizeof(sSKILL));
-				return FALSE; //중복시전 불가
-			}
+			if(ContinueSkill[i].CODE == SKILL_ENCHANT_WEAPON)
+				memset(&ContinueSkill[i],0,sizeof(sSKILL));		// the time starts over
 		}
 	}
 
@@ -7071,7 +7075,7 @@ int cSKILL::ForeceOfNature(int Time , int Point , int Party)
 	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){
 		if(ContinueSkill[i].Flag){
 			if(ContinueSkill[i].CODE == SKILL_FORCE_OF_NATURE){
-				if(ContinueSkill[i].Flag == 2 && !Party ){
+				if(ContinueSkill[i].Flag == 2 || !Party ){		// his own stays over someone else's half
 					memset(&ContinueSkill[i],0,sizeof(sSKILL));
 					break;
 				}
@@ -7094,6 +7098,13 @@ int cSKILL::ForeceOfNature(int Time , int Point , int Party)
 	return TRUE;
 }
 
+// Hall takes Triumph's place, here as in the server
+static void CancelTriumph()
+{
+	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++)
+		if(ContinueSkill[i].Flag && ContinueSkill[i].CODE == SKILL_TRIUMPH_OF_VALHALLA)memset(&ContinueSkill[i],0,sizeof(sSKILL));
+}
+
 //헬오브 발할라
 int cSKILL::HellOfValhalla(int Time , int Point,int TVPoint , int LV , int Party)
 {
@@ -7102,7 +7113,7 @@ int cSKILL::HellOfValhalla(int Time , int Point,int TVPoint , int LV , int Party
 	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){
 		if(ContinueSkill[i].Flag){
 			if(ContinueSkill[i].CODE == SKILL_HALL_OF_VALHALLA){
-				if(ContinueSkill[i].Flag == 2 && !Party){
+				if(ContinueSkill[i].Flag == 2 || !Party){
 					memset(&ContinueSkill[i],0,sizeof(sSKILL));
 					break;
 				}
@@ -7113,6 +7124,7 @@ int cSKILL::HellOfValhalla(int Time , int Point,int TVPoint , int LV , int Party
 
 	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){
 		if(!ContinueSkill[i].Flag){
+			CancelTriumph();
 			ContinueSkill[i].Flag = Party+1; //파티원은 2로한다
 			ContinueSkill[i].CODE = SKILL_HALL_OF_VALHALLA;
 			ContinueSkill[i].UseTime = Time;
@@ -7138,6 +7150,7 @@ int cSKILL::Regeneration_Field(int Time , int Point , int Party)
 			if(ContinueSkill[i].CODE == SKILL_REGENERATION_FIELD){
 				if(ContinueSkill[i].UseTime > Time)return FALSE; //같은 캐릭사용시 리턴
 				ContinueSkill[i].UseTime = Time;
+				ContinueSkill[i].CheckTime = 0;
 				return TRUE; //시간갱신
 			}
 		}

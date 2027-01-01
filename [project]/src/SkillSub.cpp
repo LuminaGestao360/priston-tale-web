@@ -18,6 +18,7 @@
 #include "damage.h"
 #include "areaserver.h"
 #include "sinbaram\\ClassesConta.h"
+#include "sinbaram\\GroupBuff.h"
 /*
 //메카닉 범
 int Mechanic_Bomb_Damage[10][2] = {{2,5},{3,8},{4,11},{5,14},{6,17},{7,20},{8,23},{9,26},{10,29},{10,32}};
@@ -57,6 +58,43 @@ static int NC_HitsOf( sNCSKILL *nc , int point )
 	return h ? h : (nc->ConstHits ? nc->ConstHits : 12);
 }
 
+// ---- the group buffs (sinbaram/GroupBuff.h) ----
+int GroupBuff_InParty() { return InterfaceParty.PartyMemberCount>0; }
+
+sSKILL *GroupBuff_Find( DWORD code )
+{
+	for( int i=0; i<MAX_CONTINUE_SKILL; i++ ) if ( ContinueSkill[i].Flag && ContinueSkill[i].CODE==code ) return &ContinueSkill[i];
+	return NULL;
+}
+
+int GroupBuff_FromOther( DWORD code )
+{
+	sSKILL *on = GroupBuff_Find( code );
+	return on && on->PartyFlag;
+}
+
+int GroupBuff_Receive( DWORD code , int time , int point )
+{
+	sSKILL *on = GroupBuff_Find( code );
+	if ( on ) {
+		if ( !on->PartyFlag || on->Point>point ) return FALSE;		// his own, or a larger one
+	}
+	else {
+		int room = 0;
+		for( int i=0; i<MAX_CONTINUE_SKILL; i++ ) if ( !ContinueSkill[i].Flag ) { room++; on = &ContinueSkill[i]; }
+		if ( room<3 ) return FALSE;			// the last places are for his own buffs
+	}
+	ZeroMemory( on , sizeof(sSKILL) );
+	on->Flag = 1;
+	on->CODE = code;
+	on->UseTime = time;
+	on->Point = point;
+	on->PartyFlag = 1;
+	cSkill.SearchSkillDoc( on );
+	cInvenTory.SetItemToChar();
+	return TRUE;
+}
+
 // a self cast (buffs, and attacks around the caster): 0 when it is not one
 static int NC_OpenPlaySkill( sSKILL *lpSkill )
 {
@@ -74,7 +112,10 @@ static int NC_OpenPlaySkill( sSKILL *lpSkill )
 
 	if ( nc->Kind==NCK_SUMMON )
 		SendProcessSKillToServer( nc->Play , lpSkill->Point , 0, 0 );		// the server opens the monster
-	else if ( nc->Kind!=NCK_BUFF ) {
+	else if ( nc->Kind==NCK_BUFF ) {
+		if ( GroupBuff_Is( nc->Code ) ) SendProcessSKillToServer( nc->Play , lpSkill->Point , 0, 0 );		// the server passes it to the group
+	}
+	else {
 		dm_SelectRange( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, NC_AreaOf(nc,lpSkill->Point) , TRUE , NC_HitsOf(nc,lpSkill->Point) );
 		dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,
 			cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0],
@@ -150,7 +191,7 @@ int NC_GetEvasion()
 	for( i=0; i<MAX_CONTINUE_SKILL; i++ ) {
 		if ( !ContinueSkill[i].Flag ) continue;
 		sNCSKILL *nc = NC_FindCode( ContinueSkill[i].CODE );
-		if ( nc && nc->Kind==NCK_BUFF && nc->Stat==NCS_EVADE ) ev += NC_Rank( nc->Val , ContinueSkill[i].Point );
+		if ( nc && nc->Kind==NCK_BUFF && nc->Stat==NCS_EVADE ) ev += GroupBuff_Share( &ContinueSkill[i] , NC_Rank( nc->Val , ContinueSkill[i].Point ) );
 	}
 	for( i=1; i<SIN_MAX_USE_SKILL; i++ ) {
 		if ( !sinSkill.UseSkill[i].Flag || !sinSkill.UseSkill[i].Point ) continue;
@@ -567,6 +608,8 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		//////////////////////// 2차 스킬 /////////////////////////
 	case SKILL_HOLY_VALOR:
 		if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
+			// sent now, not in the middle of the gesture: when that was cut short the group got nothing
+			SendPartySkillToServer( SKILL_PLAY_HOLY_VALOR , lpSkill->Point , 200 , 0 , 0 , 0 , 0 );
 			lpCurPlayer->AttackSkil = SKILL_PLAY_HOLY_VALOR;
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
@@ -794,7 +837,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		break;
 
 	case SKILL_VIRTUAL_LIFE:		//버츌얼 라이프
-		if ( !lpCharSelPlayer && GetAssaUseEffect(lpCurPlayer,SKILL_VIRTUAL_LIFE)==FALSE && lpSkill->Skill_Info.FuncPointer()==TRUE ) {
+		if ( !lpCharSelPlayer && ( GroupBuff_InParty() || GetAssaUseEffect(lpCurPlayer,SKILL_VIRTUAL_LIFE)==FALSE ) && lpSkill->Skill_Info.FuncPointer()==TRUE ) {
 			lpCurPlayer->AttackSkil = SKILL_PLAY_VIRTUAL_LIFE;
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
@@ -839,7 +882,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				lpCurPlayer->MotionLoopSpeed = 70;
 				lpCurPlayer->MotionLoop = 1;
 
-				//SendProcessSKillToServer( SKILL_PLAY_ZENITH , lpSkill->Point , 0, 0 );
+				SendProcessSKillToServer( SKILL_PLAY_ZENITH , lpSkill->Point , 0, 0 );		// the server passes it to the group
 				//속성정보 서버로 전송
 				SendResistanceToServer();
 
@@ -849,7 +892,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		break;
 
 	case SKILL_ENCHANT_WEAPON:
-		if ( lpCurPlayer->MotionInfo->State<0x100 && !lpCharSelPlayer && !lpCurPlayer->WeaponEffect ) {
+		if ( lpCurPlayer->MotionInfo->State<0x100 && !lpCharSelPlayer && ( GroupBuff_InParty() || !lpCurPlayer->WeaponEffect ) ) {
 			if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
 				lpCurPlayer->chrAttackTarget = 0;
 
@@ -858,6 +901,8 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				cnt = rand()%3;
 				lpCurPlayer->AttackSkil |= ( cnt<<12 );
 				lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
+				SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , lpSkill->Point , lpCurPlayer->dwObjectSerial , cnt );		// now, as Holy Valor
+				cSkill.SetEnchant_Weapon( Enchant_Weapon_Time[lpSkill->Point-1] , lpSkill->Point );
 
 				lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 				lpCurPlayer->MotionLoopSpeed = 70;
@@ -1240,7 +1285,7 @@ int OpenPlaySkill( sSKILL *lpSkill )
 	//아탈란타
 	case SKILL_HALL_OF_VALHALLA:
 		if ( lpCurPlayer->MotionInfo->State<0x100 ) {
-			if ( GetAssaUseEffect(lpCurPlayer,SKILL_TRIUMPH_OF_VALHALLA)==FALSE && lpSkill->Skill_Info.FuncPointer()==TRUE ) {
+			if ( ( GroupBuff_InParty() || GetAssaUseEffect(lpCurPlayer,SKILL_TRIUMPH_OF_VALHALLA)==FALSE ) && lpSkill->Skill_Info.FuncPointer()==TRUE ) {
 
 				lpCurPlayer->AttackSkil = SKILL_PLAY_HALL_OF_VALHALLA;
 				lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
@@ -3025,14 +3070,15 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 
 	case SKILL_TRIUMPH_OF_VALHALLA:
 		if ( lpChar->smCharInfo.State==smCHAR_STATE_USER && 
-			GetAssaUseEffect(lpChar,SKILL_TRIUMPH_OF_VALHALLA)==FALSE && 
-			GetAssaUseEffect(lpChar,SKILL_HALL_OF_VALHALLA)==FALSE && 
+			( GroupBuff_InParty() || ( GetAssaUseEffect(lpChar,SKILL_TRIUMPH_OF_VALHALLA)==FALSE && 
+			GetAssaUseEffect(lpChar,SKILL_HALL_OF_VALHALLA)==FALSE ) ) && 
 			lpSkill->Skill_Info.FuncPointer()==TRUE ) {
 
 			RetryPlayAttack( lpChar ); //공격 재시도
 			lpCurPlayer->AttackSkil = SKILL_PLAY_TRIUMPH_OF_VALHALLA;
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , lpChar ,0,0,0 );
+			SendProcessSKillToServer( SKILL_PLAY_TRIUMPH_OF_VALHALLA , lpSkill->Point , lpChar->dwObjectSerial , lpCurPlayer->smCharInfo.Level );
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 
 			return TRUE;
@@ -3271,7 +3317,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 	case SKILL_VIRTUAL_LIFE:
 		//버쳘라이프
 
-		if ( lpChar->smCharInfo.State==smCHAR_STATE_USER && GetAssaUseEffect(lpChar,SKILL_VIRTUAL_LIFE)==FALSE && lpSkill->Skill_Info.FuncPointer()==TRUE ) {
+		if ( lpChar->smCharInfo.State==smCHAR_STATE_USER && ( GroupBuff_InParty() || GetAssaUseEffect(lpChar,SKILL_VIRTUAL_LIFE)==FALSE ) && lpSkill->Skill_Info.FuncPointer()==TRUE ) {
 
 			lpCurPlayer->AttackSkil = SKILL_PLAY_VIRTUAL_LIFE;
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
@@ -3411,7 +3457,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 		return TRUE;
 
 	case SKILL_ENCHANT_WEAPON:
-		if ( !lpChar->WeaponEffect && lpChar->PartyFlag && lpChar->smCharInfo.State==smCHAR_STATE_USER &&
+		if ( lpChar->PartyFlag && lpChar->smCharInfo.State==smCHAR_STATE_USER &&
 			lpSkill->Skill_Info.FuncPointer()==TRUE ) {
 
 			lpCurPlayer->AttackSkil = SKILL_PLAY_ENCHANT_WEAPON;
@@ -3419,6 +3465,7 @@ int Avalanche_ArrowNum[10]	= {3,3,3,4,4,4,5,5,5,6};
 			cnt = rand()%3;
 			lpCurPlayer->AttackSkil |= ( cnt<<12 );
 			lpCurPlayer->BeginSkill(lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
+			SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , lpSkill->Point , lpChar->dwObjectSerial , cnt );
 
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 

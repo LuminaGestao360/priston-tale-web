@@ -23,3 +23,26 @@ Quando alguém do grupo derruba um monstro, ele conta também para os outros mem
 - Jornada: só o monstro comum. O chefe já tinha a regra dele (`jornada.md`).
 
 Continua só de quem matou: drops, asas, pets, clã e Ordem.
+
+## Os buffs do grupo
+
+Quem recebe é o servidor que decide (`Classes_Group`, em `Classes.cpp`, e `rsRecvProcessSkill`, em `OnSever.cpp`): todos os
+membros vivos, no mesmo mapa e a até 700 de distância. Vale usar em si mesmo ou clicando em alguém.
+
+| Buff | Classe | Para o grupo |
+|---|---|---|
+| Enchant Weapon | Mago | inteiro |
+| Zenith | Mago | metade |
+| Virtual Life | Sacerdotisa | inteiro |
+| Grand Healing | Sacerdotisa | inteiro |
+| Holy Valor | Cavaleiro | inteiro |
+| Triumph of Valhalla, Hall of Valhalla | Atalanta | metade |
+| Force of Nature | Arqueira | metade |
+| Power Enhancement | Mecânico | metade |
+| Alas, Advent Migal, Advent Midranda, Hard Training | classes novas | metade |
+
+- Force of Nature e Hall of Valhalla continuam valendo também para quem está bem perto, mesmo fora do grupo.
+- Usar de novo renova o tempo. Em grupo, quem lança pode usar antes de acabar, para quem chegou depois.
+- Um buff menor nunca tira um maior do mesmo tipo, e o próprio vale mais que a metade de outro.
+- Dois buffs de ataque não somam: conta o maior (`classes.md`).
+- Os de metade do jogo (`sinbaram/GroupBuff.h`) só entram com lugar sobrando na barra de 10 buffs: os últimos ficam para os próprios.

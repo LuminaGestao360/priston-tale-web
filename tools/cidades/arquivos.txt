@@ -654,6 +654,8 @@ marca CACADAS-MISSOES-2
 [project]/dist/server/GameServer/Monster/HUNT_176_GuardiaoAfogado.inf
 # Livro dos Segredos (segredos.md)
 marca segredos_dizer
+# Buffs de grupo chegam a todos do grupo (grupo.md)
+marca BUFFS-DE-GRUPO
 # Missoes padrao do jogo: premios, EXP e conversas em portugues (missoes-basicas.md)
 marca MissoesBasicas.txt
 [project]/dist/server/MissoesBasicas.txt

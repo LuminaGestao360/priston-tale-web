@@ -74,6 +74,7 @@ int  Vip_Mark( rsPLAYINFO *p );							// Vip.cpp: 1 to 3
 int  Divino_SetDone( rsPLAYINFO *p );							// Divino.cpp
 int  Alma_Of( rsPLAYINFO *p , int *lpSteps );					// Asas.cpp: the aura that evolves
 int  Asa_AurasOwned( rsPLAYINFO *p );							// Asas.cpp: the collection's
+int  Asa_AurasLent( rsPLAYINFO *p );							// ... and those the open beta lends (BetaAberto.cpp)
 
 #define AU_CLASSES	11
 #define AU_MAX		15
@@ -330,7 +331,7 @@ static int AuEarned( rsPLAYINFO *p , int *sodPlace , int *sodArena )
 	if ( Masmorras_Place( p )>=0 ) mask |= 1<<6;
 	if ( Divino_SetDone( p ) ) mask |= 1<<AU_SON;
 	if ( Alma_Of( p , NULL ) ) mask |= 1<<AU_ALMA;
-	mask |= Asa_AurasOwned( p );
+	mask |= Asa_AurasOwned( p ) | Asa_AurasLent( p );
 	return mask;
 }
 
@@ -365,7 +366,7 @@ static void AuBonus( int slot , const sAU_CFG *c , int *exp , int *gold )
 		e += c->exp[idx]; g += c->gold[idx];
 	}
 	if ( m & (1<<AU_ALMA) ) { int f = Alma_Of( &rsPlayInfo[slot] , NULL ); if ( f>0 && f<=8 ) e += c->alma[f]; }
-	if ( m & AU_COL_MASK ) e += c->collection;
+	if ( ( m & AU_COL_MASK ) && Asa_AurasOwned( &rsPlayInfo[slot] ) ) e += c->collection;		// a lent one is only a look
 	if ( m & ~((1<<AU_SON)|(1<<AU_ALMA)|AU_COL_MASK) ) { int lv; Asa_Of( &rsPlayInfo[slot] , NULL , &lv ); e += lv*c->glow; }		// a strengthened aura (Asas.cpp)
 	*exp = e; *gold = g;
 }
@@ -464,7 +465,7 @@ void Aura_Won( rsPLAYINFO *p , int n )
 // The aura to draw on p (0 none): as he picked. One he no longer has gives way to the first of the others.
 int Aura_Shown( rsPLAYINFO *p )
 {
-	int a = Aura_Of( p ), pick = a ? Asa_AuraShow( p ) : 0;
+	int a = Aura_Of( p ), pick = a || ( Aura_Mask( p ) & AU_COL_MASK ) ? Asa_AuraShow( p ) : 0;
 	if ( pick<0 ) return 0;
 	return pick && ( Aura_Mask( p ) & (1<<pick) ) ? pick : a;
 }
@@ -496,7 +497,7 @@ static void AuRefresh( const sAU_CFG *c )
 		if ( !p->lpsmSock || !p->TransInfoFlag || !p->smCharInfo.szName[0] ) { Said[i][0] = 0; Have[i] = 0; Mask[i] = 0; continue; }
 		mask = c->on ? AuEarned( p , &place , &arena ) : 0;
 		if ( !c->on ) place = 0;
-		top = AuTop( mask );
+		top = AuTop( mask & ~( Asa_AurasLent( p ) & ~Asa_AurasOwned( p ) ) );		// a lent one shows only when he picks it
 		old = lstrcmpi( Said[i] , p->smCharInfo.szName )==0 ? Have[i] : -1;		// -1: just arrived
 		Mask[i] = (WORD)mask;
 		Place[i] = place; Arena[i] = arena;

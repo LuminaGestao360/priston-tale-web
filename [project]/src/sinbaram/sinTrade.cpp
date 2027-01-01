@@ -11,6 +11,13 @@
 //#define  __SIN_AGING_TEST
 #define AGING_SAFE	15		// below this level a failure never breaks the item (decided by the server, cAGING::AgingItem)
 #define AGING_MONEY_FREE // 박재원 - 에이징 가격 무료 이벤트
+#ifdef PT_SERVER_EXE
+int Aging_Fail( int stone , int level , int normal );		// BetaAberto.cpp: Aging.txt may change the percent of failure
+int Aging_Result( int level , int result );
+#define AGING_FAIL( stone , table )	Aging_Fail( stone , sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0] , table[sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0]] )
+#else
+#define AGING_FAIL( stone , table )	table[sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0]]
+#endif
 /*----------------------------------------------------------------------------*
 *								전역변수 			
 *-----------------------------------------------------------------------------*/	
@@ -5268,7 +5275,7 @@ int cAGING::AgingItem(int MakeItemFlag)
 	//에이징 스톤 사용시 테이블 변경
 	if(cAging.AginStoneKind == 1 ){ 
 		//실패    박재원 - AgingStoneAgingOkPercent(에이징 스톤을 사용했을 경우 실패확률) 에이징 스톤을 사용하면 실패확률을 낮춰준다.
-		if(AgingStoneAgingOkPercent[sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0]] > DestroyPersent){
+		if(AGING_FAIL(1,AgingStoneAgingOkPercent) > DestroyPersent){
 			switch(sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0]){
 				// 박재원 - 에이징 스톤 사용유무 상관없이 실패했을 때 각각의 -1, -2, 소멸(파괴) 될 확률은 동일하다. 
 				case 6:
@@ -5533,7 +5540,7 @@ int cAGING::AgingItem(int MakeItemFlag)
 	else
 	{
 		// 박재원 : 에이징 레벨별 실패 확률 08.07.31
-		if(AgingOkPercent[sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0]] > DestroyPersent){
+		if(AGING_FAIL(0,AgingOkPercent) > DestroyPersent){
 			switch(sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0]){	
 				case 6:
 					if(DownPersent < 90)
@@ -5657,6 +5664,9 @@ int cAGING::AgingItem(int MakeItemFlag)
 			AgingItemFaildNum = rand()%100<65 ? 1 : 2;
 	}
 	
+#ifdef PT_SERVER_EXE
+	if(MakeItemFlag != -1)AgingItemFaildNum = Aging_Result(sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0] , AgingItemFaildNum);	// BetaAberto.cpp: the open beta has its own table
+#endif
 	if(!AgingItemFaildNum && sinDivino_Is(sAging_Recv.DesCraftItem.sItemInfo.CODE))AgingItemFaildNum = rand()%100<65 ? 1 : 2;	// sinDivino.h
 	if(!AgingItemFaildNum){
 		sAging_Recv.Result = FALSE;

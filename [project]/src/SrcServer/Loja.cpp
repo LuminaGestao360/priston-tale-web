@@ -61,6 +61,7 @@ int Vip_Buy( rsPLAYINFO *lpTo , const char *szCode );
 int Vip_CanBuy( rsPLAYINFO *lpTo , const char *szCode , int gift , char *why );
 void Vip_SendData( rsPLAYINFO *p );
 int Vip_Desconto( rsPLAYINFO *p );
+int BetaAberto_TabFree( const char *szTab );		// BetaAberto.cpp: this tab costs nothing in the open beta
 
 // "PLUMA60": 60 Plumas for the wing (Asas.cpp), not an item. 0: another code
 static int LojaPlumes( const char *szCode )
@@ -77,6 +78,7 @@ static int LojaIsLemb( sLOJA_ITEM *it ) { return lstrcmpi( it->szTab , "lembranc
 static int LojaPrice( rsPLAYINFO *p , sLOJA_ITEM *it )
 {
 	if ( LojaIsLemb( it ) || Vip_ProductDays( it->szCode , NULL ) || LojaPlumes( it->szCode ) ) return it->Price;
+	if ( BetaAberto_TabFree( it->szTab ) ) return 0;
 	int price = it->Price - it->Price*Vip_Desconto( p )/100;
 	return price>0 ? price : 1;
 }
@@ -350,8 +352,11 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	it->Price = LojaPrice( lpPlayInfo , it );		// the VIP discount (the list was just read, so this is only this purchase)
 	if ( gems<it->Price ) { LojaError( lpPlayInfo , lemb ? "lembrancas insuficientes." : "gemas insuficientes." ); return; }
 	if ( it->DayLimit && LojaDayGet( lpPlayInfo->szID , it->szCode )>=it->DayLimit ) { LojaError( lpPlayInfo , "limite diario deste item atingido. Volte amanha." ); return; }
+	int beta = !it->Price && BetaAberto_TabFree( it->szTab );
+	if ( beta && rsPostBoxFree( lpPlayInfo )<100 ) { LojaError( lpPlayInfo , "o Distribuidor de Itens esta quase cheio. Retire seus itens e tente de novo." ); return; }		// for free, he would fill it
 	rsPLAYINFO *lpTo = lpPlayInfo;
 	if ( szGift && szGift[0] ) {
+		if ( beta ) { LojaError( lpPlayInfo , "item gratis do beta nao precisa de presente: cada um pega o seu." ); return; }
 		if ( lemb ) { LojaError( lpPlayInfo , "item de Lembrancas nao pode ser dado de presente." ); return; }
 		lpTo = FindUserFromName( szGift );
 		if ( !lpTo || !lpTo->szID[0] ) { LojaError( lpPlayInfo , "esse personagem nao esta online agora." ); return; }
@@ -359,6 +364,7 @@ static void LojaBuy( rsPLAYINFO *lpPlayInfo , int id , const char *szCode , char
 	}
 	// paid first: a balance that cannot be written gives nothing. What is not delivered is paid back
 	wsprintf( doc , szGift && szGift[0] ? "Presente da Loja de %s" : "Compra na Loja (%s)" , szGift && szGift[0] ? lpPlayInfo->smCharInfo.szName : it->szCode );		// plain letters: the game's font shows no UTF-8
+	if ( beta ) wsprintf( doc , "Beta: gratis (%s)" , it->szCode );		// BetaAberto_FreeDoc
 	int vipProduct = Vip_ProductDays( it->szCode , NULL ), plumes = LojaPlumes( it->szCode );
 	if ( vipProduct ) {		// the Passe: no item, the server keeps the expiry date (Vip.cpp)
 		if ( lemb ) { LojaError( lpPlayInfo , "o VIP so se compra com gemas." ); return; }

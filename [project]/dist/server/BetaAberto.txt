@@ -1,0 +1,6 @@
+// Beta aberto (beta-aberto.md). Vale em ate 1 minuto, sem reiniciar. Quem liga e encerra e o GM, no Painel GM > Eventos.
+// Ligado: asas, auras, montarias, cores e pets emprestados a todos os personagens, evolucoes sem custo, aging do beta (Aging.txt).
+// A EXP, o nivel, o drop e o ouro ficam como no jogo oficial.
+// gratis: abas da Loja que nao custam nada enquanto esta ligado. Nao ponha Experiencia nem Efeitos: o premio e para quem sobe de nivel na raca.
+ligado 1
+gratis Trajes Oficina Redistribuicao

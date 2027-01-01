@@ -768,6 +768,7 @@ void cSHOP::Draw()
 
 	//홍보말을 입력한다
  	if(MyShopExpBox){              
+		dsMoveLeftScope Fixed( 0 );		// stays in the middle, where its buttons are clicked (janelas.md)
 		BackUpButton2X = 35;    
 		BackUpButton2Y = 157;
 		BackUpButton3X = 115;
@@ -855,12 +856,12 @@ void cSHOP::Main()
 		BackUpButton3X = 115;
 		BackUpButton3Y = 157;
 
-		if(pCursorPos.x >BackStartPos.x+BackUpButton2X && pCursorPos.x < BackStartPos.x+BackUpButton2X+32 && 
-			pCursorPos.y >BackStartPos.y+BackUpButton2Y && pCursorPos.y < BackStartPos.y+BackUpButton2Y+16)
+		if(pCursorPos.x >BackStartPos.x+BackUpButton2X && pCursorPos.x < BackStartPos.x+BackUpButton2X+48 && 
+			pCursorPos.y >BackStartPos.y+BackUpButton2Y && pCursorPos.y < BackStartPos.y+BackUpButton2Y+23)
 			MyShopExpButtonOK = 1;
 		
-		if(pCursorPos.x >BackStartPos.x+BackUpButton3X && pCursorPos.x < BackStartPos.x+BackUpButton3X+32 && 
-			pCursorPos.y >BackStartPos.y+BackUpButton3Y && pCursorPos.y < BackStartPos.y+BackUpButton3Y+16)
+		if(pCursorPos.x >BackStartPos.x+BackUpButton3X && pCursorPos.x < BackStartPos.x+BackUpButton3X+48 && 
+			pCursorPos.y >BackStartPos.y+BackUpButton3Y && pCursorPos.y < BackStartPos.y+BackUpButton3Y+23)
 			MyShopExpButtonCancel = 1;
 
 		BackStartPos.x = BackUpPosX;
@@ -1758,6 +1759,7 @@ void cSHOP::DrawShopText()
 
 	//홍보말을 입력한다
  	if(MyShopExpBox){   
+		dsMoveLeftScope Fixed( 0 );		// with the box (cSHOP::Draw), not with the shop window
 		BackUpPosX = BackStartPos.x;
 		BackUpPosY = BackStartPos.y; 
 

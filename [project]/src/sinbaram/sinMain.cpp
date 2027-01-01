@@ -77,6 +77,10 @@ int sinTopWindowAt( int x , int y )
 		x>=sinMessageBox_New.PosiX && x<sinMessageBox_New.PosiX+sinMessageBox_New.SizeW &&
 		y>=sinMessageBox_New.PosiY && y<sinMessageBox_New.PosiY+sinMessageBox_New.SizeH ) return TRUE;
 
+	// the personal shop's "Shop Information" box: it stays in the middle when the shop window is moved (janelas.md)
+	if ( MyShopExpBox &&
+		x>=MyShopExpBoxX && x<MyShopExpBoxX+282 && y>=MyShopExpBoxY && y<MyShopExpBoxY+192 ) return TRUE;
+
 	// question boxes: two of them (warp to the event maps) open lower, with the buttons at y 395
 	for ( i=0; i<20; i++ )
 		if ( sMessageBox2[i].Flag && x>=sMessageBox2[i].x && x<sMessageBox2[i].x+180 &&

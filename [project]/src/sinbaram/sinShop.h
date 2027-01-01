@@ -294,6 +294,8 @@ extern sMYSHOP     sRecvMyShop;   //받는 MyShop 구조체
 extern int MyShopSendButton;
 
 extern int MyShopExpBox;
+extern int MyShopExpBoxX;
+extern int MyShopExpBoxY;
 extern int MyShopItemSellMoney2;
 extern sMYSHOP_ITEM_SERVER sMyShop_Server;
 extern sITEMINFO MyShopPotion;

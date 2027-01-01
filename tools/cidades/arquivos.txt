@@ -797,3 +797,8 @@ data/char/npc/veterano-lutador/veterano-lutador.smb
 [project]/dist/server/char/tmABCD/nv41c.smd
 [project]/dist/server/char/tmABCD/nv44mb.smd
 [project]/dist/server/char/tmABCD/tmbA33.smd
+# Beta aberto: tudo emprestado, Vendedor do Beta e aging do beta (beta-aberto.md)
+marca BETA-ABERTO-1
+[project]/dist/server/BetaAberto.txt
+[project]/dist/server/Aging.txt
+[project]/dist/server/GameServer/NPC/vendedor-beta.npc

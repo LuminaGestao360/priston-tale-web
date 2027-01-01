@@ -48,6 +48,9 @@ LUGARES = [
 # O mesmo arquivo em varias linhas = varios iguais (2 galinhas).
 NOVOS = [
     ("village-2.ase.spc", "tratador.npc", "Tratador de Montarias", r"char\npc\TN-006\TN-006.INI", (445, -17020, 206), 0),
+    # Vendedor do Beta (beta-aberto.md), ao lado do Tratador e no vao da feirinha de Pillai
+    ("village-2.ase.spc", "vendedor-beta.npc", "Vendedor do Beta", r"char\npc\TN-009\TN-009.INI", (550, -17020, 205.5), 0),
+    ("pilai.ase.spc", "vendedor-beta.npc", "Vendedor do Beta", r"char\npc\TN-009\TN-009.INI", (2318, 75074, 544.0), 2048),
     ("village-2.ase.spc", "cavalo.npc", "Cavalo", r"char\npc\cavalo\cavalo.INI", (375, -16930, 206), 0),
     ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (370, -17130, 206), 0),
     ("village-2.ase.spc", "galinha.npc", "Galinha", r"char\npc\galinha\galinha.INI", (520, -17115, 206), 0),

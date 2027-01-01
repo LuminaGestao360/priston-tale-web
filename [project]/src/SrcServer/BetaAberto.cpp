@@ -41,6 +41,7 @@
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
 extern rsPLAYINFO *rsPlayInfo;
+int rsAddPostBoxItem( rsPLAYINFO *lpPlayInfo , char *szItemCode , char *szDoc );		// record.cpp
 int rsSetNoticeMessage( char *szMessage );
 int Aura_IsGm( rsPLAYINFO *p );							// Aura.cpp: an account of *GM_ACCOUNT
 void Aura_SendMap( rsPLAYINFO *p );
@@ -306,7 +307,7 @@ static void Switch( rsPLAYINFO *gm , int on )
 	if ( !fp || fprintf( fp , "%d\n" , on )<1 ) { if ( fp ) fclose( fp ); SendQuickMessage2( gm , "#PTDAILY|GM|ERR|nao consegui gravar. O beta aberto ficou como estava." ); return; }
 	if ( !Guarda_Fechar( fp , "BetaAbertoEstado.txt" ) ) { SendQuickMessage2( gm , "#PTDAILY|GM|ERR|nao consegui gravar. O beta aberto ficou como estava." ); return; }
 	State = on;
-	if ( was!=on ) rsSetNoticeMessage( on ? (char *)"BETA ABERTO: asas, auras, montarias, pets, trajes e sheltons liberados para todos!" : (char *)"O beta aberto terminou. Obrigado por testar!" );
+	if ( was!=on ) rsSetNoticeMessage( on ? (char *)"BETA ABERTO: asas, auras, montarias, pets, trajes e sheltoms liberados para todos!" : (char *)"O beta aberto terminou. Obrigado por testar!" );
 	SendQuickMessage2( gm , on ? (char *)"#PTDAILY|GM|OK|beta aberto ligado." : (char *)"#PTDAILY|GM|OK|beta aberto encerrado." );
 }
 

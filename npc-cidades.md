@@ -9,6 +9,7 @@ Quem fica onde, quando o dono pede para mudar um NPC de lugar. As posições fic
 | Ajudante Pria (Ricarten) | Ao lado do portão de saída: x 2300, z -15650, altura 156 | A bênção conta em tempo corrido, então o jogador pega na hora de ir caçar |
 | Ajudante Pria (Pillai) | Perto do portão de saída: x 1907, z 73728 | Não mudou |
 | Tratador de Montarias (Ricarten) | Fundo da praça ao lado do armazém: x 445, z -17020, altura 206 | Conta como ganhar o Cavalo pela missão e abre a Loja em Montarias |
+| Vendedor do Beta (Ricarten e Pillai) | Ricarten: x 550, z -17020. Pillai: x 2318, z 75074 | Abre a janela com os sheltoms e as pedras de aging grátis (`beta-aberto.md`) |
 | Cavalo, 2 galinhas e porco (Ricarten) | Na mesma praça, perto da grade, todos ao norte de z -17190 | Enfeite: andam em volta e respondem ao clique. Pedido do dono: deixar livre a passagem para a ponte |
 | Lyra, Hopy, Kakoa e Lobo Dourado (Ricarten) | Canto de pedra entre a casa das sacadas e o obelisco, ao sul: Lyra em x 800, z -19250 | Pedido do dono, com print do lugar. O site guarda essa posição em `REFUGES` (`pets-historia.js`). Lugares em `tools/pets/npc_pets.py` |
 | Caçador Owen (Ricarten) | Na calçada: x 2080, z -17860, altura 211 | Ficava dentro da árvore de Natal |

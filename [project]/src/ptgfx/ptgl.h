@@ -88,6 +88,7 @@ typedef ptrdiff_t		GLintptr;
 	X( void,	glUniform2f,				(GLint location, GLfloat v0, GLfloat v1) ) \
 	X( void,	glUniform3f,				(GLint location, GLfloat v0, GLfloat v1, GLfloat v2) ) \
 	X( void,	glUniform4f,				(GLint location, GLfloat v0, GLfloat v1, GLfloat v2, GLfloat v3) ) \
+	X( void,	glUniform3fv,				(GLint location, GLsizei count, const GLfloat *value) ) \
 	X( void,	glUniform1iv,				(GLint location, GLsizei count, const GLint *value) ) \
 	X( void,	glUniformMatrix3fv,			(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) ) \
 	X( void,	glDrawBuffers,				(GLsizei n, const GLenum *bufs) ) \
@@ -141,6 +142,7 @@ PTGL_FUNCTIONS(PTGL_DECLARE)
 #define glUniform2f					pt_glUniform2f
 #define glUniform3f					pt_glUniform3f
 #define glUniform4f					pt_glUniform4f
+#define glUniform3fv					pt_glUniform3fv
 #define glUniform1iv				pt_glUniform1iv
 #define glUniformMatrix3fv			pt_glUniformMatrix3fv
 #define glDrawBuffers				pt_glDrawBuffers

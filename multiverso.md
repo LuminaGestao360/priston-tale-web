@@ -20,7 +20,7 @@ O jogo é um multiverso, então as duas cidades mostram os outros mundos. Pedido
 
 ## Como funciona
 
-- Cada adorno é um modelo `.smd` em `data/Field/Ricarten/mv_*` (os `mv_pi_*` são de Pillai), carregado com `AddStageObject` em `field.cpp`, junto dos `v-ani`. Por isso aparece também no mapa de Natal, sem mexer em `village-2.smd` nem em `pilai.smd`.
+- Cada adorno é um modelo `.smd` em `data/Field/Ricarten/mv_*` (os `mv_pi_*` são de Pillai), carregado com `AddStageObject` em `field.cpp`, junto dos `v-ani`. Por isso aparece também no mapa de Natal, sem mexer em `village-2.smd` nem em `pilai.smd` (só `folhagem.py` mexe neles, e só na pintura das copas).
 - Modelo assim não tem colisão. Ponha no céu, acima da cabeça, fora da beirada ou como desenho no chão.
 - As ilhas usam pedaços dos mapas do próprio jogo (HeartOfFire, Ice, forever-fall, SeaA) e as texturas deles.
 - Uma cidade aceita até 64 modelos (`FIELD_STAGE_OBJ_MAX`); Pillai tem 51. O que passar disso some sem aviso.
@@ -64,3 +64,17 @@ De noite a cidade inteira recebe luz ciano, rosa e violeta: ruas, paredes, telha
 - Cores e força: `s_NeonCor` e `NeonSoma` em `NoiteNeon.h`; céu em `s_SkyNeonFS` (`ptgfx_weather.cpp`).
 - Os fios de luz são separados por bairro (`_lotes`): com um centro só, sumiam nos gráficos de vista curta.
 - A noite vai das 22h às 5h30 do jogo, 6 minutos a cada 19 (`GAME_NIGHT_START`, `GAME_NIGHT_END` em `playmain.h`), no programa e no servidor.
+
+## As três cidades mágicas, de dia e de noite
+
+Pedido do dono: Ricarten, Pillai e Navisko mágicas também de dia, sem comprometer o desempenho. Ele não gosta de rosa: as copas de Ricarten são lilás azulado.
+
+- **Tudo o que é cor fica em uma linha por cidade** na tabela `s_Cidades` de `[project]/src/CidadeMagica.h` (dentro de `weather.cpp`): luz dourada e sombra colorida do sol, céu do dia, o que voa no ar, cores das lâmpadas, névoa, céu da noite e vaga-lumes.
+- **Dia**: a luz são duas cores que o clima já multiplicava no mundo (partes claras e partes escuras); o céu é uma passada só por cima do céu do jogo, com as nuvens dele aparecendo; pétalas em Ricarten, folhas douradas em Pillai e areia dourada em Navisko. Em Ricarten sai um arco-íris nos três minutos depois da chuva.
+- **Noite**: a mesma imagem de luzes da noite neon, uma por cidade. Ricarten segue neon, Pillai é verde-água com âmbar e Navisko é âmbar com turquesa e céu estrelado. `NoiteNeonLuzes.h` sai de `neon.py` e tem três listas.
+- **Clima**: nublado enfraquece o dourado e as folhas ficam; chuva e neve tomam o lugar das folhas; no pôr do sol o céu vai do dourado ao violeta. Nessas três cidades cada volta de dez períodos tem cinco de sol, e no resto do mundo três (`ChangingKind` em `weather.cpp`).
+- **Copas** (`tools/multiverso/folhagem.py`): as árvores altas de `village-2.smd` e `pilai.smd` usam pinturas próprias `mv_folha_*`. Nada muda na forma nem na colisão, e as árvores baixas seguem verdes. Parte sempre dos mapas originais guardados no git.
+- **Navisko** (`tools/multiverso/navisko.py`): varais de lanternas, panos e cristais, em `mv_na_ruas` e `mv_na_jardim`.
+- Nos gráficos Leve e Mínimo não há folhas nem vaga-lumes; luz, céu, copas e enfeites ficam.
+- `dados.sh` baixa também os dois mapas e guarda os de antes em `/root/pinturas-antes`.
+- **Peso**: medido no jogo de teste a 960x540, sem placa de vídeo, ligando e desligando tudo nos mesmos pontos: de dia Ricarten +2,7%, Pillai +2,7% e Navisko sem diferença além da variação; de noite Ricarten +8,4%, Pillai sem diferença e Navisko +9,3%. O limite combinado é 5% de dia e 10% de noite. As duas primeiras não contam as copas, que têm as mesmas faces de antes. Falta medir em telefone de verdade.

@@ -78,7 +78,7 @@ static const char *s_FS =
 	"uniform int uSpecular; uniform int uColorKey;\n"
 	"uniform int uAlphaFunc; uniform float uAlphaRef;\n"
 	"uniform int uFogMode; uniform vec4 uFogColor; uniform vec2 uFogRange;\n"
-	"uniform int uWxMode; uniform vec3 uWxTint; uniform vec4 uWxFog;\n"		// weather (ptgfx_weather.cpp)
+	"uniform int uWxMode; uniform vec3 uWxTint; uniform vec3 uWxShade; uniform vec4 uWxFog;\n"		// weather (ptgfx_weather.cpp)
 	// fog banks and ground fog (PtWeatherState): density, height, coverage, 1/tile size
 	"uniform int uWxVol; uniform vec4 uWxBank; uniform vec4 uWxGround; uniform vec4 uWxBankUV; uniform vec4 uWxGroundUV;\n"
 	"uniform vec4 uWxGCol; uniform vec4 uWxHt; uniform sampler2D uWxNoise; uniform sampler2D uWxHeight;\n"
@@ -411,7 +411,8 @@ static const char *s_FS =
 	"		vec3 nb = mix( t0.rgb, vec3( dot( t0.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.45 );\n"
 	"		nb = nb*nb*1.35 + nb*0.42 + 0.015;\n"
 	"		nb = mix( nb, vec3( 0.85 ), snow );\n"
-	"		vec3 nl = clamp( nb*nm.rgb*uNeon.x*exp( -nh*nh ), 0.0, 1.0 );\n"
+	"		float na = max( 1.0 - nh*nh*0.25, 0.0 ); na *= na;\n"		// na*na = exp( -nh*nh ), nearly, and cheaper
+	"		vec3 nl = clamp( nb*nm.rgb*( uNeon.x*na*na ), 0.0, 1.0 );\n"
 	"		cur.rgb += nl*( 1.0 - clamp( cur.rgb, 0.0, 1.0 ) );\n"
 	"	}\n"
 	"	if ( uFogMode==1 ) cur.rgb = mix( uFogColor.rgb, cur.rgb, vSpecular.a );\n"						// vertex fog
@@ -421,7 +422,8 @@ static const char *s_FS =
 	"	}\n"
 	// weather: the world under the sky's colour, fogged with distance; glows (added
 	// colour) only fade into the fog
-	"	if ( uWxMode!=0 ) {\n"
+	"	if ( uWxMode==3 ) cur.rgb *= uWxShade + uWxTint*clamp( dot( cur.rgb, vec3( 0.7, 1.3, 0.3 ) ) - 0.15, 0.0, 1.0 );\n"		// no fog at all: only the colours (uWxTint = tint - shade)
+	"	else if ( uWxMode!=0 ) {\n"
 	"		float f = 1.0 - exp( -max( vEyeW - 400.0, 0.0 )*uWxFog.a );\n"
 	"		vec3 fc = uWxFog.rgb;\n"
 	"		if ( uWxVol!=0 ) {\n"
@@ -430,7 +432,7 @@ static const char *s_FS =
 	"			if ( g.a>1e-5 ) fc = g.rgb/g.a;\n"
 	"		}\n"
 	"		if ( uWxMode==2 ) cur.rgb *= 1.0 - f;\n"
-	"		else cur.rgb = mix( cur.rgb*uWxTint, fc, f );\n"
+	"		else cur.rgb = mix( cur.rgb*mix( uWxShade, uWxTint, clamp( dot( cur.rgb, vec3( 0.7, 1.3, 0.3 ) ) - 0.15, 0.0, 1.0 ) ), fc, f );\n"
 	"	}\n"
 	"	oColor = cur;\n"
 	"}\n";
@@ -610,7 +612,7 @@ public:
 	GLint		u_Screen, u_COp, u_CA1, u_CA2, u_AOp, u_AA1, u_AA2, u_TCI, u_HasTex, u_Keyed, u_TexAlpha;
 	GLint		u_TFactor, u_Specular, u_ColorKey, u_AlphaFunc, u_AlphaRef, u_FogMode, u_FogColor, u_FogRange;
 	GLint		u_SRecv, u_SRot, u_SProj, u_SEye, u_SLightR, u_SLightU, u_SLightD, u_ShadowDark, u_ShadowSoft;		// shadows
-	GLint		u_WxMode, u_WxTint, u_WxFog;		// weather
+	GLint		u_WxMode, u_WxTint, u_WxShade, u_WxFog;		// weather
 	GLint		u_WxVol, u_WxRot, u_WxProj, u_WxBank, u_WxGround, u_WxBankUV, u_WxGroundUV, u_WxGCol, u_WxHt;	// fog banks
 	GLint		u_NeonOn, u_Neon, u_NeonY;
 	GLint		u_WxStill, u_WxStillUV, u_WxSnow, u_WxSnowUV;
@@ -622,7 +624,7 @@ public:
 	// not change is not sent (only this device sets them)
 	enum { UC_Screen, UC_HalfPix, UC_ScaleXY, UC_COp, UC_CA1, UC_CA2, UC_AOp, UC_AA1, UC_AA2, UC_TCI, UC_HasTex,
 		UC_Keyed, UC_TexAlpha, UC_Sharp, UC_TFactor, UC_Specular, UC_ColorKey, UC_AlphaFunc, UC_AlphaRef, UC_FogMode,
-		UC_FogColor, UC_FogRange, UC_WxMode, UC_WxTint, UC_WxFog, UC_SRecv, UC_SRot, UC_SProj, UC_SEye, UC_SLightR,
+		UC_FogColor, UC_FogRange, UC_WxMode, UC_WxTint, UC_WxShade, UC_WxFog, UC_SRecv, UC_SRot, UC_SProj, UC_SEye, UC_SLightR,
 		UC_SLightU, UC_SLightD, UC_ShadowDark, UC_ShadowSoft, UC_SFarOn, UC_SFarK, UC_SFarO, UC_UVBox,
 		UC_WxVol, UC_WxRot, UC_WxProj, UC_WxBank, UC_WxGround, UC_WxBankUV, UC_WxGroundUV, UC_WxGCol, UC_WxHt, UC_WxStill, UC_WxStillUV, UC_WxSnow, UC_WxSnowUV, UC_NeonOn, UC_Neon, UC_NeonY, UC_COUNT };
 	struct UCache { int n; BYTE d[48]; };
@@ -753,6 +755,7 @@ public:
 		u_FogRange = glGetUniformLocation( m_Prog, "uFogRange" );
 		u_WxMode = glGetUniformLocation( m_Prog, "uWxMode" );
 		u_WxTint = glGetUniformLocation( m_Prog, "uWxTint" );
+		u_WxShade = glGetUniformLocation( m_Prog, "uWxShade" );
 		u_WxFog = glGetUniformLocation( m_Prog, "uWxFog" );
 		u_WxVol = glGetUniformLocation( m_Prog, "uWxVol" );
 		u_WxRot = glGetUniformLocation( m_Prog, "uWxRot" );
@@ -1029,6 +1032,7 @@ public:
 		const PtWeatherState &W = g_PtWeather;
 		D.WxMode = 0;
 		if ( W.bWorld && ( W.bLook || W.bVolume || W.bNeon ) ) D.WxMode = ( m_RS[D3DRENDERSTATE_ALPHABLENDENABLE] && m_RS[D3DRENDERSTATE_DESTBLEND]==D3DBLEND_ONE ) ? 2 : 1;
+		if ( D.WxMode && W.Density<3e-6f && !W.bVolume && !W.bNeon ) D.WxMode = D.WxMode==2 ? 0 : 3;		// clear weather: the cheap way
 
 		m_bStateDirty = FALSE;
 	}
@@ -1089,7 +1093,9 @@ public:
 		U1i( UC_WxMode, u_WxMode, D.WxMode );
 		if ( D.WxMode ) {
 			const PtWeatherState &W = g_PtWeather;
-			U3f( UC_WxTint, u_WxTint, W.Tint[0], W.Tint[1], W.Tint[2] );
+			if ( D.WxMode==3 ) U3f( UC_WxTint, u_WxTint, W.Tint[0]-W.Shade[0], W.Tint[1]-W.Shade[1], W.Tint[2]-W.Shade[2] );
+			else U3f( UC_WxTint, u_WxTint, W.Tint[0], W.Tint[1], W.Tint[2] );
+			U3f( UC_WxShade, u_WxShade, W.Shade[0], W.Shade[1], W.Shade[2] );
 			U4f( UC_WxFog, u_WxFog, W.Fog[0], W.Fog[1], W.Fog[2], W.Density );
 		}
 	}

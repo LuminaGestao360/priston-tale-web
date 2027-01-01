@@ -1,25 +1,23 @@
-// The neon night of Ricarten (multiverso.md). Included by weather.cpp, client with OpenGL only.
+// The coloured night of the magic cities (multiverso.md, CidadeMagica.h). Included by weather.cpp, client with OpenGL only.
 //
-// At night the city is lit like a neon city: every lamp, roof tube and sign throws cyan, pink or violet
-// light on the streets, the walls and the people. The light is one picture of the city from above
+// At night every lamp, roof tube, lantern and sign throws the city's colours (cyan, pink and violet in Ricarten)
+// on the streets, the walls and the people. The light is one picture of the city from above
 // (NEON_N x NEON_N, made here once from the lamps of the map and from NoiteNeonLuzes.h), looked up once
 // per pixel by the device shader. So it costs one texture read, there is no limit of lamps, and it is
-// the same on every graphics level and draw distance. With it: a violet haze and night light, a glow with
-// an aurora in the sky, and motes of light rising in the air.
+// the same on every graphics level and draw distance. With it: a coloured haze and night light, a glow with
+// an aurora or stars in the sky, and motes of light rising in the air.
 
-#define NEON_FIELD		3			// StageField[]->FieldCode of Ricarten
 #define NEON_N			256
-#define NEON_X0			(-3700.0)	// the map's corner and side, world units
-#define NEON_Z0			(-22600.0)
-#define NEON_SIDE		9600.0
 
 struct NeonLuz { short x, y, z, Raio; unsigned char Cor, Forca; };		// Forca: 100 = a street lamp
 #include "NoiteNeonLuzes.h"
 
-static const float s_NeonCor[3][3] = { { 0.05f, 0.78f, 1.0f }, { 1.0f, 0.08f, 0.62f }, { 0.50f, 0.14f, 1.0f } };	// cyan, pink, violet
+static const NeonLuz *s_NeonListas[CID_N] = { s_NeonLuzes, s_NeonLuzesPi, s_NeonLuzesNa };		// as s_Cidades
+static const int s_NeonQuantas[CID_N] = { sizeof(s_NeonLuzes)/sizeof(NeonLuz), sizeof(s_NeonLuzesPi)/sizeof(NeonLuz), sizeof(s_NeonLuzesNa)/sizeof(NeonLuz) };
+
 static float s_NeonLuz, s_NeonAr;		// 0..1: the light on the city; the air and the sky (the player is in it)
-static BYTE *s_NeonMapa;
-static BOOL s_NeonNovo;
+static BYTE *s_NeonMapa[CID_N];
+static int s_NeonCid = -1, s_NeonPosto = -1;		// the city that is loaded; the one whose picture the graphics have
 
 // the lamps' colours: neighbours differ, and a lamp always keeps its own
 static int NeonCorDe( double x, double z )
@@ -28,9 +26,9 @@ static int NeonCorDe( double x, double z )
 	return ( ( a*2 + b*5 )%3 + 3 )%3;
 }
 
-static void NeonSoma( float *m, double x, double y, double z, double raio, const float *cor, float forca )
+static void NeonSoma( const CidMagica &cid, float *m, double x, double y, double z, double raio, const float *cor, float forca )
 {
-	const double c = NEON_SIDE/NEON_N;
+	const double c = cid.Lado/NEON_N, NEON_X0 = cid.X0, NEON_Z0 = cid.Z0;
 	int x0 = (int)( ( x-raio-NEON_X0 )/c ), x1 = (int)( ( x+raio-NEON_X0 )/c ), z0 = (int)( ( z-raio-NEON_Z0 )/c ), z1 = (int)( ( z+raio-NEON_Z0 )/c );
 	if ( x0<1 ) x0 = 1; if ( z0<1 ) z0 = 1; if ( x1>NEON_N-2 ) x1 = NEON_N-2; if ( z1>NEON_N-2 ) z1 = NEON_N-2;
 	for ( int j=z0; j<=z1; j++ ) for ( int i=x0; i<=x1; i++ ) {
@@ -42,8 +40,9 @@ static void NeonSoma( float *m, double x, double y, double z, double raio, const
 	}
 }
 
-static BOOL NeonFazMapa( smSTAGE3D *st )
+static BOOL NeonFazMapa( smSTAGE3D *st, int qual )
 {
+	const CidMagica &cid = s_Cidades[qual];
 	float *m = new float[NEON_N*NEON_N*5];
 	memset( m, 0, sizeof(float)*NEON_N*NEON_N*5 );
 	int n = 0;
@@ -51,17 +50,18 @@ static BOOL NeonFazMapa( smSTAGE3D *st )
 		const smLIGHT3D &l = st->smLight[i];
 		if ( !( l.type&smLIGHT_TYPE_LENS ) ) continue;
 		double x = (double)l.x/fONE, z = (double)l.z/fONE;
-		NeonSoma( m, x, (double)l.y/fONE-90, z, 430, s_NeonCor[NeonCorDe( x, z )], 1.0f );
+		NeonSoma( cid, m, x, (double)l.y/fONE-90, z, 430, cid.Cor[NeonCorDe( x, z )], 1.0f );
 		n++;
 	}
-	for ( int i=0; i<(int)( sizeof(s_NeonLuzes)/sizeof(s_NeonLuzes[0]) ); i++ ) {
-		const NeonLuz &l = s_NeonLuzes[i];
-		NeonSoma( m, l.x, l.y, l.z, l.Raio, s_NeonCor[l.Cor%3], l.Forca*0.01f );
+	for ( int i=0; i<s_NeonQuantas[qual]; i++ ) {
+		const NeonLuz &l = s_NeonListas[qual][i];
+		if ( !l.Raio ) continue;
+		NeonSoma( cid, m, l.x, l.y, l.z, l.Raio, cid.Cor[l.Cor%3], l.Forca*0.01f );
 	}
-	s_NeonMapa = new BYTE[NEON_N*NEON_N*4];
+	BYTE *mapa = s_NeonMapa[qual] = new BYTE[NEON_N*NEON_N*4];
 	for ( int j=0; j<NEON_N; j++ ) for ( int i=0; i<NEON_N; i++ ) {
 		float *p = m+( j*NEON_N+i )*5;
-		BYTE *o = s_NeonMapa+( j*NEON_N+i )*4;
+		BYTE *o = mapa+( j*NEON_N+i )*4;
 		// many lights together stay a colour (never white): the strongest channel fills up, the weakest is taken down
 		float alto = p[0], baixo = p[0];
 		for ( int k=1; k<3; k++ ) { if ( p[k]>alto ) alto = p[k]; if ( p[k]<baixo ) baixo = p[k]; }
@@ -72,42 +72,45 @@ static BOOL NeonFazMapa( smSTAGE3D *st )
 		o[3] = (BYTE)( y<0 ? 0 : y>255 ? 255 : y );
 	}
 	delete[] m;
-	s_NeonNovo = TRUE;
-	printf( "[neon] Ricarten: %d lamps\n", n );
+	printf( "[neon] city %d: %d lamps, %d more lights\n", cid.Campo, n, s_NeonQuantas[qual] );
 	return TRUE;
 }
 
 static void NeonQuadro()
 {
 	extern smSTAGE3D *smGameStage[2];
-	BOOL perto = FALSE, dentro = FALSE;
+	int perto = -1;
 	for ( int i=0; i<2; i++ )
-		if ( smGameStage[i] && StageField[i] && StageField[i]->FieldCode==NEON_FIELD ) {
-			perto = TRUE;
-			if ( !s_NeonMapa ) NeonFazMapa( smGameStage[i] );
+		if ( smGameStage[i] && StageField[i] ) {
+			int c = CidadeDe( StageField[i]->FieldCode );
+			if ( c<0 ) continue;
+			perto = c;
+			if ( !s_NeonMapa[c] ) NeonFazMapa( smGameStage[i], c );
 		}
-	if ( lpCurPlayer && lpCurPlayer->OnStageField>=0 && StageField[lpCurPlayer->OnStageField] )
-		dentro = StageField[lpCurPlayer->OnStageField]->FieldCode==NEON_FIELD;
-	// it comes on with the dark, after the sunset (which darkens by 24)
-	float noite = ( DarkLevel-30 )/80.0f;
-	if ( noite<0 ) noite = 0;
-	if ( noite>1 ) noite = 1;
-	s_NeonLuz = perto && s_NeonMapa ? noite : 0;
-	float k = s_Dt*0.7f, alvo = dentro ? noite : 0;
+	if ( perto>=0 ) s_NeonCid = perto;
+	float noite = CidNoite();
+	s_NeonLuz = perto>=0 ? noite : 0;
+	float k = s_Dt*0.7f, alvo = CidadeAqui()>=0 ? noite : 0;
 	if ( s_NeonAr<alvo ) { s_NeonAr += k; if ( s_NeonAr>alvo ) s_NeonAr = alvo; }
 	else { s_NeonAr -= k; if ( s_NeonAr<alvo ) s_NeonAr = alvo; }
 }
 
-// how much of the neon night there is round the player (Winmain.cpp: the night's own light)
-float PtNeon_Ar() { return s_NeonAr; }
+// the night's own light round the player, where the lamps do not reach (Winmain.cpp)
+void PtNeon_Luz( int *r, int *g, int *b )
+{
+	if ( s_Cid<0 || s_NeonAr<=0 ) return;
+	const int *l = s_Cidades[s_Cid].Luz;
+	*r += (int)( l[0]*s_NeonAr ); *g += (int)( l[1]*s_NeonAr ); *b += (int)( l[2]*s_NeonAr );
+}
 
-// the colour (0..255) of a lamp of the map at night; FALSE: not one of Ricarten's, or by day
+// the colour (0..255) of a lamp of the map at night; FALSE: not one of the magic cities', or by day
 BOOL PtNeon_Lampada( int x, int z, int *r, int *g, int *b )
 {
-	if ( s_NeonLuz<=0 ) return FALSE;
+	if ( s_NeonLuz<=0 || s_NeonCid<0 ) return FALSE;
+	const CidMagica &cid = s_Cidades[s_NeonCid];
 	double wx = (double)x/fONE, wz = (double)z/fONE;
-	if ( wx<NEON_X0 || wz<NEON_Z0 || wx>NEON_X0+NEON_SIDE || wz>NEON_Z0+NEON_SIDE ) return FALSE;
-	const float *c = s_NeonCor[NeonCorDe( wx, wz )];
+	if ( wx<cid.X0 || wz<cid.Z0 || wx>cid.X0+cid.Lado || wz>cid.Z0+cid.Lado ) return FALSE;
+	const float *c = cid.Cor[NeonCorDe( wx, wz )];
 	int *o[3] = { r, g, b };
 	for ( int i=0; i<3; i++ ) *o[i] = (int)( *o[i]*( 1.0f+( c[i]-1.0f )*s_NeonLuz ) );
 	return TRUE;

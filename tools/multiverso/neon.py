@@ -10,21 +10,23 @@ import vida
 
 PASTA = os.path.join(DATA, 'Field', 'Ricarten')
 CIANO, ROSA = 0, 1
-CORES = ((40, 215, 255), (255, 50, 185))
+CORES = ((40, 215, 255), (255, 50, 185), (255, 150, 44), (44, 236, 168))
 NEON = Mat('field\\ricarten\\mv_neon.bmp', dois=True, soma=True, aceso=True)
+NEON_PI = Mat('field\\ricarten\\mv_neon_pi.bmp', dois=True, soma=True, aceso=True)      # Pillai: ambar e verde-agua
 LETRA = Mat('field\\ricarten\\mv_letreiros.bmp', soma=True, aceso=True)
 FUNDO = Mat('field\\ricarten\\mv_fundo.bmp', dois=True, aceso=True, vazado=True)
-NOMES = [('RICARTEN', 0), ('ARMAZÉM', 1), ('POÇÕES', 0), ('FORJA', 1), ('ALQUIMIA', 0), ('MONTARIAS', 1), ('REFÚGIO', 0), ('PILLAI', 0)]
+NOMES = [('RICARTEN', 0), ('ARMAZÉM', 1), ('POÇÕES', 0), ('FORJA', 1), ('ALQUIMIA', 0), ('MONTARIAS', 1), ('REFÚGIO', 0), ('PILLAI', 2)]
 
 
 def textura():
     # fio: uma faixa por cor, com o miolo quase branco e a borda sumindo
     v = np.abs(np.linspace(-1, 1, 64))[:, None, None]
-    a = np.zeros((64, 64, 3))
-    for i, c in enumerate(CORES):
-        brilho = np.exp(-(v / .45) ** 2) * np.array(c) * .75 + np.exp(-(v / .13) ** 2) * 190
-        a[:, i * 32:i * 32 + 32] = brilho
-    Image.fromarray(np.clip(a, 0, 255).astype('u1')).save(os.path.join(PASTA, 'mv_neon.bmp'))
+    for nome, cores in (('mv_neon', CORES[:2]), ('mv_neon_pi', CORES[2:])):
+        a = np.zeros((64, 64, 3))
+        for i, c in enumerate(cores):
+            brilho = np.exp(-(v / .45) ** 2) * np.array(c) * .75 + np.exp(-(v / .13) ** 2) * 190
+            a[:, i * 32:i * 32 + 32] = brilho
+        Image.fromarray(np.clip(a, 0, 255).astype('u1')).save(os.path.join(PASTA, nome + '.bmp'))
     fonte = next(f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf') if os.path.exists(f))
     f = ImageFont.truetype(fonte, 42)
     atlas = Image.new('RGB', (512, 512))
@@ -40,7 +42,7 @@ def textura():
     Image.new('RGB', (16, 16), (6, 8, 30)).save(os.path.join(PASTA, 'mv_fundo.bmp'))
 
 
-def fio(a, b, cor, larg):
+def fio(a, b, cor, larg, mat=NEON):
     """Dois planos cruzados ao longo do trecho a-b."""
     a, b = np.array(a, float), np.array(b, float)
     t = (b - a) / np.linalg.norm(b - a)
@@ -50,7 +52,7 @@ def fio(a, b, cor, larg):
     x = .25 + .5 * cor
     for s in (u, np.cross(t, u)):
         s = s * larg / 2
-        o.soma(malha_grade([[a - s, a + s], [b - s, b + s]], [[[x, 0], [x, 1]], [[x, 0], [x, 1]]], NEON))
+        o.soma(malha_grade([[a - s, a + s], [b - s, b + s]], [[[x, 0], [x, 1]], [[x, 0], [x, 1]]], mat))
     return o
 
 
@@ -89,7 +91,7 @@ def letreiro(nome, x, y, z, larg, giro=None):
     return [Objeto(o, (x, y, z), giro, (3, 4, x % 1000 / 1000))]
 
 
-def _lotes(fios, bairro=700):
+def _lotes(fios, bairro=700, mat=NEON):
     """Junta os fios por bairro, cada parte com o centro no meio dos seus fios. O jogo corta peca por peca pela
     distancia do centro ate a camera (TestRotate, smObj3d.cpp): com um centro so para a cidade toda, o neon inteiro
     sumia longe dele, e no grafico leve quase nunca aparecia."""
@@ -105,7 +107,7 @@ def _lotes(fios, bairro=700):
             base = np.round((pontos.min(0) + pontos.max(0)) / 2)
             o = Malha()
             for a, b, cor, larg in parte:
-                o.soma(fio(a - base, b - base, cor, larg))
+                o.soma(fio(a - base, b - base, cor, larg, mat))
             saida.append(Objeto(o, tuple(base)))
     return saida
 
@@ -115,8 +117,8 @@ def _curva(a, b, cai, n=14):
     return [a + (b - a) * t - (0, cai * 4 * t * (1 - t), 0) for t in np.linspace(0, 1, n + 1)]
 
 
-def luzes(fios, letreiros, arquivo):
-    """A luz que os fios e os letreiros jogam na cidade (NoiteNeon.h do jogo): uma por trecho de uns 260 passos."""
+def luzes(fios, letreiros, pontos=()):
+    """A luz que os fios, os letreiros e as lanternas jogam na cidade (NoiteNeon.h do jogo): uma por trecho de uns 260 passos."""
     grupos = {}
     for a, b, cor, _ in fios:
         a, b = np.array(a, float), np.array(b, float)
@@ -129,12 +131,18 @@ def luzes(fios, letreiros, arquivo):
         linhas.append((x, y - 60, z, 400, cor, min(70, 22 + peso.sum() / 9)))
     for x, y, z, larg, cor in letreiros:
         linhas.append((x, y - 50, z, 260 + larg / 2, cor, 75))
-    with open(arquivo, 'w', newline='\n') as f:
-        f.write('// made by tools/multiverso/neon.py: the light of the roof tubes, strings and signs of Ricarten\n')
-        f.write('static const NeonLuz s_NeonLuzes[] = {\n')
-        for l in linhas:
-            f.write('\t{ %s },\n' % ', '.join(str(int(round(v))) for v in l))
-        f.write('};\n')
+    linhas += pontos
+    return linhas
+
+
+def grava_luzes(ricarten, pillai, navisko):
+    with open(os.path.join(DATA, '..', '[project]', 'src', 'NoiteNeonLuzes.h'), 'w', newline='\n') as f:
+        f.write('// made by tools/multiverso/multiverso.py: the light of the roof tubes, strings, lanterns and signs of the three cities\n')
+        for nome, l in (('', ricarten), ('Pi', pillai), ('Na', navisko)):
+            f.write('static const NeonLuz s_NeonLuzes%s[] = {\n' % nome)
+            for v in l:
+                f.write('\t{ %s },\n' % ', '.join(str(int(round(x))) for x in v))
+            f.write('};\n')
 
 
 def ricarten():
@@ -161,8 +169,7 @@ def ricarten():
         placas.append((x, chao + 115, z, larg * .7, dict(NOMES)[nome]))
     o += letreiro('RICARTEN', 734, 960, -20760, 520)      # em cima do portal do altar
     placas.append((734, 960, -20760, 520, 0))
-    luzes(fios, placas, os.path.join(DATA, '..', '[project]', 'src', 'NoiteNeonLuzes.h'))
-    return o
+    return o, luzes(fios, placas)
 
 
 def pillai():
@@ -183,7 +190,9 @@ def pillai():
     for k in range(8):
         c = _curva(cantos[k], cantos[(k + 1) % 8], 30, 10)
         fios += [(c[i], c[i + 1], k % 2, 9) for i in range(len(c) - 1)]
-    o = _lotes(fios)
+    o = _lotes(fios, mat=NEON_PI)
     alto = float(m.chao(2149, 75200)) + 230
     o += letreiro('PILLAI', 2149, alto - 30, 76200, 260)     # sobre o varal, na entrada da praca
-    return o
+    # em Pillai a cor 0 da cidade e ambar e a 2 e verde-agua (CidadeMagica.h): os fios sao 0 e 1
+    l = [(x, y, z, r, 2 if c else 0, f) for x, y, z, r, c, f in luzes(fios, [(2149, alto - 30, 76200, 260, 0)])]
+    return o, l

@@ -1438,7 +1438,8 @@ void cINTERFACE::Main()
 				else{
 					ReStartIndex = i+1;
 					lstrcpy(szReStartMsg,ReStartMsg[i]);
-					lstrcpy(szReStartMsg2,ReStartMsg2[i]);
+					extern int PtFallIsFree();		// playsub.cpp: up to level 40 there is no penalty to warn about
+					lstrcpy(szReStartMsg2, i==0 && PtFallIsFree() ? "" : ReStartMsg2[i]);
 				}
 
 			}

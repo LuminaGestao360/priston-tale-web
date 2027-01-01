@@ -2255,6 +2255,13 @@ int AddExp64( INT64 Exp )
 	return TRUE;
 }
 
+// Up to level 40 a fall costs no EXP and no gold, nor does it spend a resurrection scroll (primeira-hora.md)
+#define FALL_FREE_LEVEL		40
+int PtFallIsFree()
+{
+	return lpCurPlayer && lpCurPlayer->smCharInfo.Level<=FALL_FREE_LEVEL;
+}
+
 //필드 재시작 가능한지 확인
 int CheckFieldContExp()
 {
@@ -2265,6 +2272,7 @@ int CheckFieldContExp()
 	INT64 exp64;
 
 	Level = lpCurPlayer->smCharInfo.Level;
+	if ( PtFallIsFree() && Level>=11 ) return TRUE;		// standing up in the field costs nothing either
 	if ( Level>=11 ) {
 		LowExp = ExpLevelTable[Level-1];
 		HighExp = ExpLevelTable[Level];
@@ -2298,6 +2306,7 @@ INT64 GetNextExp( int Level )
 int DeadPlayerExp( smCHAR *lpChar )
 {
 	if ( IsPkField() ) return FALSE;		// nobody loses anything on the PVP maps, not even to a monster (pvp.md)
+	if ( PtFallIsFree() ) return FALSE;
 
 	int Level;
 	INT64 LowExp;
@@ -2356,6 +2365,8 @@ int DeadPlayerExp( smCHAR *lpChar )
 //필드에서 재시작 캐릭터 경험치 추가 깍임
 int ContGameExp( smCHAR *lpChar )
 {
+	if ( PtFallIsFree() ) return TRUE;
+
 	int Level;
 	INT64 LowExp;
 	INT64 HighExp;

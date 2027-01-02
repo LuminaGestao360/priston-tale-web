@@ -1209,11 +1209,13 @@ static int SkillForButton( sSKILL *lpSkill )
 }
 
 // The skills the player can put on the keys F1 to F8, for the phone's buttons: Module.ptSkillKeys =
-// [{ code, name, file, point, key, ready }, ...]; key 1 to 8, 0 without one; ready 0 while it recharges. How many.
+// [{ code, name, file, point, key, ready, hand, charge }, ...]; key 1 to 8, 0 without one; ready 0 while it recharges;
+// hand 1 on the left button of the mouse, 2 on the right one; charge 0 to 100. Module.ptSkillHands says the last two come.
+// How many.
 extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillKeys()
 {
 	int n = 0;
-	EM_ASM( { Module['ptSkillKeys'] = Array(); } );
+	EM_ASM( { Module['ptSkillKeys'] = Array(); Module['ptSkillHands'] = 1; } );
 	if ( !lpCurPlayer || GameMode!=2 ) return 0;
 	for ( int i=1; i<SIN_MAX_USE_SKILL; i++ ) {
 		sSKILL *lpSkill = &sinSkill.UseSkill[i];
@@ -1221,9 +1223,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE int PtWeb_SkillKeys()
 		EM_ASM( {
 			var latin = function ( p ) { var s = ''; for ( ; HEAPU8[p]; p++ ) s += String.fromCharCode( HEAPU8[p] ); return s; };
 			var o = {}; o.code = $0>>>0; o.name = latin( $1 ); o.file = latin( $2 ); o.point = $3; o.key = $4; o.ready = $5;
+			o.hand = $6; o.charge = $7;
 			Module['ptSkillKeys'].push( o );
 		}, lpSkill->CODE, lpSkill->Skill_Info.SkillName[0] ? lpSkill->Skill_Info.SkillName : lpSkill->sSkillName, SkillPicture( lpSkill ).c_str(), lpSkill->Point,
-			lpSkill->ShortKey>=1 && lpSkill->ShortKey<=8 ? lpSkill->ShortKey : 0, lpSkill->UseSkillFlag ? 1 : 0 );
+			lpSkill->ShortKey>=1 && lpSkill->ShortKey<=8 ? lpSkill->ShortKey : 0, lpSkill->UseSkillFlag ? 1 : 0 ,
+			lpSkill==sinSkill.pLeftSkill ? 1 : lpSkill==sinSkill.pRightSkill ? 2 : 0 ,
+			lpSkill->UseSkillFlag ? 100 : lpSkill->GageLength*100/35 );
 		n++;
 	}
 	return n;

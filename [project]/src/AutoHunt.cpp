@@ -28,7 +28,7 @@ extern int	PtCamByHand;				// Winmain.cpp: the player turned it; TRUE until the 
 extern int	rsCompString( char *src1 , char *src2 );
 extern char *rsGetWord( char *q , char *p );
 
-sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, 1500, 0, 10, 0, FALSE, TRUE, TRUE, 3, 60, FALSE, LOOT_GOLD, TRUE };
+sAUTOHUNT AutoHunt = { FALSE, 640, 50, 30, TRUE, 1500, 40, 10, 0, FALSE, TRUE, TRUE, 3, 60, FALSE, LOOT_GOLD, TRUE };
 
 static DWORD dwNextPotionTime = 0;
 
@@ -772,9 +772,18 @@ void PtPet_Frame();			// Pet.cpp
 void sinCostumeBonus_Frame();	// sinInvenTory.cpp
 
 // A life potion when low, then mana, then stamina: in the hunt and on the way to it.
+// A potion asked for in the middle of a blow is drunk when the blow ends; a stun, or a movement that does not exist with
+// what he holds, drops the order (playmain.cpp), and then it is asked for again at once.
 static void DrinkWhenLow( int state )
 {
-	if ( dwNextPotionTime>=dwPlayTime || state==CHRMOTION_STATE_EAT ) return;
+	static sITEM *lpAsked = 0;
+	if ( state==CHRMOTION_STATE_EAT || lpCurPlayer->PlayStunCount ) return;
+	if ( lpAsked ) {
+		if ( lpCurPlayer->dwNextMotionCode==CHRMOTION_STATE_EAT ) return;
+		if ( pUsePotion==lpAsked ) dwNextPotionTime = 0;		// not drunk
+		lpAsked = 0;
+	}
+	if ( dwNextPotionTime>=dwPlayTime ) return;
 	int life = sinGetLife(), lifeMax = sinChar->Life[1];
 	int mana = sinGetMana(), manaMax = sinChar->Mana[1];
 	int stam = sinGetStamina(), stamMax = sinChar->Stamina[1];
@@ -782,7 +791,7 @@ static void DrinkWhenLow( int state )
 	if ( AutoHunt.LifePct && lifeMax>0 && life*100<lifeMax*AutoHunt.LifePct ) drank = DrinkPotion( sinPL1 );
 	if ( !drank && AutoHunt.ManaPct && manaMax>0 && mana*100<manaMax*AutoHunt.ManaPct ) drank = DrinkPotion( sinPM1 );
 	if ( !drank && AutoHunt.StaminaPct && stamMax>0 && stam*100<stamMax*AutoHunt.StaminaPct ) drank = DrinkPotion( sinPS1 );
-	if ( drank ) dwNextPotionTime = dwPlayTime + 1500;
+	if ( drank ) { dwNextPotionTime = dwPlayTime + 1500; lpAsked = pUsePotion; }
 }
 
 // What the hunt is going for stands behind a wall: walks around it, once. FALSE: skip it.
@@ -1125,13 +1134,15 @@ static int Doing()
 	return MsTraceMode && lpCharMsTrace || !dwSeekIdle ? 2 : 5;
 }
 
-static int LifePotions()
+// The belt and both pages of the bag, as DrinkPotion looks for them
+static int CountPotions( DWORD dwKind )
 {
 	int n = 0;
-	for ( int i=0; i<INVENTORY_MAXITEM; i++ ) {
-		sITEM *lpItem = &cInvenTory.InvenItem[i];
-		if ( lpItem->Flag && ( lpItem->CODE & sinITEM_MASK2 )==sinPL1 ) n += lpItem->sItemInfo.PotionCount;
-	}
+	for ( int page=0; page<2; page++ )
+		for ( int i=0; i<( page ? 80 : INVENTORY_MAXITEM ); i++ ) {
+			sITEM *lpItem = page ? &cInvenTory.InvenItemTemp[i] : &cInvenTory.InvenItem[i];
+			if ( lpItem->Flag && ( lpItem->CODE & sinITEM_MASK2 )==dwKind ) n += lpItem->sItemInfo.PotionCount;
+		}
 	return n;
 }
 
@@ -1162,9 +1173,10 @@ extern "C" EMSCRIPTEN_KEEPALIVE void PtWeb_AutoHuntState()
 	// full: 1 something stayed on the ground for want of room, 2 too heavy to run
 	double left = (double)( GetNextExp( sinChar->Level )-GetXorExp64( sinChar ) );
 	EM_ASM( { var o = Module['ptAutoHuntInfo']; o.secs = $0; o.kills = $1; o.exp = $2; o.gold = $3; o.left = $4; o.potions = $5; o.full = $6; o.died = $7; o.dead = $8; o.diedHunt = $9; },
-		dwAhFrom ? 1+(int)( ( dwAhUntil ? dwAhUntil : dwPlayTime|1 )-dwAhFrom )/1000 : 0, AhKills, AhExp, AhGold, left<0 ? 0.0 : left, LifePotions(),
+		dwAhFrom ? 1+(int)( ( dwAhUntil ? dwAhUntil : dwPlayTime|1 )-dwAhFrom )/1000 : 0, AhKills, AhExp, AhGold, left<0 ? 0.0 : left, CountPotions( sinPL1 ),
 		sinChar->Weight[0]>sinChar->Weight[1] ? 2 : dwAhNoRoom && dwPlayTime-dwAhNoRoom<30000 ? 1 : 0, AhDied.Field,
 		sinGetLife()<=0 || ( lpCurPlayer->MotionInfo && lpCurPlayer->MotionInfo->State==CHRMOTION_STATE_DEAD ) ? 1 : 0, AhDied.Hunt ? 1 : 0 );
+	EM_ASM( { var o = Module['ptAutoHuntInfo']; o.potMana = $0; o.potStam = $1; }, CountPotions( sinPM1 ), CountPotions( sinPS1 ) );
 }
 
 // One option of the page's window (AH_OPT_* in AutoHunt.h).

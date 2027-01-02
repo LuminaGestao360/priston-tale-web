@@ -411,6 +411,7 @@ int Aura_DropPercent( rsPLAYINFO *p )
 // Damage to a monster after every other rule (Svr_Damge.cpp). Only the Forca do Mundo and the GM aura change it, never
 // against players, in the castle or in the SOD. It stops at the life left: Life is a short, and more than that could wrap it.
 int Cacadas_Damage( smCHAR *lpChar , int damage );		// Cacadas.cpp
+int Cacadas_Equal( smCHAR *lpChar );
 int Forca_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage );		// Forca.cpp: what he conquered in the world, his pet too
 int Classes_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage );		// Classes.cpp: the curve of the class, the marks of the raid
 int Classes_Last( rsPLAYINFO *p , smCHAR *lpChar , int damage );
@@ -419,6 +420,7 @@ int Aura_Damage( rsPLAYINFO *p , smCHAR *lpChar , int damage )
 {
 	damage = Classes_Damage( p , lpChar , damage );
 	damage = Cacadas_Damage( lpChar , damage );
+	if ( Cacadas_Equal( lpChar ) ) return damage>lpChar->smCharInfo.Life[0] ? lpChar->smCharInfo.Life[0] : damage;		// the weekly meeting: no strength of his own changes what a hit is worth
 	damage = Forca_Damage( p , lpChar , damage );
 	return Classes_Last( p , lpChar , GmDamage( p , lpChar , damage ) );
 }

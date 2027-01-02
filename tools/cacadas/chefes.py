@@ -18,7 +18,7 @@ CHEFES = [
     ('Colosso de Perum', 'B_73_StoneGiant.inf', 94, 30000, (180, 230), (220, 280), 820, 24, 1450, 200000, 1.8, {14: 3000, 15: 1400, 16: 400}, 'os108 os109', 4),
     ('Olhar da Nevasca', 'Redeye.inf', 100, 31000, (200, 260), (240, 310), 880, 26, 1550, 260000, 1.4, {15: 2600, 16: 1400, 17: 400}, 'os108 os109', 4),
     # o do Encontro de Sabado: todos os niveis juntos, por isso fraco no corpo a corpo; quem manda e Cacadas_Damage e os golpes avisados
-    ('Devorador de Nomes', '143_Moros.inf', 20, 32000, (20, 26), (22, 30), 10, 0, 400, 2000, 1.6, {6: 4000, 7: 2800, 8: 800}, 'os103 os104', 4),
+    ('Devorador de Nomes', '143_Moros.inf', 20, 32000, (10, 14), (12, 16), 10, 0, 400, 2000, 1.6, {6: 4000, 7: 2800, 8: 800}, 'os103 os104', 4),
 ]
 
 # Do nivel 140 em diante: a ficha e os drops de um chefe do Novo Jogo+ da mesma faixa, com nome, nivel e forca proprios (a curva

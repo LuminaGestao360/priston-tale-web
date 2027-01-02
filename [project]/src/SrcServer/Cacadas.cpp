@@ -530,6 +530,13 @@ int Cacadas_Damage( smCHAR *lpChar , int damage )
 	return damage>0 ? damage : 1;
 }
 
+// The boss of the meeting, where every hit is worth the same (Aura_Damage)
+int Cacadas_Equal( smCHAR *lpChar )
+{
+	int b;
+	return RunOf( lpChar , &b ) && b==CA_MEET;
+}
+
 // A summon or crystal hits a monster (character.cpp, rsSkillDamage_AroundMonster): on a boss it counts for its owner.
 int Cacadas_PetDamage( smCHAR *lpPet , smCHAR *lpChar , int damage )
 {

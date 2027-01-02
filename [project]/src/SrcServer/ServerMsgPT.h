@@ -266,11 +266,11 @@ char *szServerDownMsg[SERVER_DOWN_MSG_COUNT] = {
 #endif
 char *szSeverDownCountMsg = "Shutdown> %d mins %d secs left to exit. Please exit the game";
 
-char *srBlessCastle_LeagueMsg_01 = "Bless Castle is about to begin. Please be ready to participate."; 
-char *srBlessCastle_LeagueMsg_02 = "Bless Castle is now in progress. We wish all players a good luck"; 
-char *srBlessCastle_LeagueMsg_03 = "Bless Castle is now over. Thank you for joining Bless Castle"; 
-char *srBlessCastle_LeagueMsg_04 = "Bless Castle will be started after 30 mins. Please prepare yourselves."; 
-char *srBlessCastle_LeagueMsg_05 = "Bless Castle will be started after 1 hour. Please prepare yourselves."; 
+char *srBlessCastle_LeagueMsg_01 = "Guerra do Castelo> Come\347a de novo em 3 minutos. Prepare-se!"; 
+char *srBlessCastle_LeagueMsg_02 = "Guerra do Castelo> Come\347ou! Derrube o port\343o, os cristais e a torre. Boa sorte!"; 
+char *srBlessCastle_LeagueMsg_03 = "Guerra do Castelo> Terminou. Obrigado a todos que lutaram!"; 
+char *srBlessCastle_LeagueMsg_04 = "Guerra do Castelo> Come\347a em 30 minutos. Re\372na o seu cl\343!"; 
+char *srBlessCastle_LeagueMsg_05 = "Guerra do Castelo> Come\347a em 1 hora. Re\372na o seu cl\343!"; 
 
 char *srMsg_StartUser_PresentItem = "    N\363s lhe daremos  %s como recompensa   ";
 char *srMsg_ThanksPolling = "   Obrigado por participar da pesquisa ";

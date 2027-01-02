@@ -1,0 +1,14 @@
+// Guerra do Castelo (Castelo.cpp, castelo.md). Lido a cada 5 minutos, sem reiniciar o servidor.
+// O dia e a hora nao ficam aqui: o GM marca no Painel GM > Eventos.
+
+// Minutos de cada guerra
+duracao 120
+
+// Maior imposto que o dono pode cobrar, em % (ate 10)
+imposto 10
+
+// Preco de cada guarda, pago com o ouro do cla: Guarda de Ricarten, Arqueiro, Guarda Real
+guardas 50000 100000 300000
+
+// Preco para dar um elemento a um cristal (trocar depois e de graca)
+cristal 500000

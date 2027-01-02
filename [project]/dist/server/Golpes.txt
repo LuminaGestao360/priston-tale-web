@@ -30,3 +30,5 @@ chefe @Vigia do Limiar | 146 | A BC BLC | De que lado você veio? | Você já pa
 chefe @Rainha das Cinzas | 150 | B BA BLA | Traga o seu nome. O fogo está baixo. | Queima bonito, não queima? | O mar vem me apagar! Fique perto, fique perto!
 chefe @Guardiao Afogado | 176 | C CB CLB | Fique atrás de mim. A água vem aí. | Eu prometi. Eu prometi a eles! | Ninguém saiu. Ninguém saiu, e eu ainda espero!
 chefe @Juiz do Silencio | 172 | BA BLC BCLA | Você lembra. Isso é uma confissão. | Silêncio no tribunal! | A sentença é esquecer. Para você e para mim!
+// O do Encontro de sabado: o golpe dele tira 35% da vida de quem leva, seja qual for o nivel (GP_MEETPART, Chefes.cpp)
+chefe @Devorador de Nomes | 20 | A BA BC | Tantos nomes juntos. Tragam todos. | Este nome é velho. Este é novo. O gosto é o mesmo! | Parem de dizer os nomes uns dos outros! Parem!

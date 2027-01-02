@@ -10,7 +10,9 @@
 //   lembrancas 20                for each one who took part, once per hunt and account
 //   premio FAIXA CODIGO[:QTD]    items too (FAIXA 1/2/3), to the Item Distributor
 //   primeira CODIGO[:QTD]        and these in the account's first hunt of the day
-//   faixa N | NIVEL MIN | NIVEL MAX     (N 1 to 5) who may take part; over the maximum the boss takes no damage
+//   faixa N | NIVEL MIN | NIVEL MAX     (N 1 to 5, 6 = the meeting) who may take part; over the maximum the boss takes no damage
+//   encontro DIA HORA           the meeting: once a week (0 = Sunday ... 6 = Saturday), one boss for every level together
+//   encontro_lembrancas 80       for each one who took part in it
 //   cacada N | mapa[,outro] | NOME DO MAPA | CHEFE (*Name of the .inf) | NOME NA TELA | HISTORIA
 //
 // Page lines (few '|' fields, so that an older missions window ignores them):
@@ -21,6 +23,7 @@
 //   #PTDAILY|H|A|name;map                               the boss of this player's range has appeared
 //   #PTDAILY|H|Y|life;share;sure;place;hunters           the fight, to who is in it: the boss's life in %, his part of the damage in %, prize already his (0/1)
 //   #PTDAILY|H|D|place;share;hunters;name 1;share 1;name 2;share 2;name 3;share 3        after the fall, before W: how it was
+//   #PTDAILY|H|M|minutes;weekday;hour;map;name;lembrancas;open;length        the weekly meeting: minutes to its start, or left when open = 1
 //   #PTDAILY|H|W|name;lembrancas;first of the day                this player's prize
 #include <windows.h>
 #include <stdio.h>
@@ -38,7 +41,9 @@
 #include "onserver.h"
 #include "Guarda.h"
 
-#define CA_BANDS	5
+#define CA_BANDS	6
+#define CA_MEET		6		// the weekly meeting, for every level: alone at its hour, and never at another
+#define CA_MEETHIT	3		// there each hit takes this much of the boss's life (per thousand), whoever hits
 #define CA_HUNTS	24
 #define CA_HOURS	12
 #define CA_ITEMS	16
@@ -55,6 +60,7 @@ struct sCA_HUNT { int band; char keys[96]; char map[48]; char boss[32]; char nam
 struct sCA_ITEM { int band; char code[16]; int qty; };		// band 0 = first hunt of the day
 static struct {
 	int hours[CA_HOURS], hourCount, length, lemb, back;
+	int meetDay, meetHour, meetLemb;		// the weekly meeting (hour -1 = none)
 	sCA_BAND band[CA_BANDS+1];
 	sCA_HUNT hunt[CA_HUNTS]; int huntCount;
 	sCA_ITEM item[CA_ITEMS]; int itemCount;
@@ -73,6 +79,8 @@ struct sCA_RUN {
 static sCA_RUN Run[CA_BANDS+1];
 static int RunSlot = 0;			// yyyymmddhh of the open hunt, 0 = none
 static DWORD Said[CONNECTMAX];		// the last fight line of each player, so that it is sent only when it changes
+static int RunMeet = 0;			// the open hunt is the weekly meeting
+static int TestMeet = 0;		// the rehearsal is of the meeting
 static int TestStart = -1;		// a GM's rehearsal: minute of the day it began
 
 extern int SendQuickMessage2( rsPLAYINFO *lpPlayInfo , char *szMessage );
@@ -116,7 +124,7 @@ static void Load()
 	dwLoaded = GetTickCount();
 	if ( !dwLoaded ) dwLoaded = 1;
 	ZeroMemory( &Cfg , sizeof(Cfg) );
-	Cfg.length = 30; Cfg.back = 8;
+	Cfg.length = 30; Cfg.back = 8; Cfg.meetHour = -1;
 	fp = fopen( "Cacadas.txt" , "r" );
 	if ( !fp ) return;
 	while ( fgets( line , sizeof(line) , fp ) ) {
@@ -133,6 +141,8 @@ static void Load()
 		else if ( sscanf( s , "duracao %d" , &a )==1 ) { if ( a>=5 && a<=50 ) Cfg.length = a; }
 		else if ( sscanf( s , "volta %d" , &a )==1 ) { if ( a>=0 && a<=50 ) Cfg.back = a; }
 		else if ( sscanf( s , "lembrancas %d" , &a )==1 ) { if ( a>=0 && a<=500 ) Cfg.lemb = a; }
+		else if ( sscanf( s , "encontro %d %d" , &a , &b )==2 ) { if ( a>=0 && a<=6 && b>=0 && b<=23 ) { Cfg.meetDay = a; Cfg.meetHour = b; } }
+		else if ( sscanf( s , "encontro_lembrancas %d" , &a )==1 ) { if ( a>=0 && a<=500 ) Cfg.meetLemb = a; }
 		else if ( sscanf( s , "premio %d %31s" , &a , code )==2 ) { if ( a>0 ) AddItem( a , code ); }
 		else if ( sscanf( s , "primeira %31s" , code )==1 ) AddItem( 0 , code );
 		else if ( sscanf( s , "faixa %d | %d | %d" , &a , &b , &c )==3 ) {
@@ -199,18 +209,38 @@ static int DayNumber( SYSTEMTIME *st )
 	return 365*y + y/4 - y/100 + y/400 + (153*(m-3)+2)/5 + st->wDay;
 }
 
-// The hunt of a range at the n-th hour of a day: they take turns, and not in the same order every day.
+// The hunt of a range at the n-th hour of a day: they take turns, and not in the same order every day. n -1 is the
+// weekly meeting, which has only its own range and takes turns by the week.
 static int PickHunt( int band , int day , int n )
 {
+	if ( ( band==CA_MEET )!=( n<0 ) ) return -1;
 	int count = 0;
 	for ( int i=0; i<Cfg.huntCount; i++ ) if ( Cfg.hunt[i].band==band ) count++;
 	if ( !count ) return -1;
-	int pick = ( day*( Cfg.hourCount+1 ) + n ) % count;
+	int pick = ( n<0 ? day/7 : day*( Cfg.hourCount+1 ) + n ) % count;
 	for ( int i=0; i<Cfg.huntCount; i++ ) if ( Cfg.hunt[i].band==band && !pick-- ) return i;
 	return -1;
 }
 
-// 0 closed, 1 opens soon, 2 open. minutes = to the start / left. slot, hour index and day of the hunt that is open or comes next.
+// The prizes go by the level of each player, also where every level hunts together.
+static int OwnBand( int level )
+{
+	for ( int b=1; b<CA_MEET; b++ ) if ( level<=Cfg.band[b].max ) return b;
+	return CA_MEET-1;
+}
+
+// Minutes to the next meeting, or, while it is open (TRUE), how many are left. -1 = there is none.
+static int MeetState( SYSTEMTIME *st , int *minutes )
+{
+	int now = st->wDayOfWeek*1440 + st->wHour*60 + st->wMinute, gone;
+	*minutes = -1;
+	if ( Cfg.meetHour<0 ) return FALSE;
+	gone = ( now-Cfg.meetDay*1440-Cfg.meetHour*60+10080 )%10080;
+	*minutes = gone<Cfg.length ? Cfg.length-gone : 10080-gone;
+	return gone<Cfg.length;
+}
+
+// 0 closed, 1 opens soon, 2 open. minutes = to the start / left. slot, hour index (-1 = the meeting) and day of the hunt that is open or comes next.
 static int HuntState( int *minutes , int *slot , int *hour , int *index , int *day )
 {
 	SYSTEMTIME st; int now, best = -1;
@@ -220,13 +250,21 @@ static int HuntState( int *minutes , int *slot , int *hour , int *index , int *d
 	if ( TestStart>=0 ) {
 		int gone = ( now-TestStart+1440 )%1440;
 		if ( gone<Cfg.length ) {
-			*minutes = Cfg.length-gone; *hour = TestStart/60; *index = TestStart%60;
+			*minutes = Cfg.length-gone; *hour = TestStart/60; *index = TestMeet ? -1 : TestStart%60;
 			*slot = ( st.wYear*10000+st.wMonth*100+st.wDay )*100 + 30 + TestStart%60;		// not an hour: never the slot of a real hunt
 			return 2;
 		}
 		TestStart = -1;
 	}
-	if ( !Cfg.hourCount || !Cfg.huntCount ) return 0;
+	if ( !Cfg.huntCount ) return 0;
+	int meet;
+	if ( MeetState( &st , &meet ) ) {
+		*minutes = meet; *hour = Cfg.meetHour; *index = -1;
+		*slot = ( st.wYear*10000+st.wMonth*100+st.wDay )*100 + Cfg.meetHour;
+		return 2;
+	}
+	if ( meet>=0 && meet<1440 ) { best = meet; *hour = Cfg.meetHour; *index = -1; }
+	else if ( !Cfg.hourCount ) return 0;
 	for ( int i=0; i<Cfg.hourCount; i++ ) {
 		int start = Cfg.hours[i]*60;
 		if ( now>=start && now<start+Cfg.length ) {
@@ -259,13 +297,13 @@ static void RunClose()
 		ZeroMemory( r , sizeof(sCA_RUN) );
 		r->hunt = -1;
 	}
-	RunSlot = 0;
+	RunSlot = RunMeet = 0;
 }
 
 static void RunOpen( int slot , int day , int index )
 {
 	RunClose();
-	RunSlot = slot;
+	RunSlot = slot; RunMeet = index<0;
 	for ( int b=1; b<=CA_BANDS; b++ ) {
 		int h = PickHunt( b , day , index ), count = 0, pick;
 		STG_AREA *a = h>=0 ? HuntArea( &Cfg.hunt[h] ) : NULL;
@@ -387,6 +425,24 @@ static int BackIn( sCA_RUN *r , int minutesLeft )
 	return minutesLeft-wait>=5 ? wait : 0;
 }
 
+// On the day of the meeting the whole server hears of it some hours before, so that people can arrange to come.
+static void MeetNotice()
+{
+	static const int at[3] = { 360 , 180 , 30 }; static int told = 0;
+	SYSTEMTIME st; int m; char msg[200], map[48];
+	GetLocalTime( &st );
+	if ( MeetState( &st , &m ) || m<0 ) return;
+	for ( int i=0; i<3; i++ ) if ( m<=at[i] && m>at[i]-5 && told!=at[i] ) {
+		int h = PickHunt( CA_MEET , DayNumber( &st ) , -1 );
+		told = at[i];
+		if ( h<0 ) return;
+		Latin( Cfg.hunt[h].map , map , sizeof(map) );
+		wsprintf( msg , "Encontro \340s %dh: todos os n\355veis juntos contra um chefe s\363, em %s. Chame os amigos!" , Cfg.meetHour , map );
+		rsSetNoticeMessage( msg );
+		return;
+	}
+}
+
 // Once per timer tick, from OnSever.cpp beside Mare_Tick.
 void Cacadas_Tick()
 {
@@ -398,22 +454,24 @@ void Cacadas_Tick()
 	Load();
 	state = HuntState( &minutes , &slot , &hour , &index , &day );
 	if ( RunSlot && slot!=RunSlot ) {
-		int left = 0;
+		int left = 0, meet = RunMeet;
 		for ( int b=1; b<=CA_BANDS; b++ ) if ( Run[b].hunt>=0 && !Run[b].down ) left++;
 		RunClose();
-		if ( left ) rsSetNoticeMessage( "A Grande Ca\347ada terminou. O chefe que ficou de p\351 voltou para a n\351voa." );
+		if ( left ) rsSetNoticeMessage( meet ? (char *)"O Encontro terminou. O chefe ficou de p\351 e voltou para a n\351voa." : (char *)"A Grande Ca\347ada terminou. O chefe que ficou de p\351 voltou para a n\351voa." );
 	}
+	MeetNotice();
 	if ( state==1 && warned!=hour ) {
-		char msg[120];
+		char msg[160];
 		warned = hour;
-		wsprintf( msg , "Grande Ca\347ada em %d minutos! Um chefe para cada faixa de n\355vel, pr\352mio para todos que ajudarem." , minutes );
+		if ( index<0 ) wsprintf( msg , "O Encontro come\347a em %d minutos! Um chefe s\363, para todos os n\355veis juntos. Abra Ca\347adas para ir de gra\347a." , minutes );
+		else wsprintf( msg , "Grande Ca\347ada em %d minutos! Um chefe para cada faixa de n\355vel, pr\352mio para todos que ajudarem." , minutes );
 		rsSetNoticeMessage( msg );
 	}
 	if ( state!=2 ) return;
 	warned = -1;
 	if ( !RunSlot ) {
 		RunOpen( slot , day , index );
-		rsSetNoticeMessage( "A Grande Ca\347ada come\347ou! Abra Ca\347adas no menu e v\341 at\351 o chefe do seu n\355vel." );
+		rsSetNoticeMessage( index<0 ? (char *)"O Encontro come\347ou! Todos os n\355veis contra um chefe s\363. Abra Ca\347adas e toque em Ir ao encontro." : (char *)"A Grande Ca\347ada come\347ou! Abra Ca\347adas no menu e v\341 at\351 o chefe do seu n\355vel." );
 	}
 	for ( int b=1; b<=CA_BANDS; b++ ) {
 		sCA_RUN *r = &Run[b];
@@ -466,8 +524,8 @@ int Cacadas_Damage( smCHAR *lpChar , int damage )
 		return damage>most ? most : damage;
 	}
 	if ( !r || damage<=0 ) return Masmorras_Damage( lpChar , Segredos_Damage( lpChar , damage ) );
-	most = lpChar->smCharInfo.Life[1]*CA_MAXHIT/1000;
-	if ( damage>most ) damage = most;
+	most = lpChar->smCharInfo.Life[1]*( b==CA_MEET ? CA_MEETHIT : CA_MAXHIT )/1000;
+	if ( damage>most || b==CA_MEET ) damage = most;		// in the meeting the hit of a beginner is worth the same as the strongest
 	if ( r->hunters>1 ) damage = damage*100/( 100+CA_CROWD*( r->hunters-1 ) );
 	return damage>0 ? damage : 1;
 }
@@ -537,12 +595,14 @@ static int Reward( rsPLAYINFO *p , int band , const char *name )
 	if ( !fp ) return FALSE;				// not written down: no prize, or it could be taken again
 	fprintf( fp , "%d %d %d\n" , RunSlot , today , won+1 );
 	fclose( fp );
-	Oferenda_AddLemb( p->szID , Cfg.lemb );
+	int lemb = band==CA_MEET ? Cfg.meetLemb : Cfg.lemb;
+	if ( band==CA_MEET ) band = OwnBand( p->smCharInfo.Level );
+	Oferenda_AddLemb( p->szID , lemb );
 	GiveItems( p , band );
 	if ( first ) GiveItems( p , 0 );
-	wsprintf( msg , "#PTDAILY|H|W|%s;%d;%d" , name , Cfg.lemb , first );
+	wsprintf( msg , "#PTDAILY|H|W|%s;%d;%d" , name , lemb , first );
 	SendQuickMessage2( p , msg );
-	wsprintf( msg , "> Grande Ca\347ada: +%d Lembran\347as e itens no Distribuidor de Itens." , Cfg.lemb );
+	wsprintf( msg , "> %s: +%d Lembran\347as e itens no Distribuidor de Itens." , RunMeet ? "Encontro" : "Grande Ca\347ada" , lemb );
 	SendQuickMessage2( p , msg );
 	Asas_OnHunt( p , Cfg.band[band].max , first );
 	if ( first ) Aventura_Prize( p , AV_HUNT , Cfg.band[band].max , "Grande Cacada" );
@@ -604,7 +664,7 @@ void Cacadas_OnDeath( smCHAR *lpChar )
 	delete lpChar->lpAttackDamageList;		// (else the game sends its own list of the ten best to everyone near)
 	lpChar->lpAttackDamageList = 0;
 	Latin( Cfg.hunt[r->hunt].name , name , sizeof(name) );
-	wsprintf( msg , "Grande Ca\347ada: %s caiu! Destaque: %s. Ca\347adores premiados: %d." , name , best[0] ? who[0] : "ningu\351m" , winners );
+	wsprintf( msg , "%s: %s caiu! Destaque: %s. Ca\347adores premiados: %d." , RunMeet ? "Encontro" : "Grande Ca\347ada" , name , best[0] ? who[0] : "ningu\351m" , winners );
 	rsSetNoticeMessage( msg );
 	r->boss = 0;
 }
@@ -631,7 +691,7 @@ static void SendData( rsPLAYINFO *p )
 	AccRead( p , file , &last , &first , &won );
 	GetLocalTime( &st );
 	for ( int i=0; i<Cfg.hourCount; i++ ) wsprintf( hours+lstrlen( hours ) , i ? ",%d" : "%d" , Cfg.hours[i] );
-	wsprintf( msg , "#PTDAILY|H|S|%d;%d;%d;%d;%d;%d;%d;%s;%d;%d" , state , minutes , hour , Cfg.length , Cfg.lemb , p->smCharInfo.Level , state==2 && last==slot ,
+	wsprintf( msg , "#PTDAILY|H|S|%d;%d;%d;%d;%d;%d;%d;%s;%d;%d" , state , minutes , hour , Cfg.length , index<0 ? Cfg.meetLemb : Cfg.lemb , p->smCharInfo.Level , state==2 && last==slot ,
 		hours , won , first==st.wYear*10000+st.wMonth*100+st.wDay );
 	SendQuickMessage2( p , msg );
 	ItemsText( 0 , firsts , sizeof(firsts) );
@@ -655,11 +715,51 @@ static void SendData( rsPLAYINFO *p )
 		SendQuickMessage2( p , msg );
 		wsprintf( msg , "#PTDAILY|H|T|%d;%s" , b , h->text );
 		SendQuickMessage2( p , msg );
-		ItemsText( b , items , sizeof(items) );
+		ItemsText( b==CA_MEET ? OwnBand( p->smCharInfo.Level ) : b , items , sizeof(items) );
 		wsprintf( msg , "#PTDAILY|H|I|%d;%s;%s" , b , items , firsts );
 		SendQuickMessage2( p , msg );
 	}
 	SendQuickMessage2( p , "#PTDAILY|H|Z" );
+	int left, open = MeetState( &st , &left ), day0 = day;
+	if ( state==2 && index<0 ) { open = TRUE; left = minutes; }		// (a rehearsal too)
+	else if ( left>=0 ) day0 = DayNumber( &st ) + ( st.wHour*60+st.wMinute+left )/1440;
+	int i = left<0 ? -1 : PickHunt( CA_MEET , day0 , -1 );
+	if ( open && RunMeet && Run[CA_MEET].hunt>=0 ) i = Run[CA_MEET].hunt;
+	if ( i<0 ) return;
+	wsprintf( msg , "#PTDAILY|H|M|%d;%d;%d;%s;%s;%d;%d;%d" , left , Cfg.meetDay , Cfg.meetHour , Cfg.hunt[i].map , Cfg.hunt[i].name , Cfg.meetLemb , open , Cfg.length );
+	SendQuickMessage2( p , msg );
+}
+
+int Pvp_IsField( int field );		// Pvp.cpp
+
+// The way to the meeting is free, from anywhere and for any level: to a place where monsters are born, near the boss but not under it.
+static void MeetGo( rsPLAYINFO *p )
+{
+	sCA_RUN *r = &Run[CA_MEET]; STG_AREA *a = RunSlot && RunMeet && r->hunt>=0 ? HuntArea( &Cfg.hunt[r->hunt] ) : NULL;
+	STG_AREA *at = FindStageField( p->Position.x , p->Position.z ); const char *why = NULL;
+	if ( !a ) why = "> Encontro: ainda n\343o come\347ou. Veja a hora em Ca\347adas.";
+	else if ( p->smCharInfo.Life[0]<=0 ) why = "> Encontro: levante-se antes de ir.";
+	else if ( p->Position.Area==a->lpField->FieldCode ) why = "> Encontro: voc\352 j\341 est\341 no mapa. Siga o X vermelho do minimapa.";
+	else if ( p->EventMode || SalaDe( p ) || Pvp_IsField( (int)p->Position.Area ) ||
+		( at && at->lpField && ( at->lpField->State==FIELD_STATE_CASTLE || at->lpField->FieldCode==QUEST_ARENA_FIELD || rsIsSodField( at->lpField->FieldCode ) ) ) )
+		why = "> Encontro: volte a uma cidade antes de ir.";
+	if ( why ) { SendQuickMessage2( p , (char *)why ); return; }
+	int bx = BossAlive( r ) ? r->boss->pX>>FLOATNS : r->x, bz = BossAlive( r ) ? r->boss->pZ>>FLOATNS : r->z, best = -1; double least = 0;
+	for ( int i=0; i<STG_START_POINT_MAX; i++ ) if ( a->StartPoint[i].state ) {
+		double dx = a->StartPoint[i].x-bx, dz = a->StartPoint[i].z-bz, d = dx*dx+dz*dz;
+		if ( d<300.0*300.0 ) d += 1e12;		// only if there is no other
+		if ( best<0 || d<least ) { best = i; least = d; }
+	}
+	if ( best<0 ) return;
+	smTRANS_COMMAND t;
+	ZeroMemory( &t , sizeof(t) );
+	t.code = smTRANSCODE_WARPFIELD; t.size = sizeof(t);
+	t.WParam = a->lpField->FieldCode;
+	t.SParam = ( a->StartPoint[best].x+rand()%60-30 )*fONE;
+	t.LParam = ( a->StartPoint[best].z+rand()%60-30 )*fONE;
+	p->lpsmSock->Send2( (char *)&t , t.size , TRUE );
+	p->Position.x = t.SParam;
+	p->Position.z = t.LParam;
 }
 
 int Chefes_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Chefes.cpp
@@ -669,12 +769,15 @@ int Cacadas_ChatCommand( rsPLAYINFO *p , char *szChatCommand )
 	if ( Chefes_ChatCommand( p , szChatCommand ) ) return TRUE;
 	if ( lstrcmpi( szChatCommand , "/diarias_dados" )==0 ) { SendData( p ); return FALSE; }
 	if ( lstrcmpi( szChatCommand , "/cacadas_dados" )==0 ) { SendData( p ); return TRUE; }
+	if ( lstrcmpi( szChatCommand , "/encontro_ir" )==0 ) { MeetGo( p ); return TRUE; }
 	// a rehearsal, for the GM (the same rule as the Torneio's commands)
-	if ( lstrcmpi( szChatCommand , "/cacada_ensaio" )==0 || lstrcmpi( szChatCommand , "/cacada_parar" )==0 ) {
+	int meet = lstrcmpi( szChatCommand , "/encontro_ensaio" )==0;
+	if ( meet || lstrcmpi( szChatCommand , "/cacada_ensaio" )==0 || lstrcmpi( szChatCommand , "/cacada_parar" )==0 ) {
 		if ( !( p->AdminMode>=2 || ( p->AdminMode>=1 && ( rsServerConfig.GmAccountCount>0 || rsServerConfig.GmCheats ) ) ) ) return FALSE;
 		SYSTEMTIME st;
 		GetLocalTime( &st );
-		TestStart = szChatCommand[8]=='e' ? st.wHour*60+st.wMinute : -1;
+		TestMeet = meet;
+		TestStart = meet || szChatCommand[8]=='e' ? st.wHour*60+st.wMinute : -1;
 		SendQuickMessage2( p , (char *)( TestStart>=0 ? "> Grande Cacada: ensaio aberto." : "> Grande Cacada: ensaio encerrado." ) );
 		return TRUE;
 	}

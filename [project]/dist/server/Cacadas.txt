@@ -6,6 +6,10 @@ duracao 30
 volta 8
 // lembrancas : para cada um que ajudou (2% da vida do chefe, 10 golpes, ou estar no grupo de quem ajudou), uma vez por cacada e por conta
 lembrancas 40
+// encontro DIA HORA : o Encontro, uma vez por semana, um chefe so para todos os niveis juntos (0 = domingo ... 6 = sabado). Apague a linha para nao ter.
+// Nessa hora so ele abre. Dura o mesmo que as cacadas (duracao), e o chefe tambem volta (volta). Os premios de pocao sao os da faixa de cada um.
+encontro 6 20
+encontro_lembrancas 80
 // premio FAIXA CODIGO:QTD (Distribuidor de Itens). primeira CODIGO:QTD : so na primeira cacada do dia da conta
 premio 1 PL102:3
 premio 1 PM102:3
@@ -23,6 +27,8 @@ faixa 2 | 45 | 79
 faixa 3 | 80 | 139
 faixa 4 | 140 | 169
 faixa 5 | 170 | 200
+// a faixa 6 e a do Encontro
+faixa 6 | 1 | 200
 // cacada FAIXA | arquivo do mapa | NOME DO MAPA | CHEFE (igual ao *Name do .inf) | NOME NA TELA | HISTORIA (ate 190 letras)
 // Os chefes sao os HUNT_*.inf, escritos por tools/cacadas/chefes.py. Mapas aonde se chega a pe, ou por Teleport Core do 164 em diante.
 // Os golpes que eles avisam estao em Golpes.txt (linhas "chefe @Nome").
@@ -42,3 +48,5 @@ cacada 4 | CrystalNest | Ninho de Cristal | Vigia do Limiar | Vigia do Limiar | 
 cacada 5 | o_ruin-4 | Sombra do Refúgio dos Anciões | Guardiao Afogado | Guardião Afogado | O refúgio afundou no outro mundo. Ele prometeu ficar até o último ancião sair. Ninguém saiu.
 cacada 5 | o_ruin-3 | Sombra do Castelo dos Perdidos | Juiz do Silencio | Juiz do Silêncio | Ele julga quem ainda lembra. A pena é sempre a mesma: esquecer.
 cacada 5 | o_forever-fall-04 | Sombra da Floresta dos Espíritos | Juiz do Silencio | Juiz do Silêncio | Os espíritos se calaram quando ele chegou. Se ouvir um sussurro aqui, é ele treinando a sentença.
+cacada 6 | fore-3 | Floresta Acácia | Devorador de Nomes | Devorador de Nomes | Ele come o nome de quem anda sozinho. Contra muitos que se chamam pelo nome, ele não sabe o que fazer.
+cacada 6 | ruin-2 | Vila Ruinen | Devorador de Nomes | Devorador de Nomes | As casas de Ruinen têm placas sem nome. Ele passou por ali, e voltou porque ainda tem fome.

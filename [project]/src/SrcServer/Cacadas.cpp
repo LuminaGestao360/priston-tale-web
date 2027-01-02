@@ -731,6 +731,7 @@ static void SendData( rsPLAYINFO *p )
 }
 
 int Pvp_IsField( int field );		// Pvp.cpp
+STG_AREA *FindStageField( int x , int z );		// OnSever.cpp
 
 // The way to the meeting is free, from anywhere and for any level: to a place where monsters are born, near the boss but not under it.
 static void MeetGo( rsPLAYINFO *p )

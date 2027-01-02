@@ -13,6 +13,7 @@
 #include "..\\bellatraFontEffect.h" //폰트 이펙트
 #include "..\\field.h"
 #include "..\\SrcServer\\onserver.h"
+#include "..\\PaginaChat.h"
 
 
 cSINSOD2 cSinSod2;
@@ -2482,7 +2483,7 @@ void cHASIEGE::DrawText()
 	//                  공성전 보드 설정
 	//==================================================================//
 	//공성전 보드에 데이타를 보여준다.
-	if(haSiegeBoardFlag){
+	if(haSiegeBoardFlag && !( PtPageUi&PT_PAGE_CASTLE ) ){
 		SelectObject( hdc, sinBoldFont); 
 		for(int i=0;i<5 ;i++){
 			if(sHaClanData[i].Flag ){

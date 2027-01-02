@@ -7,7 +7,7 @@ duracao 120
 // Maior imposto que o dono pode cobrar, em % (ate 10)
 imposto 10
 
-// Preco de cada guarda, pago com o ouro do cla: Guarda de Ricarten, Arqueiro, Guarda Real
+// Preco de cada guarda, pago com o ouro do cla: Milicia de Ricarten, Guarda de Ricarten, Guarda Real de Bless
 guardas 50000 100000 300000
 
 // Preco para dar um elemento a um cristal (trocar depois e de graca)

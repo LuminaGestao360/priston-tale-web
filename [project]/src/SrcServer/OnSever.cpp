@@ -36507,33 +36507,34 @@ int	rsStart_CombatCastle()
 	smCHAR_INFO	*lpChar_CastleSolder_C = 0;
 	smCHAR_INFO	*lpChar_SetTower = 0;
 
+	// the first sheet of each: monsters of the New Game Plus wear the same bodies and come later in MonsterLoad.txt
 	for(cnt=0;cnt<chrMonsterCnt;cnt++) {
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_DOOR ) {
+		if ( !lpChar_CastleDoor && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_DOOR ) {
 			lpChar_CastleDoor = &chrMonsterList[cnt];		//성문
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_TOWER_B ) {
+		if ( !lpChar_CastleTower_B && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_TOWER_B ) {
 			lpChar_CastleTower_B = &chrMonsterList[cnt];		//발할라타워
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_R ) {
+		if ( !lpChar_CastleCrystal_R && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_R ) {
 			lpChar_CastleCrystal_R = &chrMonsterList[cnt];		//크리스탈(레드)
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_G ) {
+		if ( !lpChar_CastleCrystal_G && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_G ) {
 			lpChar_CastleCrystal_G = &chrMonsterList[cnt];		//크리스탈(그린)
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_B ) {
+		if ( !lpChar_CastleCrystal_B && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_B ) {
 			lpChar_CastleCrystal_B = &chrMonsterList[cnt];		//크리스탈(불루)
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_N ) {
+		if ( !lpChar_CastleCrystal_N && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_N ) {
 			lpChar_CastleCrystal_N = &chrMonsterList[cnt];		//크리스탈(노말)
 		}
 
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_A ) {
+		if ( !lpChar_CastleSolder_A && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_A ) {
 			lpChar_CastleSolder_A = &chrMonsterList[cnt];		//용병 A
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_B ) {
+		if ( !lpChar_CastleSolder_B && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_B ) {
 			lpChar_CastleSolder_B = &chrMonsterList[cnt];		//용병 B
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_C ) {
+		if ( !lpChar_CastleSolder_C && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_C ) {
 			lpChar_CastleSolder_C = &chrMonsterList[cnt];		//용병 C
 		}
 

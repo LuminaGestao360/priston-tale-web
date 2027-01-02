@@ -42,7 +42,7 @@ No jogo original uma habilidade vai para uma tecla segurando o botão direito do
 apertando F1 a F8. Com o dedo isso não existe, então o jogo oferece à página:
 
 - `Module._PtWeb_SkillKeys()`: escreve em `Module.ptSkillKeys` as habilidades aprendidas que se usam:
-  `{code, name, file, point, key, ready}` (`key` 0 sem tecla, `ready` 0 recarregando).
+  `{code, name, file, point, key, ready}` (`key` 0 sem tecla, `ready` 0 recarregando). `hand` diz em que botão do mouse a habilidade está (1 esquerdo, 2 direito) e `charge` quanto dela já recarregou, de 0 a 100: a HUD Multiverso do site (`hud-multiverso.js`) usa os dois. `Module.ptSkillHands` avisa que o programa os manda.
 - `Module._PtWeb_SkillKeySet(code, tecla)`: põe a habilidade na tecla (1 a 8); `code` 0 esvazia.
   Fica salvo no personagem, como sempre.
 - `Module._PtWeb_SkillButton(tecla)`: usa a habilidade. Devolve 0 tecla vazia, 1 precisa de um alvo

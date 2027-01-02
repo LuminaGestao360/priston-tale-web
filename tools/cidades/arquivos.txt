@@ -805,3 +805,5 @@ marca BETA-ABERTO-1
 # A recepcao de quem volta depois de 7 dias (volta.md)
 marca #PTDAILY|VOL|S|
 [project]/dist/server/Volta.txt
+# Monstros perto das entradas dos mapas (Chefes.cpp, hunting spots)
+marca PONTOS-PERTO-1

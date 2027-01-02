@@ -805,3 +805,6 @@ marca BETA-ABERTO-1
 # Encontro de sabado (cacadas.md). Cacadas.txt, Golpes.txt, MonsterLoad.txt e MonsterLimit.txt ja estao acima
 marca encontro_ensaio
 [project]/dist/server/GameServer/Monster/HUNT_20_DevoradordeNomes.inf
+# A recepcao de quem volta depois de 7 dias (volta.md)
+marca #PTDAILY|VOL|S|
+[project]/dist/server/Volta.txt

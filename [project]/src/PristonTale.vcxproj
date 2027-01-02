@@ -233,6 +233,7 @@
     <ClCompile Include="SrcServer\Chama.cpp" />
     <ClCompile Include="SrcServer\Companhia.cpp" />
     <ClCompile Include="SrcServer\Novidades.cpp" />
+    <ClCompile Include="SrcServer\Volta.cpp" />
     <ClCompile Include="SrcServer\Guarda.cpp" />
     <ClCompile Include="SrcServer\Contas.cpp" />
     <ClCompile Include="SrcServer\Convite.cpp" />

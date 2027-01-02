@@ -327,6 +327,7 @@ e8030aa279e74703  GameServer/Monster/GUERRA_SoldadoEsquecido.inf
 737cbb057b8105fe  GameServer/Monster/GUERRA_VigiadaRuina.inf
 d7a8570e42691bdc  GameServer/Monster/Great_Greven.inf
 9f39a33f1f17b6d8  GameServer/Monster/HUNT_100_OlhardaNevasca.inf
+b0e678df1b1b1b5e  GameServer/Monster/HUNT_20_DevoradordeNomes.inf
 b5ed33d6f0228752  GameServer/Monster/HUNT_28_OlhodaNevoa.inf
 bfd0ce12c888d4b9  GameServer/Monster/HUNT_32_ReisemCoroa.inf
 b0a490923a6e67ec  GameServer/Monster/HUNT_56_TitadasAreias.inf

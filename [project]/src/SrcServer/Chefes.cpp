@@ -573,7 +573,9 @@ struct sGP_FIGHT {
 	smCHAR *mob[GP_MOBS]; DWORD mobSerial[GP_MOBS]; int mobs;
 };
 static sGP_FIGHT Fight[STAGE_AREA_MAX][rsBOSS_MONSTER_MAX];
-#define GP_HUNTS	5
+#define GP_HUNTS	6
+#define GP_MEET		6			// the weekly meeting, with every level together: the blow is a part of the life of each one...
+#define GP_MEETPART	35			// ...in percent, so that it is felt by the strongest and kills no beginner
 static sGP_FIGHT Hunt[GP_HUNTS+1];		// the bosses of the Grandes Cacadas: by name ("chefe @Name"), as they change maps
 smCHAR *Cacadas_Boss( int band , STG_AREA **area , const char **name );		// Cacadas.cpp
 
@@ -682,6 +684,7 @@ static void GpFall( sGP_FIGHT *f , smCHAR *boss , rsPLAYINFO **who , int count )
 		for ( int k=0; k<f->n; k++ ) if ( GpFar( who[i] , f->x[k] , f->z[k] )<=f->r+( f->kind ? 25 : -25 ) ) in = 1;
 		if ( in==f->kind ) continue;
 		int most = who[i]->smCharInfo.Life[1]*GpMost/100;			// one mistake never kills who had his life full
+		if ( f==&Hunt[GP_MEET] ) { int part = who[i]->smCharInfo.Life[1]*GP_MEETPART/100; rsSendPlainBlow( boss , who[i] , part>0 ? part : 1 , rsBLOW_NOW ); continue; }
 		rsSendPlainBlow( boss , who[i] , most>0 && power>most ? most : power , rsBLOW_NOW );
 	}
 }

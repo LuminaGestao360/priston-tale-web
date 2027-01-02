@@ -21,6 +21,22 @@ Ensaio, para o GM: `/cacada_ensaio` abre uma caçada agora e `/cacada_parar` fec
 
 Mapas com `o_` na frente são do Novo Jogo+: não há caminho a pé, só Teleport Core.
 
+## O Encontro de sábado
+
+Uma vez por semana, sábado às 20h (Brasília), por 30 minutos, um chefe só para todos os níveis juntos: o Devorador de Nomes. É a faixa 6 das mesmas caçadas (`CA_MEET`, `Cacadas.cpp`), então tudo o que está acima vale também, menos isto:
+
+- **Só ele**: nessa hora as outras faixas não abrem, e a faixa 6 não aparece nos outros horários. O mapa troca a cada semana, entre as linhas `cacada 6`.
+- **O golpe de todos vale o mesmo**: 0,3% da vida do chefe por golpe (`CA_MEETHIT`), qualquer que seja o nível, dividido conforme o número de caçadores como nas outras. Sozinho são 334 golpes.
+- **Os golpes dele pesam igual para todos**: o golpe avisado tira 35% da vida de quem leva (`GP_MEETPART`, `Chefes.cpp`). O golpe comum é fraco, de nível 20.
+- **Viagem de graça**: `/encontro_ir` (o botão "Ir ao encontro") leva ao mapa, perto do chefe, de qualquer lugar e nível, só enquanto está aberto. Não sai de castelo, PVP, masmorra nem evento.
+- **Prêmio**: 80 Lembranças (`encontro_lembrancas`), poções da faixa de cada um, e a EXP e as Plumas da primeira do dia também pela faixa de cada um.
+- **Aviso** para todos 6 horas, 3 horas, 30 e 10 minutos antes. A página recebe a linha `#PTDAILY|H|M|`.
+- **Mudar**: `encontro DIA HORA` em `Cacadas.txt` (0 = domingo, 6 = sábado). Sem a linha, não há Encontro.
+
+Cai junto com a Maré e a Hora da EXP das 20h, de propósito: quem vem pelo Encontro já aproveita as duas. No último sábado do mês a final do Torneio é às 21h, depois dele.
+
+Ensaio, para o GM: `/encontro_ensaio` abre agora e `/cacada_parar` fecha.
+
 ## Chefes dos mapas no minimapa
 
 Os chefes que nascem nas horas do `.spm` de cada mapa (os dos selos da Jornada) têm lugar e hora anunciados (`[project]/src/SrcServer/Chefes.cpp`):

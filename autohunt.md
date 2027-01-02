@@ -52,7 +52,7 @@ fazendo, `Doing`) e `name` (o personagem), e a página guarda as opções por pe
 ## O resumo e a volta depois da morte
 
 `_PtWeb_AutoHuntState` manda também o que a caça de agora (ou a última) rendeu: `secs`, `kills`, `exp`, `gold`, `left` (EXP para
-o próximo nível), `potions` (poções de vida no cinto e na mochila), `full` (1 algo ficou no chão por falta de lugar, 2 peso
+o próximo nível), `potions`, `potMana` e `potStam` (poções de vida, mana e vigor no cinto e nas duas mochilas), `full` (1 algo ficou no chão por falta de lugar, 2 peso
 demais, e ele só anda). Ao morrer caçando, ou na viagem, o lugar fica guardado: `died` (mapa, -1 nenhum), `dead`, `diedHunt`.
 `_PtWeb_AutoHuntBack(1)` volta para lá e caça; `(0)` esquece. A página pergunta, e nunca volta sozinha.
 

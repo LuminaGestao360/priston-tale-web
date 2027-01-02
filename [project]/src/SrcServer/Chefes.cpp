@@ -399,16 +399,22 @@ int Chefes_NextOf( const char *szMap )
 // ---------- hunting spots ----------
 // Why: the .spp of a map spreads up to 200 birth places all over it, 2 monsters in each, so a hunter walked more than
 // he hit. On a hunting map only the birth places around a few spots are used, and each takes more monsters. Nothing is
-// written to the .spp: the other places stay (bosses, missions) and only have no monsters of their own.
+// written to the .spp: the other places stay (bosses, missions) and hold no monsters, but for a few far from every spot:
+// a player only receives monsters within about 1448 units (DIST_TRANSLEVEL_CONNECT), so without them whoever stood at the
+// arrival of many maps saw an empty map.
 #define PT_RED		3		// many monsters
 #define PT_ORANGE	3		// a middle number
 #define PT_YELLOW	4		// few
 #define PT_ALL		( PT_RED+PT_ORANGE+PT_YELLOW )
 #define PT_APART	1400	// map units between two spots (27 = a metre)
+#define PT_FILL		700		// no birth place is farther than this from one with monsters
+#define PT_FILL_CAP	2		// monsters in each birth place used only to fill
+#define PT_SEE		1448	// how far a player sees a monster
 static struct sPT_MAP {
 	int built, count;					// count 0 = a map left as it was (town, castle, arena...)
 	struct { int x, z, size; } spot[PT_ALL];		// size 3 red, 2 orange, 1 yellow
 	BYTE cap[STG_START_POINT_MAX];
+	BYTE fill[STG_START_POINT_MAX];				// 1 = outside the spots, used only so that no part is empty
 } Pt[STAGE_AREA_MAX];
 
 static int PtNear( STG_START_POINT *a , STG_START_POINT *b , int r )
@@ -417,8 +423,25 @@ static int PtNear( STG_START_POINT *a , STG_START_POINT *b , int r )
 	return abs( dx )<=r && abs( dz )<=r && dx*dx+dz*dz<=r*r;
 }
 
+// a few monsters in sight of (x,z), where players arrive. returns how many were added
+static int PtSee( STG_START_POINT *s , sPT_MAP *m , int x , int z )
+{
+	STG_START_POINT at; int best = -1; double near2 = (double)PT_SEE*PT_SEE;
+	at.x = x; at.z = z;
+	for ( int i=0; i<STG_START_POINT_MAX; i++ ) {
+		if ( !s[i].state ) continue;
+		if ( m->cap[i] && PtNear( &at , &s[i] , 1000 ) ) return 0;
+		double dx = s[i].x-x, dz = s[i].z-z;
+		if ( !m->cap[i] && dx*dx+dz*dz<near2 ) { near2 = dx*dx+dz*dz; best = i; }
+	}
+	if ( best<0 ) return 0;			// the map never had monsters there
+	m->cap[best] = PT_FILL_CAP; m->fill[best] = 1;
+	return PT_FILL_CAP;
+}
+
 static void PtBuild( STG_AREA *a , sPT_MAP *m )
 {
+	static const char *volatile szMark = "PONTOS-PERTO-1"; (void)szMark;		// mark in server.exe (tools/cidades/arquivos.txt)
 	STG_START_POINT *s = a->StartPoint;
 	int dens[STG_START_POINT_MAX], n = 0, level = 0, state = a->lpField->State;
 	ZeroMemory( m , sizeof(*m) );
@@ -462,7 +485,18 @@ static void PtBuild( STG_AREA *a , sPT_MAP *m )
 		m->spot[k].x = c->x; m->spot[k].z = c->z; m->spot[k].size = size;
 	}
 	m->count = count;
-	// no more monsters on the map than the spots ask for: the load on the server never grows (the birth rate is the .spm's)
+	// the rest of the map: a few monsters, so that no walkable part and no arrival is empty
+	for ( int i=0; i<STG_START_POINT_MAX; i++ ) {
+		if ( !s[i].state || m->cap[i] ) continue;
+		int k = 0;
+		while ( k<STG_START_POINT_MAX && !( s[k].state && m->cap[k] && PtNear( &s[i] , &s[k] , PT_FILL ) ) ) k++;
+		if ( k==STG_START_POINT_MAX ) { m->cap[i] = PT_FILL_CAP; m->fill[i] = 1; total += PT_FILL_CAP; }
+	}
+	sFIELD *f = a->lpField;
+	if ( !f->StartPointCnt ) total += PtSee( s , m , f->cX , f->cZ );
+	for ( int i=0; i<f->StartPointCnt; i++ ) total += PtSee( s , m , f->StartPoint[i].x , f->StartPoint[i].y );
+	for ( int i=0; i<f->GateCount; i++ ) total += PtSee( s , m , f->FieldGate[i].x , f->FieldGate[i].z );
+	// no more monsters on the map than these ask for, nor than the .spm allows: the load on the server never grows
 	if ( a->rsMonsterList.LimitMax>total ) a->rsMonsterList.LimitMax = total;
 }
 
@@ -479,6 +513,13 @@ int Pontos_Cap( STG_AREA *a , int point )
 {
 	sPT_MAP *m = PtOf( a );
 	return m && m->count ? m->cap[point] : a->rsMonsterList.OpenLimit;
+}
+
+// a birth place worth walking to for a hunt: one of a spot, not one of the few that fill the rest (Jornada.cpp)
+int Pontos_Cacar( STG_AREA *a , int point )
+{
+	sPT_MAP *m = PtOf( a );
+	return !m || !m->count || ( m->cap[point] && !m->fill[point] );
 }
 
 // the GM added or removed a birth place

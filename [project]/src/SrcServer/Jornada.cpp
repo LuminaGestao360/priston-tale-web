@@ -837,7 +837,7 @@ int Jornada_EarnedTitles( rsPLAYINFO *lpPlayInfo , char out[][48] , int max )
 // already in reach. Why: most gates are far from the first monsters, so "Ir e cacar" (site guia.js) left the
 // character at the gate with the hunt on and nothing to hit.
 #define HUNT_REACH	600
-int Pontos_Cap( STG_AREA *a , int point );		// Chefes.cpp
+int Pontos_Cacar( STG_AREA *a , int point );		// Chefes.cpp
 static void SendHuntPlace( rsPLAYINFO *p )
 {
 	char msg[80]; double best = -1; int bx = 0, bz = 0, field = 0;
@@ -847,7 +847,7 @@ static void SendHuntPlace( rsPLAYINFO *p )
 		if ( !a->lpStage || !a->lpField || a->lpField->FieldCode!=p->Position.Area ) continue;
 		field = (int)( a->lpField-sField );
 		for ( int k=0; k<STG_START_POINT_MAX; k++ ) {
-			if ( !a->StartPoint[k].state || !Pontos_Cap( a , k ) ) continue;		// only where there are monsters
+			if ( !a->StartPoint[k].state || !Pontos_Cacar( a , k ) ) continue;		// only the hunting spots
 			double dx = a->StartPoint[k].x-px, dz = a->StartPoint[k].z-pz, d = dx*dx+dz*dz;
 			if ( best<0 || d<best ) { best = d; bx = a->StartPoint[k].x; bz = a->StartPoint[k].z; }
 		}

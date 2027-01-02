@@ -808,3 +808,21 @@ marca encontro_ensaio
 # A recepcao de quem volta depois de 7 dias (volta.md)
 marca #PTDAILY|VOL|S|
 [project]/dist/server/Volta.txt
+# A Guerra do Castelo (castelo.md), que vem desligada
+marca CASTELO-1
+[project]/dist/server/Castelo.txt
+[project]/dist/server/GameServer/Monster/castledoor.inf
+[project]/dist/server/GameServer/Monster/bal_crystal.inf
+[project]/dist/server/GameServer/Monster/t_crystal_r.inf
+[project]/dist/server/GameServer/Monster/t_crystal_g.inf
+[project]/dist/server/GameServer/Monster/t_crystal_b.inf
+[project]/dist/server/GameServer/Monster/t_crystal_n.inf
+[project]/dist/server/GameServer/Monster/name/Soldier_A.zhoon
+[project]/dist/server/GameServer/Monster/name/Soldier_B.zhoon
+[project]/dist/server/GameServer/Monster/name/Soldier_C.zhoon
+[project]/dist/server/GameServer/Monster/name/castledoor.zhoon
+[project]/dist/server/GameServer/Monster/name/t_crystal_b.zhoon
+[project]/dist/server/GameServer/Monster/name/t_crystal_g.zhoon
+[project]/dist/server/GameServer/Monster/name/t_crystal_n.zhoon
+[project]/dist/server/GameServer/Monster/name/t_crystal_r.zhoon
+[project]/dist/server/GameServer/Monster/name/tower-b.zhoon

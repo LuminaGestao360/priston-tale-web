@@ -560,3 +560,9 @@ TA_07_Thalassar.inf
 TA_08_Ignarok.inf
 TA_09_Prisma.inf
 TA_10_Aeternus.inf
+castledoor.inf
+bal_crystal.inf
+t_crystal_r.inf
+t_crystal_g.inf
+t_crystal_b.inf
+t_crystal_n.inf

@@ -13,6 +13,7 @@
 #include "..\\bellatraFontEffect.h" //폰트 이펙트
 #include "..\\field.h"
 #include "..\\SrcServer\\onserver.h"
+#include "..\\PaginaChat.h"
 
 
 cSINSOD2 cSinSod2;
@@ -1099,12 +1100,12 @@ char *haC_CastleLose_FilePath  = "image\\Sinimage\\help\\CastleLoseing.sin";
 
 /*---보드 클랜 이름위치-----*/
 char *ScoreBoardName[] = {
-	"Battle Point",    //플레이어 스킬 점수          
-	"Con Rate",        //자신에 클랜 점수 기여도
-	"B.P",
-	"PlayTime",        //타임
-	"Hit  Rate",	   //자기 클랜의 점수
-	"BLESS CASTLE",    //문구
+	"Abates",    //플레이어 스킬 점수          
+	"Sua parte",        //자신에 클랜 점수 기여도
+	"Abates",
+	"Tempo",        //타임
+	"Seu cla",	   //자기 클랜의 점수
+	"CASTELO",    //문구
 };
 
 //버튼 위치
@@ -1551,7 +1552,7 @@ void cHASIEGE::Draw()
 	//                  공성전 보드 설정
 	//==================================================================//	
 	
-	if(haSiegeBoardFlag){
+	if(haSiegeBoardFlag && !( PtPageUi&PT_PAGE_CASTLE ) ){		// (the page draws it: castelo.md)
 		
 		char  TempBuff[64];
 		memset(&TempBuff,0,sizeof(TempBuff));
@@ -1707,6 +1708,7 @@ void cHASIEGE::Draw()
 //<ha>공성전 메뉴를 열어준다.
 int cHASIEGE::ShowSiegeMenu(smTRANS_BLESSCASTLE *pData)
 {	
+	if ( PtPageUi&PT_PAGE_CASTLE ) return TRUE;		// the page has the owner's table (Castelo.cpp)
 
 	int i;
 	//클랜칩 부클랜칩이 아닐경우 리턴
@@ -1782,6 +1784,7 @@ int cHASIEGE::ShowExitMessage()
 	//공성전 진행중 메세지
 	haSiegeBoardFlag = 0;
 	SetCastleInit();
+	if ( PtPageUi&PT_PAGE_CASTLE ) return TRUE;		// the page tells who won
 
 	//승리와 패배 메세지
 	if(rsBlessCastle.dwMasterClan == GetClanCode(lpCurPlayer->smCharInfo.ClassClan)){
@@ -2480,7 +2483,7 @@ void cHASIEGE::DrawText()
 	//                  공성전 보드 설정
 	//==================================================================//
 	//공성전 보드에 데이타를 보여준다.
-	if(haSiegeBoardFlag){
+	if(haSiegeBoardFlag && !( PtPageUi&PT_PAGE_CASTLE ) ){
 		SelectObject( hdc, sinBoldFont); 
 		for(int i=0;i<5 ;i++){
 			if(sHaClanData[i].Flag ){

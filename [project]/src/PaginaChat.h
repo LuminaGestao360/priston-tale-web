@@ -6,6 +6,7 @@
 #define PT_PAGE_GROUP	2
 #define PT_PAGE_CLAN	4
 #define PT_PAGE_QUEST	8
+#define PT_PAGE_CASTLE	16			// the castle war: scoreboard, end and the owner's table (castelo.md)
 
 #ifdef PT_WEB
 extern int PtPageUi;		// the windows the page draws

@@ -1170,6 +1170,7 @@ int Pets_ExpPercent( rsPLAYINFO *p );
 int Pets_GoldPercent( rsPLAYINFO *p );
 void Pets_Tick();
 int Captura_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Captura.cpp
+#include "Castelo.h"
 void Captura_OnKill( rsPLAYINFO *p , smCHAR *lpChar );
 void Captura_Tick();
 int Forca_ChatCommand( rsPLAYINFO *p , char *szChatCommand );		// Forca.cpp
@@ -6742,37 +6743,8 @@ int EventMonsterTime()
 
 	EventMonster = FALSE;
 
-	if ( wLastCheckHour!=st.wHour && st.wHour==rsBLESSCASTLE_TAX_TIME ) {
-		rsBlessCastle.Tax = rsBlessCastle.NextTax;		//세율 미리 적용 (디버깅용)
-		rsBlessCastle.SelectedSkill = rsBlessCastle.BlessCastleSetup.ClanSkill;	//선택된 스킬 적용
-	}
+	// The day, the hour and the tax of the castle war are in Castelo.cpp
 
-	//공성전 시작 시간 확인 ( 요일 , 시간 일치시 )
-	if ( rsServerConfig.sBlessCastle_StartTime[0] && rsServerConfig.sBlessCastle_StartTime[1] ) {
-		if ( rsServerConfig.BlessCastleMode ) {
-			if ( !rsBlessCastle.CastleMode && wLastCheckHour!=st.wHour &&
-				st.wDayOfWeek==rsServerConfig.sBlessCastle_StartTime[0] && 
-				st.wHour==rsServerConfig.sBlessCastle_StartTime[1] ) 
-			{
-				rsStart_CombatCastle();			//공성전 시작
-			}
-		}
-
-		if ( wLastCheckMin==29 && st.wMinute==30 &&
-			st.wDayOfWeek==rsServerConfig.sBlessCastle_StartTime[0] && 
-			st.wHour==rsServerConfig.sBlessCastle_StartTime[1]-1 ) 
-		{	//미리 공지 (30분전)
-			//공지사항을 설정한다
-			rsSetNoticeMessage( srBlessCastle_LeagueMsg_04 );		//공성전 준비 메세지
-		}
-		if ( wLastCheckHour==rsServerConfig.sBlessCastle_StartTime[1]-2 &&
-			st.wDayOfWeek==rsServerConfig.sBlessCastle_StartTime[0] && 
-			st.wHour==rsServerConfig.sBlessCastle_StartTime[1]-1 ) 
-		{	//미리 공지 (1시간전)
-			//공지사항을 설정한다
-			rsSetNoticeMessage( srBlessCastle_LeagueMsg_05 );		//공성전 준비 메세지
-		}
-	}
 
 
 
@@ -10882,6 +10854,7 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 		lpTransCommandEx->ExParam = 0;
 		lpTransBuff +=sizeof( smTRANS_COMMAND_EX );
 
+		Castelo_Count( lpPlayInfo , (unsigned short)lpPlayInfo->sBlessCastle_Damage[0] , (unsigned short)lpPlayInfo->sBlessCastle_Damage[1] );
 		((int *)lpPlayInfo->sBlessCastle_Damage)[0] = 0;		//보낸후 초기화
 	}
 
@@ -14365,6 +14338,7 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 		}
 		else {
 			lpPlayInfo->SubServerMoney ( Price , WHERE_AGINGITEM );
+			Castelo_Tax( lpPlayInfo , Price , WHERE_AGINGITEM );
 			lpPlayInfo->UnsaveMoney = lpPlayInfo->ServerMoney;
 		}
 	}
@@ -14624,6 +14598,7 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 		}
 		else {
 			lpPlayInfo->SubServerMoney ( sItemInfo.Price , WHERE_CRAFTITEM );
+			Castelo_Tax( lpPlayInfo , sItemInfo.Price , WHERE_CRAFTITEM );
 			lpPlayInfo->UnsaveMoney = lpPlayInfo->ServerMoney;
 		}
 	}
@@ -15736,6 +15711,7 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 
 		if ( lpPlayInfo->ServerMoney>=Money ) {
 			lpPlayInfo->SubServerMoney ( Money , WHERE_FORECORB );
+			Castelo_Tax( lpPlayInfo , Money , WHERE_FORECORB );
 			CurrencyLog.int64_ForceOrbMoney+=Money;			//포스오브 제련비용
 		}
 		else {
@@ -17083,6 +17059,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 				//물약은 갯수 만큼 곱한다
 				money = lpTransBuyShopItem->sItem.sItemInfo.Price*lpTransBuyShopItem->ItemCount;
 				lpPlayInfo->SubServerMoney ( money , WHERE_BUY_POTION );		//물건산돈 제하기
+				Castelo_Tax( lpPlayInfo , money , WHERE_BUY_POTION );
 				Entrega_Pocao( lpPlayInfo , lpTransBuyShopItem->sItem.sItemInfo.CODE , lpTransBuyShopItem->ItemCount );
 				rsAddServerPotion( lpPlayInfo , lpTransBuyShopItem->sItem.sItemInfo.CODE , lpTransBuyShopItem->ItemCount );	//서버 포션에 물약 추가
 	
@@ -17101,6 +17078,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 			}
 			else {
 				lpPlayInfo->SubServerMoney ( lpTransBuyShopItem->sItem.sItemInfo.Price , WHERE_BUY_ITEM );		//물건산돈 제하기
+				Castelo_Tax( lpPlayInfo , lpTransBuyShopItem->sItem.sItemInfo.Price , WHERE_BUY_ITEM );
 				CurrencyLog.int64_ShopMoney += lpTransBuyShopItem->sItem.sItemInfo.Price; //통화량 기록
 			}
 
@@ -20763,6 +20741,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	if ( Pets_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Pets.cpp
 	if ( Efeitos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Efeitos.cpp
 	if ( Captura_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Captura.cpp
+	if ( Castelo_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Castelo.cpp
 	if ( Forca_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Forca.cpp
 	if ( Classes_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Classes.cpp
 	if ( Elos_ChatCommand( lpPlayInfo , szChatCommand ) ) return TRUE;	// Elos.cpp
@@ -22353,7 +22332,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			lpBuff = szChatCommand + len;
 			lpBuff = rsGetWord( szCmdBuff , lpBuff );
 			if ( szCmdBuff[0] ) {
-				rsBlessCastle.dwBattleOverTime = dwPlayTime+atoi(szCmdBuff)*60*1000;
+				rsBlessCastle.dwBattleOverTime = dwPlayServTime+atoi(szCmdBuff)*60*1000;
 			}
 			return TRUE;
 		}
@@ -22379,7 +22358,7 @@ static int RecvCommandLine( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 			lpBuff = szChatCommand + len;
 			lpBuff = rsGetWord( szCmdBuff , lpBuff );	//시간
 			if ( szCmdBuff[0] ) {
-				rsBlessCastle.dwBattleOverTime = dwPlayTime+atoi(szCmdBuff)*60*1000;
+				rsBlessCastle.dwBattleOverTime = dwPlayServTime+atoi(szCmdBuff)*60*1000;
 			}
 			return TRUE;
 		}
@@ -28757,6 +28736,7 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			Grupo_Tick();
 			Pets_Tick();
 			Captura_Tick();
+			Castelo_Tick();
 			Forca_Tick();
 			Classes_Tick();
 			Elos_Tick();
@@ -35344,10 +35324,12 @@ int rsRecvPaymentMoney( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransComman
 	switch( lpTransCommand->WParam ) {
 		case 1:		//스킬배우기 요금
 			CurrencyLog.int64_LearnSkillMoney+=lpTransCommand->LParam;
+			Castelo_TaxIn( lpTransCommand->LParam );
 			lpPlayInfo->SubServerMoney ( lpTransCommand->LParam , WHERE_LEARNSKILL );
 			break;
 		case 2:		//워프게이트 요금
 			CurrencyLog.int64_WarpgateMoney+=lpTransCommand->LParam;
+			Castelo_TaxIn( lpTransCommand->LParam );
 			lpPlayInfo->SubServerMoney ( lpTransCommand->LParam , WHERE_WARPGATE );
 			break;
 	}
@@ -36457,14 +36439,14 @@ int	rsStart_CombatCastle()
 		//공성 오픈 리그전
 		rsBlessCastleOpenLeauge.GameMode = 1;
 		rsBlessCastleOpenLeauge.dwStartTime = dwPlayServTime;
-		rsBlessCastleOpenLeauge.dwEndTime = dwPlayServTime+120*60*1000;	//120분 설정
+		rsBlessCastleOpenLeauge.dwEndTime = dwPlayServTime+Castelo_Minutes()*60*1000;	//120분 설정
 		rsServerConfig.BlessCastleMode = 1;
 	}
 
 	rsBlessCastle.CastleMode = 1;
 	rsBlessCastle.Counter = 0;
 	rsBlessCastle.DefenceLevel = 0;
-	rsBlessCastle.dwBattleOverTime = dwPlayServTime+120*60*1000;	//120분 설정
+	rsBlessCastle.dwBattleOverTime = dwPlayServTime+Castelo_Minutes()*60*1000;	//120분 설정
 	rsBlessCastle.dwStartTime = dwPlayServTime;
 	rsBlessCastle.TimeSec[0] = 0;
 	rsBlessCastle.TimeSec[1] = 0;
@@ -36525,33 +36507,34 @@ int	rsStart_CombatCastle()
 	smCHAR_INFO	*lpChar_CastleSolder_C = 0;
 	smCHAR_INFO	*lpChar_SetTower = 0;
 
+	// the first sheet of each: monsters of the New Game Plus wear the same bodies and come later in MonsterLoad.txt
 	for(cnt=0;cnt<chrMonsterCnt;cnt++) {
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_DOOR ) {
+		if ( !lpChar_CastleDoor && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_DOOR ) {
 			lpChar_CastleDoor = &chrMonsterList[cnt];		//성문
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_TOWER_B ) {
+		if ( !lpChar_CastleTower_B && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_TOWER_B ) {
 			lpChar_CastleTower_B = &chrMonsterList[cnt];		//발할라타워
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_R ) {
+		if ( !lpChar_CastleCrystal_R && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_R ) {
 			lpChar_CastleCrystal_R = &chrMonsterList[cnt];		//크리스탈(레드)
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_G ) {
+		if ( !lpChar_CastleCrystal_G && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_G ) {
 			lpChar_CastleCrystal_G = &chrMonsterList[cnt];		//크리스탈(그린)
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_B ) {
+		if ( !lpChar_CastleCrystal_B && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_B ) {
 			lpChar_CastleCrystal_B = &chrMonsterList[cnt];		//크리스탈(불루)
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_N ) {
+		if ( !lpChar_CastleCrystal_N && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_CRYSTAL_N ) {
 			lpChar_CastleCrystal_N = &chrMonsterList[cnt];		//크리스탈(노말)
 		}
 
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_A ) {
+		if ( !lpChar_CastleSolder_A && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_A ) {
 			lpChar_CastleSolder_A = &chrMonsterList[cnt];		//용병 A
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_B ) {
+		if ( !lpChar_CastleSolder_B && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_B ) {
 			lpChar_CastleSolder_B = &chrMonsterList[cnt];		//용병 B
 		}
-		if (chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_C ) {
+		if ( !lpChar_CastleSolder_C && chrMonsterList[cnt].dwCharSoundCode==snCHAR_SOUND_CASTLE_SOLDER_C ) {
 			lpChar_CastleSolder_C = &chrMonsterList[cnt];		//용병 C
 		}
 
@@ -36691,7 +36674,7 @@ int	rsEnd_CombatCastle()
 	ZeroMemory( rsBlessCastle.BlessCastleSetup.Tower , sizeof(short)*12 );	//타워설정 초기화
 
 	if ( rsBlessCastle.lpAttackDamageList ) {
-		delete rsBlessCastle.lpAttackDamageList;
+		delete[] (ATTACK_DAMAGE_LIST *)rsBlessCastle.lpAttackDamageList;
 		rsBlessCastle.lpAttackDamageList = 0;
 	}
 
@@ -36711,7 +36694,7 @@ int	rsEnd_CombatCastle()
 			lpStgArea->OpenNpc( &lpStgArea->TransCharFixed[cnt] );
 	}
 
-	rsSetNoticeMessage( srBlessCastle_LeagueMsg_03 ); //"공지> 공성전이 종료되었습니다. 참가해주신 모든 분들께 감사드립니다"; 
+	// (Castelo.cpp tells who won)
 
 	if ( rsBlessCastleOpenLeauge.GameMode ) { //리그전
 		rsBlessCastleOpenLeauge.dwRestartTime = dwPlayServTime + 1000*60*3;		//3분 여유
@@ -36884,19 +36867,12 @@ int rsRecvBlessCastInfo( rsPLAYINFO *lpPlayInfo , void *lpPacket )
 
 
 		case 1:
-			if ( lpPlayInfo->dwClanCode==rsBlessCastle.dwMasterClan || lpPlayInfo->AdminMode>3 ) {
-				//if ( lpPlayInfo->Position.Area==rsCASTLE_FIELD )
-				if ( StageArea[rsCASTLE_FIELD].dwActiveMode ) {
-					memcpy( &rsBlessCastle.BlessCastleSetup , lpBlessCastleSetup , sizeof(smTRANS_BLESSCASTLE) );
-
-					rsBlessCastle.NextTax = rsBlessCastle.BlessCastleSetup.TaxRate;		//다음 적용 세율
-					rsSendBlessCastleInfoToDataServer( lpPlayInfo );
-					rsSaveCastleInfo();		//저장
-
-					//공성전 설정 변경 로그
-					RecordBlessCastleSetup( lpPlayInfo , lpBlessCastleSetup );
-				}
-
+			if ( StageArea[rsCASTLE_FIELD].dwActiveMode ) {		// the game's own window; the page's is Castelo.cpp
+				int cnt , Guard[3] , Tower[6];
+				for( cnt=0;cnt<3;cnt++ ) Guard[cnt] = lpBlessCastleSetup->MercenaryNum[cnt];
+				for( cnt=0;cnt<6;cnt++ ) Tower[cnt] = lpBlessCastleSetup->Tower[cnt];
+				if ( Castelo_Setup( lpPlayInfo , lpBlessCastleSetup->TaxRate , lpBlessCastleSetup->ClanSkill , Guard , Tower )==0 )
+					RecordBlessCastleSetup( lpPlayInfo , &rsBlessCastle.BlessCastleSetup );
 			}
 			break;
 	}
@@ -36911,6 +36887,7 @@ int rsSendBlessCastInfo( rsPLAYINFO *lpPlayInfo , int Mode )
 {
 	smTRANS_BLESSCASTLE	smTransBlessCastle;
 
+	Castelo_Desk( lpPlayInfo );		// the page's window
 	memcpy( &smTransBlessCastle , &rsBlessCastle.BlessCastleSetup , sizeof(smTRANS_BLESSCASTLE) );
 
 	smTransBlessCastle.smTransCommand.size = sizeof(smTRANS_BLESSCASTLE);
@@ -37141,7 +37118,8 @@ int rsLoadCastleInfo()
 	FILE *fp;
 	fp = fopen( "BlessCastle.dat" , "rb" );
 	if ( fp ) {
-		fread( &rsBlessCastle , sizeof(rsBLESS_CASTLE) , 1 , fp );
+		if ( fread( &rsBlessCastle , sizeof(rsBLESS_CASTLE) , 1 , fp )!=1 ) ZeroMemory( &rsBlessCastle , sizeof(rsBLESS_CASTLE) );
+		Castelo_OnLoad();
 		fclose( fp );
 		return TRUE;
 	}

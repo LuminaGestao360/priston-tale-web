@@ -802,3 +802,6 @@ marca BETA-ABERTO-1
 [project]/dist/server/BetaAberto.txt
 [project]/dist/server/Aging.txt
 [project]/dist/server/GameServer/NPC/vendedor-beta.npc
+# A recepcao de quem volta depois de 7 dias (volta.md)
+marca #PTDAILY|VOL|S|
+[project]/dist/server/Volta.txt
